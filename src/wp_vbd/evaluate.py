@@ -110,7 +110,7 @@ def evaluate(config):
     test_entries = [entry for entry in manifest["scenes"] if entry["split"] == "test"]
     if len(test_entries) != len(config["families"]) or {entry["family"] for entry in test_entries} != set(config["families"]):
         raise RuntimeError("Every pilot family needs its own held-out test scene")
-    report = {"status": "RUNNING", "checkpoint": str(checkpoint_path.relative_to(ROOT)), "checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(), "checkpoint_step": checkpoint["step"], "newton_import_blocked": True, "same_checkpoint_all_families": True, "cases": [], "scope": "Held-out parameter scenes with pilot topologies; no contact and no official demo acceptance claim."}
+    report = {"status": "RUNNING", "checkpoint": str(checkpoint_path.relative_to(ROOT)), "checkpoint_sha256": hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(), "checkpoint_step": checkpoint["step"], "newton_import_blocked": True, "same_checkpoint_all_families": True, "cases": [], "scope": "Held-out pilot parameter scenes; contact scope follows config. Execution status is not a dynamics quality or official-demo acceptance claim."}
     for entry in test_entries:
         path = ROOT/entry["path"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:

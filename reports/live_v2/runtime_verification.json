@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "16144ba2bd3ae29600881d7e27cc81febef4da616bda58a19cf886b37deb729e",
+  "plane_force_relative_error": 0.0,
+  "plane_metric_relative_error": 0.0,
+  "zero_mu_zero_tangential_force": true,
+  "guarded_physical_plane_minimum_height": 9.999959729611874e-06,
+  "cuda_replay": {
+    "softbody": {
+      "12_step_eager_replay_max_error_by_field": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "tolerances_by_field": {
+        "x": 1e-06,
+        "q": 1e-06,
+        "v": 2e-05,
+        "omega": 2e-05
+      },
+      "owned_snapshot_preserved": true,
+      "step_p50_ms": 9.055125992745161
+    },
+    "cloth": {
+      "12_step_eager_replay_max_error_by_field": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "tolerances_by_field": {
+        "x": 1e-06,
+        "q": 1e-06,
+        "v": 2e-05,
+        "omega": 2e-05
+      },
+      "owned_snapshot_preserved": true,
+      "step_p50_ms": 7.315231487154961
+    },
+    "joint": {
+      "12_step_eager_replay_max_error_by_field": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "tolerances_by_field": {
+        "x": 1e-06,
+        "q": 1e-06,
+        "v": 2e-05,
+        "omega": 2e-05
+      },
+      "owned_snapshot_preserved": true,
+      "step_p50_ms": 7.154571474529803
+    },
+    "rod": {
+      "12_step_eager_replay_max_error_by_field": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "tolerances_by_field": {
+        "x": 1e-06,
+        "q": 1e-06,
+        "v": 2e-05,
+        "omega": 2e-05
+      },
+      "owned_snapshot_preserved": true,
+      "step_p50_ms": 7.675515487790108
+    },
+    "cloth_slide": {
+      "12_step_eager_replay_max_error_by_field": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "tolerances_by_field": {
+        "x": 1e-06,
+        "q": 1e-06,
+        "v": 2e-05,
+        "omega": 2e-05
+      },
+      "owned_snapshot_preserved": true,
+      "step_p50_ms": 7.628065999597311
+    }
+  },
+  "scope": "Pilot execution/force-law checks only, no long-rollout quality or new architecture acceptance."
+}

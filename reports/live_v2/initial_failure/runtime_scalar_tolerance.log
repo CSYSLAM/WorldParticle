@@ -1,0 +1,16 @@
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module __main__ e8a563b load on device 'cuda:0' took 398.23 ms  (compiled)
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/scripts/verify_live_runtime.py", line 83, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/home/oem/code/worldparticle/scripts/verify_live_runtime.py", line 70, in main
+    assert error < 3e-6,(family,error)
+           ^^^^^^^^^^^^
+AssertionError: ('cloth_slide', 3.5762786865234375e-06)

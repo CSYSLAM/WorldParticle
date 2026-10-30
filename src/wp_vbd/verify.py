@@ -76,7 +76,7 @@ def verify(config):
         objective.backward()
         assert all(bool(torch.isfinite(p.grad).all()) for p in model.parameters() if p.grad is not None), family
         assert bool(diagnostics["accepted"].all()), family
-        fixed_error = float((predicted.x[:, ~scene.movable]-current.x[:, ~scene.movable]).abs().max())
+        fixed_error = float((predicted.x[:, ~scene.movable]-current.x[:, ~scene.movable]).abs().max()) if bool((~scene.movable).any()) else 0.0
         assert fixed_error == 0
         with torch.no_grad():
             order = torch.randperm(scene.n, device=scene.device)

@@ -39,18 +39,19 @@ def validation(model, samples, config):
     model.eval()
     scores = {}
     for family, scene, states in samples:
-        indices = torch.arange(0, min(36, len(states["x"])-1), 5, device=scene.device)
+        indices = torch.arange(0, len(states["x"])-1, max(1, (len(states["x"])-1)//8), device=scene.device)
         predicted, _ = model(scene, select_state(states, indices), config["dt"])
         one_step = float(state_loss(scene, predicted, select_state(states, indices+1)))
-        sequence, accepted = rollout(model, scene, states, config["dt"], 12)
+        count = config["training"].get("validation_rollout_steps", 12)
+        sequence, accepted = rollout(model, scene, states, config["dt"], count)
         if accepted:
             last = sequence[-1]
             free = float(state_loss(scene, last, select_state(states, slice(len(sequence)-1, len(sequence)))))
         else:
             free = 1e6
-        scores[family] = {"one_step_loss": one_step, "12_step_rollout_loss": free, "accepted": accepted}
+        scores[family] = {"one_step_loss": one_step, "rollout_loss": free, "rollout_steps": count, "accepted": accepted}
     model.train()
-    return sum(value["one_step_loss"]+value["12_step_rollout_loss"] for value in scores.values())/len(scores), scores
+    return sum(value["one_step_loss"]+value["rollout_loss"] for value in scores.values())/len(scores), scores
 
 
 def train(config):
@@ -77,7 +78,7 @@ def train(config):
             samples[entry["family"]].append((scene, states))
         else:
             valid.append((entry["family"], scene, states))
-    if len(valid) != 4 or any(not rows for rows in samples.values()):
+    if len(valid) != len(config["families"]) or any(not rows for rows in samples.values()):
         raise ValueError("Every family must have independent train/validation scenes")
     model = SharedSolver(config["model"]).to(config["device"])
     cfg = config["training"]

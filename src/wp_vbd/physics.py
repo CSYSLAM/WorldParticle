@@ -64,7 +64,7 @@ def elastic_nodes(scene, x):
     # Bending uses a differentiable scalar energy. Its metric is a deliberately
     # conservative diagonal approximation; it is not a colored VBD sweep.
     if "bend_edges" in scene.values and len(scene.bend_edges):
-        valid = (scene.bend_edges >= 0).all(-1) & (scene.bend_material[:, 0] > 0)
+        valid = scene.bending_indices
         ids = scene.bend_edges[valid]
         if len(ids):
             with torch.enable_grad():
@@ -120,14 +120,49 @@ def joint_proposal(scene, x, q):
     return gx, gq, linear_metric[None, :, None].expand_as(x), angular_metric[None, :, None].expand_as(x)
 
 
-def inertial_target(scene, state, dt):
+def plane_contact(scene, x, start_x, dt):
+    """Newton fixed-penalty normal law and regularized Coulomb metric.
+
+    Normal load used by friction excludes damping, matching the reference.
+    The plane is static; start_x is the start of the physical step, never an
+    iteration-dependent friction anchor. No persistent contact memory is used.
+    """
+    n = scene.plane_normal
+    ke, kd, mu, eps = scene.contact_material.unbind()
+    penetration = (scene.contact_radius-(x*n).sum(-1)+scene.plane_offset).clamp_min(0)
+    active = penetration > 0
+    displacement = x-start_x
+    dn = (displacement*n).sum(-1)
+    normal_load = ke*penetration
+    damp = (kd/dt)*active*(dn < 0)
+    normal_force = normal_load-damp*dn
+    tangent = displacement-dn[..., None]*n
+    norm = (tangent.square().sum(-1)+1e-30).sqrt()
+    epsilon = eps*dt
+    factor = torch.where(norm > epsilon, 1/norm, (2-norm/epsilon)/epsilon)
+    scale = mu*normal_load*factor*(norm > 1e-15)
+    force = normal_force[..., None]*n-scale[..., None]*tangent
+    nn = n[:, None]*n[None, :]
+    tangent_projector = torch.eye(3, device=x.device, dtype=x.dtype)-nn
+    blocks = (ke*active+damp)[..., None, None]*nn+scale[..., None, None]*tangent_projector
+    return -force, blocks
+
+
+def inertial_target(scene, state, dt, force=None, torque=None):
     movable = scene.movable[None, :, None]
     target_x = state.x+dt*state.v+dt*dt*scene.gravity
     target_q = so3.multiply(so3.exp(dt*state.omega), state.q)
+    if force is not None:
+        target_x = target_x+dt*dt*force/scene.mass.clamp_min(1e-8)[None, :, None]
+    if torque is not None:
+        rotation = so3.matrix(state.q)
+        inertia = rotation @ scene.inertia @ rotation.transpose(-1, -2)
+        acceleration = torch.linalg.solve_ex(inertia+1e-8*torch.eye(3, device=state.x.device), torque[..., None], check_errors=False).result.squeeze(-1)
+        target_q = so3.multiply(so3.exp(dt*dt*acceleration), target_q)
     return torch.where(movable, target_x, state.x), torch.where(movable, target_q, state.q)
 
 
-def local_update(scene, x, q, target_x, target_q, dt):
+def local_update(scene, x, q, target_x, target_q, dt, start_x=None):
     mass_h2 = scene.mass.clamp_min(1e-8)/dt**2
     eye = torch.eye(3, device=x.device, dtype=x.dtype)
     gx = mass_h2[None, :, None]*(x-target_x)
@@ -136,15 +171,19 @@ def local_update(scene, x, q, target_x, target_q, dt):
     g_elastic, h_elastic = elastic_nodes(scene, x)
     gx = gx+g_elastic
     blocks = blocks+h_elastic
+    if scene.has_plane:
+        contact_gradient, contact_blocks = plane_contact(scene, x, start_x, dt)
+        gx = gx+contact_gradient
+        blocks = blocks+contact_blocks
     jx, jq, hx, hq = joint_proposal(scene, x, q)
     gx = gx+jx
     blocks = blocks+torch.diag_embed(hx)
-    dx = torch.linalg.solve(blocks.detach()+1e-7*eye, -gx[..., None]).squeeze(-1)
+    dx = torch.linalg.solve_ex(blocks.detach()+1e-7*eye, -gx[..., None], check_errors=False).result.squeeze(-1)
     rotation = so3.matrix(q)
     inertia_world = rotation @ scene.inertia @ rotation.transpose(-1, -2)
     gq = (inertia_world @ so3.log(so3.multiply(q, so3.conjugate(target_q)))[..., None]).squeeze(-1)/dt**2+jq
     angular_blocks = inertia_world/dt**2+torch.diag_embed(hq)+1e-7*eye
-    dr = torch.linalg.solve(angular_blocks.detach(), -gq[..., None]).squeeze(-1)
+    dr = torch.linalg.solve_ex(angular_blocks.detach(), -gq[..., None], check_errors=False).result.squeeze(-1)
     move = scene.movable[None, :, None]
     body = (scene.kind >= 2)[None, :, None]
     return torch.where(move, dx, torch.zeros_like(dx)), torch.where(move & body, dr, torch.zeros_like(dr))

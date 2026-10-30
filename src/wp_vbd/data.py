@@ -30,8 +30,20 @@ class Scene:
         self.length = float(values["reference_length"])
         if "contacts" not in metadata:
             raise ValueError("Scene must explicitly declare its contact mode")
-        if metadata["contacts"]:
-            raise ValueError("Pilot has no validated contact feasibility layer")
+        self.has_plane = metadata["contacts"] == "plane"
+        if metadata["contacts"] and not self.has_plane:
+            raise ValueError("Only explicit analytic plane contact is implemented")
+        if self.has_plane:
+            required = {"plane_normal", "plane_offset", "contact_radius", "contact_material"}
+            if required - values.keys() or bool((values["kind"] >= 2).any()):
+                raise ValueError("Plane contact requires particle geometry and explicit materials")
+            if abs(float(values["plane_normal"].norm())-1) > 1e-6:
+                raise ValueError("Plane normal must be normalized")
+            mat = values["contact_material"]
+            if mat.shape != (4,) or not bool(torch.isfinite(mat).all()) or bool((mat < 0).any()) or float(mat[3]) <= 0:
+                raise ValueError("Invalid contact ke, kd, mixed mu, friction epsilon")
+            if float(values["contact_radius"]) <= 0:
+                raise ValueError("Contact activation radius must be positive")
         if self.length <= 0:
             raise ValueError("Reference length must be positive")
         for key in ("mass", "kind", "movable", "object_id"):
@@ -58,7 +70,26 @@ class Scene:
         self.origin = torch.zeros_like(self.rest_x)
         for label in set(labels):
             mask = self.component == label
-            self.origin[mask] = self.rest_x[mask].mean(0)
+            indices = torch.where(mask)[0]
+            self.origin.index_copy_(0,indices,self.rest_x[indices].mean(0).expand(len(indices),-1))
+        self.component_indices = [torch.where(self.component == label)[0] for label in sorted(set(labels))]
+        self.relation_slots = []
+        for slot in range(4):
+            rows = torch.where(self.relations[:, slot] >= 0)[0]
+            self.relation_slots.append((rows, self.relations[rows, slot]))
+        self.bending_indices = None
+        if "bend_edges" in values:
+            self.bending_indices = torch.where((self.bend_edges >= 0).all(-1) & (self.bend_material[:, 0] > 0))[0]
+        self.merge_plans = []
+        objects, components = self.object_id*4+self.kind, self.component
+        # Shapes and membership depend only on the static object/type layout.
+        # Matching and spatial sorting still depend on each current state.
+        for _ in range(8):
+            groups = [torch.where(objects == group)[0] for group in torch.unique(objects, sorted=True).tolist()]
+            next_objects = torch.cat([objects[ids[0]].expand(max(1, len(ids)//2)) for ids in groups])
+            next_components = torch.cat([components[ids[0]].expand(max(1, len(ids)//2)) for ids in groups])
+            self.merge_plans.append((groups, next_objects, next_components))
+            objects, components = next_objects, next_components
 
     def __getattr__(self, name):
         if name in self.values:
@@ -92,6 +123,17 @@ class Scene:
                     extra[6:9] = self.joint_axis[i]
                     extra[9:13] = self.joint_rest_q[i]
                     extra[13] = self.joint_tag[i]
+                extras.append(extra)
+        self.plane_relation_start = len(rows)
+        if self.has_plane:
+            for i in range(self.n):
+                rows.append([i, -1, -1, -1])
+                tags.append(4)
+                materials.append(self.contact_material)
+                extra = torch.zeros(16, device=self.device)
+                extra[:3] = self.plane_normal
+                extra[3] = self.plane_offset/self.length
+                extra[4] = self.contact_radius/self.length
                 extras.append(extra)
         return (torch.tensor(rows, device=self.device, dtype=torch.long).reshape(-1, 4), torch.tensor(tags, device=self.device), torch.stack(materials) if materials else torch.zeros(0, 4, device=self.device), torch.stack(extras) if extras else torch.zeros(0, 16, device=self.device))
 

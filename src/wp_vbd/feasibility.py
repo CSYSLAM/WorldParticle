@@ -32,10 +32,20 @@ def tetrahedron_prefix_minimum(scene, start, end, alpha):
 def accepted_scale(scene, start, end):
     with torch.no_grad():
         alpha = start.new_ones(start.shape[0])
+        valid = torch.ones_like(alpha, dtype=torch.bool)
+        if scene.has_plane:
+            # Along a linear proposal, signed plane distance is affine. This
+            # guards the physical plane, not the numerical activation offset.
+            a = (start*scene.plane_normal).sum(-1)-scene.plane_offset
+            b = (end*scene.plane_normal).sum(-1)-scene.plane_offset
+            valid = (a >= -1e-7*scene.length).all(-1)
+            bound = (a.clamp_min(0)/(a-b).clamp_min(1e-20)).clamp(0, 1)
+            bound = torch.where(b < 0, 0.99*bound, torch.ones_like(bound))
+            alpha = bound.amin(-1)
         if "tets" not in scene.values or not len(scene.tets):
-            return alpha, torch.ones_like(alpha, dtype=torch.bool)
+            return torch.where(valid, alpha, torch.zeros_like(alpha)), valid
         for _ in range(6):
             minimum = tetrahedron_prefix_minimum(scene, start, end, alpha)
             alpha = torch.where(minimum >= 0.05, alpha, alpha*0.5)
-        valid = tetrahedron_prefix_minimum(scene, start, end, alpha) >= 0.05
+        valid = valid & (tetrahedron_prefix_minimum(scene, start, end, alpha) >= 0.05)
         return torch.where(valid, alpha, torch.zeros_like(alpha)), valid

@@ -1,0 +1,138 @@
+{
+  "status": "PILOT_EXECUTED",
+  "checkpoint": "checkpoints/live_v2/shared.pt",
+  "checkpoint_sha256": "16144ba2bd3ae29600881d7e27cc81febef4da616bda58a19cf886b37deb729e",
+  "checkpoint_step": 2400,
+  "newton_import_blocked": true,
+  "same_checkpoint_all_families": true,
+  "cases": [
+    {
+      "family": "softbody",
+      "scene": ".local/live_v2/data/softbody_07.npz",
+      "learned": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.1650308519601822,
+        "position_error_p95_over_L": 0.3568940758705139,
+        "final_position_rmse_over_L": 0.07126373797655106,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 1.1810466051101685
+      },
+      "physical_only": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.24906548857688904,
+        "position_error_p95_over_L": 0.5834713578224182,
+        "final_position_rmse_over_L": 0.0746392086148262,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 1.350347638130188
+      },
+      "rollout_wall_seconds": 3.8621448460035026,
+      "future_teacher_poison_max_error": 0.0,
+      "replay": "reports/live_v2/softbody_comparison.gif"
+    },
+    {
+      "family": "cloth",
+      "scene": ".local/live_v2/data/cloth_07.npz",
+      "learned": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.557904064655304,
+        "position_error_p95_over_L": 1.2887781858444214,
+        "final_position_rmse_over_L": 0.2445470690727234,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 0.5169097781181335
+      },
+      "physical_only": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.6807104349136353,
+        "position_error_p95_over_L": 1.4273298978805542,
+        "final_position_rmse_over_L": 0.3207782804965973,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 0.3643057942390442
+      },
+      "rollout_wall_seconds": 2.136291871080175,
+      "future_teacher_poison_max_error": 9.777068044058979e-12,
+      "replay": "reports/live_v2/cloth_comparison.gif"
+    },
+    {
+      "family": "joint",
+      "scene": ".local/live_v2/data/joint_07.npz",
+      "learned": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.31952840089797974,
+        "position_error_p95_over_L": 0.5165128707885742,
+        "final_position_rmse_over_L": 0.05799619480967522,
+        "angular_rmse_radians": 1.1982722282409668,
+        "motion_ratio_vs_reference": 1.0217970609664917
+      },
+      "physical_only": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.42437800765037537,
+        "position_error_p95_over_L": 0.5949081778526306,
+        "final_position_rmse_over_L": 0.5771268606185913,
+        "angular_rmse_radians": 1.8171162605285645,
+        "motion_ratio_vs_reference": 0.010979090817272663
+      },
+      "rollout_wall_seconds": 2.3377823890186846,
+      "future_teacher_poison_max_error": 0.0,
+      "replay": "reports/live_v2/joint_comparison.gif"
+    },
+    {
+      "family": "rod",
+      "scene": ".local/live_v2/data/rod_07.npz",
+      "learned": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.13031074404716492,
+        "position_error_p95_over_L": 0.28765544295310974,
+        "final_position_rmse_over_L": 0.16147306561470032,
+        "angular_rmse_radians": 0.39895036816596985,
+        "motion_ratio_vs_reference": 3.5044562816619873
+      },
+      "physical_only": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.0890711322426796,
+        "position_error_p95_over_L": 0.2028336077928543,
+        "final_position_rmse_over_L": 0.017149848863482475,
+        "angular_rmse_radians": 0.2257341593503952,
+        "motion_ratio_vs_reference": 0.7151139378547668
+      },
+      "rollout_wall_seconds": 2.5503664680290967,
+      "future_teacher_poison_max_error": 2.000888343900442e-11,
+      "replay": "reports/live_v2/rod_comparison.gif"
+    },
+    {
+      "family": "cloth_slide",
+      "scene": ".local/live_v2/data/cloth_slide_07.npz",
+      "learned": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.5553451776504517,
+        "position_error_p95_over_L": 1.0247251987457275,
+        "final_position_rmse_over_L": 1.1146252155303955,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 9.889098167419434
+      },
+      "physical_only": {
+        "completed_steps": 240,
+        "accepted_full_horizon": true,
+        "position_rmse_over_L": 0.11388035118579865,
+        "position_error_p95_over_L": 0.11672210693359375,
+        "final_position_rmse_over_L": 0.11659405380487442,
+        "angular_rmse_radians": null,
+        "motion_ratio_vs_reference": 0.08179017156362534
+      },
+      "rollout_wall_seconds": 2.2254655309952796,
+      "future_teacher_poison_max_error": 9.313225746154785e-10,
+      "replay": "reports/live_v2/cloth_slide_comparison.gif"
+    }
+  ],
+  "scope": "Held-out parameter scenes with pilot topologies; no contact and no official demo acceptance claim.",
+  "quality_acceptance": "NOT_ACCEPTED",
+  "quality_reason": "The legacy free-head architecture accumulates substantial 2-second rollout error, especially cloth sliding; kept as comparison for architecture_v2, not a successful new-model demo."
+}

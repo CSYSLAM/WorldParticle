@@ -51,10 +51,10 @@ class Block(nn.Module):
         return h+self.ffn(self.ffn_norm(h))
 
 
-def merge_tokens(h, positions, sizes, objects, components):
+def merge_tokens(h, positions, sizes, objects, components, plan=None):
     features, centers, weights, labels, groups = [], [], [], [], []
-    for group in torch.unique(objects, sorted=True).tolist():
-        ids = torch.where(objects == group)[0]
+    indices = plan[0] if plan is not None else [torch.where(objects == group)[0] for group in torch.unique(objects, sorted=True).tolist()]
+    for ids in indices:
         feat, pos, size = h[:, ids], positions[:, ids], sizes[:, ids]
         n = len(ids)
         if n > 1:
@@ -71,14 +71,28 @@ def merge_tokens(h, positions, sizes, objects, components):
                 similarity = F.normalize(a, dim=-1) @ F.normalize(dest, dim=-1).transpose(-1, -2)
                 match = similarity.argmax(-1)
             sa, sd = size[:, ::2], size[:, 1::2]
-            total = sd.scatter_add(1, match[..., None], sa)
-            feat = (dest*sd).scatter_add(1, match[..., None].expand_as(a), a*sa)/total
-            pos = (pos[:, 1::2]*sd).scatter_add(1, match[..., None].expand(-1, -1, 3), pos[:, ::2]*sa)/total
+            # Sorted prefix sums avoid floating atomic reductions and a dense
+            # merge trace. Shapes remain fixed for CUDA graph capture, including
+            # when deterministic PyTorch scatter_add would synchronize the CPU.
+            order = torch.argsort(match, dim=1, stable=True)
+            sorted_match = match.gather(1,order).contiguous()
+            boundaries = torch.arange(dest.shape[1]+1,device=h.device)[None].expand(h.shape[0],-1).contiguous()
+            boundaries = torch.searchsorted(sorted_match,boundaries)
+            def accumulate(target, source):
+                ordered = source.gather(1,order[...,None].expand_as(source))
+                prefix = torch.cat((torch.zeros_like(ordered[:,:1]),ordered.cumsum(1)),1)
+                low=prefix.gather(1,boundaries[:,:-1,None].expand(-1,-1,source.shape[-1]))
+                high=prefix.gather(1,boundaries[:,1:,None].expand(-1,-1,source.shape[-1]))
+                return target+high-low
+            total = accumulate(sd,sa)
+            feat = accumulate(dest*sd,a*sa)/total
+            pos = accumulate(pos[:,1::2]*sd,pos[:,::2]*sa)/total
             size = total
         features.append(feat); centers.append(pos); weights.append(size)
-        labels.append(components[ids[0]].expand(feat.shape[1]))
-        groups.append(objects[ids[0]].expand(feat.shape[1]))
-    return torch.cat(features, 1), torch.cat(centers, 1), torch.cat(weights, 1), torch.cat(groups), torch.cat(labels)
+        if plan is None:
+            labels.append(components[ids[0]].expand(feat.shape[1]))
+            groups.append(objects[ids[0]].expand(feat.shape[1]))
+    return torch.cat(features, 1), torch.cat(centers, 1), torch.cat(weights, 1), plan[1] if plan is not None else torch.cat(groups), plan[2] if plan is not None else torch.cat(labels)
 
 
 class SharedSolver(nn.Module):
@@ -109,16 +123,21 @@ class SharedSolver(nn.Module):
         mean = (x*mask[None, ..., None]).sum(2, keepdim=True)/mask.sum(-1)[None, :, None, None]
         restmean = (rest*mask[..., None]).sum(1, keepdim=True)/mask.sum(-1)[:, None, None]
         expand = lambda x: x[None].expand(b, *x.shape)
-        inputs = torch.cat((((x-mean)*mask[None, ..., None]/scene.length).flatten(2), expand(((rest-restmean)*mask[..., None]/scene.length).flatten(1)), (state.v[:, safe]*dt/scene.length*mask[None, ..., None]).flatten(2), (state.q[:, safe]*mask[None, ..., None]).flatten(2), expand(torch.log1p(scene.relation_material)/10), expand(mask), expand(F.one_hot(scene.relation_kind, 5).to(x.dtype)), expand(scene.relation_extra)), -1)
+        extra = expand(scene.relation_extra)
+        if scene.has_plane:
+            extra = extra.clone()
+            start = scene.plane_relation_start
+            extra[:, start:, 5] = ((state.x*scene.plane_normal).sum(-1)-scene.plane_offset)/scene.length
+            extra[:, start:, 6:9] = state.v*dt/scene.length
+            extra[:, start:, 9] = (extra[:, start:, 5] < scene.contact_radius/scene.length).to(x.dtype)
+        inputs = torch.cat((((x-mean)*mask[None, ..., None]/scene.length).flatten(2), expand(((rest-restmean)*mask[..., None]/scene.length).flatten(1)), (state.v[:, safe]*dt/scene.length*mask[None, ..., None]).flatten(2), (state.q[:, safe]*mask[None, ..., None]).flatten(2), expand(torch.log1p(scene.relation_material)/10), expand(mask), expand(F.one_hot(scene.relation_kind, 5).to(x.dtype)), extra), -1)
         message = self.relation_encoder(inputs)
         out = state.x.new_zeros(b, n, message.shape[-1])
         # Sum incidence messages, normalized by degree. Multi-node relations stay
         # intact until their complete state has been encoded.
         degree = state.x.new_zeros(n)
-        for slot in range(4):
-            valid = ids[:, slot] >= 0
-            selected = ids[valid, slot]
-            out = out.index_add(1, selected, message[:, valid])
+        for rows, selected in scene.relation_slots:
+            out = out.index_add(1, selected, message[:, rows])
             degree = degree.index_add(0, selected, torch.ones_like(selected, dtype=x.dtype))
         return out/degree.clamp_min(1)[None, :, None]
 
@@ -139,9 +158,9 @@ class SharedSolver(nn.Module):
         coarse_pos, sizes = positions, state.x.new_ones(b, n, 1)
         objects = scene.object_id*4+scene.kind
         components = scene.component
-        for layer in self.encoder:
+        for depth, layer in enumerate(self.encoder):
             latent = layer(latent, latent, components[:, None] == components[None, :])
-            latent, coarse_pos, sizes, objects, components = merge_tokens(latent, coarse_pos, sizes, objects, components)
+            latent, coarse_pos, sizes, objects, components = merge_tokens(latent, coarse_pos, sizes, objects, components, scene.merge_plans[depth])
         decoded = h
         for layer in self.decoder:
             decoded = layer(decoded+relation, latent, scene.component[:, None] == components[None, :])
@@ -149,22 +168,19 @@ class SharedSolver(nn.Module):
         # Component-level root-preserving gate for the implemented local model.
         local_size = (dx/scene.length).square().sum(-1)+dr.square().sum(-1)
         gate = torch.zeros_like(local_size)
-        for component in torch.unique(scene.component).tolist():
-            mask = scene.component == component
-            norm = (local_size[:, mask].mean(-1)+1e-12).sqrt()-1e-6
-            gate[:, mask] = (norm/(norm+1e-3))[:, None]
+        for ids in scene.component_indices:
+            norm = (local_size[:, ids].mean(-1)+1e-12).sqrt()-1e-6
+            gate = gate.index_copy(1,ids,(norm/(norm+1e-3))[:,None].expand(-1,len(ids)))
         raw = raw.tanh()*gate[..., None]
         return raw[..., :3]*scene.length*self.config["max_translation_over_L"], raw[..., 3:]*self.config["max_rotation"]
 
-    def forward(self, scene, state, dt, *, learned=True):
-        if scene.metadata.get("contacts"):
-            raise ValueError("Contact geometry is outside the validated pilot")
-        target_x, target_q = inertial_target(scene, state, dt)
+    def forward(self, scene, state, dt, *, learned=True, force=None, torque=None):
+        target_x, target_q = inertial_target(scene, state, dt, force, torque)
         x, q = state.x, state.q
         accepted = torch.ones(x.shape[0], device=x.device, dtype=torch.bool)
         min_alpha = x.new_ones(x.shape[0])
         for _ in range(self.config["unroll"]):
-            dx, dr = local_update(scene, x, q, target_x, target_q, dt)
+            dx, dr = local_update(scene, x, q, target_x, target_q, dt, state.x)
             if learned:
                 current = State(x, q, state.v, state.omega)
                 nx, nr = self.correction(scene, current, target_x, dx, dr, dt)
@@ -180,4 +196,4 @@ class SharedSolver(nn.Module):
             q = so3.multiply(so3.exp(alpha[:, None, None]*dr), q)
         velocity = (x-state.x)/dt
         omega = so3.log(so3.multiply(q, so3.conjugate(state.q)))/dt
-        return State(x, q, velocity, omega), {"accepted": accepted, "min_alpha": min_alpha, "contact_safety": "UNSUPPORTED"}
+        return State(x, q, velocity, omega), {"accepted": accepted, "min_alpha": min_alpha, "contact_safety": "ANALYTIC_PLANE" if scene.has_plane else "NO_CONTACT"}

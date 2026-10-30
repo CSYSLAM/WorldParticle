@@ -11,6 +11,8 @@ import time
 
 import numpy as np
 
+from .adapters import export_static
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,12 +25,8 @@ def digest(path):
     return h.hexdigest()
 
 
-def np_qmul(a, b):
-    return np.concatenate((a[3]*b[:3] + b[3]*a[:3] + np.cross(a[:3], b[:3]), [a[3]*b[3]-np.dot(a[:3], b[:3])]))
 
 
-def np_rotate(q, x):
-    return x + 2*np.cross(q[:3], np.cross(q[:3], x) + q[3]*x)
 
 
 def make_scene(family, index, config, newton, wp):
@@ -37,13 +35,25 @@ def make_scene(family, index, config, newton, wp):
     builder = newton.ModelBuilder(gravity=tuple(gravity))
     params = {}
     if family == "softbody":
-        mu = float(rng.uniform(800, 1800))
+        mu = float(rng.uniform(800, 1800)*config.get("softbody_stiffness_scale", 1))
         params = dict(mu=mu, lmbd=1.5*mu, density=float(rng.uniform(600, 1000)))
         builder.add_soft_grid(pos=wp.vec3(0, 0, 2), rot=wp.quat_identity(), vel=wp.vec3(0), dim_x=2, dim_y=1, dim_z=1, cell_x=0.12, cell_y=0.12, cell_z=0.12, density=params["density"], k_mu=mu, k_lambda=1.5*mu, k_damp=0, fix_left=True, particle_radius=0.005)
     elif family == "cloth":
         mu = float(rng.uniform(60, 160))
         params = dict(mu=mu, lmbd=1.5*mu, mass=float(rng.uniform(0.02, 0.04)), bending=0.04)
         builder.add_cloth_grid(pos=wp.vec3(0, 0, 2), rot=wp.quat_identity(), vel=wp.vec3(0), dim_x=3, dim_y=3, cell_x=0.1, cell_y=0.1, mass=params["mass"], fix_left=True, tri_ke=mu, tri_ka=1.5*mu, tri_kd=0, edge_ke=params["bending"], edge_kd=0, particle_radius=0.005)
+    elif family == "cloth_slide":
+        from .assets import load_asset_spec, build_asset
+        spec = load_asset_spec(ROOT/"assets/live/cloth_slide.json")
+        spec["material"].update(mu=float(rng.uniform(60, 160)), lmbd=float(rng.uniform(90, 240)), mass=float(rng.uniform(.02, .04)), bending=float(rng.uniform(.02, .07)))
+        friction = [0, .2, .6, .1, .4, .8, .35, .5][index]
+        spec["plane"].update(particle_mu=friction, ground_mu=friction)
+        spec.update(gravity=gravity.tolist(), velocity=[float(rng.uniform(.35, .7)),0,0])
+        model, _, _ = build_asset(spec, config["device"], newton, wp)
+        params = {**spec["material"], "plane": spec["plane"], "asset_spec": spec}
+        pipeline = newton.CollisionPipeline(model, deterministic=True, soft_contact_gap=.02)
+        solver = newton.solvers.SolverVBD(model, iterations=config["teacher_iterations"], friction_epsilon=spec["plane"]["friction_epsilon"], particle_enable_self_contact=False, rigid_soft_enable_dat=False, collision_pipeline=pipeline, deterministic=wp.DeterministicMode.RUN_TO_RUN)
+        return model, solver, params, gravity
     elif family == "joint":
         params = dict(linear_ke=2e4, angular_ke=2e3, mass=float(rng.uniform(0.3, 0.6)))
         root = builder.add_link(xform=wp.transform((0, 0, 2), wp.quat_identity()))
@@ -69,74 +79,10 @@ def make_scene(family, index, config, newton, wp):
     return model, solver, params, gravity
 
 
-def export_static(family, model, params, gravity, newton):
-    kind = {"softbody": 0, "cloth": 1, "joint": 2, "rod": 3}[family]
-    nodes = family in ("softbody", "cloth")
-    def get(name, shape, dtype=np.float32):
-        value = getattr(model, name, None)
-        return np.asarray(value.numpy(), dtype=dtype).reshape(shape) if value is not None else np.zeros(tuple(max(0, dim) for dim in shape), dtype=dtype)
-    if nodes:
-        n = model.particle_count
-        rest_x = model.particle_q.numpy()
-        rest_q = np.tile([0, 0, 0, 1], (n, 1)).astype(np.float32)
-        mass = model.particle_mass.numpy()
-        movable = model.particle_inv_mass.numpy() > 0
-        inertia = np.tile(np.eye(3, dtype=np.float32), (n, 1, 1))
-    else:
-        n = model.body_count
-        poses = model.body_q.numpy()
-        com = model.body_com.numpy()
-        rest_q = poses[:, 3:7]
-        rest_x = np.stack([p[:3]+np_rotate(p[3:7], c) for p, c in zip(poses, com)])
-        if np.max(np.abs(com), initial=0) > 1e-7:
-            raise ValueError("Pilot exporter requires body origins at COM; add a general adapter before other models")
-        mass = model.body_mass.numpy()
-        movable = model.body_inv_mass.numpy() > 0
-        inertia = model.body_inertia.numpy()
-    out = dict(rest_x=rest_x, rest_q=rest_q, mass=mass, movable=movable, inertia=inertia, kind=np.full(n, kind, np.int64), object_id=np.zeros(n, np.int64), gravity=gravity, reference_length=np.array(0.4, np.float32))
-    if family == "joint":
-        out["object_id"] = np.arange(n, dtype=np.int64)
-    if nodes:
-        out.update(tets=get("tet_indices", (-1, 4), np.int64), tet_Dm=get("tet_poses", (-1, 3, 3)), tet_material=get("tet_materials", (-1, 3)), triangles=get("tri_indices", (-1, 3), np.int64), tri_Dm=get("tri_poses", (-1, 2, 2)), tri_area=get("tri_areas", (-1,)), tri_material=get("tri_materials", (-1, 5)), bend_edges=get("edge_indices", (-1, 4), np.int64), bend_angle=get("edge_rest_angle", (-1,)), bend_length=get("edge_rest_length", (-1,)), bend_material=get("edge_bending_properties", (-1, 2)))
-        # Newton releases have also used plural rest-angle/length names.
-        for target, source in (("bend_angle", "edge_rest_angles"), ("bend_length", "edge_rest_lengths")):
-            value = getattr(model, source, None)
-            if value is not None:
-                out[target] = value.numpy()
-    else:
-        ids = [j for j, jt in enumerate(model.joint_type.numpy()) if jt != int(newton.JointType.FREE)]
-        parents, children = model.joint_parent.numpy(), model.joint_child.numpy()
-        xp, xc = model.joint_X_p.numpy(), model.joint_X_c.numpy()
-        types = model.joint_type.numpy()
-        pairs, tags, kp, kc, qp, qc, axes, materials, rest_rel = [], [], [], [], [], [], [], [], []
-        ghost = len(out["rest_x"])
-        if any(parents[j] < 0 for j in ids):
-            out["rest_x"] = np.concatenate((out["rest_x"], [[0, 0, 0]]))
-            out["rest_q"] = np.concatenate((out["rest_q"], [[0, 0, 0, 1]]))
-            out["mass"] = np.r_[out["mass"], 0]
-            out["movable"] = np.r_[out["movable"], False]
-            out["inertia"] = np.concatenate((out["inertia"], np.eye(3)[None]))
-            out["kind"] = np.r_[out["kind"], kind]
-            out["object_id"] = np.r_[out["object_id"], int(out["object_id"].max())+1]
-        for j in ids:
-            p, c = int(parents[j]), int(children[j])
-            p = ghost if p < 0 else p
-            tag = {int(newton.JointType.REVOLUTE): 0, int(newton.JointType.ROD): 1, int(newton.JointType.FIXED): 2}[int(types[j])]
-            pairs.append([p, c]); tags.append(tag)
-            kp.append(xp[j, :3]); kc.append(xc[j, :3]); qp.append(xp[j, 3:]); qc.append(xc[j, 3:])
-            axes.append([0, 1, 0] if tag == 0 else [0, 0, 1])
-            materials.append([params["stretch"], params["shear"], params["bending"], params["twist"]] if tag == 1 else [params["linear_ke"], params["linear_ke"], params["angular_ke"], params["angular_ke"]])
-            qa = np_qmul(out["rest_q"][p], xp[j, 3:]); qb = np_qmul(out["rest_q"][c], xc[j, 3:])
-            rest_rel.append(np_qmul(qa*np.array([-1, -1, -1, 1]), qb))
-        out.update(joints=np.array(pairs, np.int64).reshape(-1, 2), joint_tag=np.array(tags, np.int64), anchor_p=np.array(kp).reshape(-1, 3), anchor_c=np.array(kc).reshape(-1, 3), anchor_qp=np.array(qp).reshape(-1, 4), anchor_qc=np.array(qc).reshape(-1, 4), joint_axis=np.array(axes).reshape(-1, 3), joint_material=np.array(materials).reshape(-1, 4), joint_rest_q=np.array(rest_rel).reshape(-1, 4))
-    for key, value in out.items():
-        if np.asarray(value).dtype.kind == "f":
-            out[key] = np.asarray(value, dtype=np.float32)
-    return out
 
 
 def simulate(model, solver, family, static, config, wp, steps=None):
-    node = family in ("softbody", "cloth")
+    node = family.split("_")[0] in ("softbody", "cloth")
     a, b = model.state(), model.state()
     control = model.control()
     def reset_numeric():
@@ -193,18 +139,32 @@ def generate(config, *, only=None):
     wp.init(); wp.set_device(config["device"])
     directory = ROOT / config["data_dir"]; directory.mkdir(parents=True, exist_ok=True)
     report_dir = ROOT / config["report_dir"]; report_dir.mkdir(parents=True, exist_ok=True)
-    manifest = {"status": "RUNNING", "config": config, "source_sha": actual, "generator_sha256": digest(__file__), "teacher": "SolverVBD offline only; contacts disabled; zero material damping; per-step numerical multipliers cold-started", "scenes": [], "convergence": []}
+    manifest = {"status": "RUNNING", "config": config, "source_sha": actual, "generator_sha256": digest(__file__), "adapter_sha256": digest(Path(__file__).with_name("adapters.py")), "teacher": "SolverVBD offline only; contacts only in explicitly marked plane scenes; zero material damping; per-step numerical multipliers cold-started", "scenes": [], "convergence": []}
     for family in ([only] if only else config["families"]):
         for index in range(config["scenes_per_family"]):
             scene_start = time.perf_counter()
             model, solver, params, gravity = make_scene(family, index, config, newton, wp)
-            static = export_static(family, model, params, gravity, newton)
+            static = export_static(family.split("_")[0], model, params, gravity, newton)
+            if family == "cloth_slide":
+                plane = params["plane"]
+                static.update(plane_normal=np.asarray([0,0,1], np.float32), plane_offset=np.asarray(plane["height"], np.float32), contact_radius=np.asarray(plane["activation_radius"], np.float32), contact_material=np.asarray([plane["ke"], plane["kd"], .5*(plane["particle_mu"]+plane["ground_mu"]), plane["friction_epsilon"]], np.float32))
             trajectory = simulate(model, solver, family, static, config, wp)
+            quality = {}
+            if len(static.get("tets", [])):
+                points = trajectory["x"][:, static["tets"]]
+                deformation = (points[:, :, 1:]-points[:, :, :1]).swapaxes(-1,-2) @ static["tet_Dm"]
+                quality["minimum_detF"] = float(np.linalg.det(deformation).min())
+                if quality["minimum_detF"] < .05:
+                    manifest.update(status="FAIL", failure={"family":family, "index":index, **quality})
+                    (report_dir/"data_manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
+                    raise RuntimeError(f"Teacher trajectory violates tetrahedron contract: {quality}")
             split = next(key for key, indices in config["splits"].items() if index in indices)
-            metadata = {"family": family, "index": index, "split": split, "params": params, "dt": config["dt"], "source_sha": actual, "contacts": False}
+            metadata = {"family": family, "index": index, "split": split, "params": params, "dt": config["dt"], "source_sha": actual, "contacts": "plane" if family == "cloth_slide" else False}
+            if family == "cloth_slide" and float(trajectory["x"][...,2].min()) < float(static["plane_offset"]):
+                raise RuntimeError("Teacher crossed physical plane; retain failure and fix data contract")
             path = directory / f"{family}_{index:02d}.npz"
             np.savez_compressed(path, **static, **trajectory, metadata=np.array(json.dumps(metadata)))
-            entry = {**metadata, "path": str(path.relative_to(ROOT)), "sha256": digest(path), "bytes": path.stat().st_size, "nodes": len(static["rest_x"]), "seconds": time.perf_counter()-scene_start}
+            entry = {**metadata, **quality, "path": str(path.relative_to(ROOT)), "sha256": digest(path), "bytes": path.stat().st_size, "nodes": len(static["rest_x"]), "seconds": time.perf_counter()-scene_start}
             manifest["scenes"].append(entry)
             if index == 0:
                 cfg = {**config, "teacher_iterations": config["convergence_iterations"]}
