@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "reproduced_training_step": 178,
+  "dataset": "cloth_train",
+  "indices": [
+    351
+  ],
+  "loss": 17.286293029785156,
+  "all_individual_gradients_finite": true,
+  "FP32_norm_overflow": true,
+  "FP64_norm": 1.265963708030585e+21,
+  "clipped_gradient_norm": 1.0
+}

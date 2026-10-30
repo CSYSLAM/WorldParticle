@@ -1,0 +1,58 @@
+"""Load original Newton examples without changing their authored physics."""
+
+import importlib
+import inspect
+from pathlib import Path
+import sys
+
+NEWTON_ROOT=Path('/home/oem/code/engine/newton')
+
+
+def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False):
+    sys.path.insert(0,str(NEWTON_ROOT))
+    import newton
+    import newton.examples
+    import warp as wp
+    original=newton.solvers.SolverVBD
+    configurations=[]
+
+    class InferenceOnly:
+        register_custom_attributes=original.register_custom_attributes
+        def __init__(self,model,*args,**kwargs):
+            self.model=model;self.device=model.device;self.iterations=kwargs.get('iterations',10)
+            self.contacts=None
+        def step(self,*args,**kwargs):raise RuntimeError('Full VBD is forbidden in inference construction')
+
+    class TrackedSolver(original if reference else InferenceOnly):
+        def __init__(self,*args,**kwargs):
+            bound=inspect.signature(original).bind(*args,**kwargs);bound.apply_defaults()
+            values={key:value for key,value in bound.arguments.items() if key not in ('model','collision_pipeline')}
+            if iterations is not None:kwargs['iterations']=iterations
+            if reference:kwargs['deterministic']=wp.DeterministicMode.RUN_TO_RUN
+            super().__init__(*args,**kwargs)
+            configurations.append((self,values))
+    newton.solvers.SolverVBD=TrackedSolver
+    replaced=[]
+    try:
+        module=importlib.import_module('newton.examples.'+identifier)
+        cls=module.Example
+        parser=cls.create_parser() if hasattr(cls,'create_parser') else newton.examples.create_parser()
+        args=parser.parse_args(list(arguments))
+        for action in parser._actions:
+            if action.dest in ('solver','solver_type') and action.choices and 'vbd' in action.choices:setattr(args,action.dest,'vbd')
+            if action.dest=='payload_kind' and action.choices and 'vbd-cable' in action.choices:args.payload_kind='vbd-cable'
+        if not hasattr(args,'solver'):args.solver='vbd'
+        if not preserve_defaults:args.seed=20261030;args.num_frames=120
+        args.viewer='null';args.test=False
+        if viewer is None:viewer=newton.viewer.ViewerNull(num_frames=args.num_frames or 120)
+        # Capturing would run physics during the construction audit. The
+        # original step/simulate/control methods remain available afterwards.
+        def no_capture(self,*unused,**kwargs):self.graph=None
+        for name in dir(cls):
+            if not allow_capture and 'capture' in name and callable(getattr(cls,name)):
+                replaced.append((name,getattr(cls,name)));setattr(cls,name,no_capture)
+        example=cls(viewer,args)
+        return example,configurations,vars(args)
+    finally:
+        newton.solvers.SolverVBD=original
+        for name,value in replaced:setattr(cls,name,value)

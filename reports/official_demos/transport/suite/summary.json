@@ -1,0 +1,449 @@
+{
+  "status": "ROLLOUTS_COMPLETE",
+  "checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "cases": [
+    {
+      "dataset_id": "cloth_train",
+      "reference_sha256": "4d428c20eeb4fddb1d6226e1717826aa484742544da72d9dc05c70469c9fd050",
+      "rollout": {
+        "dataset": ".local/official_v5/default/cloth_train.npz",
+        "demo": "vbd.example_cloth_stiff_material_hanging",
+        "accepted": true,
+        "completed_substeps": 1200,
+        "requested_substeps": 1200,
+        "physical_seconds": 1.9999999999999998,
+        "dt": 0.0016666666666666666,
+        "objects": [
+          {
+            "name": "cloth_0",
+            "family": "cloth",
+            "rmse_over_L": 0.1370336264371872,
+            "p95_over_L": 0.30263805389404297,
+            "scene_length_m": 1.499999761581421,
+            "object_length_m": 1.499999761581421,
+            "rmse_m": 0.2055504069844183,
+            "rmse_over_object_length": 0.1370336264371872,
+            "p95_over_object_length": 0.30263805389404297,
+            "angular_rmse": null
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": null,
+        "maximum_linear_velocity": 7.6749138832092285,
+        "step_median_ms": 103.47869247198105,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 0,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "reports/official_demos/transport/cloth_train_prediction.npz",
+        "prediction_sha256": "0204bdec031fcc11c8d8fb308089a6211a9af579ebce3484957679752a7a44c4"
+      },
+      "original_test_final": {
+        "demo": "vbd.example_cloth_stiff_material_hanging",
+        "reference_data_sha256": "4d428c20eeb4fddb1d6226e1717826aa484742544da72d9dc05c70469c9fd050",
+        "teacher_iterations": 10,
+        "physical_seconds": 1.9999999999999998,
+        "status": "PASS",
+        "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
+        "prediction_sha256": "0204bdec031fcc11c8d8fb308089a6211a9af579ebce3484957679752a7a44c4"
+      }
+    },
+    {
+      "dataset_id": "softbody_train",
+      "reference_sha256": "dc34e3241c77f5284de0b8d4a901b7694fd3432b415e4b01fdb68e32ad7ced69",
+      "rollout": {
+        "dataset": "/home/oem/code/worldparticle/.local/official_v5/default/softbody_train.npz",
+        "demo": "softbody.example_softbody_hanging",
+        "accepted": true,
+        "completed_substeps": 1200,
+        "requested_substeps": 1200,
+        "physical_seconds": 1.9999999999999998,
+        "dt": 0.0016666666666666666,
+        "objects": [
+          {
+            "name": "softbody_0",
+            "family": "softbody",
+            "rmse_over_L": 0.05863754078745842,
+            "p95_over_L": 0.12490028142929077,
+            "scene_length_m": 2.200000047683716,
+            "object_length_m": 1.2000000476837158,
+            "rmse_m": 0.12900259252846435,
+            "rmse_over_object_length": 0.10750215616863508,
+            "p95_over_object_length": 0.22898384515112385,
+            "angular_rmse": null
+          },
+          {
+            "name": "softbody_1",
+            "family": "softbody",
+            "rmse_over_L": 0.0007045243983156979,
+            "p95_over_L": 0.0015252864686772227,
+            "scene_length_m": 2.200000047683716,
+            "object_length_m": 1.2000000476837158,
+            "rmse_m": 0.0015499537098888766,
+            "rmse_over_object_length": 0.0012916280402493767,
+            "p95_over_object_length": 0.002796358475400378,
+            "angular_rmse": null
+          },
+          {
+            "name": "softbody_2",
+            "family": "softbody",
+            "rmse_over_L": 0.00038852787110954523,
+            "p95_over_L": 0.00081000936916098,
+            "scene_length_m": 2.200000047683716,
+            "object_length_m": 1.2000000476837158,
+            "rmse_m": 0.0008547613349674521,
+            "rmse_over_object_length": 0.0007123010841685747,
+            "p95_over_object_length": 0.0014850171499727306,
+            "angular_rmse": null
+          },
+          {
+            "name": "softbody_3",
+            "family": "softbody",
+            "rmse_over_L": 0.0004196366935502738,
+            "p95_over_L": 0.0009592166752554476,
+            "scene_length_m": 2.200000047683716,
+            "object_length_m": 1.2000000476837158,
+            "rmse_m": 0.0009232007458204392,
+            "rmse_over_object_length": 0.0007693339242797825,
+            "p95_over_object_length": 0.0017585638728717834,
+            "angular_rmse": null
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": 0.044751476496458054,
+        "maximum_linear_velocity": 4.054867267608643,
+        "step_median_ms": 139.620327972807,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 0,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/softbody_train/00_softbody_train_prediction.npz",
+        "prediction_sha256": "dab4fbd23c5fe922481687fe9b816dac9b82379a4824ad736a625e7b3fe8b915"
+      },
+      "original_test_final": {
+        "demo": "softbody.example_softbody_hanging",
+        "reference_data_sha256": "dc34e3241c77f5284de0b8d4a901b7694fd3432b415e4b01fdb68e32ad7ced69",
+        "teacher_iterations": 10,
+        "physical_seconds": 1.9999999999999998,
+        "status": "PASS",
+        "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
+        "prediction_sha256": "dab4fbd23c5fe922481687fe9b816dac9b82379a4824ad736a625e7b3fe8b915"
+      }
+    },
+    {
+      "dataset_id": "stretch_train",
+      "reference_sha256": "c67a75d3f5aca577421e9eb5f377b3e42f49ac321dd0e81e2d4605e5b3d092b8",
+      "rollout": {
+        "dataset": "/home/oem/code/worldparticle/.local/official_v5/controlled/stretch_train.npz",
+        "demo": "vbd.example_cloth_stiff_material_stretch",
+        "accepted": true,
+        "completed_substeps": 3600,
+        "requested_substeps": 3600,
+        "physical_seconds": 6.0,
+        "dt": 0.0016666666666666666,
+        "objects": [
+          {
+            "name": "cloth_0",
+            "family": "cloth",
+            "rmse_over_L": 0.00011790955613832921,
+            "p95_over_L": 0.0002636220888234675,
+            "scene_length_m": 7.400000095367432,
+            "object_length_m": 1.0,
+            "rmse_m": 0.0008725307266683677,
+            "rmse_over_object_length": 0.0008725307266683677,
+            "p95_over_object_length": 0.001950803482434621,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth_1",
+            "family": "cloth",
+            "rmse_over_L": 0.00011544954759301618,
+            "p95_over_L": 0.00024946502526290715,
+            "scene_length_m": 7.400000095367432,
+            "object_length_m": 1.0,
+            "rmse_m": 0.0008543266631984466,
+            "rmse_over_object_length": 0.0008543266631984466,
+            "p95_over_object_length": 0.0018460412107363516,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth_2",
+            "family": "cloth",
+            "rmse_over_L": 0.00010892229329328984,
+            "p95_over_L": 0.00024068249331321567,
+            "scene_length_m": 7.400000095367432,
+            "object_length_m": 1.0,
+            "rmse_m": 0.0008060249807579842,
+            "rmse_over_object_length": 0.0008060249807579842,
+            "p95_over_object_length": 0.0017810504734710672,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth_3",
+            "family": "cloth",
+            "rmse_over_L": 0.0001407004747306928,
+            "p95_over_L": 0.0002731923304963857,
+            "scene_length_m": 7.400000095367432,
+            "object_length_m": 1.0,
+            "rmse_m": 0.0010411835264253697,
+            "rmse_over_object_length": 0.0010411835264253697,
+            "p95_over_object_length": 0.002021623271726905,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth_4",
+            "family": "cloth",
+            "rmse_over_L": 0.00014986516907811165,
+            "p95_over_L": 0.00028765021124854684,
+            "scene_length_m": 7.400000095367432,
+            "object_length_m": 1.0,
+            "rmse_m": 0.0011090022654702825,
+            "rmse_over_object_length": 0.0011090022654702825,
+            "p95_over_object_length": 0.0021286115906717085,
+            "angular_rmse": null
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": null,
+        "maximum_linear_velocity": 0.4855199456214905,
+        "step_median_ms": 99.1832468425855,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 0,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/stretch_train/00_stretch_train_prediction.npz",
+        "prediction_sha256": "8ce7cbbc50c550e6162a44cf236bfc36d2e36943d9345cdb6ee460ad1c098ac6"
+      },
+      "original_test_final": {
+        "demo": "vbd.example_cloth_stiff_material_stretch",
+        "reference_data_sha256": "c67a75d3f5aca577421e9eb5f377b3e42f49ac321dd0e81e2d4605e5b3d092b8",
+        "teacher_iterations": 20,
+        "physical_seconds": 6.0,
+        "status": "PASS",
+        "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
+        "prediction_sha256": "8ce7cbbc50c550e6162a44cf236bfc36d2e36943d9345cdb6ee460ad1c098ac6"
+      }
+    },
+    {
+      "dataset_id": "rigid_train",
+      "reference_sha256": "663a302d5ee27dbedaa869a1dbbbaa1e2df411510480f3db9ea379fd77453381",
+      "rollout": {
+        "dataset": "/home/oem/code/worldparticle/.local/official_v5/default/rigid_train.npz",
+        "demo": "basic.example_basic_dzhanibekov",
+        "accepted": true,
+        "completed_substeps": 1920,
+        "requested_substeps": 1920,
+        "physical_seconds": 8.0,
+        "dt": 0.004166666666666667,
+        "objects": [
+          {
+            "name": "rigid_0",
+            "family": "rigid",
+            "rmse_over_L": 1.4783976126642173e-11,
+            "p95_over_L": 2.4198421044729912e-11,
+            "scene_length_m": 0.10000000149011612,
+            "object_length_m": 0.10000000149011612,
+            "rmse_m": 1.4783976346940585e-12,
+            "rmse_over_object_length": 1.4783976126642173e-11,
+            "p95_over_object_length": 2.4198421044729912e-11,
+            "angular_rmse": 0.975925862789154
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": null,
+        "maximum_linear_velocity": 0.0,
+        "step_median_ms": 5.456840619444847,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 45,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/rigid_train/00_rigid_train_prediction.npz",
+        "prediction_sha256": "46cad7e580198eea28afd66bc08deeef851a6a06f84cf25bef8d03680a1079a4"
+      },
+      "original_test_final": {
+        "demo": "basic.example_basic_dzhanibekov",
+        "reference_data_sha256": "663a302d5ee27dbedaa869a1dbbbaa1e2df411510480f3db9ea379fd77453381",
+        "teacher_iterations": 4,
+        "physical_seconds": 8.0,
+        "status": "PASS",
+        "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
+        "prediction_sha256": "46cad7e580198eea28afd66bc08deeef851a6a06f84cf25bef8d03680a1079a4"
+      }
+    },
+    {
+      "dataset_id": "replay_coupled/9",
+      "reference_sha256": "3cdddeea50048e7c161b44b858df01f8a7ff277634bccfff40be15a6c7603205",
+      "rollout": {
+        "dataset": "/home/oem/code/worldparticle/.local/coupling_v3/data/mixed_09.npz",
+        "demo": "mixed_replay",
+        "accepted": true,
+        "completed_substeps": 240,
+        "requested_substeps": 240,
+        "physical_seconds": 2.0,
+        "dt": 0.008333333333333333,
+        "objects": [
+          {
+            "name": "joint",
+            "family": "joint",
+            "rmse_over_L": 2.3295089704333805e-05,
+            "p95_over_L": 4.0578594052931294e-05,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 9.318036020583077e-06,
+            "rmse_over_object_length": 2.3295089704333805e-05,
+            "p95_over_object_length": 4.0578594052931294e-05,
+            "angular_rmse": 7.306694169528782e-05
+          },
+          {
+            "name": "free_box",
+            "family": "rigid",
+            "rmse_over_L": 0.06874013692140579,
+            "p95_over_L": 0.07773754000663757,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 0.02749605517828546,
+            "rmse_over_object_length": 0.06874013692140579,
+            "p95_over_object_length": 0.07773754000663757,
+            "angular_rmse": 0.020064765587449074
+          },
+          {
+            "name": "softbody",
+            "family": "softbody",
+            "rmse_over_L": 0.00035783066414296627,
+            "p95_over_L": 0.0006716166972182691,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.23999999463558197,
+            "rmse_m": 0.00014313226779002347,
+            "rmse_over_object_length": 0.0005963844624553293,
+            "p95_over_object_length": 0.0011193612037299022,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth",
+            "family": "cloth",
+            "rmse_over_L": 0.07265854626893997,
+            "p95_over_L": 0.09186019003391266,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.29999998211860657,
+            "rmse_m": 0.029063418940654673,
+            "rmse_over_object_length": 0.09687806890989846,
+            "p95_over_object_length": 0.12248026250404075,
+            "angular_rmse": null
+          },
+          {
+            "name": "rod",
+            "family": "rod",
+            "rmse_over_L": 2.8098000257159583e-05,
+            "p95_over_L": 6.520337774418294e-05,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 1.1239200270340966e-05,
+            "rmse_over_object_length": 2.8098000257159583e-05,
+            "p95_over_object_length": 6.520337774418294e-05,
+            "angular_rmse": 0.00018973788246512413
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": 0.6631452441215515,
+        "maximum_linear_velocity": 0.9573741555213928,
+        "step_median_ms": 41.334091452881694,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 0,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/replay_coupled_9/00_mixed_09_prediction.npz",
+        "prediction_sha256": "c57641f606c12bedf116a22684cdd07d8da90fc1b1670865d85112f9203b5af2"
+      },
+      "original_test_final": null
+    },
+    {
+      "dataset_id": "replay_legacy_plane/9",
+      "reference_sha256": "aa87d57c1cd998b91975d4fe50c6399de49eb5da4f4c167432d7865c95ec2c1e",
+      "rollout": {
+        "dataset": "/home/oem/code/worldparticle/.local/mixed_response_v1/data/mixed_09.npz",
+        "demo": "mixed_replay",
+        "accepted": true,
+        "completed_substeps": 240,
+        "requested_substeps": 240,
+        "physical_seconds": 2.0,
+        "dt": 0.008333333333333333,
+        "objects": [
+          {
+            "name": "joint",
+            "family": "joint",
+            "rmse_over_L": 2.3295089704333805e-05,
+            "p95_over_L": 4.0578594052931294e-05,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 9.318036020583077e-06,
+            "rmse_over_object_length": 2.3295089704333805e-05,
+            "p95_over_object_length": 4.0578594052931294e-05,
+            "angular_rmse": 7.306694169528782e-05
+          },
+          {
+            "name": "free_box",
+            "family": "rigid",
+            "rmse_over_L": 0.0027453911025077105,
+            "p95_over_L": 0.0029893219470977783,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 0.0010981564573668903,
+            "rmse_over_object_length": 0.0027453911025077105,
+            "p95_over_object_length": 0.0029893219470977783,
+            "angular_rmse": 0.0002247556549264118
+          },
+          {
+            "name": "softbody",
+            "family": "softbody",
+            "rmse_over_L": 0.00035783066414296627,
+            "p95_over_L": 0.0006716166972182691,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.23999999463558197,
+            "rmse_m": 0.00014313226779002347,
+            "rmse_over_object_length": 0.0005963844624553293,
+            "p95_over_object_length": 0.0011193612037299022,
+            "angular_rmse": null
+          },
+          {
+            "name": "cloth",
+            "family": "cloth",
+            "rmse_over_L": 0.001957883592694998,
+            "p95_over_L": 0.004069928079843521,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.29999998211860657,
+            "rmse_m": 0.0007831534487478947,
+            "rmse_over_object_length": 0.0026105116514249355,
+            "p95_over_object_length": 0.005426571177435748,
+            "angular_rmse": null
+          },
+          {
+            "name": "rod",
+            "family": "rod",
+            "rmse_over_L": 2.8098000257159583e-05,
+            "p95_over_L": 6.520337774418294e-05,
+            "scene_length_m": 0.4000000059604645,
+            "object_length_m": 0.4000000059604645,
+            "rmse_m": 1.1239200270340966e-05,
+            "rmse_over_object_length": 2.8098000257159583e-05,
+            "p95_over_object_length": 6.520337774418294e-05,
+            "angular_rmse": 0.00018973788246512413
+          }
+        ],
+        "failure": null,
+        "fixed_position_max_error": 0.0,
+        "minimum_detF": 0.6631452441215515,
+        "maximum_linear_velocity": 1.3946129083633423,
+        "step_median_ms": 46.405064524151385,
+        "future_teacher_poison_error": 0.0,
+        "numerical_root_entity_count": 0,
+        "entire_scene_stationary_steps": 0,
+        "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/replay_legacy_plane_9/00_mixed_09_prediction.npz",
+        "prediction_sha256": "45a17c744beb0e35fbcb9938ee8471df778f370cbc68bb490ab06ea6591daa54"
+      },
+      "original_test_final": null
+    }
+  ],
+  "all_51_demo_acceptance": false,
+  "scope": "Default authored assets/parameters (training cases) plus two prior held-out mixed cases. Autonomous rollout, not an unseen-asset claim.",
+  "original_final_tests_pass": true
+}

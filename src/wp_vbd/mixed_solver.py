@@ -31,11 +31,13 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
         m=torch.cat((-dm.sum(-2,keepdim=True),dm),-2)
         derivative=torch.einsum('btia,tsc->btacsi',f,m)
         derivative=derivative+derivative.transpose(2,3)
-        jac[:,sl,:count**2,:len(ids[0]),:3]=derivative.reshape(b,len(ids),count**2,len(ids[0]),3)
+        jac[:,sl,:count**2,:count+1,:3]=derivative.reshape(b,len(ids),count**2,count+1,3)
         value[:,sl,:count**2]=(metric-torch.eye(count,device=state.x.device)).flatten(-2)
         material=(scene.tet_material if key=='tets' else scene.tri_material)[selected,:2]
         measure=(1/(6*torch.linalg.det(dm))).abs() if key=='tets' else scene.tri_area[selected]
         parameter[:,sl,:2]=torch.log1p(material*measure[:,None])/10
+        damping=(scene.tet_material if key=='tets' else scene.tri_material)[selected,2]
+        parameter[:,sl,2]=torch.log1p(damping*measure/dt)/10
     sl,selected=scene.structural_slices['bend_edges']
     if len(selected):
         with torch.enable_grad():
@@ -48,6 +50,7 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
         jac[:,sl,0,:,:3]=derivative
         value[:,sl,0]=theta.detach()-scene.bend_angle[selected]
         parameter[:,sl,0]=torch.log1p(scene.bend_material[selected,0]*scene.bend_length[selected])/10
+        parameter[:,sl,1]=torch.log1p(scene.bend_material[selected,1]*scene.bend_length[selected]/dt)/10
     sl,selected=scene.structural_slices['joints']
     scale=scene.generalized_scale
     jac[:,sl,:6,:2]=joint_j[:,selected]*scale[None,None,:,None,None]
@@ -81,7 +84,11 @@ def apply_update(scene,state,update,alpha):
     delta=update*alpha[...,None]*scene.dof[None]
     q=so3.normalize(so3.multiply(so3.exp(delta[...,3:]),state.q))
     q=torch.where((scene.movable&scene.body)[None,:,None],q,state.q)
-    return State(state.x+delta[...,:3],q,state.v,state.omega)
+    x=state.x+delta[...,:3]
+    if getattr(scene,'use_collective_retraction',False):
+        from .collective_retraction import retract
+        x=retract(scene,state,delta)
+    return State(x,q,state.v,state.omega)
 
 
 def geometry_scale(scene,state,update):
@@ -90,6 +97,10 @@ def geometry_scale(scene,state,update):
     distance=state.x[:,owner,2]+arm[...,2]-scene.site_radius-scene.plane_height
     angular=(update[:,owner,3:].square().sum(-1)+1e-30).sqrt()*scene.site_local.norm(dim=-1)
     bound=((-update[:,owner,2]).clamp_min(0)+angular).clamp_min(1e-20)
+    if getattr(scene,'use_collective_retraction',False):
+        from .collective_retraction import plane_motion_bound
+        curve_bound=plane_motion_bound(scene,state,update)[:,owner]
+        bound=torch.maximum(bound,curve_bound)
     allowed=torch.where(distance-bound<0,.99*distance.clamp_min(0)/bound,torch.ones_like(distance)).clamp(0,1)
     scales=state.x.new_ones(state.x.shape[0],scene.n)
     valid=torch.ones(state.x.shape[0],device=state.x.device,dtype=torch.bool)
@@ -98,16 +109,15 @@ def geometry_scale(scene,state,update):
         if len(sites):valid=valid&(distance[:,sites]>=-1e-7).all(-1)
         scales[:,ids]=scale[:,None].expand(-1,len(ids))
     if len(scene.tets):
-        # This fixture has one tetrahedral object; mixed adapters reject no
-        # geometry. Multiple tet objects need independent per-object prefixes.
-        ids=scene.tet_entities
-        alpha=scales[:,scene.tet_first]
         coefficients=tetrahedron_prefix_coefficients(scene,state.x,state.x+update[...,:3])
-        for _ in range(6):
-            minimum=tetrahedron_polynomial_minimum(coefficients,alpha)
-            alpha=torch.where(minimum>=.05,alpha,.5*alpha)
-        valid=valid&(tetrahedron_polynomial_minimum(coefficients,alpha)>=.05)
-        scales[:,ids]=alpha[:,None].expand(-1,len(ids))
+        for ids,rows,first in scene.tet_components:
+            alpha=scales[:,first]
+            local=tuple(c[:,rows] for c in coefficients)
+            for _ in range(6):
+                minimum=tetrahedron_polynomial_minimum(local,alpha)
+                alpha=torch.where(minimum>=scene.tet_floor,alpha,.5*alpha)
+            valid=valid&(tetrahedron_polynomial_minimum(local,alpha)>=scene.tet_floor)
+            scales[:,ids]=alpha[:,None].expand(-1,len(ids))
     return scales.detach(),valid
 
 
@@ -128,12 +138,17 @@ class MixedSolver(nn.Module):
             nn.init.zeros_(self.coarse_gain[-1].weight);nn.init.constant_(self.coarse_gain[-1].bias,-4.)
         if config.get('coupled_attachments',False):self.architecture_id='mixed_coupled_v3'
         if config.get('material_film',False):self.architecture_id='mixed_conditioned_v4'
+        if config.get('coarse_metric')=='objective':self.architecture_id='shared_objective_v5'
+        if config.get('coarse_mode')=='bending':self.architecture_id='shared_bending_v7'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        scene.use_collective_retraction=self.config.get('collective_retraction',False)
+        scene.use_bending_retraction=self.config.get('coarse_mode')=='bending' and scene.use_collective_retraction
+        scene.use_exact_inertia=self.config.get('exact_inertia',False)
         if self.config.get('coarse_mode'):
             from .mixed_coarse import MixedCoarseLayout
             if not hasattr(scene,'coarse_layout') or scene.coarse_layout.mode!=self.config['coarse_mode']:
@@ -155,6 +170,46 @@ class MixedSolver(nn.Module):
         warm=torch.cat((tx-x,so3.log(so3.multiply(tq,so3.conjugate(start.q)))),-1)*scene.dof[None]
         warm_scale,warm_valid=geometry_scale(scene,legal,warm)
         current=apply_update(scene,legal,warm,warm_scale)
+        if self.config.get('guard_predictor_merit',False):
+            # A stiff shell's inertial predictor can inject enormous strain
+            # energy before the bounded learned iterations even begin. Admit
+            # the predictor only through the same incremental merit contract.
+            # Failure to initialize from it leaves the legal starting state;
+            # the subsequent K physical proposals must still pass normally.
+            from .mixed_physics import contact_kinematics
+            _,_,_,distance,selected=contact_kinematics(scene,start,start)
+            load=scene.contact_ke*(scene.site_margin-distance).clamp_min(0)*selected
+            with torch.no_grad():initial_merit=self.objective(scene,legal,start,tx,tq,dt,load)
+            current=legal;chosen=torch.zeros_like(start.x[...,0],dtype=torch.bool)
+            if self.config.get('coarse_velocity_predictor',False) and scene.bending_plans:
+                # Carry admissible collective momentum before the K response
+                # updates. A cold solve at every small h otherwise damps that
+                # velocity by its finite iteration error on every timestep.
+                velocity=torch.cat((start.v*dt,torch.zeros_like(start.omega)),-1)
+                coast=torch.zeros_like(velocity)
+                for plan in scene.bending_plans:
+                    _,_,_,remainder=plan.decompose(scene,legal,velocity)
+                    projected=velocity[:,plan.mobile,:3]-remainder
+                    coast=coast.index_copy(1,plan.mobile,torch.cat((projected,torch.zeros_like(projected)),-1))
+                coast_scale,coast_valid=geometry_scale(scene,legal,coast)
+                candidate=apply_update(scene,legal,coast,coast_scale)
+                with torch.no_grad():merit=self.objective(scene,candidate,start,tx,tq,dt,load)
+                select=torch.zeros_like(chosen)
+                for plan in scene.bending_plans:
+                    ids=plan.entities;good=merit[:,ids].sum(-1)<=initial_merit[:,ids].sum(-1)
+                    select[:,ids]=good[:,None].expand(-1,len(ids))
+                current=State(torch.where(select[...,None],candidate.x,current.x),torch.where(select[...,None],candidate.q,current.q),start.v,start.omega)
+                chosen=chosen|select;warm_valid=warm_valid&coast_valid
+            for alpha in self.config.get('line_search',[1.,.5,.25,.125,.0625]):
+                candidate=apply_update(scene,legal,warm,warm_scale*alpha)
+                with torch.no_grad():merit=self.objective(scene,candidate,start,tx,tq,dt,load)
+                select=torch.zeros_like(chosen)
+                for ids in scene.interaction_entities:
+                    good=merit[:,ids].sum(-1)<=initial_merit[:,ids].sum(-1)
+                    select[:,ids]=good[:,None].expand(-1,len(ids))
+                select=select&~chosen
+                current=State(torch.where(select[...,None],candidate.x,current.x),torch.where(select[...,None],candidate.q,current.q),start.v,start.omega)
+                chosen=chosen|select
         accepted=warm_valid&rod_domain(scene,start)&rod_domain(scene,current)
         minimum=start.x.new_ones(start.x.shape[0])
         rejected_entities=torch.zeros(start.x.shape[0],scene.n,device=start.x.device,dtype=torch.bool)
@@ -166,6 +221,12 @@ class MixedSolver(nn.Module):
         for _ in range(self.config.get('unroll',4)):
             assembled=residual_system(scene,current,start,tx,tq,dt,batched=self.config.get('batched_jacobian',True),return_metric_base=bool(self.config.get('coarse_mode')))
             residual,blocks,extras=assembled[:3]
+            if self.config.get('frozen_residual_backward',False) and torch.is_grad_enabled():
+                # Explicit approximate backward for stiff material solves.
+                # Forward values, geometry, forces and acceptance are exact
+                # and unchanged. Short supervised rollout trains the response
+                # coefficients without multiplying stiff residual Jacobians.
+                residual=residual.detach()
             white=w@blocks.detach()@w
             white=white+torch.diag_embed((~scene.dof).to(white.dtype))[None]+1e-6*eye
             baseline=torch.linalg.inv_ex(white,check_errors=False).inverse.detach()
@@ -181,11 +242,12 @@ class MixedSolver(nn.Module):
                 from .mixed_metric import FrozenMixedMetric
                 from .mixed_coarse import PreparedMixedCoarse
                 jac,relation=relation_inputs(scene,current,start,extras,dt,feedback)
-                metric=FrozenMixedMetric(scene,current,start,tx,tq,dt,extras,jac,base=assembled[3])
+                metric=FrozenMixedMetric(scene,current,start,tx,tq,dt,extras,jac,base=assembled[3],elastic_mode=self.config.get('coarse_metric','projected'))
                 gains=None
                 if learned and self.coarse_gain is not None:
                     encoded=self.response.encode_entities(scene.layout,entity,relation)
-                    gains=[1.9*self.coarse_gain(encoded[:,plan.ids].mean(1)).sigmoid() for plan in scene.coarse_layout.plans]
+                    gains=[self.coarse_gain(encoded[:,plan.ids].mean(1)) for plan in scene.coarse_layout.plans]
+                    gains=[1+.5*gain.tanh() for gain in gains] if self.config.get('coarse_gain_mode')=='centered' else [1.9*gain.sigmoid() for gain in gains]
                     if self.coarse_ablation=='disabled':gains=[gain*0 for gain in gains]
                 coarse=PreparedMixedCoarse(scene,current,metric,scene.coarse_layout,gains,self.config.get('coarse_composition','balanced'))
                 accepted=accepted&coarse.valid
@@ -226,6 +288,9 @@ class MixedSolver(nn.Module):
                 trial_q=so3.normalize(so3.multiply(so3.exp(delta[...,3:]),current.q[None]))
                 trial_q=torch.where((scene.movable&scene.body)[None,None,:,None],trial_q,current.q[None])
                 flat=lambda v:v.expand(count,*v.shape).reshape(count*batch,*v.shape[1:])
+                if scene.use_collective_retraction:
+                    from .collective_retraction import retract
+                    trial_x=retract(scene,State(flat(current.x),flat(current.q),flat(start.v),flat(start.omega)),delta.flatten(0,1)).reshape(count,batch,scene.n,3)
                 trials=State(trial_x.flatten(0,1),trial_q.flatten(0,1),flat(start.v),flat(start.omega))
                 with torch.no_grad():
                     diagnostic=State(trials.x.detach(),trials.q.detach(),trials.v,trials.omega)
@@ -260,6 +325,9 @@ class MixedSolver(nn.Module):
             # fallback or a substitute for requested physical-time advancement.
             tolerance=self.config.get('root_tolerance',[5e-7,2e-6])
             small=(physical[...,:3].abs().amax(-1)<=scene.length*tolerance[0])&(physical[...,3:].abs().amax(-1)<=tolerance[1])
+            if coarse is not None and self.config.get('require_coarse_root',False):
+                response=coarse_r[...,0]
+                small=small&(response[...,:3].abs().amax(-1)<=scene.length*tolerance[0])&(response[...,3:].abs().amax(-1)<=tolerance[1])
             for ids in scene.interaction_entities:
                 root=small[:,ids].all(-1,keepdim=True).expand(-1,len(ids))&~selected[:,ids]
                 numerical_roots[:,ids]=numerical_roots[:,ids]|root

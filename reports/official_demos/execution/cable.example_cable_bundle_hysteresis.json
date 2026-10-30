@@ -1,0 +1,91 @@
+{
+  "id": "cable.example_cable_bundle_hysteresis",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "segments": 40,
+    "no_dahl": false,
+    "eps_max": 2.0,
+    "tau": 0.1,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0016666666666666666,
+    "sim_time": 0.0,
+    "sim_substeps": 10.0
+  },
+  "path": ".local/official_reference_snippets/cable.example_cable_bundle_hysteresis.npz",
+  "sha256": "46315073042f71c74cec3597c1ade7d39f96949587d83da3f4038cff5a022880",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      284,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      284,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      284,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      1988
+    ],
+    "state_0__joint_qd": [
+      11,
+      1704
+    ],
+    "state_1__body_q": [
+      11,
+      284,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      284,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      284,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      1988
+    ],
+    "state_1__joint_qd": [
+      11,
+      1704
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

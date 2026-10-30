@@ -2,6 +2,8 @@
 
 WorldParticle is a particle trajectory model built around local continuous convolutions, iterative `k`-partite token merging, and a super-particle decoder. The model supports both single-item and multi-item batches. The supplied inference CLI rolls out one sample at a time and predicts positions and velocities autoregressively.
 
+The separate shared VBD-replacement research, official Newton demo coverage, training records, and native inference commands are documented in [official demo training](docs/official_demo_training.md).
+
 The main entry points are:
 
 - `config.yaml`: model, dataset, and rollout settings.

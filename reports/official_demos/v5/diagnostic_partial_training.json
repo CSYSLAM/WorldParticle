@@ -1,0 +1,108 @@
+{
+  "status": "FAIL",
+  "architecture": "shared_objective_v5",
+  "checkpoint_sha256": "2670ada5270e4edd90573ce31ea249c313ebd03d713838f19c0bd670082e9e4e",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": ".local/official_v5/default/cloth_test.npz",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "accepted": false,
+      "completed_substeps": 775,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.2916666666666665,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "cloth_0",
+          "family": "cloth",
+          "rmse_over_L": 1.1547822952270508,
+          "p95_over_L": 2.693344831466675,
+          "angular_rmse": null
+        }
+      ],
+      "failure": {
+        "step": 775,
+        "rejected_entities": 2500,
+        "max_preconditioned_residual": 0.17210514843463898,
+        "minimum_cost_change": 0.0
+      },
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 547.3297729492188,
+      "step_median_ms": 70.26757998391986,
+      "future_teacher_poison_error": 0.0
+    },
+    {
+      "dataset": ".local/official_v5/default/softbody_test.npz",
+      "demo": "softbody.example_softbody_hanging",
+      "accepted": true,
+      "completed_substeps": 1200,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "softbody_0",
+          "family": "softbody",
+          "rmse_over_L": 0.026436980813741684,
+          "p95_over_L": 0.06371097266674042,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_1",
+          "family": "softbody",
+          "rmse_over_L": 0.008228925056755543,
+          "p95_over_L": 0.019766904413700104,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_2",
+          "family": "softbody",
+          "rmse_over_L": 0.0010118377394974232,
+          "p95_over_L": 0.0023320564068853855,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_3",
+          "family": "softbody",
+          "rmse_over_L": 0.002258544322103262,
+          "p95_over_L": 0.005274548660963774,
+          "angular_rmse": null
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": 0.1342015117406845,
+      "maximum_linear_velocity": 3.8853750228881836,
+      "step_median_ms": 290.77175457496196,
+      "future_teacher_poison_error": 0.0
+    },
+    {
+      "dataset": ".local/official_v5/default/rigid_test.npz",
+      "demo": "basic.example_basic_dzhanibekov",
+      "accepted": true,
+      "completed_substeps": 1920,
+      "requested_substeps": 1920,
+      "physical_seconds": 8.0,
+      "dt": 0.004166666666666667,
+      "objects": [
+        {
+          "name": "rigid_0",
+          "family": "rigid",
+          "rmse_over_L": 1.1973368130302475e-10,
+          "p95_over_L": 1.8404833213025995e-10,
+          "angular_rmse": 0.5945801734924316
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 0.0,
+      "step_median_ms": 17.842423520050943,
+      "future_teacher_poison_error": 0.0
+    }
+  ],
+  "all_official_demo_acceptance": false
+}

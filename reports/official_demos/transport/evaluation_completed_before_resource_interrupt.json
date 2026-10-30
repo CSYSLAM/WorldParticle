@@ -1,0 +1,40 @@
+{
+  "status": "RESOURCE_INTERRUPTED",
+  "reason": "Concurrent raw reference exhausted GPU memory; completed rows retained, remaining scenes will resume after reference jobs finish",
+  "checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "results": [
+    {
+      "dataset": ".local/official_v5/default/cloth_train.npz",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "accepted": true,
+      "completed_substeps": 1200,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "cloth_0",
+          "family": "cloth",
+          "rmse_over_L": 0.1370336264371872,
+          "p95_over_L": 0.30263805389404297,
+          "scene_length_m": 1.499999761581421,
+          "object_length_m": 1.499999761581421,
+          "rmse_m": 0.2055504069844183,
+          "rmse_over_object_length": 0.1370336264371872,
+          "p95_over_object_length": 0.30263805389404297,
+          "angular_rmse": null
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 7.6749138832092285,
+      "step_median_ms": 103.47869247198105,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "prediction_path": "reports/official_demos/transport/cloth_train_prediction.npz",
+      "prediction_sha256": "0204bdec031fcc11c8d8fb308089a6211a9af579ebce3484957679752a7a44c4"
+    }
+  ]
+}

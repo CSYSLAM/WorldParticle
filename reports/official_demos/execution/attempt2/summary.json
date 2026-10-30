@@ -1,0 +1,4236 @@
+{
+  "candidate_count": 51,
+  "ready": 43,
+  "results": [
+    {
+      "id": "basic.example_basic_conveyor",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.01,
+        "sim_dt": 0.001,
+        "sim_time": 0.09999999999999999,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_conveyor.npz",
+      "sha256": "633640ade175cdef59e97d4a1e1a3051d21670454e5adc16cd137d2389a8a768",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          19,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          19,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          19,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          127
+        ],
+        "state_0__joint_qd": [
+          11,
+          109
+        ],
+        "state_1__body_q": [
+          11,
+          19,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          19,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          19,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          127
+        ],
+        "state_1__joint_qd": [
+          11,
+          109
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_conveyor_forces",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.008333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 2.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_conveyor_forces.npz",
+      "sha256": "0cd96827b1cba2ca26eb3192581f520d1a7569978ad822043b1547bb2a10a08b",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          13,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          13,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          13,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          85
+        ],
+        "state_0__joint_qd": [
+          11,
+          73
+        ],
+        "state_1__body_q": [
+          11,
+          13,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          13,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          13,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          85
+        ],
+        "state_1__joint_qd": [
+          11,
+          73
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_dzhanibekov",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.004166666666666667,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 4.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_dzhanibekov.npz",
+      "sha256": "b015cb199f43e2f66f46f9749fe0f9092b4d66804ea0c91aef576d6da8c4e9bd",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          7
+        ],
+        "state_0__joint_qd": [
+          11,
+          6
+        ],
+        "state_1__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          7
+        ],
+        "state_1__joint_qd": [
+          11,
+          6
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_joints",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.01,
+        "sim_dt": 0.001,
+        "sim_time": 0.09999999999999999,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_joints.npz",
+      "sha256": "ef2b80d93e608121564b25075b678331cba6585527d16ce3c4362e257833b592",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          6
+        ],
+        "state_0__joint_qd": [
+          11,
+          5
+        ],
+        "state_1__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          6
+        ],
+        "state_1__joint_qd": [
+          11,
+          5
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_mimic_joint",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 360,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd",
+        "pitch": 1.2
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 1.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_mimic_joint.npz",
+      "sha256": "01d9e260d7a2f912d441f742dd2cfa2d8d8f4fef9138f4e81e3b23d2a71a1d8d",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          2,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          2,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          2,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          2
+        ],
+        "state_0__joint_qd": [
+          11,
+          2
+        ],
+        "state_1__body_q": [
+          11,
+          2,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          2,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          2,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          2
+        ],
+        "state_1__joint_qd": [
+          11,
+          2
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_shapes",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.01,
+        "sim_dt": 0.002,
+        "sim_time": 0.09999999999999999,
+        "sim_substeps": 5.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_shapes.npz",
+      "sha256": "86dffd92da9396ca5e5e8ca8ad29ebb29651576c0bd29056b24b5e7d689cdde5",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          7,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          7,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          7,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          49
+        ],
+        "state_0__joint_qd": [
+          11,
+          42
+        ],
+        "state_1__body_q": [
+          11,
+          7,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          7,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          7,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          49
+        ],
+        "state_1__joint_qd": [
+          11,
+          42
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "basic.example_basic_urdf",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "world_count": 100,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.01,
+        "sim_dt": 0.001,
+        "sim_time": 0.09999999999999999,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/basic.example_basic_urdf.npz",
+      "sha256": "a74b87e2d5056abaf8a980c13ee039f4befceabe1435d047787a1b90b9818f52",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          1300,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          1300,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          1300,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          1900
+        ],
+        "state_0__joint_qd": [
+          11,
+          1800
+        ],
+        "state_1__body_q": [
+          11,
+          1300,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          1300,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          1300,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          1900
+        ],
+        "state_1__joint_qd": [
+          11,
+          1800
+        ],
+        "contact_state__body_q": [
+          11,
+          1300,
+          7
+        ],
+        "contact_state__body_qd": [
+          11,
+          1300,
+          6
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_bundle_hysteresis",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "segments": 40,
+        "no_dahl": false,
+        "eps_max": 2.0,
+        "tau": 0.1,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.0,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_bundle_hysteresis.npz",
+      "sha256": "46315073042f71c74cec3597c1ade7d39f96949587d83da3f4038cff5a022880",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          284,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          284,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          284,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          1988
+        ],
+        "state_0__joint_qd": [
+          11,
+          1704
+        ],
+        "state_1__body_q": [
+          11,
+          284,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          284,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          284,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          1988
+        ],
+        "state_1__joint_qd": [
+          11,
+          1704
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_cross_slide_table",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_cross_slide_table.npz",
+      "sha256": "c354c9f4948368eb7bd4a81c39a1e3f0c7f6d33f3b522ad5d432fb83e82c6e2f",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          115,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          115,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          115,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          750
+        ],
+        "state_0__joint_qd": [
+          11,
+          643
+        ],
+        "state_1__body_q": [
+          11,
+          115,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          115,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          115,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          750
+        ],
+        "state_1__joint_qd": [
+          11,
+          643
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_initial_rest_pose",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.003333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 5.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_initial_rest_pose.npz",
+      "sha256": "248c98c74cabaed8afecf83842666b54b1107060f2dc818d330e5efa0bfe98bc",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          120,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          120,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          120,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          840
+        ],
+        "state_0__joint_qd": [
+          11,
+          720
+        ],
+        "state_1__body_q": [
+          11,
+          120,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          120,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          120,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          840
+        ],
+        "state_1__joint_qd": [
+          11,
+          720
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_pile",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_pile.npz",
+      "sha256": "c5bb2d154b474993c3a977cc7d2e9e49ad7c9bdac88326a4b8fd24445c138fec",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          4000,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          4000,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          4000,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          28000
+        ],
+        "state_0__joint_qd": [
+          11,
+          24000
+        ],
+        "state_1__body_q": [
+          11,
+          4000,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          4000,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          4000,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          28000
+        ],
+        "state_1__joint_qd": [
+          11,
+          24000
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_plectoneme",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0020833333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 8.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_plectoneme.npz",
+      "sha256": "0a636dbec1aee4e586b7d1c84289eeba7a40c47aba658cefc16df169e9bdbb77",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          80,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          80,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          80,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          553
+        ],
+        "state_0__joint_qd": [
+          11,
+          474
+        ],
+        "state_1__body_q": [
+          11,
+          80,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          80,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          80,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          553
+        ],
+        "state_1__joint_qd": [
+          11,
+          474
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_twist",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_twist.npz",
+      "sha256": "f097f6844b9f2eae75ca1808aa7d2de1178b4d5214f8b41f2c8efe3f4f6655db",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          192,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          192,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          192,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          1344
+        ],
+        "state_0__joint_qd": [
+          11,
+          1152
+        ],
+        "state_1__body_q": [
+          11,
+          192,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          192,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          192,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          1344
+        ],
+        "state_1__joint_qd": [
+          11,
+          1152
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cable.example_cable_y_junction",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0008333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 20.0
+      },
+      "path": ".local/official_reference_snippets/cable.example_cable_y_junction.npz",
+      "sha256": "4f500e13682be7e2760a520f618cee66e520ef8c0e381947f4495bfa78cc8db5",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          60,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          60,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          60,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          420
+        ],
+        "state_0__joint_qd": [
+          11,
+          360
+        ],
+        "state_1__body_q": [
+          11,
+          60,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          60,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          60,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          420
+        ],
+        "state_1__joint_qd": [
+          11,
+          360
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_bending",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/cloth.example_cloth_bending.npz",
+      "sha256": "96651cf07fdf9019f8465ff6e018d2f48a0c0a7b397f18c92f49485230ca0df1",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          14,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          14,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          14,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          14,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          14,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          14,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_franka",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3246912
+      },
+      "error": "Failed to allocate 122637055 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_franka.py\", line 280, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_franka.py\", line 335, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_franka.py\", line 485, in simulate\n    self.cloth_solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 122637055 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_hanging",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3247176
+      },
+      "error": "Failed to allocate 106430463 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_hanging.py\", line 149, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_hanging.py\", line 157, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_hanging.py\", line 168, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 106430463 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_poker_cards",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0008333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 20.0
+      },
+      "path": ".local/official_reference_snippets/cloth.example_cloth_poker_cards.npz",
+      "sha256": "8460c5756ef1c5244ddf2c2f571ad040b1daee3cc22f5c3920502060629aeb11",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          1820,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          1820,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          1820,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          2,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          2,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          2,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          14
+        ],
+        "state_0__joint_qd": [
+          11,
+          12
+        ],
+        "state_1__particle_q": [
+          11,
+          1820,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          1820,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          1820,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          2,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          2,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          2,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          14
+        ],
+        "state_1__joint_qd": [
+          11,
+          12
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_rollers",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3247351
+      },
+      "error": "Failed to allocate 554682623 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_rollers.py\", line 422, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_rollers.py\", line 426, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_rollers.py\", line 489, in simulate\n    self.solver.step(\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 554682623 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "cloth.example_cloth_twist",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3247518
+      },
+      "error": "Failed to allocate 67286016 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_twist.py\", line 228, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_twist.py\", line 233, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/cloth/example_cloth_twist.py\", line 264, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2146, in launch_deterministic\n    allocate_scatter_buffers(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1643, in allocate_scatter_buffers\n    values = warp.zeros(shape=(capacity,), dtype=target.value_dtype, device=device)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9605, in zeros\n    arr = empty(\n          ^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 67286016 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "contacts.example_balance_bird",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/contacts.example_balance_bird.npz",
+      "sha256": "cf4ba13b96b3f8257e93ebc32d0f2919d3f6e3d23a83ab1556ba0695465388d4",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          7
+        ],
+        "state_0__joint_qd": [
+          11,
+          6
+        ],
+        "state_1__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          7
+        ],
+        "state_1__joint_qd": [
+          11,
+          6
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "contacts.example_contacts_rj45_plug",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.002777777777777778,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 6.0
+      },
+      "path": ".local/official_reference_snippets/contacts.example_contacts_rj45_plug.npz",
+      "sha256": "4286e8d2773bd7fbba6b9b3e0ad001a4a5fe39a9b0154da1fe65f6a598ab3d07",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          37,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          37,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          37,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          249
+        ],
+        "state_0__joint_qd": [
+          11,
+          214
+        ],
+        "state_1__body_q": [
+          11,
+          37,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          37,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          37,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          249
+        ],
+        "state_1__joint_qd": [
+          11,
+          214
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "contacts.example_domino_spiral",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/contacts.example_domino_spiral.npz",
+      "sha256": "11868f3fa998c01b1fee325b7b408df7b9b971e67657c6a1f2d6f36510e2c44c",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          30,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          30,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          30,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          210
+        ],
+        "state_0__joint_qd": [
+          11,
+          180
+        ],
+        "state_1__body_q": [
+          11,
+          30,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          30,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          30,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          210
+        ],
+        "state_1__joint_qd": [
+          11,
+          180
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "contacts.example_newton_cradle",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/contacts.example_newton_cradle.npz",
+      "sha256": "5e19f1afd01a8daeabe2a3891433ed195b3d672e24de4d0e10841b69120988d7",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          5,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          5,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          5,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          5
+        ],
+        "state_0__joint_qd": [
+          11,
+          5
+        ],
+        "state_1__body_q": [
+          11,
+          5,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          5,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          5,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          5
+        ],
+        "state_1__joint_qd": [
+          11,
+          5
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_franka_cable_ik_pick_place",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3247661
+      },
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "world_count": 1,
+        "substeps": 10,
+        "proxy_iterations": 1,
+        "mass_scale": 1.0,
+        "coupling_mode": "lagged",
+        "payload_segments": 19,
+        "payload_radius": 0.005,
+        "vbd_iterations": 20,
+        "mujoco_iterations": 100,
+        "mujoco_ls_iterations": 20,
+        "graph_capture": true,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_franka_cable_ik_pick_place.npz",
+      "sha256": "46fc93c34e0c7d4ac26819587e4457ef0d68ed470223bf1ca0275410b8cf94ca",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          33,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          33,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          33,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          142
+        ],
+        "state_0__joint_qd": [
+          11,
+          123
+        ],
+        "state_1__body_q": [
+          11,
+          33,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          33,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          33,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          142
+        ],
+        "state_1__joint_qd": [
+          11,
+          123
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3248619
+      },
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "world_count": 8,
+        "substeps": 16,
+        "admm_iterations": 5,
+        "rho": 200.0,
+        "gamma": 0.001,
+        "baumgarte": 0.5,
+        "rigid_contact_matching": "latest",
+        "contact_matching_pos_threshold": null,
+        "contact_matching_normal_dot_threshold": null,
+        "contact_matching_force_scale": 0.9,
+        "payload_kind": "vbd-cable",
+        "payload_segments": 11,
+        "payload_radius": 0.012,
+        "xpbd_iterations": 16,
+        "xpbd_joint_linear_relaxation": 0.9,
+        "xpbd_joint_angular_relaxation": 0.5,
+        "vbd_iterations": 8,
+        "mujoco_iterations": 12,
+        "mujoco_ls_iterations": 25,
+        "graph_capture": true,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0010416666666666667,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 16.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_mujoco_franka_vbd_cable_admm_solver.npz",
+      "sha256": "49be350bee3e6f91071f404b99f6ffdb3815e42ac9196b6867b14384abda22bd",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          200,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          200,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          200,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          688
+        ],
+        "state_0__joint_qd": [
+          11,
+          600
+        ],
+        "state_1__body_q": [
+          11,
+          200,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          200,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          200,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          688
+        ],
+        "state_1__joint_qd": [
+          11,
+          600
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_admm_solver",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3249309
+      },
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "rigid_solver": "mujoco",
+        "joint_proximal_bodies": true,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0020833333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 8.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_mujoco_vbd_admm_solver.npz",
+      "sha256": "6100d66eb15f84224d66440c413b4e794d0666f008149ffc0335eb108a15ce06",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          144,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          144,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          144,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          3,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          3,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          3,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          19
+        ],
+        "state_0__joint_qd": [
+          11,
+          16
+        ],
+        "state_1__particle_q": [
+          11,
+          144,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          144,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          144,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          3,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          3,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          3,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          19
+        ],
+        "state_1__joint_qd": [
+          11,
+          16
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_coupled_solver",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3249764
+      },
+      "error": "Failed to allocate 9713664 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_mujoco_vbd_coupled_solver.py\", line 209, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_mujoco_vbd_coupled_solver.py\", line 212, in capture\n    self.graph = _capture_frame_graph(self.model, self.simulate)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_mujoco_vbd_coupled_solver.py\", line 84, in _capture_frame_graph\n    simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_mujoco_vbd_coupled_solver.py\", line 219, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2146, in launch_deterministic\n    allocate_scatter_buffers(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1642, in allocate_scatter_buffers\n    keys = warp.full(shape=(capacity,), value=-1, dtype=warp.int64, device=device)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9766, in full\n    arr = empty(\n          ^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 9713664 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_proxy_joint_gripper",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3250062
+      },
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 120,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "scenario": "default",
+        "substeps": 6,
+        "coupled_view": "combined",
+        "vbd_iterations": 30,
+        "mujoco_iterations": 20,
+        "proxy_iterations": 1,
+        "mass_scale": 1.0,
+        "proxy_relaxation": 1.0,
+        "proxy_relaxation_mode": "fixed",
+        "proxy_relaxation_min": 0.1,
+        "proxy_relaxation_max": 1.0,
+        "proxy_joints": true,
+        "coupling_mode": "lagged",
+        "close_distance": null,
+        "close_time": null,
+        "graph_capture": true,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.002777777777777778,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 6.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_proxy_joint_gripper.npz",
+      "sha256": "9723fe114b7d2f8313f1e11faa9a8a906f3c004f6691df33e658ec70096c8b9c",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          32,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          32,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          32,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          3,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          3,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          3,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          2
+        ],
+        "state_0__joint_qd": [
+          11,
+          2
+        ],
+        "state_1__particle_q": [
+          11,
+          32,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          32,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          32,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          3,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          3,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          3,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          2
+        ],
+        "state_1__joint_qd": [
+          11,
+          2
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_rigid_soft_contact",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "solver": "vbd",
+        "rigid_solver": "mjc",
+        "soft_solver": "vbd",
+        "coupling_mode": "lagged",
+        "mass_scale": 1.0,
+        "proxy_iterations": 1,
+        "xpbd_iterations": 10,
+        "vbd_iterations": 10
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0005208333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 32.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_rigid_soft_contact.npz",
+      "sha256": "7e3412a79e9726f40b31876fe8982c470df2dd770121e14d18634988f86e54f5",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          2541,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          2541,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          2541,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          7
+        ],
+        "state_0__joint_qd": [
+          11,
+          6
+        ],
+        "state_1__particle_q": [
+          11,
+          2541,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          2541,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          2541,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          1,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          1,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          1,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          7
+        ],
+        "state_1__joint_qd": [
+          11,
+          6
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_softbody_dropping_to_cloth",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3250541
+      },
+      "error": "Failed to allocate 90604543 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_dropping_to_cloth.py\", line 150, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_dropping_to_cloth.py\", line 154, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_dropping_to_cloth.py\", line 165, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 90604543 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_softbody_gift",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3250731
+      },
+      "error": "Failed to allocate 68774399 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_gift.py\", line 243, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_gift.py\", line 247, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_softbody_gift.py\", line 258, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, self.contacts, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 68774399 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_vbd_dat_rigid_soft",
+      "status": "EXECUTION_BLOCKED",
+      "frames_requested": 10,
+      "frames_completed": 0,
+      "training_admission": false,
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+        "pid": 3250905
+      },
+      "error": "Failed to allocate 232121087 bytes on device 'cuda:0'",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/probe_official_execution.py\", line 33, in worker\n    example,solvers,arguments=make_example(args.worker,reference=True,allow_capture=True,preserve_defaults=True)\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/src/wp_vbd/official.py\", line 54, in make_example\n    example=cls(viewer,args)\n            ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_vbd_dat_rigid_soft.py\", line 186, in __init__\n    self.capture()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_vbd_dat_rigid_soft.py\", line 320, in capture\n    self.simulate()\n  File \"/home/oem/code/engine/newton/newton/examples/multiphysics/example_vbd_dat_rigid_soft.py\", line 307, in simulate\n    self.solver.step(self.state_0, self.state_1, self.control, None, self.sim_dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 2837, in step\n    self._solve_particle_iteration(state_in, state_out, contacts, dt)\n  File \"/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py\", line 4163, in _solve_particle_iteration\n    wp.launch(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 11374, in launch\n    launch_deterministic(\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 2404, in launch_deterministic\n    sort_reduce_workspaces = run_sort_reduce(\n                             ^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py\", line 1787, in run_sort_reduce\n    workspace = warp.empty(shape=(workspace_size,), dtype=warp.uint8, device=device)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 9869, in empty\n    arr = warp.array(\n          ^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3418, in __init__\n    self._init_new(dtype, shape, strides, device, pinned)\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/types.py\", line 3901, in _init_new\n    ptr = allocator.allocate(capacity)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py\", line 5046, in allocate\n    raise RuntimeError(f\"Failed to allocate {size_in_bytes} bytes on device '{self.device}'\")\nRuntimeError: Failed to allocate 232121087 bytes on device 'cuda:0'\n",
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_vbd_mpm_coupled_solver",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "proxy_iterations": 3,
+        "proxy_mass_scale": 0.5,
+        "vbd_iterations": 8,
+        "mpm_iterations": 35,
+        "voxel_size": 0.08,
+        "collider_thickness": 0.025,
+        "collider_friction": 0.6,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.004166666666666667,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 4.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_vbd_mpm_coupled_solver.npz",
+      "sha256": "ce60c6756d3e6c6768f5999b20eb622953340fa18e7ddc4c18a68f301aeb14ca",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          12153,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          12153,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          12153,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          12153,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          12153,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          12153,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "multiphysics.example_xpbd_vbd_coupled_solver",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "coupled_view": "combined",
+        "solver": "vbd",
+        "coupling_mode": "lagged",
+        "mass_scale": 1.0,
+        "proxy_iterations": 1,
+        "xpbd_contact_relaxation": 0.85,
+        "cloth_stiffness": 150.0,
+        "cloth_bending": 0.01,
+        "cloth_damping": 0.005,
+        "xpbd_iterations": 16,
+        "vbd_iterations": 8
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0020833333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 8.0
+      },
+      "path": ".local/official_reference_snippets/multiphysics.example_xpbd_vbd_coupled_solver.npz",
+      "sha256": "c428a2b9da5f69b1b12d5de28e07fdfabf892e18dba08be3583cabb35a36489a",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          300,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          300,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          300,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          300,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          300,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          300,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "softbody.example_softbody_franka",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.18333333333333332,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/softbody.example_softbody_franka.npz",
+      "sha256": "7b72b717333d8ad80aa2b7b94c8ce4506d820346de5c8e7e5cf1709b54855537",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          2734,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          2734,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          2734,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          9,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          9,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          9,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          9
+        ],
+        "state_0__joint_qd": [
+          11,
+          9
+        ],
+        "state_1__particle_q": [
+          11,
+          2734,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          2734,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          2734,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          9,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          9,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          9,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          9
+        ],
+        "state_1__joint_qd": [
+          11,
+          9
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "softbody.example_softbody_hanging",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/softbody.example_softbody_hanging.npz",
+      "sha256": "6b327e14a5795d03280de0c80bfc7d7e96008dec59c6a6578bb31aac854c2f81",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          1300,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          1300,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          1300,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          1300,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          1300,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          1300,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_bend_stiffness",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_bend_stiffness.npz",
+      "sha256": "ab330de84f67c6bd4e8e5987acb27906efdf3c69202d63427baf49620c7cf8c2",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          48,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          48,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          48,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          336
+        ],
+        "state_0__joint_qd": [
+          11,
+          288
+        ],
+        "state_1__body_q": [
+          11,
+          48,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          48,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          48,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          336
+        ],
+        "state_1__joint_qd": [
+          11,
+          288
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_bend_twist_analytic",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_bend_twist_analytic.npz",
+      "sha256": "9e08c2c47368d011bbb02458f53fe707530d774883c4ded0aeb9e4863bc25ba3",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          84,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          84,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          84,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          546
+        ],
+        "state_0__joint_qd": [
+          11,
+          468
+        ],
+        "state_1__body_q": [
+          11,
+          84,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          84,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          84,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          546
+        ],
+        "state_1__joint_qd": [
+          11,
+          468
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_dahl_hysteresis",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_dahl_hysteresis.npz",
+      "sha256": "c4642eeb8d67ad12e78ef92dfb54273f4ec326f943daaa579f5e87d4001cd13f",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          64,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          64,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          64,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          448
+        ],
+        "state_0__joint_qd": [
+          11,
+          384
+        ],
+        "state_1__body_q": [
+          11,
+          64,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          64,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          64,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          448
+        ],
+        "state_1__joint_qd": [
+          11,
+          384
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_michell_threshold",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0020833333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 8.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_michell_threshold.npz",
+      "sha256": "1357af44eb76ecb756d3e69849566b564f96a2e4a0cc1ad55382aa8b690887e5",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          336,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          336,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          336,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          2401
+        ],
+        "state_0__joint_qd": [
+          11,
+          2058
+        ],
+        "state_1__body_q": [
+          11,
+          336,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          336,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          336,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          2401
+        ],
+        "state_1__joint_qd": [
+          11,
+          2058
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_torsion_material_mapping",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_torsion_material_mapping.npz",
+      "sha256": "7e80a7ed11085c5937588d78ed05e5bb7a5fa9f8d420a332117bee66c6d0b600",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          24,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          24,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          24,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          168
+        ],
+        "state_0__joint_qd": [
+          11,
+          144
+        ],
+        "state_1__body_q": [
+          11,
+          24,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          24,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          24,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          168
+        ],
+        "state_1__joint_qd": [
+          11,
+          144
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_twist_buckling",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.002777777777777778,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 6.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_twist_buckling.npz",
+      "sha256": "13cc144d98d78a38f9ce77e018075a369644ff709d378c2083f3cd9438c62830",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          64,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          64,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          64,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          441
+        ],
+        "state_0__joint_qd": [
+          11,
+          378
+        ],
+        "state_1__body_q": [
+          11,
+          64,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          64,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          64,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          441
+        ],
+        "state_1__joint_qd": [
+          11,
+          378
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cable_twist_transfer",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cable_twist_transfer.npz",
+      "sha256": "ded899332a9d5f930934cf78403ac753f53da0a9b63de88e42624f886802b766",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          96,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          96,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          96,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          651
+        ],
+        "state_0__joint_qd": [
+          11,
+          558
+        ],
+        "state_1__body_q": [
+          11,
+          96,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          96,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          96,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          651
+        ],
+        "state_1__joint_qd": [
+          11,
+          558
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_hanging",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cloth_stiff_material_hanging.npz",
+      "sha256": "3b603c2a420dba136d4db14427d29dc26b804a099b73fc924a1063198eea8ce4",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          2500,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          2500,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          2500,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          2500,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          2500,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          2500,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_stretch",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0016666666666666666,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 10.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_cloth_stiff_material_stretch.npz",
+      "sha256": "2879fa9b1bcb503322abfe084dee48c4ac7393dfa39a15db5c0e46431a867e0f",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          2205,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          2205,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          2205,
+          3
+        ],
+        "state_1__particle_q": [
+          11,
+          2205,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          2205,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          2205,
+          3
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_grid",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 360,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "finger_mesh": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0008333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 20.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_vbd_gripper_soft_grid.npz",
+      "sha256": "8f4ff8673b476ebe7c0c5660c1ec1e6598c7a09e0ff07b36e240e41fc5b926a3",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          4,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          4,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          4,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          4,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          4,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          4,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          4
+        ],
+        "state_0__joint_qd": [
+          11,
+          4
+        ],
+        "state_1__particle_q": [
+          11,
+          4,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          4,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          4,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          4,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          4,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          4,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          4
+        ],
+        "state_1__joint_qd": [
+          11,
+          4
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_triangle",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 360,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.0008333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 20.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_vbd_gripper_soft_triangle.npz",
+      "sha256": "9fc0014d44de7eba60b3e15eed2dc230a0debfe6a29392571d8b9897ad18fbfa",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          3,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          3,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          3,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          4,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          4,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          4,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          4
+        ],
+        "state_0__joint_qd": [
+          11,
+          4
+        ],
+        "state_1__particle_q": [
+          11,
+          3,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          3,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          3,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          4,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          4,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          4,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          4
+        ],
+        "state_1__joint_qd": [
+          11,
+          4
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_vbd_rigid_rigid_contact",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": true,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "seed": 42,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.003333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 5.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_vbd_rigid_rigid_contact.npz",
+      "sha256": "7c34f8369e53e1fedb651086693cb36a28a440e43141509b095aee3b066aef4f",
+      "state_fields": {
+        "state_0__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          42
+        ],
+        "state_0__joint_qd": [
+          11,
+          36
+        ],
+        "state_1__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          42
+        ],
+        "state_1__joint_qd": [
+          11,
+          36
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_contact",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "seed": 42,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.003333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 5.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_vbd_soft_rigid_contact.npz",
+      "sha256": "c2a8702b171e819adcd1dc355d112ed144485a6d6db476eb59995040492fe45a",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          3126,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          3126,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          3126,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          42
+        ],
+        "state_0__joint_qd": [
+          11,
+          36
+        ],
+        "state_1__particle_q": [
+          11,
+          3126,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          3126,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          3126,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          6,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          6,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          6,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          42
+        ],
+        "state_1__joint_qd": [
+          11,
+          36
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_mix_contact",
+      "status": "RAW_FRAME_REFERENCE_READY",
+      "frames_requested": 10,
+      "frames_completed": 10,
+      "training_admission": false,
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 300,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "seed": 42,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "capture_preserved": true,
+      "timing": {
+        "frame_dt": 0.016666666666666666,
+        "sim_dt": 0.003333333333333333,
+        "sim_time": 0.16666666666666666,
+        "sim_substeps": 5.0
+      },
+      "path": ".local/official_reference_snippets/vbd.example_vbd_soft_rigid_mix_contact.npz",
+      "sha256": "9337a892abff3ef065003e5d425af2be11dcd2ad051b38b518e821836e34ed1a",
+      "state_fields": {
+        "state_0__particle_q": [
+          11,
+          2041,
+          3
+        ],
+        "state_0__particle_qd": [
+          11,
+          2041,
+          3
+        ],
+        "state_0__particle_f": [
+          11,
+          2041,
+          3
+        ],
+        "state_0__body_q": [
+          11,
+          5,
+          7
+        ],
+        "state_0__body_qd": [
+          11,
+          5,
+          6
+        ],
+        "state_0__body_f": [
+          11,
+          5,
+          6
+        ],
+        "state_0__joint_q": [
+          11,
+          35
+        ],
+        "state_0__joint_qd": [
+          11,
+          30
+        ],
+        "state_1__particle_q": [
+          11,
+          2041,
+          3
+        ],
+        "state_1__particle_qd": [
+          11,
+          2041,
+          3
+        ],
+        "state_1__particle_f": [
+          11,
+          2041,
+          3
+        ],
+        "state_1__body_q": [
+          11,
+          5,
+          7
+        ],
+        "state_1__body_qd": [
+          11,
+          5,
+          6
+        ],
+        "state_1__body_f": [
+          11,
+          5,
+          6
+        ],
+        "state_1__joint_q": [
+          11,
+          35
+        ],
+        "state_1__joint_qd": [
+          11,
+          30
+        ]
+      },
+      "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+      "missing_for_training": [
+        "physical-substep control and state adapter",
+        "full auxiliary history where required",
+        "verified new-model physical operators"
+      ]
+    }
+  ],
+  "scope": "Execution audit and raw snippets only; no automatic training admission"
+}

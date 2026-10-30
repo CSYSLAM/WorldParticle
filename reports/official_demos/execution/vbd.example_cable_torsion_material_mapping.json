@@ -1,0 +1,87 @@
+{
+  "id": "vbd.example_cable_torsion_material_mapping",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0016666666666666666,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 10.0
+  },
+  "path": ".local/official_reference_snippets/vbd.example_cable_torsion_material_mapping.npz",
+  "sha256": "7e80a7ed11085c5937588d78ed05e5bb7a5fa9f8d420a332117bee66c6d0b600",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      24,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      24,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      24,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      168
+    ],
+    "state_0__joint_qd": [
+      11,
+      144
+    ],
+    "state_1__body_q": [
+      11,
+      24,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      24,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      24,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      168
+    ],
+    "state_1__joint_qd": [
+      11,
+      144
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

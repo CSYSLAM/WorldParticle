@@ -1,0 +1,111 @@
+{
+  "status": "PASS",
+  "material_checks": {
+    "status": "PASS",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "checks": [
+      {
+        "family": "tet",
+        "newton_force_relative_error": 5.832130425201272e-07,
+        "newton_GN_block_relative_error": 1.2781866081149983e-07,
+        "potential_gradient_relative_error": 1.5580546250090045e-16,
+        "rigid_rotation_force_max": 1.4992104596918133e-14,
+        "coarse_rotation_null_error": 4.0558419211469924e-17
+      },
+      {
+        "family": "membrane",
+        "newton_force_relative_error": 3.4507542745507427e-07,
+        "newton_GN_block_relative_error": 5.821955264651841e-08,
+        "potential_gradient_relative_error": 7.135782965836887e-17,
+        "rigid_rotation_force_max": 4.4867214319749696e-14,
+        "coarse_rotation_null_error": 4.0558419211469924e-17
+      },
+      {
+        "family": "bending",
+        "newton_force_relative_error": 1.8500304054077716e-06,
+        "newton_GN_block_relative_error": 1.595047619214018e-07,
+        "potential_gradient_relative_error": 1.8477171376448973e-16,
+        "rigid_rotation_force_max": 3.033070219324833e-15,
+        "coarse_rotation_null_error": null
+      }
+    ]
+  },
+  "previous_mixed_checks": {
+    "status": "PASS",
+    "architecture": "mixed_conditioned_v4",
+    "finite_forward_backward": true,
+    "fixed_dof_exact": true,
+    "joint_rod_energy_directional_derivative_error": 4.2697867224857904e-11,
+    "joint_rod_internal_force_balance_error": 1.1368683772161603e-13,
+    "joint_rod_internal_angular_balance_error": 1.1368683772161603e-13,
+    "coupled_6D_cross_block_max": 13989.659642339479,
+    "sampled_rotational_plane_path_minimum_clearance": 0.00027347635477781296,
+    "zero_residual_update": 0.0,
+    "newton_import_blocked": true,
+    "scope": "Finite elastic, primitive plane contract only; no ALM-history, general collision or whole-stage acceptance."
+  },
+  "scope": "Verified local physics and geometric operators; not all-demo or full teacher convergence acceptance",
+  "prescribed_boundary_recording": "PASS; every teacher output fixed position exactly equals its current explicit command",
+  "collective_retraction": {
+    "status": "PASS",
+    "finite_rigid_rotation_error": 2.220446049250313e-16,
+    "edge_distance_error": 4.440892098500626e-16,
+    "zero_update_bit_exact": true,
+    "proposal_tangent_error": 1.4640444412350462e-10,
+    "retraction_backward_FD_error": 9.371170506256021e-11,
+    "sampled_guarded_curve_minimum_plane_clearance": 0.00247334036976099,
+    "finite_fp32_gradient_norm_can_overflow": true,
+    "fp64_norm_clips_finite_gradients": true,
+    "actual_nan_gradients_still_rejected": true,
+    "scope": "Geometric SE3 retraction of isolated cloth components; coupled and tet paths remain separately guarded."
+  },
+  "forward_scope": "Independent cloth components use exact SE3 transport plus local strain; coupled and tet paths retain original guards.",
+  "intrinsic_bending": {
+    "status": "PASS",
+    "sections": 50,
+    "modes": 6,
+    "new_neural_parameters": 0,
+    "maximum_relative_edge_length_error": 1.7680344522935579e-13,
+    "maximum_membrane_strain_direction": 0.0,
+    "proposal_tangent_error": 3.0910567438979797e-09,
+    "backward_FD_relative_error": 9.511884332101764e-11,
+    "minimum_sampled_plane_clearance": 0.017779106578405257,
+    "fixed_positions_bit_exact": true,
+    "zero_update_bit_exact": true,
+    "two_fixed_edges_declined": true,
+    "scope": "Geometry-detected planar grid with one fully pinned edge; bounded section arcs plus local strain remainder."
+  },
+  "approximate_backward": {
+    "status": "PASS",
+    "checks": [
+      {
+        "teacher_substep": 0,
+        "forward_max_difference": 0.0,
+        "finite_approximate_gradient": true,
+        "gradient_norm": 1.2753258423318406e-06
+      },
+      {
+        "teacher_substep": 351,
+        "forward_max_difference": 0.0,
+        "finite_approximate_gradient": true,
+        "gradient_norm": 4624.152179682208
+      },
+      {
+        "teacher_substep": 738,
+        "forward_max_difference": 0.0,
+        "finite_approximate_gradient": true,
+        "gradient_norm": 110.74082464557976
+      },
+      {
+        "teacher_substep": 1020,
+        "forward_max_difference": 0.0,
+        "finite_approximate_gradient": true,
+        "gradient_norm": 9560.621044215248
+      }
+    ],
+    "backward_policy": "Explicit stopped derivative of assembled physical residual; geometry and response remain differentiable",
+    "exact_end_to_end_gradient": false,
+    "supervised_horizon": 2,
+    "forward_equations_and_acceptance_unchanged": true
+  }
+}

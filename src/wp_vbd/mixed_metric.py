@@ -23,11 +23,13 @@ class MetricTerm:
 
 
 def metric_topology(scene):
-    return [scene.tets, scene.triangles, scene.bend_edges[scene.bending_indices], scene.joints,scene.attachments]
+    base=[scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices],scene.joints,scene.attachments]
+    return base+[ids for enabled,ids in zip(scene.material_damping_flags,(scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices])) if enabled]
 
 
 class FrozenMixedMetric:
-    def __init__(self, scene, state, start, target_x, target_q, dt, extras, relation_jacobian, *, base=None):
+    def __init__(self, scene, state, start, target_x, target_q, dt, extras, relation_jacobian, *, base=None,elastic_mode='projected'):
+        if elastic_mode not in ('projected','objective'):raise ValueError('Unknown coarse elastic metric')
         self.dof = scene.dof
         batch = state.x.shape[0]
         if base is None:
@@ -68,6 +70,16 @@ class FrozenMixedMetric:
                 r = (lam[None]*(js-1)-mu[None]).clamp_min(0) / js
                 jacobian = torch.cat((jf, area_j[:, :, None], cross_j), 2)
                 weight = torch.cat((mu[None, :, None].expand(batch, -1, 6), (lam[None]-r)[..., None], r[..., None].expand(-1, -1, 3)), -1) * measure[None, :, None]
+            if elastic_mode=='objective':
+                # Frame-indifferent positive strain metric. Unlike projected
+                # J_F, J_(F^T F) annihilates infinitesimal rigid rotations.
+                # At rest this is the isotropic linear elastic Hessian.
+                from .material_damping import metric_jacobian
+                jc=metric_jacobian(scene,f,key)
+                volume_j=derivative if key=='tets' else area_j
+                jacobian=torch.cat((jc,volume_j[:,:,None]),2)
+                weight=torch.cat((.5*mu[:,None].expand(-1,dimensions**2),material[:,1:2]),-1)*measure[:,None]
+                weight=weight[None].expand(batch,-1,-1)
             padded = torch.nn.functional.pad(jacobian, (0, 3))
             self.terms.append(MetricTerm(ids, padded.detach(), weight.detach()))
         selected = scene.bending_indices
@@ -79,6 +91,7 @@ class FrozenMixedMetric:
         self.terms.append(MetricTerm(ids, bend.detach(), weight))
         self.terms.append(MetricTerm(scene.joints, extras[1].detach(), scene.joint_stiffness[None].expand(batch, -1, -1)))
         self.terms.append(MetricTerm(scene.attachments,extras[7].detach(),scene.attachment_stiffness[None,:,None].expand(batch,-1,3)))
+        self.terms.extend(extras[8])
 
     @property
     def diagonal(self):

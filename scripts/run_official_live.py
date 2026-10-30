@@ -1,0 +1,127 @@
+"""Original Newton asset, controls and rendering with a learned shared solver."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
+
+
+def main():
+    from wp_vbd.official_adapter import ADMITTED
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_official_transport_v8/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path);a=p.parse_args()
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    from wp_vbd.official_adapter import export_official
+    from wp_vbd.official_inference import LearnedExampleSolver
+    from wp_vbd.mixed_state import tensor_scene,initial_state
+    from wp_vbd.mixed_solver import MixedSolver
+    torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
+    if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
+    checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(stored['config']['model']).cuda().eval();model.load_state_dict(stored['model'])
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cuda:0')
+    viewer=newton.viewer.ViewerNull(num_frames=a.frames or 120) if a.headless else newton.viewer.ViewerGL(width=1920,height=1080,vsync=False)
+    if not a.headless:viewer.renderer.set_title('WorldParticle | official learned inference | '+a.demo)
+    original_init=newton.solvers.SolverVBD.__init__;original_step=newton.solvers.SolverVBD.step
+    def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD is forbidden in learned inference')
+    def build_live(scale,friction,lambda_scale=1.,damping_scale=1.):
+        if not all(np.isfinite(v) for v in (scale,lambda_scale,damping_scale)) or scale<=0 or min(lambda_scale,damping_scale)<0 or friction is not None and (not np.isfinite(friction) or friction<0):raise ValueError('Invalid material/friction parameter')
+        # Restore signatures for constructor argument introspection. The
+        # helper substitutes InferenceOnly before constructing the Example.
+        newton.solvers.SolverVBD.__init__=original_init;newton.solvers.SolverVBD.step=original_step
+        try:fresh,solvers,_=make_example(a.demo,reference=False,viewer=viewer)
+        finally:newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+        for name in ('tet_materials','tri_materials','edge_bending_properties'):
+            array=getattr(fresh.model,name,None)
+            if array is not None and array.size:
+                value=array.numpy();value[:,:min(3,value.shape[1])]*=scale
+                if name=='edge_bending_properties':value[:,1]*=damping_scale
+                else:value[:,1]*=lambda_scale;value[:,2]*=damping_scale
+                array.assign(value)
+        if friction is not None:
+            fresh.model.soft_contact_mu=friction
+            value=fresh.model.shape_material_mu.numpy();value[:]=friction;fresh.model.shape_material_mu.assign(value)
+        static,metadata=export_official(fresh,solvers[0][1],a.demo,newton)
+        scene=tensor_scene(static,metadata);state=initial_state(scene,fresh.model)
+        learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp);fresh.solver=learned
+        fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction}
+        if not a.headless:
+            # Draw each accepted physical substep while preserving the
+            # original frame/controller clock and original render method.
+            def show_substep(state_out):
+                previous=fresh.state_0;clock=fresh.sim_time
+                fresh.state_0=state_out;fresh.sim_time=learned.steps*fresh.sim_dt
+                try:
+                    if viewer.is_running():fresh.render()
+                finally:fresh.state_0=previous;fresh.sim_time=clock
+            learned.on_substep=show_substep
+        return fresh,learned
+    example,solver=build_live(a.material_scale,a.friction,a.lambda_scale,a.damping_scale)
+    if not a.headless:
+        positions=solver.scene.rest_x;center=positions.mean(0).cpu().numpy()
+        distance=max(.85,1.1*float((positions.amax(0)-positions.amin(0)).norm()))
+        viewer.set_camera(wp.vec3(*(center+np.array([distance,-distance,.8*distance]))));viewer.camera.look_at(center)
+        right=viewer.camera.get_right();viewer.camera.look_at(center-.2*distance*np.array([right.x,right.y,right.z]))
+    failure=None;frames=0;begin=time.perf_counter();needs_reset=False;resets=0
+    pending_scale=a.material_scale;pending_friction=float(solver.scene.site_mu[0]) if len(solver.scene.site_mu) else float(example.model.soft_contact_mu)
+    pending_lambda=a.lambda_scale;pending_damping=a.damping_scale
+    if not a.headless:
+        viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
+        def ui(imgui):
+            nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,needs_reset
+            imgui.text('Shared learned inference')
+            imgui.text_wrapped(a.demo)
+            imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
+            imgui.text(f'Authored h: {example.sim_dt:g}')
+            imgui.set_next_item_width(260)
+            _,pending_scale=imgui.input_float('Material scale',pending_scale,.05,0.,'%.3f')
+            imgui.set_next_item_width(260)
+            _,pending_lambda=imgui.input_float('Lambda scale',pending_lambda,.05,0.,'%.3f')
+            imgui.set_next_item_width(260)
+            _,pending_damping=imgui.input_float('Damping scale',pending_damping,.05,0.,'%.3f')
+            imgui.set_next_item_width(260)
+            _,pending_friction=imgui.input_float('Friction mu',pending_friction,.05,0.,'%.3f')
+            if imgui.button('Apply parameters + reset'):needs_reset=True
+            imgui.text_wrapped('Research model; official acceptance is in progress')
+            if failure:imgui.text_wrapped(failure)
+        viewer.register_ui_callback(ui,position='panel')
+    stream=wp.stream_from_torch(torch.cuda.current_stream())
+    try:
+        while viewer.is_running() and (a.frames is None or frames<a.frames):
+            if needs_reset:
+                try:example,solver=build_live(pending_scale,pending_friction,pending_lambda,pending_damping);failure=None;resets+=1
+                except (ValueError,RuntimeError) as error:failure=str(error)
+                needs_reset=False
+            if viewer.should_step() and not failure:
+                try:
+                    with wp.ScopedStream(stream):example.step()
+                    frames+=1
+                except RuntimeError as error:
+                    failure=str(error)
+                    if a.headless:break
+            with wp.ScopedStream(stream):example.render()
+        final_test='NOT_RUN'
+        if a.test_final and not failure:
+            try:example.test_final();final_test='PASS'
+            except Exception as error:final_test='FAIL: '+str(error)
+        if a.screenshot and not a.headless and viewer.is_running():
+            from PIL import Image
+            a.screenshot.parent.mkdir(parents=True,exist_ok=True)
+            Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(a.screenshot)
+    finally:viewer.close()
+    report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
+    report['applied_parameters']=example.applied_material_parameters
+    print(json.dumps(report,indent=2))
+    if a.report:a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(report,indent=2)+'\n')
+    if report['status']=='FAIL':sys.exit(1)
+
+if __name__=='__main__':main()

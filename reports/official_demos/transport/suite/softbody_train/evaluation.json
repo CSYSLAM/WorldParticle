@@ -1,0 +1,79 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_bending_v7",
+  "checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": "/home/oem/code/worldparticle/.local/official_v5/default/softbody_train.npz",
+      "demo": "softbody.example_softbody_hanging",
+      "accepted": true,
+      "completed_substeps": 1200,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "softbody_0",
+          "family": "softbody",
+          "rmse_over_L": 0.05863754078745842,
+          "p95_over_L": 0.12490028142929077,
+          "scene_length_m": 2.200000047683716,
+          "object_length_m": 1.2000000476837158,
+          "rmse_m": 0.12900259252846435,
+          "rmse_over_object_length": 0.10750215616863508,
+          "p95_over_object_length": 0.22898384515112385,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_1",
+          "family": "softbody",
+          "rmse_over_L": 0.0007045243983156979,
+          "p95_over_L": 0.0015252864686772227,
+          "scene_length_m": 2.200000047683716,
+          "object_length_m": 1.2000000476837158,
+          "rmse_m": 0.0015499537098888766,
+          "rmse_over_object_length": 0.0012916280402493767,
+          "p95_over_object_length": 0.002796358475400378,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_2",
+          "family": "softbody",
+          "rmse_over_L": 0.00038852787110954523,
+          "p95_over_L": 0.00081000936916098,
+          "scene_length_m": 2.200000047683716,
+          "object_length_m": 1.2000000476837158,
+          "rmse_m": 0.0008547613349674521,
+          "rmse_over_object_length": 0.0007123010841685747,
+          "p95_over_object_length": 0.0014850171499727306,
+          "angular_rmse": null
+        },
+        {
+          "name": "softbody_3",
+          "family": "softbody",
+          "rmse_over_L": 0.0004196366935502738,
+          "p95_over_L": 0.0009592166752554476,
+          "scene_length_m": 2.200000047683716,
+          "object_length_m": 1.2000000476837158,
+          "rmse_m": 0.0009232007458204392,
+          "rmse_over_object_length": 0.0007693339242797825,
+          "p95_over_object_length": 0.0017585638728717834,
+          "angular_rmse": null
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": 0.044751476496458054,
+      "maximum_linear_velocity": 4.054867267608643,
+      "step_median_ms": 139.620327972807,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "prediction_path": "/home/oem/code/worldparticle/reports/official_demos/transport/suite/softbody_train/00_softbody_train_prediction.npz",
+      "prediction_sha256": "dab4fbd23c5fe922481687fe9b816dac9b82379a4824ad736a625e7b3fe8b915"
+    }
+  ],
+  "all_official_demo_acceptance": false
+}

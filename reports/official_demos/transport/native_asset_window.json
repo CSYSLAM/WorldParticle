@@ -1,0 +1,465 @@
+{
+  "status": "LIVE_INFERENCE_EXECUTED",
+  "failure": "",
+  "runtime": "CUDA_GRAPH",
+  "asset": "/home/oem/code/worldparticle/assets/live/mixed_attached.json",
+  "checkpoint": "/home/oem/code/worldparticle/checkpoints/shared_official_transport_v8/shared_strict.pt",
+  "checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "checkpoint_step": 160,
+  "newton_source": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "teacher_constructor_and_step": "FORBIDDEN",
+  "trajectory_files_read": 0,
+  "frames": 3,
+  "physical_steps": 3,
+  "resets": 1,
+  "wall_seconds": 0.2205669970717281,
+  "simulated_seconds_per_wall_second": 0.11334424611071815,
+  "inference_p50_ms": 42.31346398591995,
+  "parameter_history": [
+    {
+      "material": [
+        {
+          "name": "joint",
+          "family": "joint",
+          "geometry": {
+            "type": "hinged_bar",
+            "half_extents": [
+              0.12,
+              0.025,
+              0.025
+            ],
+            "axis": [
+              0,
+              1,
+              0
+            ]
+          },
+          "material": {
+            "mass": 0.45,
+            "linear_ke": 20000.0,
+            "angular_ke": 2000.0,
+            "damping": 0.0
+          },
+          "position": [
+            -0.7,
+            -0.4,
+            0.13
+          ],
+          "gravity": [
+            0,
+            0,
+            -4.8
+          ],
+          "dt": 0.008333333333333333,
+          "reference_length": 0.4,
+          "contacts": false
+        },
+        {
+          "name": "free_box",
+          "family": "rigid",
+          "geometry": {
+            "type": "box",
+            "half_extents": [
+              0.08,
+              0.06,
+              0.05
+            ]
+          },
+          "position": [
+            0.8619077862357725,
+            -0.25,
+            0.1073939570022994
+          ],
+          "velocity": [
+            0.25,
+            0,
+            0
+          ],
+          "material": {
+            "mass": 0.25,
+            "damping": 0
+          },
+          "friction": 0.4
+        },
+        {
+          "name": "softbody",
+          "family": "softbody",
+          "geometry": {
+            "type": "tet_grid",
+            "resolution": [
+              2,
+              1,
+              1
+            ],
+            "size": [
+              0.24,
+              0.12,
+              0.12
+            ]
+          },
+          "material": {
+            "mu": 12000,
+            "lmbd": 18000,
+            "density": 800.0,
+            "damping": 0.0
+          },
+          "pins": {
+            "indices": []
+          },
+          "position": [
+            -0.15,
+            -0.4,
+            0.1
+          ],
+          "gravity": [
+            0,
+            0,
+            -4.8
+          ],
+          "dt": 0.008333333333333333,
+          "reference_length": 0.4,
+          "contacts": false,
+          "velocity": [
+            0.25,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "cloth",
+          "family": "cloth",
+          "geometry": {
+            "type": "obj",
+            "path": "cloth_patch.obj"
+          },
+          "material": {
+            "mu": 110.0,
+            "lmbd": 165.0,
+            "mass": 0.03,
+            "bending": 0.04,
+            "damping": 0.0
+          },
+          "pins": {
+            "axis": "x",
+            "side": "min"
+          },
+          "position": [
+            0.5,
+            -0.4,
+            0.16
+          ],
+          "gravity": [
+            0,
+            0,
+            -4.8
+          ],
+          "dt": 0.008333333333333333,
+          "reference_length": 0.4,
+          "contacts": false,
+          "velocity": [
+            0.25,
+            0,
+            0
+          ],
+          "rotation_xyzw": [
+            0,
+            0.17364817766693033,
+            0,
+            0.984807753012208
+          ]
+        },
+        {
+          "name": "rod",
+          "family": "rod",
+          "geometry": {
+            "type": "rod",
+            "points": [
+              [
+                0.0,
+                0,
+                0
+              ],
+              [
+                0.1,
+                0,
+                0
+              ],
+              [
+                0.2,
+                0,
+                0
+              ],
+              [
+                0.30000000000000004,
+                0,
+                0
+              ],
+              [
+                0.4,
+                0,
+                0
+              ]
+            ],
+            "radius": 0.015
+          },
+          "material": {
+            "stretch": 2000.0,
+            "shear": 1400.0,
+            "bending": 0.2,
+            "twist": 0.14,
+            "density": 1000.0,
+            "damping": 0.0
+          },
+          "fixed_segments": [
+            0
+          ],
+          "position": [
+            -0.4,
+            0.5,
+            0.035
+          ],
+          "gravity": [
+            0,
+            0,
+            -4.8
+          ],
+          "dt": 0.008333333333333333,
+          "reference_length": 0.4,
+          "contacts": false
+        }
+      ],
+      "plane": {
+        "height": 0,
+        "activation_radius": 0.01,
+        "rigid_margin": 0.01,
+        "particle_mu": 0.4,
+        "ground_mu": 0.4,
+        "ke": 5000,
+        "kd": 0,
+        "friction_epsilon": 0.01
+      },
+      "gravity": [
+        0,
+        0,
+        -4.8
+      ],
+      "attachments": [
+        {
+          "particle_object": "cloth",
+          "particle": 13,
+          "body_object": "free_box",
+          "body": 0,
+          "stiffness": 1000.0,
+          "damping": 0.0
+        },
+        {
+          "particle_object": "cloth",
+          "particle": 14,
+          "body_object": "free_box",
+          "body": 0,
+          "stiffness": 1000.0,
+          "damping": 0.0
+        }
+      ],
+      "interobject_contacts": false
+    }
+  ],
+  "final_position": [
+    [
+      -0.14375001192092896,
+      -0.4000000059604645,
+      0.09800001233816147
+    ],
+    [
+      -0.023750009015202522,
+      -0.4000000059604645,
+      0.09800001233816147
+    ],
+    [
+      0.09624998271465302,
+      -0.4000000059604645,
+      0.09800001233816147
+    ],
+    [
+      -0.14375001192092896,
+      -0.2800000011920929,
+      0.09800001233816147
+    ],
+    [
+      -0.02375001087784767,
+      -0.2800000011920929,
+      0.09800000488758087
+    ],
+    [
+      0.09624998271465302,
+      -0.2800000011920929,
+      0.09800001233816147
+    ],
+    [
+      -0.14375001192092896,
+      -0.4000000059604645,
+      0.21799996495246887
+    ],
+    [
+      -0.02375001087784767,
+      -0.4000000059604645,
+      0.21799996495246887
+    ],
+    [
+      0.09624998271465302,
+      -0.4000000059604645,
+      0.21799996495246887
+    ],
+    [
+      -0.14375001192092896,
+      -0.2800000011920929,
+      0.21799996495246887
+    ],
+    [
+      -0.023750009015202522,
+      -0.2800000011920929,
+      0.21799996495246887
+    ],
+    [
+      0.09624998271465302,
+      -0.2800000011920929,
+      0.21799996495246887
+    ],
+    [
+      0.5,
+      -0.4000000059604645,
+      0.1599999964237213
+    ],
+    [
+      0.5,
+      -0.30000001192092896,
+      0.1599999964237213
+    ],
+    [
+      0.5,
+      -0.20000003278255463,
+      0.1599999964237213
+    ],
+    [
+      0.5,
+      -0.10000002384185791,
+      0.1599999964237213
+    ],
+    [
+      0.5967137217521667,
+      -0.3990585505962372,
+      0.12503527104854584
+    ],
+    [
+      0.5963801145553589,
+      -0.2996944487094879,
+      0.12515534460544586
+    ],
+    [
+      0.596348226070404,
+      -0.20021267235279083,
+      0.1251692771911621
+    ],
+    [
+      0.5969840288162231,
+      -0.10106981545686722,
+      0.12494511157274246
+    ],
+    [
+      0.6925497055053711,
+      -0.39931124448776245,
+      0.09018737077713013
+    ],
+    [
+      0.6921663880348206,
+      -0.29978081583976746,
+      0.09034024924039841
+    ],
+    [
+      0.6922453045845032,
+      -0.2002379149198532,
+      0.09031489491462708
+    ],
+    [
+      0.692582368850708,
+      -0.10071174055337906,
+      0.09018086642026901
+    ],
+    [
+      0.7873751521110535,
+      -0.39959949254989624,
+      0.05568227171897888
+    ],
+    [
+      0.7873582243919373,
+      -0.29997244477272034,
+      0.05596860125660896
+    ],
+    [
+      0.7873266935348511,
+      -0.20010629296302795,
+      0.05595804378390312
+    ],
+    [
+      0.7873213291168213,
+      -0.10032490640878677,
+      0.055708736181259155
+    ],
+    [
+      -0.699999988079071,
+      -0.4000000059604645,
+      0.12999999523162842
+    ],
+    [
+      -0.5800075531005859,
+      -0.4000000059604645,
+      0.12850810587406158
+    ],
+    [
+      0.8678584098815918,
+      -0.2500047981739044,
+      0.10543592274188995
+    ],
+    [
+      -0.3500000238418579,
+      0.5,
+      0.03500000014901161
+    ],
+    [
+      -0.2500026226043701,
+      0.5,
+      0.03392799198627472
+    ],
+    [
+      -0.1500062197446823,
+      0.5,
+      0.032956939190626144
+    ],
+    [
+      -0.050004538148641586,
+      0.5,
+      0.03295120596885681
+    ],
+    [
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "scope": {
+    "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+    "self_contact": false,
+    "default_alm_semantics": false,
+    "interobject_contact": false,
+    "attachment_damping": 0.0,
+    "official_coverage": "Incremental explicit admission; all 51 candidates tracked separately",
+    "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+    "teacher_target": "Authored demo iteration budgets; high-budget reference discrepancy is reported separately, not claimed converged",
+    "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+    "backward": "Approximate frozen physical residual; exact forward and acceptance, horizon 2 supervised",
+    "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+    "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve"
+  },
+  "architecture": "shared_bending_v7",
+  "contract": "finite_elastic_plane_attachment_v1"
+}

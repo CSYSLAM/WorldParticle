@@ -15,18 +15,29 @@ class CoarsePlan:
     rigid: bool
     weight: float
     overlaps: list
+    columns: torch.Tensor
+    bending: object = None
 
 
 class MixedCoarseLayout:
     """Build once outside CUDA capture; only sparse incidence overlaps persist."""
     def __init__(self, scene, mode='rigid', patch_size=4):
-        if mode not in ('rigid', 'patch','attachment'):
+        if mode not in ('rigid', 'patch','attachment','bending'):
             raise ValueError('Unknown coarse layout')
         self.plans = []
         self.mode=mode
         topology = metric_topology(scene)
 
-        def add(ids, rigid, weight):
+        def add(ids, rigid, weight,bending=None):
+            position=scene.rest_x[None,ids]
+            mass=scene.mass[ids]
+            center=(position*mass[None,:,None]).sum(1,keepdim=True)/mass.sum()
+            basis=rigid_component_modes(position,center,scene.dof[ids])[0].double().cpu().numpy().reshape(-1,6)
+            columns=list(range(bending.functions.shape[1])) if bending is not None else []
+            if bending is None:
+                for column in range(6 if rigid else 3):
+                    if np.linalg.matrix_rank(basis[:,columns+[column]],tol=1e-9)>len(columns):columns.append(column)
+            if not columns:return
             lookup = torch.full((scene.n,), -1, device=scene.device, dtype=torch.long)
             lookup[ids] = torch.arange(len(ids), device=scene.device)
             overlaps = []
@@ -35,12 +46,15 @@ class MixedCoarseLayout:
                 rows = torch.where((mapped >= 0).any(-1))[0]
                 if len(rows):
                     overlaps.append((index, rows, mapped[rows].clamp_min(0), mapped[rows] >= 0))
-            self.plans.append(CoarsePlan(ids, rigid, weight, overlaps))
+            self.plans.append(CoarsePlan(ids, rigid, weight, overlaps,torch.tensor(columns,device=scene.device),bending))
 
         for component in scene.interaction_entities:
             ids = component[scene.movable[component]]
             if not len(ids):
                 continue
+            bending=next((plan for plan in scene.bending_plans if torch.equal(plan.mobile,ids)),None) if mode=='bending' else None
+            if bending is not None:
+                add(ids,False,1.,bending);continue
             patches = mode == 'patch' and bool((~scene.body[ids]).all()) and len(ids) > patch_size
             clusters=[]
             if mode=='attachment':
@@ -72,16 +86,14 @@ class PreparedMixedCoarse:
             mass = scene.mass[ids]
             position = state.x[:, ids].detach()
             center = (position*mass[None, :, None]).sum(1, keepdim=True)/mass.sum()
-            modes = rigid_component_modes(position, center, scene.dof[ids])
-            if not plan.rigid:
-                modes = modes[..., :3]
+            modes = plan.bending.modes(state).detach() if plan.bending is not None else rigid_component_modes(position, center, scene.dof[ids])[...,plan.columns]
             modes = modes.double()
             gram = metric.gram(plan, modes)
             scale = gram.diagonal(dim1=-2, dim2=-1).rsqrt()
             normalized = gram * scale[:, :, None] * scale[:, None, :]
             factor, info = torch.linalg.cholesky_ex(normalized, check_errors=False)
             self.valid = self.valid & (info == 0) & torch.isfinite(factor).flatten(1).all(-1)
-            gain=None if gains is None else gains[index][...,:modes.shape[-1]].double()
+            gain=None if gains is None else gains[index][...,plan.columns].double()
             self.blocks.append((plan, modes, scale, factor, gain))
 
     def __call__(self, value):

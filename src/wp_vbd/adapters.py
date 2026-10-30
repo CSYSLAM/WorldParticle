@@ -19,20 +19,22 @@ def export_static(family, model, params, gravity, newton):
         return np.asarray(value.numpy(), dtype=dtype).reshape(shape) if value is not None else np.zeros(tuple(max(0, dim) for dim in shape), dtype=dtype)
     if nodes:
         n = model.particle_count
-        rest_x = model.particle_q.numpy()
+        rest_x = get('particle_q',(-1,3))
         rest_q = np.tile([0, 0, 0, 1], (n, 1)).astype(np.float32)
-        mass = model.particle_mass.numpy()
-        movable = model.particle_inv_mass.numpy() > 0
+        mass = get('particle_mass',(-1,))
+        movable = get('particle_inv_mass',(-1,)) > 0
+        if n and getattr(model,'particle_flags',None) is not None:
+            movable=movable & ((model.particle_flags.numpy() & int(newton.ParticleFlags.ACTIVE))!=0)
         inertia = np.tile(np.eye(3, dtype=np.float32), (n, 1, 1))
     else:
         n = model.body_count
-        poses = model.body_q.numpy()
-        com = model.body_com.numpy()
+        poses = get('body_q',(-1,7))
+        com = get('body_com',(-1,3))
         rest_q = poses[:, 3:7]
-        rest_x = np.stack([p[:3]+np_rotate(p[3:7], c) for p, c in zip(poses, com)])
-        mass = model.body_mass.numpy()
-        movable = model.body_inv_mass.numpy() > 0
-        inertia = model.body_inertia.numpy()
+        rest_x = np.asarray([p[:3]+np_rotate(p[3:7], c) for p, c in zip(poses, com)],np.float32).reshape(-1,3)
+        mass = get('body_mass',(-1,))
+        movable = get('body_inv_mass',(-1,)) > 0
+        inertia = get('body_inertia',(-1,3,3))
     out = dict(rest_x=rest_x, rest_q=rest_q, mass=mass, movable=movable, inertia=inertia, kind=np.full(n, kind, np.int64), object_id=np.zeros(n, np.int64), gravity=gravity, reference_length=np.array(0.4, np.float32))
     if not nodes:
         out["body_com"] = com.copy()
@@ -46,10 +48,10 @@ def export_static(family, model, params, gravity, newton):
             if value is not None:
                 out[target] = value.numpy()
     else:
-        ids = [j for j, jt in enumerate(model.joint_type.numpy()) if jt != int(newton.JointType.FREE)]
-        parents, children = model.joint_parent.numpy(), model.joint_child.numpy()
-        xp, xc = model.joint_X_p.numpy(), model.joint_X_c.numpy()
-        types = model.joint_type.numpy()
+        types=get('joint_type',(-1,),np.int64)
+        ids = [j for j, jt in enumerate(types) if jt != int(newton.JointType.FREE)]
+        parents, children = get('joint_parent',(-1,),np.int64),get('joint_child',(-1,),np.int64)
+        xp, xc = get('joint_X_p',(-1,7)),get('joint_X_c',(-1,7))
         pairs, tags, kp, kc, qp, qc, axes, materials, rest_rel = [], [], [], [], [], [], [], [], []
         ghost = len(out["rest_x"])
         if any(parents[j] < 0 for j in ids):

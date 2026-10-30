@@ -36,6 +36,7 @@ def rod_measure(parent, child):
 
 
 def rod_domain(scene,state):
+    if not len(scene.joints):return torch.ones(state.x.shape[0],device=state.x.device,dtype=torch.bool)
     qa=so3.multiply(state.q[:,scene.joints[:,0]],scene.anchor_qp)
     qb=so3.multiply(state.q[:,scene.joints[:,1]],scene.anchor_qc)
     cosine=(so3.matrix(qa)[...,2]*so3.matrix(qb)[...,2]).sum(-1)
@@ -57,6 +58,10 @@ def joint_coordinates(scene, pair_x, pair_q):
 
 
 def joint_system(scene,state,linearize=True,batched=True):
+    if not len(scene.joints):
+        gradient=state.x.new_zeros(state.x.shape[0],scene.n,6)
+        blocks=state.x.new_zeros(state.x.shape[0],scene.n,6,6)
+        return gradient,blocks,state.x.new_empty(state.x.shape[0],0,6),state.x.new_empty(state.x.shape[0],0,6,2,6)
     enabled=torch.is_grad_enabled()
     with torch.enable_grad():
         delta=state.x.new_zeros(state.x.shape[0],len(scene.joints),2,6,requires_grad=True)
@@ -153,7 +158,8 @@ def predictor(scene,state,dt,force=None,torque=None):
     target_x=state.x+dt*state.v+dt**2*(scene.gravity+force/scene.mass.clamp_min(1e-8)[None,:,None])
     wb=so3.rotate(so3.conjugate(state.q),state.omega)
     tb=so3.rotate(so3.conjugate(state.q),torque)-torch.linalg.cross(wb,(scene.inertia@wb[...,None]).squeeze(-1))
-    dw=torch.linalg.solve_ex(scene.inertia+1e-9*torch.eye(3,device=state.x.device),tb[...,None],check_errors=False).result.squeeze(-1)
+    regularizer=(~scene.movable).to(state.x.dtype)[:,None,None] if getattr(scene,'use_exact_inertia',False) else 1e-9
+    dw=torch.linalg.solve_ex(scene.inertia+regularizer*torch.eye(3,device=state.x.device),tb[...,None],check_errors=False).result.squeeze(-1)
     omega=so3.rotate(state.q,wb+dt*dw)
     derivative=so3.multiply(torch.cat((omega,torch.zeros_like(omega[...,:1])),-1),state.q)
     target_q=so3.normalize(state.q+.5*dt*derivative)
@@ -183,6 +189,11 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     blocks[...,3:,3:]=inertia
     metric_base=blocks.clone() if return_metric_base else None
     elastic,elastic_metric=elastic_nodes(scene,state.x)
+    damping_terms=[]
+    if any(scene.material_damping_flags):
+        from .material_damping import damping_system
+        viscous,viscous_metric,damping_terms=damping_system(scene,state.x,start.x,dt)
+        elastic=elastic+viscous;elastic_metric=elastic_metric+viscous_metric
     residual[...,:3]=residual[...,:3]+elastic
     blocks[...,:3,:3]=blocks[...,:3,:3]+elastic_metric
     joint,joint_metric,coordinates,jacobian=joint_system(scene,state,linearize,batched)
@@ -198,7 +209,7 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     if not linearize:return residual,None,None
     blocks=blocks+joint_metric+contact_metric
     if attachment_metric is not None:blocks=blocks+attachment_metric
-    result=(residual,blocks,(coordinates,jacobian,point_j,slip,distance,active,attachment_gap,attachment_j))
+    result=(residual,blocks,(coordinates,jacobian,point_j,slip,distance,active,attachment_gap,attachment_j,damping_terms))
     return (*result,metric_base+contact_metric) if return_metric_base else result
 
 
@@ -215,6 +226,9 @@ def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
         cast=lambda s:State(s.x.double(),s.q.double(),s.v,s.omega)
         return incremental_objective(scene.objective_scene,cast(state),cast(start),target_x.double(),target_q.double(),dt,lagged_load.double())
     energy=.5*scene.mass[None]/dt**2*(state.x-target_x).square().sum(-1)
+    if any(scene.material_damping_flags):
+        from .material_damping import damping_potential
+        energy=energy+damping_potential(scene,state.x,start.x,dt)
     angle=so3.log(so3.multiply(so3.conjugate(state.q),target_q))
     energy=energy+.5*(angle*(scene.inertia@angle[...,None]).squeeze(-1)).sum(-1)/dt**2*scene.body
     for key in ('tets','triangles'):

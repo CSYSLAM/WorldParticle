@@ -1,0 +1,128 @@
+{
+  "id": "multiphysics.example_mujoco_vbd_admm_solver",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "environment": {
+    "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+    "warp": "1.17.0",
+    "mujoco": "3.16.0",
+    "mujoco_warp": "3.16.0",
+    "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+    "pid": 3249309
+  },
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "coupled_view": "combined",
+    "rigid_solver": "mujoco",
+    "joint_proximal_bodies": true,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0020833333333333333,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 8.0
+  },
+  "path": ".local/official_reference_snippets/multiphysics.example_mujoco_vbd_admm_solver.npz",
+  "sha256": "6100d66eb15f84224d66440c413b4e794d0666f008149ffc0335eb108a15ce06",
+  "state_fields": {
+    "state_0__particle_q": [
+      11,
+      144,
+      3
+    ],
+    "state_0__particle_qd": [
+      11,
+      144,
+      3
+    ],
+    "state_0__particle_f": [
+      11,
+      144,
+      3
+    ],
+    "state_0__body_q": [
+      11,
+      3,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      3,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      3,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      19
+    ],
+    "state_0__joint_qd": [
+      11,
+      16
+    ],
+    "state_1__particle_q": [
+      11,
+      144,
+      3
+    ],
+    "state_1__particle_qd": [
+      11,
+      144,
+      3
+    ],
+    "state_1__particle_f": [
+      11,
+      144,
+      3
+    ],
+    "state_1__body_q": [
+      11,
+      3,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      3,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      3,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      19
+    ],
+    "state_1__joint_qd": [
+      11,
+      16
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "demo": "vbd.example_cloth_stiff_material_stretch",
+  "reference_data_sha256": "c67a75d3f5aca577421e9eb5f377b3e42f49ac321dd0e81e2d4605e5b3d092b8",
+  "teacher_iterations": 20,
+  "physical_seconds": 6.0,
+  "status": "PASS",
+  "scope": "Original test_final on original-budget offline reference; no learned state is involved."
+}

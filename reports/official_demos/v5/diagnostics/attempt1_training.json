@@ -1,0 +1,236 @@
+{
+  "status": "FAILED_NONFINITE_GRADIENT",
+  "architecture": "shared_objective_v5",
+  "config": {
+    "name": "shared_official_v5",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "reports/official_demos/v5",
+    "checkpoint_dir": "checkpoints/shared_official_v5",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "rigid",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective"
+    },
+    "training": {
+      "steps": 480,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 0.0001,
+      "validation_interval": 60,
+      "validation_steps": 120,
+      "gradient_clip": 1.0,
+      "max_seconds": 3600,
+      "batch_seed": 20261101,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 4,
+      "normalize_acceleration_loss": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Incremental explicit admission; all 51 candidates tracked separately",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Authored demo iteration budgets; high-budget reference discrepancy is reported separately, not claimed converged"
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_conditioned_v4/shared.pt",
+    "loss_reference_dt": 0.008333333333333333
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 1.8589237188380967,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.016047040564341593,
+            "one_step_loss": 6.151719141034295e-09,
+            "rollout_loss": 0.016047034412622452,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 8.388727615629348,
+            "one_step_loss": 0.0032772524701688197,
+            "rollout_loss": 8.38545036315918,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 0.6433905281313818,
+            "one_step_loss": 1.0184217349736476e-05,
+            "rollout_loss": 0.643380343914032,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.24645340192125786,
+            "one_step_loss": 2.202866539846582e-06,
+            "rollout_loss": 0.24645119905471802,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "step": 60,
+      "loss": 1.1971301319135819e-05,
+      "validation_score": 2.005959226469522,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.01126935660312038,
+            "one_step_loss": 4.2043076080762925e-09,
+            "rollout_loss": 0.01126935239881277,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 8.871472919376338,
+            "one_step_loss": 0.0033746604041697825,
+            "rollout_loss": 8.868098258972168,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 0.3636486903794965,
+            "one_step_loss": 1.0617173548628974e-05,
+            "rollout_loss": 0.3636380732059479,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.7834051580445021,
+            "one_step_loss": 2.536298438826634e-06,
+            "rollout_loss": 0.7834026217460632,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 108.50319243501872
+    },
+    {
+      "step": 120,
+      "loss": 111.30042266845703,
+      "validation_score": 1.912591215636454,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.009032063653823225,
+            "one_step_loss": 3.261622277817011e-09,
+            "rollout_loss": 0.009032060392200947,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 7.673011304632062,
+            "one_step_loss": 0.00436544586741346,
+            "rollout_loss": 7.668645858764648,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 0.02825059813962601,
+            "one_step_loss": 1.1189631682858211e-05,
+            "rollout_loss": 0.028239408507943153,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 1.8526621038126052,
+            "one_step_loss": 2.878348738022396e-06,
+            "rollout_loss": 1.8526592254638672,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 162.62484104605392
+    }
+  ],
+  "best_validation_score": 1.8589237188380967,
+  "seconds": 162.6347024810966,
+  "training_graph_count": 5,
+  "shared_gradient_storage_verified": true,
+  "last_logged_step": 160,
+  "failed_step_range": [
+    161,
+    179
+  ]
+}

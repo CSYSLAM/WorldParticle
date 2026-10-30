@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "teacher_substep": 0,
+      "forward_max_difference": 0.0,
+      "finite_approximate_gradient": true,
+      "gradient_norm": 1.2753258423318406e-06
+    },
+    {
+      "teacher_substep": 351,
+      "forward_max_difference": 0.0,
+      "finite_approximate_gradient": true,
+      "gradient_norm": 4624.152179682208
+    },
+    {
+      "teacher_substep": 738,
+      "forward_max_difference": 0.0,
+      "finite_approximate_gradient": true,
+      "gradient_norm": 110.74082464557976
+    },
+    {
+      "teacher_substep": 1020,
+      "forward_max_difference": 0.0,
+      "finite_approximate_gradient": true,
+      "gradient_norm": 9560.621044215248
+    }
+  ],
+  "backward_policy": "Explicit stopped derivative of assembled physical residual; geometry and response remain differentiable",
+  "exact_end_to_end_gradient": false,
+  "supervised_horizon": 2,
+  "forward_equations_and_acceptance_unchanged": true
+}

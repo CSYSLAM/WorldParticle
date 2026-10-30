@@ -1,0 +1,87 @@
+{
+  "id": "basic.example_basic_shapes",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.01,
+    "sim_dt": 0.002,
+    "sim_time": 0.09999999999999999,
+    "sim_substeps": 5.0
+  },
+  "path": ".local/official_reference_snippets/basic.example_basic_shapes.npz",
+  "sha256": "86dffd92da9396ca5e5e8ca8ad29ebb29651576c0bd29056b24b5e7d689cdde5",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      7,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      7,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      7,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      49
+    ],
+    "state_0__joint_qd": [
+      11,
+      42
+    ],
+    "state_1__body_q": [
+      11,
+      7,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      7,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      7,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      49
+    ],
+    "state_1__joint_qd": [
+      11,
+      42
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

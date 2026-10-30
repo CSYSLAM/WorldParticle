@@ -1,0 +1,71 @@
+{
+  "id": "cloth.example_cloth_bending",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0016666666666666666,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 10.0
+  },
+  "path": ".local/official_reference_snippets/cloth.example_cloth_bending.npz",
+  "sha256": "96651cf07fdf9019f8465ff6e018d2f48a0c0a7b397f18c92f49485230ca0df1",
+  "state_fields": {
+    "state_0__particle_q": [
+      11,
+      14,
+      3
+    ],
+    "state_0__particle_qd": [
+      11,
+      14,
+      3
+    ],
+    "state_0__particle_f": [
+      11,
+      14,
+      3
+    ],
+    "state_1__particle_q": [
+      11,
+      14,
+      3
+    ],
+    "state_1__particle_qd": [
+      11,
+      14,
+      3
+    ],
+    "state_1__particle_f": [
+      11,
+      14,
+      3
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

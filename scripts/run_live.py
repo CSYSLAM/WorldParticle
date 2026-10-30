@@ -49,7 +49,7 @@ def main():
     checkpoint_digest=hashlib.sha256(checkpoint_bytes).hexdigest()
     checkpoint = torch.load(io.BytesIO(checkpoint_bytes), map_location="cuda:0", weights_only=True)
     config = checkpoint["config"]
-    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2','mixed_coupled_v3','mixed_conditioned_v4')
+    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2','mixed_coupled_v3','mixed_conditioned_v4','shared_objective_v5','shared_bending_v7')
     device=config.get('device','cuda:0')
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=config["newton_root"], text=True).strip()
     if source != config["newton_sha"]:
@@ -106,7 +106,7 @@ def main():
     viewer.gui.ui.io.set_ini_filename(str(ROOT/".local/live-viewer.ini"))
     title="WorldParticle | shared mixed inference | joint rigid soft cloth cable" if mixed_model else "WorldParticle | legacy pilot | asset + material"
     if checkpoint.get('architecture')=='mixed_coarse_v2':title="WorldParticle | v2 coarse inference | joint rigid soft cloth cable"
-    if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):title="WorldParticle | coupled inference | cloth carries rigid body"
+    if config['model'].get('coupled_attachments'):title="WorldParticle | shared inference | cloth carries rigid body"
     viewer.renderer.set_title(title)
     pending = deepcopy(spec)
     state = scene = render_model = render_state = None
@@ -186,11 +186,12 @@ def main():
         label='Shared coarse response v2' if checkpoint.get('architecture')=='mixed_coarse_v2' else 'Shared mixed response'
         if checkpoint.get('architecture')=='mixed_coupled_v3':label='Shared coupled response v3'
         if checkpoint.get('architecture')=='mixed_conditioned_v4':label='Shared conditioned response v4'
+        if checkpoint.get('architecture') in ('shared_objective_v5','shared_bending_v7'):label='Shared material response'
         imgui.text(f"{label} (K={config['model']['unroll']})" if mixed_model else "Legacy shared pilot (K=2)")
         scope_text='Finite elastic + plane contact'
-        if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):scope_text='Cloth <-> rigid + ground'
+        if config['model'].get('coupled_attachments'):scope_text='Cloth <-> rigid + ground'
         imgui.text(scope_text if mixed_model else "Long-rollout quality: NOT ACCEPTED")
-        if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):
+        if config['model'].get('coupled_attachments'):
             active=sum(a.get('enabled',True) and a['stiffness']>0 for a in spec.get('attachments',[]))
             imgui.text(f'Applied attachment links: {active}')
         imgui.text(f"Asset: {args.asset.name}")

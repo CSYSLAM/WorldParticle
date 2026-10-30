@@ -1,0 +1,87 @@
+{
+  "id": "cable.example_cable_cross_slide_table",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0016666666666666666,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 10.0
+  },
+  "path": ".local/official_reference_snippets/cable.example_cable_cross_slide_table.npz",
+  "sha256": "c354c9f4948368eb7bd4a81c39a1e3f0c7f6d33f3b522ad5d432fb83e82c6e2f",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      115,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      115,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      115,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      750
+    ],
+    "state_0__joint_qd": [
+      11,
+      643
+    ],
+    "state_1__body_q": [
+      11,
+      115,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      115,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      115,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      750
+    ],
+    "state_1__joint_qd": [
+      11,
+      643
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "basic.example_basic_mimic_joint",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 360,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd",
+    "pitch": 1.2
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.016666666666666666,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 1.0
+  },
+  "path": ".local/official_reference_snippets/basic.example_basic_mimic_joint.npz",
+  "sha256": "01d9e260d7a2f912d441f742dd2cfa2d8d8f4fef9138f4e81e3b23d2a71a1d8d",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      2,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      2,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      2,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      2
+    ],
+    "state_0__joint_qd": [
+      11,
+      2
+    ],
+    "state_1__body_q": [
+      11,
+      2,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      2,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      2,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      2
+    ],
+    "state_1__joint_qd": [
+      11,
+      2
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

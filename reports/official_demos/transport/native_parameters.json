@@ -1,0 +1,23 @@
+{
+  "demo": "vbd.example_cloth_stiff_material_stretch",
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "frames": 1,
+  "physical_substeps": 10,
+  "physical_seconds": 0.016666666666666666,
+  "authored_frame_time": 0.016666666666666666,
+  "seconds": 0.999795779120177,
+  "dt": 0.0016666666666666666,
+  "checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "NOT_RUN",
+  "parameter_resets": 0,
+  "applied_parameters": {
+    "material_scale": 1.1,
+    "lambda_scale": 0.9,
+    "damping_scale": 0.0,
+    "friction_override": 0.3
+  }
+}

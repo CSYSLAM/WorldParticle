@@ -1,0 +1,9 @@
+{
+  "demo": "basic.example_basic_dzhanibekov",
+  "reference_data_sha256": "663a302d5ee27dbedaa869a1dbbbaa1e2df411510480f3db9ea379fd77453381",
+  "teacher_iterations": 4,
+  "physical_seconds": 8.0,
+  "status": "PASS",
+  "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
+  "prediction_sha256": "46cad7e580198eea28afd66bc08deeef851a6a06f84cf25bef8d03680a1079a4"
+}

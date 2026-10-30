@@ -22,7 +22,7 @@ from .runtime import CapturedStepper
 def load_sample(path,device='cuda:0'):
     with np.load(path,allow_pickle=False) as archive:
         metadata=json.loads(str(archive['metadata']))
-        states={key:torch.as_tensor(archive[key].copy(),device=device) for key in ('x','q','v','omega')}
+        states={key:torch.as_tensor(archive[key].copy(),device=device) for key in ('x','q','v','omega','input_x','input_q') if key in archive}
         static={key:archive[key].copy() for key in archive.files if key not in (*states,'metadata')}
     return tensor_scene(static,metadata,device),states
 
@@ -30,8 +30,32 @@ def load_sample(path,device='cuda:0'):
 def select(states,indices):return State(*(states[key][indices] for key in ('x','q','v','omega')))
 
 
+def scene_config(config,scene):
+    """The physical step belongs to each authored scene, not the batch."""
+    return {**config,'dt':float(scene.metadata.get('dt',config['dt']))}
+
+
+def prescribe(scene,state,position,rotation):
+    ids=scene.kinematic_ids
+    return State(state.x.index_copy(1,ids,position),state.q.index_copy(1,ids,rotation),state.v,state.omega)
+
+
+def controlled_start(scene,current,states,step):
+    if 'input_x' not in states:return current
+    return prescribe(scene,current,states['input_x'][step:step+1],states['input_q'][step:step+1])
+
+
 def configure(config):
     torch.set_num_threads(2);torch.manual_seed(config['seed']);torch.use_deterministic_algorithms(True)
+
+
+def clip_gradient_norm_fp64(parameters,maximum):
+    gradients=[p.grad for p in parameters if p.grad is not None]
+    norm=torch.linalg.vector_norm(torch.stack([torch.linalg.vector_norm(g.double()) for g in gradients]))
+    if not bool(torch.isfinite(norm)):raise RuntimeError('Nonfinite gradient or FP64 gradient norm')
+    scale=(maximum/(norm+1e-12)).clamp_max(1.)
+    for g in gradients:g.mul_(scale.to(g.dtype))
+    return norm
 
 
 def verify(config):
@@ -94,7 +118,8 @@ def rollout(model,scene,states,config,*,captured=True,learned=True,steps=None):
     current=select(states,slice(0,1));sequence=[current.detach()];accepted=True
     graph=CapturedStepper(model,scene,current,config['dt']) if captured and learned else None
     with torch.no_grad():
-        for _ in range(config['steps'] if steps is None else steps):
+        for step in range(config['steps'] if steps is None else steps):
+            current=controlled_start(scene,current,states,step)
             predicted,diagnostic=graph.step(current) if graph is not None else model(scene,current,config['dt'],learned=learned)
             if not bool(diagnostic['accepted'].all()):accepted=False;break
             current=predicted.detach();sequence.append(current)
@@ -103,10 +128,25 @@ def rollout(model,scene,states,config,*,captured=True,learned=True,steps=None):
 
 @torch.no_grad()
 def validation(model,scene,states,config):
-    model.eval();indices=torch.arange(0,240,20,device='cuda')
+    config=scene_config(config,scene)
+    model.eval();indices=torch.linspace(0,len(states['x'])-2,min(12,len(states['x'])-1),device='cuda').long()
+    if config['training'].get('validation_batch_size')==1:
+        graph=CapturedStepper(model,scene,select(states,slice(0,1)),config['dt'])
+        single=0.
+        for i in indices.tolist():
+            one=controlled_start(scene,select(states,slice(i,i+1)),states,i)
+            single+=float(loss(scene,graph.step(one)[0],select(states,slice(i+1,i+2))))/len(indices)
+        current=select(states,slice(0,1));ok=True
+        count=min(config['training']['validation_steps'],len(states['x'])-1)
+        for step in range(count):
+            current=controlled_start(scene,current,states,step)
+            current,diagnostic=graph.step(current)
+            if not bool(diagnostic['accepted'].all()):ok=False;break
+        error=float(loss(scene,current,select(states,slice(step+1,step+2)))) if ok else 1e6
+        model.train();return single+error,{'one_step_loss':single,'rollout_loss':error,'accepted':ok,'rollout_steps':step+1}
     predicted,d=model(scene,select(states,indices),config['dt'])
     single=float(loss(scene,predicted,select(states,indices+1)))
-    seq,ok=rollout(model,scene,states,config,steps=config['training']['validation_steps'])
+    seq,ok=rollout(model,scene,states,config,steps=min(config['training']['validation_steps'],len(states['x'])-1))
     error=float(loss(scene,seq[-1],select(states,slice(len(seq)-1,len(seq))))) if ok else 1e6
     model.train()
     return single+error,{'one_step_loss':single,'rollout_loss':error,'accepted':ok,'rollout_steps':len(seq)-1}
@@ -114,7 +154,10 @@ def validation(model,scene,states,config):
 
 def copy_static(destination,source):
     if destination is source:raise ValueError('A mutable training carrier cannot be a source scene')
+    if destination.material_damping_flags!=source.material_damping_flags:raise ValueError('Material damping paths differ between training graphs')
+    if destination.metadata.get('contract')!=source.metadata.get('contract') or destination.metadata['box_sites']!=source.metadata['box_sites']:raise ValueError('Physical contact contracts differ between training graphs')
     if not torch.equal(destination.layout.incidence,source.layout.incidence) or not torch.equal(destination.layout.pool,source.layout.pool):raise ValueError('Training graph requires matching explicit topology')
+    if not torch.equal(destination.layout.relation_kind,source.layout.relation_kind):raise ValueError('Relation laws differ between training graphs')
     for key in ('dof','body','kind','object_id','site_owner'):
         if not torch.equal(getattr(destination,key),getattr(source,key)):raise ValueError(f'Training graph layout differs: {key}')
     for key,value in destination.values.items():
@@ -132,12 +175,16 @@ class TrainingGraph:
         batch=config['training']['batch_size'];horizon=config['training']['horizon']
         self.input=select(states,torch.arange(batch,device='cuda'))
         self.targets=[select(states,torch.arange(batch,device='cuda')+i+1) for i in range(horizon)]
+        self.drives=[(states['input_x'][torch.arange(batch,device='cuda')+i].clone(),states['input_q'][torch.arange(batch,device='cuda')+i].clone()) for i in range(horizon)] if 'input_x' in states else None
         self.optimizer=optimizer
         def forward_backward():
             optimizer.zero_grad(set_to_none=False)
             current=self.input;total=current.x.new_zeros(());accepted=torch.ones(batch,device='cuda',dtype=torch.bool)
-            for target in self.targets:
-                current,d=model(scene,current,config['dt']);total=total+loss(scene,current,target)/horizon;accepted=accepted&d['accepted']
+            for offset,target in enumerate(self.targets):
+                if self.drives is not None:current=prescribe(scene,current,*self.drives[offset])
+                current,d=model(scene,current,config['dt'])
+                time_scale=(config.get('loss_reference_dt',config['dt'])/config['dt'])**4 if config['training'].get('normalize_acceleration_loss',False) else 1.
+                total=total+loss(scene,current,target)*time_scale/horizon;accepted=accepted&d['accepted']
             total.backward();return total,accepted
         stream=torch.cuda.Stream();stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(stream):
@@ -152,6 +199,8 @@ class TrainingGraph:
         for key in ('x','q','v','omega'):getattr(self.input,key).copy_(states[key][indices])
         for offset,target in enumerate(self.targets):
             for key in ('x','q','v','omega'):getattr(target,key).copy_(states[key][indices+offset+1])
+            if self.drives is not None:
+                self.drives[offset][0].copy_(states['input_x'][indices+offset]);self.drives[offset][1].copy_(states['input_q'][indices+offset])
         self.graph.replay()
         return self.loss,self.accepted
 
@@ -160,7 +209,12 @@ def training_layout_signature(scene):
     digest=hashlib.sha256()
     digest.update(str([(k,str(v.dtype),tuple(v.shape)) for k,v in sorted(scene.values.items())]).encode())
     digest.update(str(scene.length).encode())
-    tensors=[scene.layout.incidence,scene.layout.pool,scene.layout.pool_component,scene.dof,scene.kind,scene.object_id,scene.site_owner]
+    digest.update(str(scene.tet_floor).encode())
+    digest.update(str(scene.metadata.get('dt')).encode())
+    digest.update(str(scene.material_damping_flags).encode())
+    digest.update(str([plan.signature for plan in scene.bending_plans]).encode())
+    digest.update(json.dumps({'contract':scene.metadata.get('contract'),'box_sites':scene.metadata['box_sites']},sort_keys=True).encode())
+    tensors=[scene.layout.incidence,scene.layout.relation_kind,scene.layout.pool,scene.layout.pool_component,scene.dof,scene.kind,scene.object_id,scene.site_owner,scene.rest_x,scene.rest_q]
     for value in tensors:digest.update(value.cpu().numpy().tobytes())
     return digest.hexdigest()
 
@@ -200,6 +254,9 @@ def train(config):
         base=torch.load(config['resume_from'],weights_only=True)
         if base['architecture']!=model.architecture_id:raise ValueError('Resume architecture differs')
         model.load_state_dict(base['model']);base_step=int(base['step'])
+    if config.get('initialize_reset_coarse_head'):
+        if config.get('resume_from') or model.coarse_gain is None:raise ValueError('Coarse head reset is initialization only')
+        torch.nn.init.zeros_(model.coarse_gain[-1].weight);torch.nn.init.zeros_(model.coarse_gain[-1].bias)
     optimizer=torch.optim.AdamW(model.parameters(),lr=cfg['learning_rate'],weight_decay=1e-4)
     directory=ROOT/config['checkpoint_dir'];directory.mkdir(parents=True,exist_ok=True)
     start=time.perf_counter();history=[];best=float('inf')
@@ -225,15 +282,18 @@ def train(config):
         if scene.training_signature not in graphs:
             carrier=MixedScene({key:value.clone() for key,value in scene.values.items()},scene.metadata)
             if any(value.numel() and value.data_ptr()==scene.values[key].data_ptr() for key,value in carrier.values.items()):raise RuntimeError('Training carrier aliases source tensors')
-            graphs[scene.training_signature]=TrainingGraph(model,carrier,states,config,optimizer)
+            graphs[scene.training_signature]=TrainingGraph(model,carrier,states,scene_config(config,scene),optimizer)
             pointers=[None if p.grad is None else p.grad.data_ptr() for p in model.parameters()]
             if gradient_pointers is not None and pointers!=gradient_pointers:raise RuntimeError('Training graphs do not share stable gradient storage')
             gradient_pointers=pointers
     print('captured training layouts',len(graphs),flush=True)
     rng=random.Random(config['seed'])
     index_rng=None if 'batch_seed' not in cfg else torch.Generator(device='cuda').manual_seed(cfg['batch_seed'])
+    sample_counts={scene.dataset_label:0 for scene,_ in samples}
     for step in range(1,cfg['steps']+1):
-        sample,states=rng.choice(samples)
+        weights=[cfg.get('official_sampling_weight',1.) if s.metadata.get('official_demo') else 1. for s,_ in samples]
+        sample,states=rng.choices(samples,weights=weights,k=1)[0] if cfg.get('official_sampling_weight') else rng.choice(samples)
+        sample_counts[sample.dataset_label]+=1
         indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda',generator=index_rng)
         objective,accepted=graphs[sample.training_signature].run(sample,states,indices)
         if not bool(accepted.all()) or not bool(torch.isfinite(objective)):
@@ -241,7 +301,13 @@ def train(config):
             failure={'step':step,'indices':indices.cpu().tolist(),'accepted':accepted.cpu().tolist(),'scene':sample.metadata['index'],'dataset':sample.dataset_label,'loss':float(objective)}
             (report_dir/'training_failure.json').write_text(json.dumps(failure,indent=2)+'\n')
             raise RuntimeError(f'Training proposal rejected at {step}; keep data and diagnose: {failure}')
-        norm=torch.nn.utils.clip_grad_norm_(model.parameters(),cfg['gradient_clip'],error_if_nonfinite=True)
+        try:
+            norm=clip_gradient_norm_fp64(model.parameters(),cfg['gradient_clip']) if cfg.get('fp64_gradient_norm') else torch.nn.utils.clip_grad_norm_(model.parameters(),cfg['gradient_clip'],error_if_nonfinite=True)
+        except RuntimeError:
+            save(step,'gradient_failure.pt')
+            failure={'step':step,'indices':indices.cpu().tolist(),'dataset':sample.dataset_label,'loss':float(objective),'nonfinite_gradients':[name for name,p in model.named_parameters() if p.grad is not None and not bool(torch.isfinite(p.grad).all())]}
+            (report_dir/'gradient_failure.json').write_text(json.dumps(failure,indent=2)+'\n')
+            raise
         optimizer.step()
         if step%20==0:print(f'{step}/{cfg["steps"]} loss={float(objective):.6g} grad={float(norm):.4g} seconds={time.perf_counter()-start:.1f}',flush=True)
         if step%cfg['validation_interval']==0 or step==cfg['steps']:
@@ -249,7 +315,7 @@ def train(config):
             history.append({'step':step,'loss':float(objective),'validation_score':score,'validation':metrics,'seconds':time.perf_counter()-start})
             save(step,'last.pt')
             if score<best:best=score;save(step,'shared.pt')
-            report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'seconds':time.perf_counter()-start,'training_graph_count':len(graphs),'shared_gradient_storage_verified':True}
+            report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'seconds':time.perf_counter()-start,'training_graph_count':len(graphs),'shared_gradient_storage_verified':True,'sampled_training_updates':sample_counts.copy()}
             (report_dir/training_report).write_text(json.dumps(report,indent=2)+'\n');print('validation',step,score,metrics,flush=True)
         if time.perf_counter()-start>cfg['max_seconds']:break
     report.update(status='COMPLETED' if step==cfg['steps'] else 'BUDGET_REACHED',seconds=time.perf_counter()-start,checkpoint_sha256=hashlib.sha256((directory/'shared.pt').read_bytes()).hexdigest())

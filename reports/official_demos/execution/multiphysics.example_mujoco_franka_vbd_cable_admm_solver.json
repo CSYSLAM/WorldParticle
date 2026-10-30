@@ -1,0 +1,116 @@
+{
+  "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
+  "status": "RAW_FRAME_REFERENCE_READY",
+  "frames_requested": 10,
+  "frames_completed": 10,
+  "training_admission": false,
+  "environment": {
+    "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+    "warp": "1.17.0",
+    "mujoco": "3.16.0",
+    "mujoco_warp": "3.16.0",
+    "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides",
+    "pid": 3248619
+  },
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 100,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "coupled_view": "combined",
+    "world_count": 8,
+    "substeps": 16,
+    "admm_iterations": 5,
+    "rho": 200.0,
+    "gamma": 0.001,
+    "baumgarte": 0.5,
+    "rigid_contact_matching": "latest",
+    "contact_matching_pos_threshold": null,
+    "contact_matching_normal_dot_threshold": null,
+    "contact_matching_force_scale": 0.9,
+    "payload_kind": "vbd-cable",
+    "payload_segments": 11,
+    "payload_radius": 0.012,
+    "xpbd_iterations": 16,
+    "xpbd_joint_linear_relaxation": 0.9,
+    "xpbd_joint_angular_relaxation": 0.5,
+    "vbd_iterations": 8,
+    "mujoco_iterations": 12,
+    "mujoco_ls_iterations": 25,
+    "graph_capture": true,
+    "solver": "vbd"
+  },
+  "vbd_instances": 1,
+  "capture_preserved": true,
+  "timing": {
+    "frame_dt": 0.016666666666666666,
+    "sim_dt": 0.0010416666666666667,
+    "sim_time": 0.16666666666666666,
+    "sim_substeps": 16.0
+  },
+  "path": ".local/official_reference_snippets/multiphysics.example_mujoco_franka_vbd_cable_admm_solver.npz",
+  "sha256": "49be350bee3e6f91071f404b99f6ffdb3815e42ac9196b6867b14384abda22bd",
+  "state_fields": {
+    "state_0__body_q": [
+      11,
+      200,
+      7
+    ],
+    "state_0__body_qd": [
+      11,
+      200,
+      6
+    ],
+    "state_0__body_f": [
+      11,
+      200,
+      6
+    ],
+    "state_0__joint_q": [
+      11,
+      688
+    ],
+    "state_0__joint_qd": [
+      11,
+      600
+    ],
+    "state_1__body_q": [
+      11,
+      200,
+      7
+    ],
+    "state_1__body_qd": [
+      11,
+      200,
+      6
+    ],
+    "state_1__body_f": [
+      11,
+      200,
+      6
+    ],
+    "state_1__joint_q": [
+      11,
+      688
+    ],
+    "state_1__joint_qd": [
+      11,
+      600
+    ]
+  },
+  "scope": "Original Example.step with its original capture and controller; frame-only execution audit, NOT new-model training or acceptance.",
+  "missing_for_training": [
+    "physical-substep control and state adapter",
+    "full auxiliary history where required",
+    "verified new-model physical operators"
+  ]
+}

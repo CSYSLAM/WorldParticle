@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "existing_checkpoint_sha256": "5c618135c1039dfb00d809f2e6642af393a343dbccca1a8e809a2522e7de41bb",
+  "maximum_difference_from_archived_v4_prediction": {
+    "x": 0.0,
+    "q": 0.0,
+    "v": 0.0,
+    "omega": 0.0
+  },
+  "default_coupled_window_checkpoint_changed": false
+}
