@@ -1,0 +1,93 @@
+{
+  "status": "REFERENCE_EXECUTED",
+  "solver": "VBD_OFFLINE_REFERENCE",
+  "model_checkpoint": null,
+  "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "asset_sha256": "6d32c4bfcdc8bea7c15dae8e90d5282f7b6be58ac1ca05d154d57805a370d19b",
+  "iterations": 128,
+  "steps": 240,
+  "dt": 0.008333333333333333,
+  "wall_seconds": 147.6144016070757,
+  "groups": [
+    {
+      "name": "joint",
+      "family": "joint",
+      "particle_start": 0,
+      "body_start": 0,
+      "params": {
+        "mass": 0.45,
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "damping": 0.0
+      },
+      "particle_end": 0,
+      "body_end": 2
+    },
+    {
+      "name": "free_box",
+      "family": "rigid",
+      "particle_start": 0,
+      "body_start": 2,
+      "params": {
+        "mass": 0.5,
+        "damping": 0
+      },
+      "particle_end": 0,
+      "body_end": 3
+    },
+    {
+      "name": "softbody",
+      "family": "softbody",
+      "particle_start": 0,
+      "body_start": 3,
+      "params": {
+        "mu": 12000,
+        "lmbd": 18000,
+        "density": 800.0,
+        "damping": 0.0
+      },
+      "particle_end": 12,
+      "body_end": 3
+    },
+    {
+      "name": "cloth",
+      "family": "cloth",
+      "particle_start": 12,
+      "body_start": 3,
+      "params": {
+        "mu": 110.0,
+        "lmbd": 165.0,
+        "mass": 0.03,
+        "bending": 0.04,
+        "damping": 0.0
+      },
+      "particle_end": 28,
+      "body_end": 3
+    },
+    {
+      "name": "rod",
+      "family": "rod",
+      "particle_start": 28,
+      "body_start": 3,
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.8,
+        "twist": 0.56,
+        "density": 1000.0,
+        "damping": 0.0
+      },
+      "particle_end": 28,
+      "body_end": 7
+    }
+  ],
+  "particles": 28,
+  "bodies": 7,
+  "joints": 7,
+  "minimum_particle_height": 0.005446198862046003,
+  "minimum_body_surface_height": 0.007312727369920814,
+  "minimum_detF": 0.7242544293403625,
+  "scope": "Ground-contact reference fixture. Not learned inference or full teacher convergence acceptance; self-contact disabled. Objects start separated.",
+  "geometry_checks_pass": true,
+  "provenance_note": "Corrected to the archived input snapshot: the original logger read the asset hash after simulation, while the working asset had changed. State metadata contains the frozen original spec. New logger hashes the asset at load time."
+}
