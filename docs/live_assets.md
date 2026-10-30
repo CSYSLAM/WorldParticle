@@ -13,6 +13,8 @@ cd /home/oem/code/worldparticle
 ./run-mixed-live.sh --friction 0.65 --set objects.2.material.mu=16800 --set objects.2.material.lmbd=25200
 ```
 
+后续粗响应候选为 `./run-mixed-coarse-live.sh`，同一资产及交互方式，独立 checkpoint；[结构对照](mixed_coarse_v2.md) 记录相对 v1 的改善、负结果和成本。旧入口继续保留为对照。
+
 资产 `assets/live/mixed_response.json` 同屏包含关节、真正的自由刚体、软体、布和 cable。界面展开各 material 可改弹性/质量，Friction mu 改统一摩擦，点击 Apply parameters + reset 应用。同一 checkpoint 在线推理，当前仅各物体与静态地面接触，未加入物体间接触/自接触。默认循环 2 秒实验段。实测约 25 FPS、0.206× 物理实时，尚未达到 1× 物理实时性能。
 
 先前默认 ALM 混合参考的资产是 `assets/live/mixed_ground.json`，离线 VBD 命令如下；它与新模型的有限弹性契约不同，不能混为精度对照：

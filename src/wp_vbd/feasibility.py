@@ -3,7 +3,7 @@
 import torch
 
 
-def tetrahedron_prefix_minimum(scene, start, end, alpha):
+def tetrahedron_prefix_coefficients(scene, start, end):
     ids, dm = scene.tets, scene.tet_Dm
     a = start[:, ids]
     b = end[:, ids]
@@ -16,6 +16,11 @@ def tetrahedron_prefix_minimum(scene, start, end, alpha):
     c1 = triple(u, y, z)+triple(x, v, z)+triple(x, y, w)
     c2 = triple(u, v, z)+triple(u, y, w)+triple(x, v, w)
     c3 = triple(u, v, w)
+    return c0,c1,c2,c3
+
+
+def tetrahedron_polynomial_minimum(coefficients,alpha):
+    c0,c1,c2,c3=coefficients
     aa, bb, cc = 3*c3, 2*c2, c1
     discriminant = bb.square()-4*aa*cc
     denominator = torch.where(aa.abs() > 1e-12, 2*aa, torch.ones_like(aa))
@@ -27,6 +32,10 @@ def tetrahedron_prefix_minimum(scene, start, end, alpha):
         candidates.append(torch.where(valid & (r > 0) & (r < alpha[:, None]), r, torch.zeros_like(r)))
     values = [((c3*t+c2)*t+c1)*t+c0 for t in candidates]
     return torch.stack(values).amin(0).amin(-1)
+
+
+def tetrahedron_prefix_minimum(scene, start, end, alpha):
+    return tetrahedron_polynomial_minimum(tetrahedron_prefix_coefficients(scene,start,end),alpha)
 
 
 def accepted_scale(scene, start, end):

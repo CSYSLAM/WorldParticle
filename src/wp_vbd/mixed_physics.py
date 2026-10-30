@@ -161,7 +161,7 @@ def mass_whitening(scene,state,dt):
     return w*scene.dof[None,:,:,None]*scene.dof[None,:,None,:]
 
 
-def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batched=True):
+def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batched=True,return_metric_base=False):
     m=scene.mass/dt**2
     residual=state.x.new_zeros(*state.x.shape[:-1],6)
     residual[...,:3]=m[None,:,None]*(state.x-target_x)
@@ -172,6 +172,7 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     blocks=state.x.new_zeros(*state.x.shape[:-1],6,6)
     blocks[...,:3,:3]=m[None,:,None,None]*torch.eye(3,device=state.x.device)
     blocks[...,3:,3:]=inertia
+    metric_base=blocks.clone() if return_metric_base else None
     elastic,elastic_metric=elastic_nodes(scene,state.x)
     residual[...,:3]=residual[...,:3]+elastic
     blocks[...,:3,:3]=blocks[...,:3,:3]+elastic_metric
@@ -181,7 +182,8 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     residual=(residual+joint+contact)*scene.dof[None]
     if not linearize:return residual,None,None
     blocks=blocks+joint_metric+contact_metric
-    return residual,blocks,(coordinates,jacobian,point_j,slip,distance,active)
+    result=(residual,blocks,(coordinates,jacobian,point_j,slip,distance,active))
+    return (*result,metric_base+contact_metric) if return_metric_base else result
 
 
 def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):

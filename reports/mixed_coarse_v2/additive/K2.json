@@ -1,0 +1,53 @@
+{
+  "status": "VALIDATION_COMPARISON_EXECUTED",
+  "dataset": "mixed_08 validation only",
+  "checkpoint_architecture": "mixed_coarse_v2",
+  "checkpoint_sha256": "01ca02cd80c647ba0cfc493f2aa17aebb6c8d93b2f222d32b23eed6d114b8286",
+  "checkpoint_step": 400,
+  "same_checkpoint_all_variants": true,
+  "network_microiterations": 2,
+  "newton_import_blocked": true,
+  "records": [
+    {
+      "mode": "learned",
+      "requested_steps": 240,
+      "completed_steps": 240,
+      "accepted": true,
+      "failure": null,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 0.0001094699910026975,
+          "angular_rmse_radians": 0.00034043603227473795
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.00521212350577116,
+          "angular_rmse_radians": 0.0012066061608493328
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.003617687849327922,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.054396480321884155,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.0014667656505480409,
+          "angular_rmse_radians": 0.011489040218293667
+        }
+      ],
+      "minimum_surface_clearance": 0.00513731874525547,
+      "minimum_tet_detF": 0.7761198282241821,
+      "minimum_alpha": 0.2083187699317932,
+      "captured_inference_p50_ms": 18.954775063320994,
+      "rollout_wall_seconds": 4.598628880921751,
+      "coarse_blocks_per_iteration": 5
+    }
+  ],
+  "scope": "No retraining during this evaluation; coarse variants add metric/6x6 work at the same K. Includes entire captured step and synchronization, excludes capture. Not a production VBD speed comparison or frozen-test selection."
+}

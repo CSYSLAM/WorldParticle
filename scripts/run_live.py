@@ -49,7 +49,7 @@ def main():
     checkpoint_digest=hashlib.sha256(checkpoint_bytes).hexdigest()
     checkpoint = torch.load(io.BytesIO(checkpoint_bytes), map_location="cuda:0", weights_only=True)
     config = checkpoint["config"]
-    mixed_model=checkpoint.get('architecture')=='mixed_response_v1'
+    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2')
     device=config.get('device','cuda:0')
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=config["newton_root"], text=True).strip()
     if source != config["newton_sha"]:
@@ -103,7 +103,9 @@ def main():
     horizon = config["steps"]*dt
     viewer = newton.viewer.ViewerGL(width=args.width, height=args.height, vsync=False, paused=args.paused)
     viewer.gui.ui.io.set_ini_filename(str(ROOT/".local/live-viewer.ini"))
-    viewer.renderer.set_title("WorldParticle | shared mixed inference | joint rigid soft cloth cable" if mixed_model else "WorldParticle | legacy pilot | asset + material")
+    title="WorldParticle | shared mixed inference | joint rigid soft cloth cable" if mixed_model else "WorldParticle | legacy pilot | asset + material"
+    if checkpoint.get('architecture')=='mixed_coarse_v2':title="WorldParticle | v2 coarse inference | joint rigid soft cloth cable"
+    viewer.renderer.set_title(title)
     pending = deepcopy(spec)
     state = scene = render_model = render_state = None
     simulation_time, resets, total_steps = 0.0, 0, 0
@@ -179,7 +181,8 @@ def main():
 
     def ui(imgui):
         nonlocal needs_reset, loop
-        imgui.text(f"Shared mixed response (K={config['model']['unroll']})" if mixed_model else "Legacy shared pilot (K=2)")
+        label='Shared coarse response v2' if checkpoint.get('architecture')=='mixed_coarse_v2' else 'Shared mixed response'
+        imgui.text(f"{label} (K={config['model']['unroll']})" if mixed_model else "Legacy shared pilot (K=2)")
         imgui.text("Finite elastic + plane contact" if mixed_model else "Long-rollout quality: NOT ACCEPTED")
         imgui.text(f"Asset: {args.asset.name}")
         imgui.text(f"Entities: {scene.n}, dt: {dt:.6f} s")
@@ -287,7 +290,7 @@ def main():
         wall = time.perf_counter()-start_wall
         report = {"status": "FAIL" if failure else "LIVE_INFERENCE_EXECUTED", "failure": failure, "runtime": "EAGER" if args.eager else "CUDA_GRAPH", "asset": str(args.asset.resolve()), "checkpoint": str(args.checkpoint.resolve()), "checkpoint_sha256": checkpoint_digest, "checkpoint_step": checkpoint["step"], "newton_source": source, "teacher_constructor_and_step": "FORBIDDEN", "trajectory_files_read": 0, "frames": count, "physical_steps": total_steps, "resets": resets, "wall_seconds": wall, "simulated_seconds_per_wall_second": total_steps*dt/max(wall,1e-9), "inference_p50_ms": float(1000*np.median(timings)) if timings else None, "parameter_history": parameter_history, "final_position": state.x[0].cpu().tolist(), "scope": "Small asset pilot, zero material damping; plane contact for particles only; no full official-demo acceptance"}
         if mixed_model:
-            report.update(architecture='mixed_response_v1',contract=config['contract'],scope=config['scope'])
+            report.update(architecture=model.architecture_id,contract=config['contract'],scope=config['scope'])
         viewer.close()
         if args.report:
             args.report.parent.mkdir(parents=True, exist_ok=True)

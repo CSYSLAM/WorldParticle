@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "metric_symmetry_relative_error": 1.8909149752283985e-19,
+  "minimum_active_eigenvalue": 0.1813580615191628,
+  "block_diagonal_oracle_relative_error": 2.42037116829235e-17,
+  "legacy_nonbending_diagonal_relative_error": 3.8725938692677616e-16,
+  "variants": [
+    {
+      "mode": "rigid",
+      "coarse_blocks": 5,
+      "coarse_gram_dense_oracle_relative_error": 1.5705600081135418e-16,
+      "response_symmetry_error": 0.0,
+      "zero_root_and_fixed_rows_exact": true,
+      "finite_residual_gradient": true,
+      "conditioned_positive_gain_symmetry_and_backward": true
+    },
+    {
+      "mode": "patch",
+      "coarse_blocks": 11,
+      "coarse_gram_dense_oracle_relative_error": 3.0618677216140797e-16,
+      "response_symmetry_error": 5.329070518200751e-15,
+      "zero_root_and_fixed_rows_exact": true,
+      "finite_residual_gradient": true,
+      "conditioned_positive_gain_symmetry_and_backward": true
+    }
+  ],
+  "newton_import_blocked": true,
+  "scope": "Real validation states, projected SPD preconditioning metric; nonlinear residual and production checkpoint unchanged."
+}

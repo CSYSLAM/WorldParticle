@@ -1,5 +1,7 @@
 """New-model runtime checks: restart, reindexing, batching and solver isolation."""
 
+import argparse
+import hashlib
 import io
 import json
 import os
@@ -18,9 +20,13 @@ from wp_vbd.runtime import CapturedStepper
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/mixed_response_v1/shared.pt')
+    parser.add_argument('--report',type=Path)
+    args=parser.parse_args()
     config=json.loads((ROOT/'configs/mixed_response_v1.json').read_text());configure(config)
     sys.modules['newton']=None
-    p=torch.load(ROOT/config['checkpoint_dir']/'shared.pt',weights_only=True)
+    p=torch.load(args.checkpoint,weights_only=True)
     model=MixedSolver(p['config']['model']).cuda().eval();model.load_state_dict(p['model'])
     scene,states=load_sample(ROOT/config['data_dir']/'mixed_00.npz');initial=select(states,slice(0,1))
     graph=CapturedStepper(model,scene,initial,config['dt'])
@@ -58,8 +64,8 @@ def main():
         batch=State(*(getattr(initial,k).repeat(2,1,1) for k in ('x','q','v','omega')))
         isolated,_=model(scene,batch,config['dt']);isolation=float((isolated.x[:1]-direct.x).abs().max())
         assert isolation<=2e-6,isolation
-    report={'status':'PASS','architecture':model.architecture_id,'checkpoint_step':p['step'],'eager_cuda_replay_errors':errors,'eager_cuda_tolerances':tolerance,'snapshot_restart_max_error':restart,'entity_reindex_position_error':permutation,'batch_isolation_position_error':isolation,'fixed_position_and_quaternion_exact':True,'newton_import_blocked':True,'scope':'Stateless finite-elastic/regularized-friction mixed contract; no ALM/material-history or general self-contact claim'}
-    out=ROOT/config['report_dir']/'runtime_verification.json';out.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    report={'status':'PASS','architecture':model.architecture_id,'checkpoint_step':p['step'],'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'eager_cuda_replay_errors':errors,'eager_cuda_tolerances':tolerance,'snapshot_restart_max_error':restart,'entity_reindex_position_error':permutation,'batch_isolation_position_error':isolation,'fixed_position_and_quaternion_exact':True,'newton_import_blocked':True,'scope':'Stateless finite-elastic/regularized-friction mixed contract; no ALM/material-history or general self-contact claim'}
+    out=args.report or ROOT/config['report_dir']/'runtime_verification.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
 if __name__=='__main__':main()

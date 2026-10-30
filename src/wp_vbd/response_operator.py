@@ -94,8 +94,11 @@ class RelationResponse(nn.Module):
         if self.entity_gain is not None:
             nn.init.zeros_(self.entity_gain.weight);nn.init.zeros_(self.entity_gain.bias)
 
-    def factors(self, layout, entity_features, relation_features):
-        encoded = sum(module(entity_features)*(layout.entity_kind == kind)[None,:,None] for kind,module in enumerate(self.entity_encoders))
+    def encode_entities(self, layout, entity_features):
+        return sum(module(entity_features)*(layout.entity_kind == kind)[None,:,None] for kind,module in enumerate(self.entity_encoders))
+
+    def factors(self, layout, entity_features, relation_features, encoded=None):
+        if encoded is None:encoded=self.encode_entities(layout,entity_features)
         b, r, _ = relation_features.shape
         incident = encoded.new_zeros(b,r,self.width)
         degree = encoded.new_zeros(r)
@@ -145,7 +148,7 @@ class RelationResponse(nn.Module):
             result = result.index_add(1,ids,slots[:,rows,slot])
         return result
 
-    def forward(self, layout, residual, mass_inverse_sqrt, baseline, jacobian, entity_features, relation_features):
+    def forward(self, layout, residual, mass_inverse_sqrt, baseline, jacobian, entity_features, relation_features, *, encoded=None):
         if not len(layout.incidence):
             r=torch.einsum('bnij,bnj->bni',mass_inverse_sqrt,residual)
             local=torch.einsum('bnij,bnj->bni',baseline,r)
@@ -154,7 +157,7 @@ class RelationResponse(nn.Module):
             raise ValueError("Relation Jacobian exceeds the configured channel budget")
         if jacobian.shape[2] < self.channels:
             jacobian=torch.nn.functional.pad(jacobian,(0,0,0,0,0,self.channels-jacobian.shape[2]))
-        diagonal, low_rank, coarse, gain = self.factors(layout,entity_features,relation_features)
+        diagonal, low_rank, coarse, gain = self.factors(layout,entity_features,relation_features,encoded)
         t = self.whiten_jacobian(layout,jacobian,mass_inverse_sqrt)
         if self.metric_normalization:
             # Normalize virtual relation directions in the inverse local solve

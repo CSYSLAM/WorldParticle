@@ -1,0 +1,198 @@
+{
+  "status": "FROZEN_ROLLOUT_EXECUTED",
+  "checkpoint_step": 400,
+  "checkpoint_sha256": "01ca02cd80c647ba0cfc493f2aa17aebb6c8d93b2f222d32b23eed6d114b8286",
+  "same_checkpoint_all_cases_and_types": true,
+  "newton_import_blocked": true,
+  "friction_response_order_correct": true,
+  "cases": [
+    {
+      "index": 0,
+      "effective_friction": 0.0,
+      "metrics": {
+        "learned": {
+          "accepted": true,
+          "steps": 240,
+          "objects": [
+            {
+              "family": "joint",
+              "position_rmse_over_L": 9.839295671554282e-06,
+              "position_p95_over_L": 1.2056192645104602e-05,
+              "angular_rmse_radians": 3.152601857436821e-05
+            },
+            {
+              "family": "rigid",
+              "position_rmse_over_L": 2.9917397114331834e-05,
+              "position_p95_over_L": 2.4959444999694824e-05,
+              "angular_rmse_radians": 1.606757926708724e-08
+            },
+            {
+              "family": "softbody",
+              "position_rmse_over_L": 0.000293436401989311,
+              "position_p95_over_L": 0.0006685383850708604,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "cloth",
+              "position_rmse_over_L": 0.020070385187864304,
+              "position_p95_over_L": 0.04541546478867531,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "rod",
+              "position_rmse_over_L": 0.00038518215296790004,
+              "position_p95_over_L": 0.0005483964923769236,
+              "angular_rmse_radians": 0.0024426826275885105
+            }
+          ],
+          "minimum_physical_plane_clearance": 0.004150443244725466,
+          "minimum_detF": 0.8466776013374329,
+          "free_box_x_displacement": 0.9000062942504883,
+          "reference_free_box_x_displacement": 0.9000062942504883,
+          "synchronized_step_p50_ms": 39.42259156610817,
+          "numerical_root_entity_count": 0
+        },
+        "physical_only": {
+          "accepted": true,
+          "steps": 240,
+          "objects": [
+            {
+              "family": "joint",
+              "position_rmse_over_L": 9.682743984740227e-05,
+              "position_p95_over_L": 8.873672049958259e-05,
+              "angular_rmse_radians": 0.00027513367240317166
+            },
+            {
+              "family": "rigid",
+              "position_rmse_over_L": 0.00018008050392381847,
+              "position_p95_over_L": 0.0001312699168920517,
+              "angular_rmse_radians": 1.6067714270207034e-08
+            },
+            {
+              "family": "softbody",
+              "position_rmse_over_L": 0.002434273948892951,
+              "position_p95_over_L": 0.0055579678155481815,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "cloth",
+              "position_rmse_over_L": 0.023494666442275047,
+              "position_p95_over_L": 0.059821851551532745,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "rod",
+              "position_rmse_over_L": 0.0004206874582450837,
+              "position_p95_over_L": 0.0006492582615464926,
+              "angular_rmse_radians": 0.0029980044346302748
+            }
+          ],
+          "minimum_physical_plane_clearance": 0.003221031976863742,
+          "minimum_detF": 0.8395772576332092,
+          "free_box_x_displacement": 0.9000062942504883,
+          "reference_free_box_x_displacement": 0.9000062942504883,
+          "synchronized_step_p50_ms": 35.682856920175254,
+          "numerical_root_entity_count": 0
+        }
+      },
+      "future_teacher_poison_max_error": 0.0
+    },
+    {
+      "index": 1,
+      "effective_friction": 0.6499999761581421,
+      "metrics": {
+        "learned": {
+          "accepted": true,
+          "steps": 240,
+          "objects": [
+            {
+              "family": "joint",
+              "position_rmse_over_L": 1.754963886924088e-05,
+              "position_p95_over_L": 1.775338387233205e-05,
+              "angular_rmse_radians": 4.0653234464116395e-05
+            },
+            {
+              "family": "rigid",
+              "position_rmse_over_L": 0.00028864265186712146,
+              "position_p95_over_L": 0.000290320924250409,
+              "angular_rmse_radians": 0.0002460793184582144
+            },
+            {
+              "family": "softbody",
+              "position_rmse_over_L": 0.00016579737712163478,
+              "position_p95_over_L": 0.00028217557701282203,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "cloth",
+              "position_rmse_over_L": 0.002202110830694437,
+              "position_p95_over_L": 0.003258726792410016,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "rod",
+              "position_rmse_over_L": 0.0002982594014611095,
+              "position_p95_over_L": 0.00042153309914283454,
+              "angular_rmse_radians": 0.0022528974805027246
+            }
+          ],
+          "minimum_physical_plane_clearance": 0.004506636410951614,
+          "minimum_detF": 0.7768619060516357,
+          "free_box_x_displacement": 0.12364119291305542,
+          "reference_free_box_x_displacement": 0.12352848052978516,
+          "synchronized_step_p50_ms": 39.42608251236379,
+          "numerical_root_entity_count": 0
+        },
+        "physical_only": {
+          "accepted": true,
+          "steps": 240,
+          "objects": [
+            {
+              "family": "joint",
+              "position_rmse_over_L": 8.477398660033941e-05,
+              "position_p95_over_L": 8.494997746311128e-05,
+              "angular_rmse_radians": 0.000321040628477931
+            },
+            {
+              "family": "rigid",
+              "position_rmse_over_L": 0.010268157348036766,
+              "position_p95_over_L": 0.011336402967572212,
+              "angular_rmse_radians": 0.0011210216907784343
+            },
+            {
+              "family": "softbody",
+              "position_rmse_over_L": 0.0030529284849762917,
+              "position_p95_over_L": 0.006619125604629517,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "cloth",
+              "position_rmse_over_L": 0.35104191303253174,
+              "position_p95_over_L": 0.5025275349617004,
+              "angular_rmse_radians": null
+            },
+            {
+              "family": "rod",
+              "position_rmse_over_L": 0.0004018692416138947,
+              "position_p95_over_L": 0.0006130728288553655,
+              "angular_rmse_radians": 0.0028539136983454227
+            }
+          ],
+          "minimum_physical_plane_clearance": 0.0035835066810250282,
+          "minimum_detF": 0.7663792967796326,
+          "free_box_x_displacement": 0.11899322271347046,
+          "reference_free_box_x_displacement": 0.12352848052978516,
+          "synchronized_step_p50_ms": 35.6985084945336,
+          "numerical_root_entity_count": 0
+        }
+      },
+      "future_teacher_poison_max_error": 0.0
+    }
+  ],
+  "scope": {
+    "coupling": "joint/rod internal; objects contact the static plane independently",
+    "self_contact": false,
+    "default_alm_semantics": false
+  },
+  "formal_demo_acceptance": false
+}

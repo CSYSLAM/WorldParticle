@@ -7,7 +7,7 @@ from torch import nn
 
 from . import math3d as so3
 from .data import State
-from .feasibility import tetrahedron_prefix_minimum
+from .feasibility import tetrahedron_prefix_coefficients, tetrahedron_polynomial_minimum
 from .mixed_physics import incremental_objective, mass_whitening, predictor, residual_system, rod_domain
 from .response_operator import RelationResponse
 
@@ -98,10 +98,11 @@ def geometry_scale(scene,state,update):
         # geometry. Multiple tet objects need independent per-object prefixes.
         ids=scene.tet_entities
         alpha=scales[:,scene.tet_first]
+        coefficients=tetrahedron_prefix_coefficients(scene,state.x,state.x+update[...,:3])
         for _ in range(6):
-            minimum=tetrahedron_prefix_minimum(scene,state.x,state.x+update[...,:3],alpha)
+            minimum=tetrahedron_polynomial_minimum(coefficients,alpha)
             alpha=torch.where(minimum>=.05,alpha,.5*alpha)
-        valid=valid&(tetrahedron_prefix_minimum(scene,state.x,state.x+update[...,:3],alpha)>=.05)
+        valid=valid&(tetrahedron_polynomial_minimum(coefficients,alpha)>=.05)
         scales[:,ids]=alpha[:,None].expand(-1,len(ids))
     return scales.detach(),valid
 
@@ -113,12 +114,26 @@ class MixedSolver(nn.Module):
         super().__init__()
         self.config=config
         self.response=RelationResponse(width=config.get('width',64),rank=config.get('rank',2),learned_baseline=True,metric_normalization=True)
+        self.coarse_gain=None
+        self.coarse_ablation='full'
+        if config.get('learned_coarse',False):
+            if not config.get('coarse_mode'):raise ValueError('learned_coarse requires a coarse layout')
+            self.architecture_id='mixed_coarse_v2'
+            width=config.get('width',64)
+            self.coarse_gain=nn.Sequential(nn.LayerNorm(width),nn.Linear(width,6))
+            nn.init.zeros_(self.coarse_gain[-1].weight);nn.init.constant_(self.coarse_gain[-1].bias,-4.)
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if self.config.get('coarse_mode'):
+            from .mixed_coarse import MixedCoarseLayout
+            if not hasattr(scene,'coarse_layout') or scene.coarse_layout.mode!=self.config['coarse_mode']:
+                # Static topology preparation happens on the first eager/warm
+                # call, before CUDA capture; it never reads teacher states.
+                scene.coarse_layout=MixedCoarseLayout(scene,self.config['coarse_mode'])
         tx,tq=predictor(scene,start,dt,force,torque)
         w=mass_whitening(scene,start,dt).detach()
         # The inertial predictor is a target, not an unchecked starting state.
@@ -143,19 +158,40 @@ class MixedSolver(nn.Module):
         feedback=start.x.new_ones(start.x.shape[0],scene.n)
         eye=torch.eye(6,device=start.x.device)
         for _ in range(self.config.get('unroll',4)):
-            residual,blocks,extras=residual_system(scene,current,start,tx,tq,dt,batched=self.config.get('batched_jacobian',True))
+            assembled=residual_system(scene,current,start,tx,tq,dt,batched=self.config.get('batched_jacobian',True),return_metric_base=bool(self.config.get('coarse_mode')))
+            residual,blocks,extras=assembled[:3]
             white=w@blocks.detach()@w
             white=white+torch.diag_embed((~scene.dof).to(white.dtype))[None]+1e-6*eye
             baseline=torch.linalg.inv_ex(white,check_errors=False).inverse.detach()
             r=(w@residual[...,None]).squeeze(-1)
             physical=-(w@baseline@r[...,None]).squeeze(-1)
+            coarse=None
+            jac=relation=None
+            entity=encoded=None
             if learned:
                 entity=torch.cat(((current.x-scene.origins)/scene.length,start.v*dt/scene.length,(tx-current.x)/scene.length,so3.log(so3.multiply(tq,so3.conjugate(current.q))),torch.asinh(r/.1),physical*scene.generalized_scale),-1)
+            response_residual=residual
+            if self.config.get('coarse_mode'):
+                from .mixed_metric import FrozenMixedMetric
+                from .mixed_coarse import PreparedMixedCoarse
                 jac,relation=relation_inputs(scene,current,start,extras,dt,feedback)
-                neural=self.response(scene.layout,residual,w,baseline,jac,entity,relation)
+                metric=FrozenMixedMetric(scene,current,start,tx,tq,dt,extras,jac,base=assembled[3])
+                gains=None
+                if learned and self.coarse_gain is not None:
+                    encoded=self.response.encode_entities(scene.layout,entity)
+                    gains=[1.9*self.coarse_gain(encoded[:,plan.ids].mean(1)).sigmoid() for plan in scene.coarse_layout.plans]
+                    if self.coarse_ablation=='disabled':gains=[gain*0 for gain in gains]
+                coarse=PreparedMixedCoarse(scene,current,metric,scene.coarse_layout,gains,self.config.get('coarse_composition','balanced'))
+                accepted=accepted&coarse.valid
+                coarse_r,response_residual=coarse.residual_complement(residual)
+            if learned:
+                if jac is None:jac,relation=relation_inputs(scene,current,start,extras,dt,feedback)
+                neural=self.response(scene.layout,response_residual,w,baseline,jac,entity,relation,encoded=encoded)
                 gain=self.config.get('response_gain',.1)
-                update=physical+gain*(neural-physical)
-            else:update=physical
+                response_physical=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
+                update=response_physical+gain*(neural-response_physical)
+            else:update=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
+            if coarse is not None:update=coarse.combine_negative_local(coarse_r,update)
             # Bounded trust radius is numerical, not a user material parameter.
             extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1,keepdim=True)
             trust=torch.ones_like(extent)

@@ -169,6 +169,13 @@ def train(config):
         else:valid=sample
     model=MixedSolver(config['model']).cuda().train();cfg=config['training']
     base_step=0
+    if config.get('initialize_from') and config.get('resume_from'):raise ValueError('Choose initialization or resume, not both')
+    if config.get('initialize_from'):
+        base=torch.load(config['initialize_from'],weights_only=True)
+        incompatible=model.load_state_dict(base['model'],strict=False)
+        expected=[name for name in model.state_dict() if name.startswith('coarse_gain.')]
+        if sorted(incompatible.missing_keys)!=sorted(expected) or incompatible.unexpected_keys:
+            raise ValueError(f'Initialization keys differ beyond the declared coarse head: {incompatible}')
     if config.get('resume_from'):
         base=torch.load(config['resume_from'],weights_only=True)
         if base['architecture']!=model.architecture_id:raise ValueError('Resume architecture differs')
@@ -187,9 +194,10 @@ def train(config):
     scene,states=load_sample(ROOT/manifest['scenes'][0]['path'])
     graph=TrainingGraph(model,scene,states,config,optimizer)
     rng=random.Random(config['seed'])
+    index_rng=None if 'batch_seed' not in cfg else torch.Generator(device='cuda').manual_seed(cfg['batch_seed'])
     for step in range(1,cfg['steps']+1):
         sample,states=rng.choice(samples)
-        indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda')
+        indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda',generator=index_rng)
         objective,accepted=graph.run(sample,states,indices)
         if not bool(accepted.all()) or not bool(torch.isfinite(objective)):
             save(step,'rejected.pt')
@@ -209,6 +217,9 @@ def train(config):
         if time.perf_counter()-start>cfg['max_seconds']:break
     report.update(status='COMPLETED' if step==cfg['steps'] else 'BUDGET_REACHED',seconds=time.perf_counter()-start,checkpoint_sha256=hashlib.sha256((directory/'shared.pt').read_bytes()).hexdigest())
     report['base_checkpoint_step']=base_step
+    if config.get('initialize_from'):
+        report['initialization_checkpoint_step']=base['step']
+        report['initialization_checkpoint_sha256']=hashlib.sha256(Path(config['initialize_from']).read_bytes()).hexdigest()
     (report_dir/training_report).write_text(json.dumps(report,indent=2)+'\n');return report
 
 

@@ -1,0 +1,110 @@
+"""Frozen SPD mixed preconditioning metric, applied through sparse relations.
+
+This is not the nonlinear residual Jacobian. Tet/membrane use their projected
+positive metric, joints and bending use Gauss--Newton, and contact retains the
+existing lagged positive local block. The physical residual is unchanged.
+"""
+
+from dataclasses import dataclass
+
+import torch
+
+from . import math3d as so3
+from .data import State
+from .mixed_physics import plane_system
+from .response_operator import skew
+
+
+@dataclass
+class MetricTerm:
+    ids: torch.Tensor
+    jacobian: torch.Tensor
+    weight: torch.Tensor
+
+
+def metric_topology(scene):
+    return [scene.tets, scene.triangles, scene.bend_edges[scene.bending_indices], scene.joints]
+
+
+class FrozenMixedMetric:
+    def __init__(self, scene, state, start, target_x, target_q, dt, extras, relation_jacobian, *, base=None):
+        self.dof = scene.dof
+        batch = state.x.shape[0]
+        if base is None:
+            local = state.x.new_zeros(batch, scene.n, 6, 6)
+            local[..., :3, :3] = scene.mass[None, :, None, None] / dt**2 * torch.eye(3, device=state.x.device)
+            rotation = so3.matrix(state.q)
+            local[..., 3:, 3:] = rotation @ scene.inertia @ rotation.transpose(-1, -2) / dt**2
+            forecast = State(target_x, target_q, start.v, start.omega)
+            base = local + plane_system(scene, state, start, dt, forecast)[1]
+        self.local = base.detach()
+        self.terms = []
+        for key in ('tets', 'triangles'):
+            ids = getattr(scene, key)
+            dm = scene.tet_Dm if key == 'tets' else scene.tri_Dm
+            points = state.x[:, ids]
+            f = (points[:, :, 1:] - points[:, :, :1]).transpose(-1, -2) @ dm
+            m = torch.cat((-dm.sum(-2, keepdim=True), dm), -2)
+            dimensions = dm.shape[-1]
+            jf = torch.einsum('ij,rsa->riasj', torch.eye(3, device=f.device, dtype=f.dtype), m)
+            jf = jf.reshape(len(ids), 3*dimensions, len(ids[0]), 3) if len(ids) else f.new_zeros(0, 3*dimensions, dimensions+1, 3)
+            jf = jf[None].expand(batch, -1, -1, -1, -1)
+            material = scene.tet_material if key == 'tets' else scene.tri_material
+            mu, lam = material[:, 0], material[:, :2].sum(-1)
+            measure = scene.tet_volume if key == 'tets' else scene.tri_area
+            if key == 'tets':
+                derivative = torch.einsum('bria,rsa->brsi', so3.cofactor(f), m)
+                jacobian = torch.cat((jf, derivative[:, :, None]), 2)
+                weight = torch.cat((mu[:, None].expand(-1, 9), lam[:, None]), -1) * measure[:, None]
+                weight = weight[None].expand(batch, -1, -1)
+            else:
+                f0, f1 = f[..., 0], f[..., 1]
+                raw = torch.linalg.cross(f0, f1)
+                js = raw.norm(dim=-1).clamp_min(1e-10)
+                normal = raw / js[..., None]
+                arm = f1[:, :, None] * m[None, :, :, :1] - f0[:, :, None] * m[None, :, :, 1:]
+                cross_j = -skew(arm).permute(0, 1, 3, 2, 4)
+                area_j = torch.einsum('bri,brisj->brsj', normal, cross_j)
+                r = (lam[None]*(js-1)-mu[None]).clamp_min(0) / js
+                jacobian = torch.cat((jf, area_j[:, :, None], cross_j), 2)
+                weight = torch.cat((mu[None, :, None].expand(batch, -1, 6), (lam[None]-r)[..., None], r[..., None].expand(-1, -1, 3)), -1) * measure[None, :, None]
+            padded = torch.nn.functional.pad(jacobian, (0, 3))
+            self.terms.append(MetricTerm(ids, padded.detach(), weight.detach()))
+        selected = scene.bending_indices
+        ids = scene.bend_edges[selected]
+        sl, retained = scene.structural_slices['bend_edges']
+        # MixedScene retains exactly the positive, valid bend edges here.
+        bend = relation_jacobian[:, sl, :1, :, :]
+        weight = (scene.bend_material[selected, 0] * scene.bend_length[selected])[None, :, None].expand(batch, -1, -1)
+        self.terms.append(MetricTerm(ids, bend.detach(), weight))
+        self.terms.append(MetricTerm(scene.joints, extras[1].detach(), scene.joint_stiffness[None].expand(batch, -1, -1)))
+
+    @property
+    def diagonal(self):
+        diagonal = self.local.clone()
+        for term in self.terms:
+            contribution = torch.einsum('brcsi,brc,brcsj->brsij', term.jacobian, term.weight, term.jacobian)
+            diagonal = diagonal.index_add(1, term.ids.flatten(), contribution.flatten(1, 2))
+        return diagonal * self.dof[None, :, :, None] * self.dof[None, :, None, :]
+
+    def __call__(self, value):
+        mask = self.dof[None, :, :, None]
+        value = value * mask
+        result = self.local.to(value.dtype) @ value
+        for term in self.terms:
+            jacobian = term.jacobian.to(value.dtype)
+            restricted = torch.einsum('brcsi,brsiq->brcq', jacobian, value[:, term.ids])
+            reaction = torch.einsum('brcsi,brcq,brc->brsiq', jacobian, restricted, term.weight.to(value.dtype))
+            result = result.index_add(1, term.ids.flatten(), reaction.flatten(1, 2))
+        return result * mask
+
+    def gram(self, plan, modes):
+        """Z^T H Z from sparse overlaps; no global entity-to-pool matrix."""
+        local = self.local[:, plan.ids].to(modes.dtype)
+        gram = torch.einsum('bnip,bnij,bnjq->bpq', modes, local, modes)
+        for index, rows, ids, valid in plan.overlaps:
+            term = self.terms[index]
+            value = modes[:, ids] * valid[None, :, :, None, None]
+            restricted = torch.einsum('brcsi,brsip->brcp', term.jacobian[:, rows].to(modes.dtype), value)
+            gram = gram + torch.einsum('brcp,brc,brcq->bpq', restricted, term.weight[:, rows].to(modes.dtype), restricted)
+        return gram
