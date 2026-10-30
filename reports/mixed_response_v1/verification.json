@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "architecture": "mixed_response_v1",
+  "finite_forward_backward": true,
+  "fixed_dof_exact": true,
+  "joint_rod_energy_directional_derivative_error": 2.2227377361533683e-11,
+  "joint_rod_internal_force_balance_error": 1.1368683772161603e-13,
+  "joint_rod_internal_angular_balance_error": 1.1368683772161603e-13,
+  "coupled_6D_cross_block_max": 14033.866544401966,
+  "sampled_rotational_plane_path_minimum_clearance": 0.00024158600717782974,
+  "zero_residual_update": 0.0,
+  "newton_import_blocked": true,
+  "scope": "Finite elastic, primitive plane contract only; no ALM-history, general collision or whole-stage acceptance."
+}

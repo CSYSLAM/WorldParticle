@@ -1,0 +1,119 @@
+{
+  "status": "COMPLETED",
+  "architecture": "mixed_response_v1",
+  "config": {
+    "name": "mixed_response_v1",
+    "seed": 20261030,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_response.json",
+    "contract": "finite_elastic_plane_ipc_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/mixed_response_v1/data",
+    "report_dir": "reports/mixed_response_v1",
+    "checkpoint_dir": "checkpoints/mixed_response_v1",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ]
+    },
+    "training": {
+      "steps": 400,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0001,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1500
+    },
+    "scope": {
+      "coupling": "joint/rod internal; objects contact the static plane independently",
+      "self_contact": false,
+      "default_alm_semantics": false
+    },
+    "resume_from": "/home/oem/code/worldparticle/checkpoints/mixed_response_v1/pre_anchor.pt"
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 0.026640029956524813,
+      "validation": {
+        "one_step_loss": 2.073456471407553e-06,
+        "rollout_loss": 0.026637956500053406,
+        "accepted": true,
+        "rollout_steps": 48
+      }
+    },
+    {
+      "step": 100,
+      "loss": 0.00015405136218760163,
+      "validation_score": 0.18149609881811557,
+      "validation": {
+        "one_step_loss": 2.1310465854185168e-06,
+        "rollout_loss": 0.18149396777153015,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 36.41839202097617
+    },
+    {
+      "step": 200,
+      "loss": 9.237414633389562e-05,
+      "validation_score": 0.5751160639226782,
+      "validation": {
+        "one_step_loss": 2.111762796630501e-06,
+        "rollout_loss": 0.5751139521598816,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 65.65392153314315
+    },
+    {
+      "step": 300,
+      "loss": 5.024554775445722e-05,
+      "validation_score": 4.566395009522466,
+      "validation": {
+        "one_step_loss": 2.1109628960402915e-06,
+        "rollout_loss": 4.56639289855957,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 94.26346635003574
+    },
+    {
+      "step": 400,
+      "loss": 6.078378646634519e-05,
+      "validation_score": 0.05243620496321455,
+      "validation": {
+        "one_step_loss": 2.0697348190878984e-06,
+        "rollout_loss": 0.05243413522839546,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 122.831035109004
+    }
+  ],
+  "best_validation_score": 0.026640029956524813,
+  "seconds": 122.83562244405039,
+  "checkpoint_sha256": "86fd52e82a83d3e795e50f3dae8725248c9ef30d9741c2706b2ff338ff4e7f24",
+  "base_checkpoint_step": 1600
+}

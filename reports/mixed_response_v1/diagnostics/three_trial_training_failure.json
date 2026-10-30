@@ -1,0 +1,25 @@
+{
+  "step": 13,
+  "indices": [
+    149,
+    65,
+    72,
+    8,
+    94,
+    151,
+    130,
+    32
+  ],
+  "accepted": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+  ],
+  "scene": 2,
+  "loss": 0.00351802003569901
+}

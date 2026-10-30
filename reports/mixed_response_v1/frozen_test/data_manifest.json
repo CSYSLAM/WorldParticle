@@ -1,0 +1,98 @@
+{
+  "status": "PASS",
+  "config": {
+    "name": "mixed_response_frozen_test",
+    "seed": 20261030,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_response.json",
+    "contract": "finite_elastic_plane_ipc_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/mixed_response_v1/frozen_test",
+    "report_dir": "reports/mixed_response_v1/frozen_test",
+    "checkpoint_dir": "checkpoints/mixed_response_v1",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ]
+    },
+    "training": {
+      "steps": 1600,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0003,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1500
+    },
+    "scope": {
+      "coupling": "joint/rod internal; objects contact the static plane independently",
+      "self_contact": false,
+      "default_alm_semantics": false
+    },
+    "fixed_split": "test"
+  },
+  "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "contract": "finite_elastic_plane_ipc_v1",
+  "scenes": [
+    {
+      "index": 0,
+      "split": "test",
+      "path": ".local/mixed_response_v1/frozen_test/mixed_00.npz",
+      "sha256": "9f8283f170b5e21c89a885362d1cfd9ba6d5953b45b560ec82a9b63f58715c92",
+      "minimum_detF": 0.8466410040855408,
+      "minimum_physical_plane_clearance": 0.004132367204874754,
+      "status": "PASS"
+    },
+    {
+      "index": 1,
+      "split": "test",
+      "path": ".local/mixed_response_v1/frozen_test/mixed_01.npz",
+      "sha256": "0637c7ee3bd32c9d2c7da31dea6d0704f07c8f83a5ee66095c67131e6308b3fe",
+      "minimum_detF": 0.776700496673584,
+      "minimum_physical_plane_clearance": 0.004486880265176296,
+      "status": "PASS"
+    }
+  ],
+  "convergence": [
+    {
+      "index": 0,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 0.0002350228896830231,
+      "status": "PASS"
+    },
+    {
+      "index": 1,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 4.425575923505676e-06,
+      "status": "PASS"
+    }
+  ],
+  "generator_sha256": "c80462d1ca4469b019d357fc211d5131ac796fb5f6dc549a3cb34a0ed2b65223",
+  "wall_seconds": 264.9056443062145
+}

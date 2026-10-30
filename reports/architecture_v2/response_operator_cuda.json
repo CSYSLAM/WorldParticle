@@ -37,5 +37,11 @@
     "force_balance_error": 8.673617379884035e-18,
     "angular_balance_error": 3.469446951953614e-18,
     "rotation_covariance_error_with_invariant_features": 0.0
+  },
+  "physical_metric_bound": {
+    "stiffness_ratio": 100000000.0,
+    "normalized_response_min_eigenvalue": 0.9999999999999988,
+    "normalized_response_max_eigenvalue": 1.0050249149403458,
+    "bound_with_regularization": 1.181
   }
 }

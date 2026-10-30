@@ -1,10 +1,21 @@
 # 资产、物理参数与窗口入口
 
-2026-10-30：用户要求以“输入资产＋物理参数→原生窗口推理”为后续交付形式。已实现窗口基础设施；新的混合模型以 [architecture_v2.md](architecture_v2.md) 为准，当前窗口旧 pilot 不代表新结构已完成。
+2026-10-30：用户要求以“输入资产＋物理参数→原生窗口推理”为后续交付形式。新的五类混合模型已经接管原生窗口，结构与实际契约见 [mixed_response_v1.md](mixed_response_v1.md)；模型仍在研究验证阶段。
 
 ## 当前可运行项
 
-新混合场景资产为 `assets/live/mixed_ground.json`，含关节、真正的自由刚体、软体、布和 cable。VBD 参考命令：
+首选运行新模型：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-mixed-live.sh
+./run-mixed-live.sh --friction 0
+./run-mixed-live.sh --friction 0.65 --set objects.2.material.mu=16800 --set objects.2.material.lmbd=25200
+```
+
+资产 `assets/live/mixed_response.json` 同屏包含关节、真正的自由刚体、软体、布和 cable。界面展开各 material 可改弹性/质量，Friction mu 改统一摩擦，点击 Apply parameters + reset 应用。同一 checkpoint 在线推理，当前仅各物体与静态地面接触，未加入物体间接触/自接触。默认循环 2 秒实验段。实测约 25 FPS、0.206× 物理实时，尚未达到 1× 物理实时性能。
+
+先前默认 ALM 混合参考的资产是 `assets/live/mixed_ground.json`，离线 VBD 命令如下；它与新模型的有限弹性契约不同，不能混为精度对照：
 
 ```bash
 cd /home/oem/code/worldparticle
@@ -33,18 +44,20 @@ cd /home/oem/code/worldparticle
 | 布 mu/lmbd、bending | Newton 膜模型和离散弯曲参数；不冒充未定义厚度换算的 3D E |
 | rod stretch/shear/bending/twist | 固定 API 的四类刚度；截面与参考长度另存，不能把它们直接等同于 E |
 | density / mass | 体密度或节点/物体质量，按资产家族定义；OBJ 布也可用 areal_density |
-| plane particle_mu/ground_mu | 粒子—地面当前采用双方算术平均；`--friction` 同时设置两端 |
+| plane particle_mu/ground_mu | 粒子—地面采用双方几何平均 sqrt(mu_a*mu_b)；`--friction` 同时设置两端。此前算术平均说明已纠正；旧训练均取两侧相等，不改变原标签 |
 | plane ke/kd | 法向接触罚刚度与阻尼；不是物体弹性。材料 damping 当前仅支持零值 |
 | activation_radius | 数值接触激活偏置；当前粒子物理面为节点所在表面，与候选 gap 分开 |
 
 静态 OBJ 布、tet_npz 软体、参数网格、rod 点列和简单机构由 `assets.py` 构造。窗口只使用静态模型构造和渲染，完整 SolverVBD 的构造与 step 被禁止；不读教师轨迹。body 位置以世界质心为模型状态，渲染时转换回 body origin。
 
-旧窗口的平面接触只实现粒子接地；新混合参考的 body/rod 接地由 VBD 离线运行。新的 body/rod 旋转路径可行层和新结构的混合部署尚待接通。
+旧窗口的平面接触只实现粒子接地；新混合模型已接通 body/rod 的 BOX/CAPSULE 平面接触与旋转前缀检查。不同资产族、一般网格接触和自接触需要后续适配与验证。
 
 ## 确定性与运行证据
 
 窗口启用 PyTorch 确定性运算及固定 CUBLAS 工作区；merge 采用排序/前缀和，避免浮点 atomic 聚合以及动态形状的确定性 scatter 与 CUDA capture 冲突。没有引入稠密 N×N merge trace。默认 CUDA graph 重放同一学习步，`--eager` 可对照。
 
-`scripts/verify_live_runtime.py` 比较平面法向/摩擦力与固定 Newton 局部函数、零摩擦切向力、物理平面限步、eager/CUDA 重放和快照内存归属。FP32 位置/四元数容差 1e-6，速度/角速度 2e-5，逐字段记录实际误差；初次混用量纲的阈值失败和 PyTorch 确定性索引/capture 问题均保留在 `reports/live_v2/initial_failure/`。这些是运行层检查，不是新结构或长期精度验收。
+新模型运行检查为 `scripts/verify_mixed_runtime.py`：固定位置与姿态、eager/CUDA 重放、快照、重排和批次隔离；另有 `scripts/verify_mixed_capsule.py` 对照旋转 capsule 的局部力/力矩/完整块。新报告在 `reports/mixed_response_v1/`。
+
+旧 `scripts/verify_live_runtime.py` 比较粒子平面法向/摩擦力、零摩擦切向力、平面限步和重放。初次混用量纲的阈值失败和 PyTorch 确定性索引/capture 问题均保留在 `reports/live_v2/initial_failure/`。这些是旧运行层检查，不是新结构或长期精度验收。
 
 首次扩展教师到 2 秒时发现低刚度软体反转，最低 detF 约 −0.24，训练停止并保存失败；把该悬挂资产的刚度范围提高 10 倍后重新生成，新数据生成器检查整条轨迹的 tet 合法性，不裁剪标签。无接触旧四类的回归报告另存 `reports/live_v2/regression_v1/`，未覆盖用户重跑后的 `reports/pilot_v1/`。

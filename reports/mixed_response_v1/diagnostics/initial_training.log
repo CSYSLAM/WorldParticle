@@ -1,0 +1,12 @@
+initial validation 23.978805023856694 {'one_step_loss': 0.00019593877368606627, 'rollout_loss': 23.978609085083008, 'accepted': True, 'rollout_steps': 48}
+20/1800 loss=0.00136262 grad=0.0002949 seconds=8.9
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/scripts/run_mixed.py", line 27, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/home/oem/code/worldparticle/scripts/run_mixed.py", line 24, in main
+    getattr(mixed_experiment,args.command)(config)
+  File "/home/oem/code/worldparticle/src/wp_vbd/mixed_experiment.py", line 181, in train
+    if not bool(accepted.all()) or not bool(torch.isfinite(objective)):raise RuntimeError(f'Training proposal rejected at {step}; keep data and diagnose')
+                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Training proposal rejected at 34; keep data and diagnose

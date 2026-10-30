@@ -147,7 +147,7 @@ def generate(config, *, only=None):
             static = export_static(family.split("_")[0], model, params, gravity, newton)
             if family == "cloth_slide":
                 plane = params["plane"]
-                static.update(plane_normal=np.asarray([0,0,1], np.float32), plane_offset=np.asarray(plane["height"], np.float32), contact_radius=np.asarray(plane["activation_radius"], np.float32), contact_material=np.asarray([plane["ke"], plane["kd"], .5*(plane["particle_mu"]+plane["ground_mu"]), plane["friction_epsilon"]], np.float32))
+                static.update(plane_normal=np.asarray([0,0,1], np.float32), plane_offset=np.asarray(plane["height"], np.float32), contact_radius=np.asarray(plane["activation_radius"], np.float32), contact_material=np.asarray([plane["ke"], plane["kd"], np.sqrt(plane["particle_mu"]*plane["ground_mu"]), plane["friction_epsilon"]], np.float32))
             trajectory = simulate(model, solver, family, static, config, wp)
             quality = {}
             if len(static.get("tets", [])):

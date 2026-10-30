@@ -29,7 +29,7 @@ def elastic_nodes(scene, x):
         cof = so3.cofactor(f)
         jac = (f[..., :, 0]*cof[..., :, 0]).sum(-1)
         mu, lam = scene.tet_material[:, 0], scene.tet_material[:, :2].sum(-1)
-        volume = (1/(6*torch.linalg.det(dm))).abs()
+        volume = scene.tet_volume if 'tet_volume' in scene.values else (1/(6*torch.linalg.det(dm))).abs()
         p = mu[None, :, None, None]*f + (lam[None]*(jac-1)-mu[None])[..., None, None]*cof
         m = torch.cat((-dm.sum(-2, keepdim=True), dm), -2)
         d = (p[:, :, None] @ m[None, ..., None]).squeeze(-1)*volume[None, :, None, None]

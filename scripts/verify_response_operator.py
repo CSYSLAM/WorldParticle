@@ -101,6 +101,21 @@ def main():
     rotated=model(tet_layout,rotated_residual,tet_w,torch.zeros_like(tet_w),rotated_j,entity[:1,:4],relation[:1,:1])
     objective_error=float((rotated[...,:3]-tet_update[...,:3]@rotation.T).abs().max())
     assert objective_error < 1e-12
+    # The mixed solver's additional relation response is bounded relative to
+    # its local physical metric, including eight orders of stiffness spread.
+    guarded=RelationResponse(metric_normalization=True).to(dtype).eval()
+    guarded.load_state_dict(model.state_dict())
+    dimension=6*len(layout.entity_kind)
+    basis=torch.eye(dimension,dtype=dtype).reshape(dimension,len(layout.entity_kind),6)
+    diagonal=torch.logspace(-4,4,6,dtype=dtype).repeat(len(layout.entity_kind))
+    metric=torch.diag_embed(diagonal.reshape(len(layout.entity_kind),6))[None].expand(dimension,-1,-1,-1)
+    identity=torch.eye(6,dtype=dtype).expand_as(metric)
+    with torch.no_grad():
+        response=guarded(layout,basis,identity,metric,jacobian[:1].expand(dimension,-1,-1,-1,-1),entity[:1].expand(dimension,-1,-1),relation[:1].expand(dimension,-1,-1))
+    matrix=-response.flatten(1).T
+    normalized=matrix/diagonal.sqrt()[:,None]/diagonal.sqrt()[None,:]
+    eigen=torch.linalg.eigvalsh(.5*(normalized+normalized.T))
+    assert float(eigen.min())>=1-1e-8 and float(eigen.max())<=1.181,eigen
     # An indefinite Hessian is not required for synchronous overshoot.
     h=torch.full((3,3),.75,dtype=dtype);h.diagonal().fill_(1)
     x=torch.ones(3,dtype=dtype);gradient=h@x
@@ -116,6 +131,7 @@ def main():
     report['device']=args.device
     report['no_relation_free_body_uses_local_response']=True
     report['tet_complete_relation']={'force_balance_error':tet_force,'angular_balance_error':tet_moment,'rotation_covariance_error_with_invariant_features':objective_error}
+    report['physical_metric_bound']={'stiffness_ratio':1e8,'normalized_response_min_eigenvalue':float(eigen.min()),'normalized_response_max_eigenvalue':float(eigen.max()),'bound_with_regularization':1.181}
     name='response_operator.json' if args.device=='cpu' else 'response_operator_cuda.json'
     path=ROOT/'reports/architecture_v2'/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))

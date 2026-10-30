@@ -174,7 +174,7 @@ def build_asset(spec, device, newton, wp, *, builder_only=False):
         model.soft_contact_ke = float(plane.get("ke", 5000))
         model.soft_contact_kd = float(plane.get("kd", 0))
         model.soft_contact_mu = float(plane.get("particle_mu", .4))
-        static.update(plane_normal=np.asarray([0,0,1], np.float32), plane_offset=np.asarray(plane.get("height", 0), np.float32), contact_radius=np.asarray(radius, np.float32), contact_material=np.asarray([model.soft_contact_ke, model.soft_contact_kd, .5*(model.soft_contact_mu+plane.get("ground_mu", .4)), plane.get("friction_epsilon", .01)], np.float32))
+        static.update(plane_normal=np.asarray([0,0,1], np.float32), plane_offset=np.asarray(plane.get("height", 0), np.float32), contact_radius=np.asarray(radius, np.float32), contact_material=np.asarray([model.soft_contact_ke, model.soft_contact_kd, np.sqrt(model.soft_contact_mu*plane.get("ground_mu", .4)), plane.get("friction_epsilon", .01)], np.float32))
         if np.min(static["rest_x"][:, 2]-static["plane_offset"]) < 0:
             raise ValueError("Initial particles must be above the physical plane")
     static["reference_length"] = np.asarray(spec.get("reference_length", 0.4), dtype=np.float32)

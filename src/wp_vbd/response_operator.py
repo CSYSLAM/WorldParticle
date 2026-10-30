@@ -1,8 +1,9 @@
 """Experimental redesign: a shared, root-preserving relation response operator.
 
-This is an operator prototype, NOT the completed simulator or a trained model.
 The caller supplies the assembled discrete residual and audited Jacobians.
-Neither relation error nor a learned displacement replaces that residual.
+The default configuration remains an algebra prototype; MixedSolver uses the
+metric-normalized, learned-baseline variant with a trained shared checkpoint.
+Neither relation error nor a learned displacement replaces the full residual.
 """
 
 from dataclasses import dataclass
@@ -55,6 +56,12 @@ class RelationLayout:
             self.slots.append((rows, self.incidence[rows,slot]))
         self.components = [torch.where(self.pool_component == label)[0] for label in torch.unique(self.pool_component, sorted=True).tolist()]
         self.counts = torch.bincount(self.pool, minlength=len(self.pool_component)).clamp_min(1)
+        self.relation_overlap=torch.ones(r,device=self.incidence.device)
+        for pools in self.components:
+            member=torch.isin(self.pool,pools)
+            incidence=self.incidence[member].flatten()
+            degree=torch.bincount(incidence[incidence>=0],minlength=len(self.entity_kind))
+            self.relation_overlap[member]=max(1,int(degree.max()))
 
 
 class RelationResponse(nn.Module):
@@ -69,9 +76,11 @@ class RelationResponse(nn.Module):
 
     architecture_id = "relation_response_v0"
 
-    def __init__(self, entity_features=24, relation_features=32, width=64, rank=2, channels=9):
+    def __init__(self, entity_features=24, relation_features=32, width=64, rank=2, channels=9, learned_baseline=False, metric_normalization=False):
         super().__init__()
         self.width, self.rank, self.channels = width, rank, channels
+        self.metric_normalization=metric_normalization
+        self.ablation='full'
         encoder = lambda size: nn.Sequential(nn.Linear(size,width),nn.SiLU(),nn.Linear(width,width))
         self.entity_encoders = nn.ModuleList([encoder(entity_features) for _ in range(4)])
         self.relation_encoder = encoder(relation_features)
@@ -81,6 +90,9 @@ class RelationResponse(nn.Module):
         self.coarse = nn.TransformerEncoder(layer,2,enable_nested_tensor=False)
         self.local_head = nn.Linear(width,channels*(rank+1))
         self.coarse_head = nn.Linear(width,channels*rank)
+        self.entity_gain=nn.Linear(width,1) if learned_baseline else None
+        if self.entity_gain is not None:
+            nn.init.zeros_(self.entity_gain.weight);nn.init.zeros_(self.entity_gain.bias)
 
     def factors(self, layout, entity_features, relation_features):
         encoded = sum(module(entity_features)*(layout.entity_kind == kind)[None,:,None] for kind,module in enumerate(self.entity_encoders))
@@ -94,7 +106,7 @@ class RelationResponse(nn.Module):
         p = len(layout.pool_component)
         pooled = h.new_zeros(b,p,self.width).index_add(1,layout.pool,h)/layout.counts[None,:,None]
         separated = layout.pool_component[:,None] != layout.pool_component[None,:]
-        latent = self.coarse(pooled, mask=separated)
+        latent = self.coarse(pooled, mask=separated, is_causal=False)
         local = self.local_head(h).reshape(b,r,self.channels,self.rank+1)
         diagonal = .1*local[...,0].sigmoid()
         low_rank = local[...,1:].tanh()
@@ -107,7 +119,8 @@ class RelationResponse(nn.Module):
             block = coarse[:,ids]
             norm = block.square().sum((1,2,3),keepdim=True).clamp_min(1).sqrt()
             blocks.append((ids,.2*block/norm))
-        return diagonal, low_rank, blocks
+        gain=None if self.entity_gain is None else .1+1.8*self.entity_gain(encoded).sigmoid()
+        return diagonal, low_rank, blocks, gain
 
     @staticmethod
     def whiten_jacobian(layout, jacobian, mass_inverse_sqrt):
@@ -141,8 +154,18 @@ class RelationResponse(nn.Module):
             raise ValueError("Relation Jacobian exceeds the configured channel budget")
         if jacobian.shape[2] < self.channels:
             jacobian=torch.nn.functional.pad(jacobian,(0,0,0,0,0,self.channels-jacobian.shape[2]))
-        diagonal, low_rank, coarse = self.factors(layout,entity_features,relation_features)
+        diagonal, low_rank, coarse, gain = self.factors(layout,entity_features,relation_features)
         t = self.whiten_jacobian(layout,jacobian,mass_inverse_sqrt)
+        if self.metric_normalization:
+            # Normalize virtual relation directions in the inverse local solve
+            # metric, rather than mass alone. A stiff angular row must not
+            # acquire an O(1) displacement response. The overlap bound gives
+            # T^T T <= B component-wise, without breaking J^T reaction scatter.
+            inverse=torch.linalg.inv_ex(baseline+1e-9*torch.eye(6,device=baseline.device,dtype=baseline.dtype),check_errors=False).inverse
+            metric=inverse[:,layout.incidence.clamp_min(0)]
+            norm=torch.einsum('brdsi,brsij,brdsj->brd',t,metric,t).clamp_min(1e-20).sqrt()
+            overlap=(self.channels*layout.relation_overlap).sqrt()
+            t=t/norm[...,None,None]/overlap[None,:,None,None,None]
         r = torch.einsum('bnij,bnj->bni',mass_inverse_sqrt,residual)
         edge = self.gather(layout,t,r)
         response = diagonal*edge+torch.einsum('brdk,brk->brd',low_rank,torch.einsum('brdk,brd->brk',low_rank,edge))
@@ -154,8 +177,11 @@ class RelationResponse(nn.Module):
         for ids,u in coarse:
             coefficient = torch.einsum('bpdk,bpd->bk',u,pooled[:,ids])
             coarse_response[:,ids] = torch.einsum('bpdk,bk->bpd',u,coefficient)
-        response = response+coarse_response[:,layout.pool]/scale[None,:,None]
+        if self.ablation!='no_coarse':response=response+coarse_response[:,layout.pool]/scale[None,:,None]
         response = self.scatter(layout,t,response,len(layout.entity_kind))
-        total = torch.einsum('bnij,bnj->bni',baseline,r)+response
+        local=torch.einsum('bnij,bnj->bni',baseline,r)
+        if self.ablation=='local_gain':response=torch.zeros_like(response)
+        if self.ablation=='relation_only':gain=None
+        total = local*(1 if gain is None else gain)+response
         update = -torch.einsum('bnij,bnj->bni',mass_inverse_sqrt,total)
         return update

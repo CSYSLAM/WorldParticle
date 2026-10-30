@@ -1,0 +1,17 @@
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module warp._src.coloring 811e0ea load on device 'cpu' took 1.09 ms  (cached)
+Module newton._src.utils.mesh 92b663b load on device 'cpu' took 0.28 ms  (cached)
+Module validate_and_correct_inertia_kernel_1ff2ac62 1ff2ac6 load on device 'cuda:0' took 1.84 ms  (cached)
+Module newton._src.geometry.bvh de48d2e load on device 'cuda:0' took 1.19 ms  (cached)
+False 0 tensor([True], device='cuda:0') tensor([1.], device='cuda:0') rejected []
+False 20 tensor([True], device='cuda:0') tensor([1.], device='cuda:0') rejected []
+False 29 tensor([False], device='cuda:0') tensor([0.], device='cuda:0') rejected [28, 29]
+True 0 tensor([True], device='cuda:0') tensor([0.2500], device='cuda:0') rejected []
+True 20 tensor([True], device='cuda:0') tensor([0.2500], device='cuda:0') rejected []
+True 23 tensor([False], device='cuda:0') tensor([0.], device='cuda:0') rejected [28, 29]
