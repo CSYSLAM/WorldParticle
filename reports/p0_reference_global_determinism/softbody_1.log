@@ -1,0 +1,149 @@
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/scripts/smoke_reference.py", line 99, in run_worker
+    example = example_class(viewer, example_args)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/newton/examples/softbody/example_softbody_hanging.py", line 91, in __init__
+    self.capture()
+  File "/home/oem/code/engine/newton/newton/examples/softbody/example_softbody_hanging.py", line 95, in capture
+    self.simulate()
+  File "/home/oem/code/engine/newton/newton/examples/softbody/example_softbody_hanging.py", line 105, in simulate
+    self.collision_pipeline.collide(self.state_0, self.contacts)
+  File "/home/oem/code/engine/newton/newton/_src/sim/collide.py", line 2922, in collide
+    self.narrow_phase.launch_custom_write(
+  File "/home/oem/code/engine/newton/newton/_src/geometry/narrow_phase.py", line 3424, in launch_custom_write
+    wp.launch(
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 11292, in launch
+    module_exec = kernel.module.load(device, block_dim)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 4736, in load
+    raise e
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 4733, in load
+    compiled = self._compile(device, module_dir, output_name, output_arch, options=options)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 4495, in _compile
+    source_str, source_code_ext, meta, ltoir_values, fatbin_values = self._run_codegen(options, is_cpu)
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 1732, in locked_call
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 4365, in _run_codegen
+    builder = ModuleBuilder(
+              ^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 3121, in __init__
+    self.build_kernel(kernel)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 3240, in build_kernel
+    kernel.adj.build(self)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 1732, in locked_call
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2200, in build
+    raise type(original_exc)(*new_args).with_traceback(original_exc.__traceback__) from None
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2181, in build
+    adj.eval(adj.tree.body[0])
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3354, in emit_FunctionDef
+    adj.eval(f)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 4041, in emit_For
+    adj.eval(s)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3402, in emit_If
+    adj.eval(stmt)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3402, in emit_If
+    adj.eval(stmt)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3402, in emit_If
+    adj.eval(stmt)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 4060, in emit_Expr
+    return adj.emit_Call(node.value, return_value_used=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 4480, in emit_Call
+    out = adj.add_call(
+          ^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2781, in add_call
+    adj.builder.build_function(func)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 3252, in build_function
+    func.build(self)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/context.py", line 684, in build
+    self.adj.build(builder, default_builder_options)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 1732, in locked_call
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2200, in build
+    raise type(original_exc)(*new_args).with_traceback(original_exc.__traceback__) from None
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2181, in build
+    adj.eval(adj.tree.body[0])
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3354, in emit_FunctionDef
+    adj.eval(f)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3402, in emit_If
+    adj.eval(stmt)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3402, in emit_If
+    adj.eval(stmt)
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3383, in emit_If
+    cond = adj.eval(node.test)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 3482, in emit_Compare
+    left = adj.eval(node.left)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 6075, in eval
+    return emit_node(adj, node)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 4480, in emit_Call
+    out = adj.add_call(
+          ^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/codegen.py", line 2831, in add_call
+    det_output = adj.deterministic.emit_atomic_call(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py", line 434, in emit_atomic_call
+    return emit_deterministic_atomic(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages/warp/_src/deterministic.py", line 1231, in emit_deterministic_atomic
+    raise WarpCodegenError(
+warp._src.codegen.WarpCodegenError: Error while parsing function "narrow_phase_primitive_kernel" at /home/oem/code/engine/newton/newton/_src/geometry/narrow_phase.py:122:
+                    _check_unit_scale_sdf(shape_a, scale_a, shape_unit_scale_sdf, unit_scale_sdf_rescaled)
+;Error while parsing function "_check_unit_scale_sdf" at /home/oem/code/engine/newton/newton/_src/geometry/narrow_phase.py:493:
+            if wp.atomic_max(unit_scale_sdf_rescaled, 0, 1) == 0:
+;Deterministic mode currently supports consumed-return counter atomics only for atomic_add, got atomic_max.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module warp._src.coloring 811e0ea load on device 'cpu' took 1.16 ms  (cached)
+Module newton._src.utils.mesh 92b663b load on device 'cpu' took 0.23 ms  (cached)
+Module newton._src.geometry.bvh de48d2e load on device 'cuda:0' took 0.84 ms  (cached)
+Module newton._src.viewer.kernels e1bfbc9 load on device 'cuda:0' took 2.21 ms  (cached)
+Module newton._src.sim.collide 688d952 load on device 'cuda:0' took 0.52 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False bfe610c load on device 'cuda:0' took 7.46 ms  (error)
+{"case": "softbody", "run_index": 1, "status": "FAIL", "report": "/home/oem/code/worldparticle/reports/p0_reference/softbody_1.json"}

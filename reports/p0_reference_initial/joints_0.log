@@ -1,0 +1,17 @@
+usage: smoke_reference.py [-h] [--device DEVICE]
+                          [--viewer {gl,usd,rtx,rerun,null,viser}]
+                          [--rerun-address RERUN_ADDRESS]
+                          [--output-path OUTPUT_PATH]
+                          [--num-frames NUM_FRAMES] [--render-fps RENDER_FPS]
+                          [--headless | --no-headless] [--test | --no-test]
+                          [--quiet | --no-quiet] [--paused | --no-paused]
+                          [--benchmark [SECONDS]] [--warp-config KEY=VALUE]
+                          [--realtime]
+smoke_reference.py: error: unrecognized arguments: --solver vbd
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0

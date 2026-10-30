@@ -1,0 +1,18 @@
+{
+  "status": "PRESENT_HASHED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "checkpoints/fancy_fluid/final.ckpt",
+      "bytes": 1880632297,
+      "sha256": "1dce523ef994b6ca80d3cd9de7572de117c1c87ba36d51bf5fcf913be24938d9"
+    },
+    {
+      "path": "checkpoints/fancy_fluid/config.yaml",
+      "bytes": 2156,
+      "sha256": "f63b3cc65ecca2df1334e6b465097452cfa85ed23d0b64b0e879757e3ea9be41"
+    }
+  ],
+  "provenance": "Existing local files; this run checks availability and content hashes, not origin authenticity or full inference reproduction.",
+  "training_code": "No original training loop in tracked source; new training will be reimplemented.",
+  "new_solver_checkpoint": "N/A"
+}
