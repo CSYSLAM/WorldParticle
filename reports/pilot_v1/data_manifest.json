@@ -1,0 +1,709 @@
+{
+  "status": "PASS",
+  "config": {
+    "name": "shared_pilot_v1",
+    "seed": 20261030,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "data_dir": ".local/pilot_v1/data",
+    "report_dir": "reports/pilot_v1",
+    "checkpoint_dir": "checkpoints/pilot_v1",
+    "device": "cuda:0",
+    "families": [
+      "softbody",
+      "cloth",
+      "joint",
+      "rod"
+    ],
+    "dt": 0.008333333333333333,
+    "steps": 48,
+    "scenes_per_family": 8,
+    "splits": {
+      "train": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "validation": [
+        6
+      ],
+      "test": [
+        7
+      ]
+    },
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_max_position_error_over_L": 0.002,
+    "model": {
+      "width": 96,
+      "heads": 4,
+      "encoder_layers": 2,
+      "decoder_layers": 1,
+      "unroll": 2,
+      "relaxation": 0.5,
+      "max_translation_over_L": 0.08,
+      "max_rotation": 0.15
+    },
+    "training": {
+      "steps": 1600,
+      "batch_size": 12,
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "gradient_clip": 1.0,
+      "validation_interval": 100,
+      "rollout_length": 2,
+      "max_seconds": 900
+    },
+    "scope": {
+      "contacts": "UNSUPPORTED",
+      "damping": "zero in this pilot",
+      "joint_types": [
+        "FIXED",
+        "REVOLUTE",
+        "ROD"
+      ],
+      "multiturn": "UNSUPPORTED",
+      "constitutive_history": "stateless pilot materials",
+      "formal_safety_claim": false
+    }
+  },
+  "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "generator_sha256": "9451fe10c33a6e77a7b4cc8cd1c691282a938f56cbaf20dab8d11602befa80aa",
+  "teacher": "SolverVBD offline only; contacts disabled; zero material damping; per-step numerical multipliers cold-started",
+  "scenes": [
+    {
+      "family": "softbody",
+      "index": 0,
+      "split": "train",
+      "params": {
+        "mu": 1413.0403832200154,
+        "lmbd": 2119.560574830023,
+        "density": 678.6450062140253
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_00.npz",
+      "sha256": "55e3c3bb0c03a159cfffa841b1bd2a194e1fcce0dabc43a1425b5632bfc11c6e",
+      "bytes": 14693,
+      "nodes": 12,
+      "seconds": 1.4005875918082893
+    },
+    {
+      "family": "softbody",
+      "index": 1,
+      "split": "train",
+      "params": {
+        "mu": 1370.9723755608065,
+        "lmbd": 2056.45856334121,
+        "density": 650.7482939689487
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_01.npz",
+      "sha256": "bfce9b7edba7ec32728159da87ff444995450bda33a42d33a0616b233ec57dea",
+      "bytes": 14678,
+      "nodes": 12,
+      "seconds": 0.12722117989324033
+    },
+    {
+      "family": "softbody",
+      "index": 2,
+      "split": "train",
+      "params": {
+        "mu": 1408.0064270801731,
+        "lmbd": 2112.0096406202597,
+        "density": 963.1319232282856
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_02.npz",
+      "sha256": "ccba04d2ac9a7003dff0903f0e15fc46cb591824bf639107ddcf1075ae872b2e",
+      "bytes": 14698,
+      "nodes": 12,
+      "seconds": 0.10984549415297806
+    },
+    {
+      "family": "softbody",
+      "index": 3,
+      "split": "train",
+      "params": {
+        "mu": 1152.1569801564358,
+        "lmbd": 1728.2354702346538,
+        "density": 725.16836523306
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_03.npz",
+      "sha256": "cc24afffff5d30e5322d910c650413bd2ec6c32b3bbd2324a2e663a25ed8b5bf",
+      "bytes": 14697,
+      "nodes": 12,
+      "seconds": 0.11332884291186929
+    },
+    {
+      "family": "softbody",
+      "index": 4,
+      "split": "train",
+      "params": {
+        "mu": 923.905818456369,
+        "lmbd": 1385.8587276845535,
+        "density": 807.0850567646189
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_04.npz",
+      "sha256": "4fb5d96b7d6f0c7602e45a7a4d795e5150306fbcaee7265a7180f5eb163c0d51",
+      "bytes": 14670,
+      "nodes": 12,
+      "seconds": 0.12009440804831684
+    },
+    {
+      "family": "softbody",
+      "index": 5,
+      "split": "train",
+      "params": {
+        "mu": 1049.3192804797163,
+        "lmbd": 1573.9789207195745,
+        "density": 757.2803372951314
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_05.npz",
+      "sha256": "b6308db9e10da830161bb55d2537cd6bee717f3fceccfdb4f0d89341e9ea647c",
+      "bytes": 14698,
+      "nodes": 12,
+      "seconds": 0.10867252293974161
+    },
+    {
+      "family": "softbody",
+      "index": 6,
+      "split": "validation",
+      "params": {
+        "mu": 1413.2584283100737,
+        "lmbd": 2119.8876424651107,
+        "density": 644.0627434062858
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_06.npz",
+      "sha256": "580aa53f0e5ba5f3c1d29c52f4b8f0bffe5bc6d4da2af1b1e5cf92a3e03d31fc",
+      "bytes": 14681,
+      "nodes": 12,
+      "seconds": 0.10818757000379264
+    },
+    {
+      "family": "softbody",
+      "index": 7,
+      "split": "test",
+      "params": {
+        "mu": 1170.4750326678309,
+        "lmbd": 1755.7125490017463,
+        "density": 858.1399326452479
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/softbody_07.npz",
+      "sha256": "5c4e81b3f1ae2000012228db3ea1d4fd2c644526fc4b4909219e1000c31f6be1",
+      "bytes": 14711,
+      "nodes": 12,
+      "seconds": 0.11386416899040341
+    },
+    {
+      "family": "cloth",
+      "index": 0,
+      "split": "train",
+      "params": {
+        "mu": 153.25433927581196,
+        "lmbd": 229.88150891371794,
+        "mass": 0.031004458692023562,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_00.npz",
+      "sha256": "b7774e678fe801082f8d4b118ff4baf04147f9b5597ddeee8042199a8b78e000",
+      "bytes": 18462,
+      "nodes": 16,
+      "seconds": 0.11418918799608946
+    },
+    {
+      "family": "cloth",
+      "index": 1,
+      "split": "train",
+      "params": {
+        "mu": 109.21761726133533,
+        "lmbd": 163.826425892003,
+        "mass": 0.023766318678544236,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_01.npz",
+      "sha256": "8981d503727ba72afde8dc1737805c591e805c99ca096e4de53167690baab63a",
+      "bytes": 18460,
+      "nodes": 16,
+      "seconds": 0.10648265900090337
+    },
+    {
+      "family": "cloth",
+      "index": 2,
+      "split": "train",
+      "params": {
+        "mu": 67.87526909310358,
+        "lmbd": 101.81290363965537,
+        "mass": 0.033431140013029687,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_02.npz",
+      "sha256": "1e2a05a3defe528188f4820202a288ded7519693009f43ac1b9904b9ea99fb7b",
+      "bytes": 18512,
+      "nodes": 16,
+      "seconds": 0.1032745880074799
+    },
+    {
+      "family": "cloth",
+      "index": 3,
+      "split": "train",
+      "params": {
+        "mu": 113.63275871975301,
+        "lmbd": 170.4491380796295,
+        "mass": 0.024945131200710235,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_03.npz",
+      "sha256": "52f7cf4877e43db3dc5bd3b206b70ef66d248eb329034335c3d246420e15529c",
+      "bytes": 18369,
+      "nodes": 16,
+      "seconds": 0.09943871991708875
+    },
+    {
+      "family": "cloth",
+      "index": 4,
+      "split": "train",
+      "params": {
+        "mu": 109.82748042094228,
+        "lmbd": 164.74122063141343,
+        "mass": 0.028957446641812233,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_04.npz",
+      "sha256": "22ffa3b8de8d8cd13b4f92d2d90ff0dfe06fe8b912c09f87617a7249b13b9185",
+      "bytes": 18246,
+      "nodes": 16,
+      "seconds": 0.10409565106965601
+    },
+    {
+      "family": "cloth",
+      "index": 5,
+      "split": "train",
+      "params": {
+        "mu": 97.8025419992561,
+        "lmbd": 146.70381299888416,
+        "mass": 0.035945860125725176,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_05.npz",
+      "sha256": "0d9612edd64fe9e8664659a64c3c0470d4f96be7b84b44835cffae56a1ca602b",
+      "bytes": 18290,
+      "nodes": 16,
+      "seconds": 0.10045521310530603
+    },
+    {
+      "family": "cloth",
+      "index": 6,
+      "split": "validation",
+      "params": {
+        "mu": 67.04633938821613,
+        "lmbd": 100.56950908232419,
+        "mass": 0.02870665318687428,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_06.npz",
+      "sha256": "4cab3d26ef6cc717b1538cf17c9ff1f14885bf84b1f82f08c12714bb72326932",
+      "bytes": 18522,
+      "nodes": 16,
+      "seconds": 0.10512701189145446
+    },
+    {
+      "family": "cloth",
+      "index": 7,
+      "split": "test",
+      "params": {
+        "mu": 146.4421523923592,
+        "lmbd": 219.6632285885388,
+        "mass": 0.03875149838343479,
+        "bending": 0.04
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/cloth_07.npz",
+      "sha256": "f83ce95edf5de5c91f8808cecfa1f292adef14e77b9488a5e613b24de41278ec",
+      "bytes": 18285,
+      "nodes": 16,
+      "seconds": 0.09991686209104955
+    },
+    {
+      "family": "joint",
+      "index": 0,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.36469764267324584
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_00.npz",
+      "sha256": "5149bc8f3fc87f02f6606a8819fd24a1b39629d96c900a87e0c74d0041563b2f",
+      "bytes": 6857,
+      "nodes": 3,
+      "seconds": 7.592596624977887
+    },
+    {
+      "family": "joint",
+      "index": 1,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.4421581810024533
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_01.npz",
+      "sha256": "371de73cc050b07ab03149fddde404f21445145038fcd7e6476c4a0958390b58",
+      "bytes": 6868,
+      "nodes": 3,
+      "seconds": 0.10168210999108851
+    },
+    {
+      "family": "joint",
+      "index": 2,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.4299192555469247
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_02.npz",
+      "sha256": "864ed89c1938e30d10224bfee73914f5bb48947dbf57effcaee6c904e4831c7d",
+      "bytes": 6862,
+      "nodes": 3,
+      "seconds": 0.09950589016079903
+    },
+    {
+      "family": "joint",
+      "index": 3,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.598703897644258
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_03.npz",
+      "sha256": "fe177817a4f4c4395d243ff1044f42dc33f2df7c41b9d28916dbcc59d8cc0924",
+      "bytes": 6874,
+      "nodes": 3,
+      "seconds": 0.10601642588153481
+    },
+    {
+      "family": "joint",
+      "index": 4,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.48975149686666664
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_04.npz",
+      "sha256": "cb6d1a9305dad5649eefcc7afc03e2655327f594d5f1401532ece1bc273744c6",
+      "bytes": 6881,
+      "nodes": 3,
+      "seconds": 0.10970917087979615
+    },
+    {
+      "family": "joint",
+      "index": 5,
+      "split": "train",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.4823441765501768
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_05.npz",
+      "sha256": "22d0c0f9a45c4621fd79473214e8bad3bc83b86fb0efaa8867de2a38d86da1c4",
+      "bytes": 6870,
+      "nodes": 3,
+      "seconds": 0.10347553505562246
+    },
+    {
+      "family": "joint",
+      "index": 6,
+      "split": "validation",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.41056083084660355
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_06.npz",
+      "sha256": "eacc33cc83d353787b50d864d8e1bb0ca7a752e66ae6b1dc79d150220c99ac07",
+      "bytes": 6866,
+      "nodes": 3,
+      "seconds": 0.10048994398675859
+    },
+    {
+      "family": "joint",
+      "index": 7,
+      "split": "test",
+      "params": {
+        "linear_ke": 20000.0,
+        "angular_ke": 2000.0,
+        "mass": 0.3263091688888841
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/joint_07.npz",
+      "sha256": "106f53bb1d0f3ab0dee7f85e66ad75407c9a4eb674f9ed5cb775d6372b9d3f33",
+      "bytes": 6873,
+      "nodes": 3,
+      "seconds": 0.1042759099509567
+    },
+    {
+      "family": "rod",
+      "index": 0,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 1.168066837420858,
+        "twist": 0.8176467861946006
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_00.npz",
+      "sha256": "021cfb13ef432dcc8571b078e46ad0bfafacc75c37a84e2f6f0879905415054c",
+      "bytes": 9151,
+      "nodes": 4,
+      "seconds": 0.13266115402802825
+    },
+    {
+      "family": "rod",
+      "index": 1,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.8372706541955106,
+        "twist": 0.5860894579368574
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_01.npz",
+      "sha256": "c9359a8230c0fba03b879c4f67a7f7dcd439961bc575356383b57c9394a4e8d2",
+      "bytes": 9339,
+      "nodes": 4,
+      "seconds": 0.127682289108634
+    },
+    {
+      "family": "rod",
+      "index": 2,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.5878668317525643,
+        "twist": 0.411506782226795
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_02.npz",
+      "sha256": "d173d1595ae17cdb685f6be95451e454b742d31c3756ee3d85a5dddd4b3cb9d2",
+      "bytes": 9310,
+      "nodes": 4,
+      "seconds": 0.12970290193334222
+    },
+    {
+      "family": "rod",
+      "index": 3,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.500088865716297,
+        "twist": 0.35006220600140786
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_03.npz",
+      "sha256": "5897130f6e57f41c2ecbb663fa05c8448d649f403467c46300bfb585eefe3bdd",
+      "bytes": 9358,
+      "nodes": 4,
+      "seconds": 0.13470306596718729
+    },
+    {
+      "family": "rod",
+      "index": 4,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 1.1044919225452778,
+        "twist": 0.7731443457816944
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_04.npz",
+      "sha256": "6c5dee9d709abf1db3606a76e4a83de1455b609f10ac058e1897c7dc2f72c751",
+      "bytes": 9293,
+      "nodes": 4,
+      "seconds": 0.1275053140707314
+    },
+    {
+      "family": "rod",
+      "index": 5,
+      "split": "train",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 1.172708765131461,
+        "twist": 0.8208961355920226
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_05.npz",
+      "sha256": "4ed544dd068587d88529780498704cdf84c4e3cd105f1217e4c00363dc99fdc9",
+      "bytes": 9297,
+      "nodes": 4,
+      "seconds": 0.1296578999608755
+    },
+    {
+      "family": "rod",
+      "index": 6,
+      "split": "validation",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.943832716733948,
+        "twist": 0.6606829017137635
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_06.npz",
+      "sha256": "0a49047c4dd5a46d961986e6f9e57fe406d929b56643c70337fb016937b25335",
+      "bytes": 9256,
+      "nodes": 4,
+      "seconds": 0.1301496559754014
+    },
+    {
+      "family": "rod",
+      "index": 7,
+      "split": "test",
+      "params": {
+        "stretch": 2000.0,
+        "shear": 1400.0,
+        "bending": 0.8919555314361709,
+        "twist": 0.6243688720053195
+      },
+      "dt": 0.008333333333333333,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "contacts": false,
+      "path": ".local/pilot_v1/data/rod_07.npz",
+      "sha256": "8b41ac03c3e3960f7cd1634c1b97e83080d9e31e085ed9906d827c1d1d405429",
+      "bytes": 9242,
+      "nodes": 4,
+      "seconds": 0.13026566011831164
+    }
+  ],
+  "convergence": [
+    {
+      "family": "softbody",
+      "iterations": [
+        64,
+        128
+      ],
+      "max_position_error_over_L": 5.243033592705615e-05,
+      "status": "PASS"
+    },
+    {
+      "family": "cloth",
+      "iterations": [
+        64,
+        128
+      ],
+      "max_position_error_over_L": 1.1849483598780353e-05,
+      "status": "PASS"
+    },
+    {
+      "family": "joint",
+      "iterations": [
+        64,
+        128
+      ],
+      "max_position_error_over_L": 8.441954378213268e-06,
+      "status": "PASS"
+    },
+    {
+      "family": "rod",
+      "iterations": [
+        64,
+        128
+      ],
+      "max_position_error_over_L": 1.1543351320142392e-05,
+      "status": "PASS"
+    }
+  ],
+  "wall_seconds": 14.927649502176791
+}
