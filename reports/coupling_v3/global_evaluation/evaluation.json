@@ -1,0 +1,181 @@
+{
+  "status": "COUPLED_ROLLOUTS_EXECUTED",
+  "architecture": "mixed_coupled_v3",
+  "checkpoint_step": 100,
+  "checkpoint_sha256": "c3f9e1bc41f0e2dcf0a7b3abcbac70f899b08e942f165bf971b9421b2314e8d0",
+  "same_checkpoint_all_cases_and_types": true,
+  "newton_import_blocked": true,
+  "bidirectional_external_force_transfer": {
+    "body_force_changes_cloth_position_m": 0.00015954620903357863,
+    "cloth_force_changes_body_position_m": 6.818781548645347e-05,
+    "unrelated_component_max_position_change_m": 0.0,
+    "force_N": 1.0
+  },
+  "zero_stiffness_body_force_to_cloth_position_change_m": 0.0,
+  "coupled_minus_disabled_final_box_x_m": -0.10256177186965942,
+  "reference_coupled_minus_disabled_final_box_x_m": -0.12390071153640747,
+  "box_counterfactual_direction_agrees": true,
+  "cases": [
+    {
+      "case": "demo",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 1.116660496336408e-05,
+          "angular_rmse_radians": 2.8969778213649988e-05
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.053313229233026505,
+          "angular_rmse_radians": 0.015389975160360336
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00015869963681325316,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.05350467562675476,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.0013341228477656841,
+          "angular_rmse_radians": 0.010091382078826427
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.005448651500046253,
+      "minimum_detF": 0.7243103981018066,
+      "attachment_gap_rms_m": 0.0003798136312980205,
+      "reference_attachment_gap_rms_m": 0.0006265124538913369,
+      "attachment_force_rms_N": 0.37981364130973816,
+      "future_label_poison_max_position_error": 0.0
+    },
+    {
+      "case": "validation",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 9.911420420394279e-06,
+          "angular_rmse_radians": 2.790960752463434e-05
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.053283244371414185,
+          "angular_rmse_radians": 0.01289934292435646
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.0006594076403416693,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.052234288305044174,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.00028426144854165614,
+          "angular_rmse_radians": 0.0021388984750956297
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.004759913310408592,
+      "minimum_detF": 0.7698206305503845,
+      "attachment_gap_rms_m": 0.0002552059886511415,
+      "reference_attachment_gap_rms_m": 0.00042475713416934013,
+      "attachment_force_rms_N": 0.38280898332595825,
+      "future_label_poison_max_position_error": null
+    },
+    {
+      "case": "development_test",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 1.4305272088677157e-05,
+          "angular_rmse_radians": 3.2779837056295946e-05
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.053180843591690063,
+          "angular_rmse_radians": 0.01692604273557663
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00023441795201506466,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.055288396775722504,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.00030563087784685194,
+          "angular_rmse_radians": 0.002205121098086238
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.006272174883633852,
+      "minimum_detF": 0.6631504893302917,
+      "attachment_gap_rms_m": 0.0005219969316385686,
+      "reference_attachment_gap_rms_m": 0.0007919302443042397,
+      "attachment_force_rms_N": 0.3914976716041565,
+      "future_label_poison_max_position_error": null
+    },
+    {
+      "case": "disabled",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 1.116660496336408e-05,
+          "angular_rmse_radians": 2.8969778213649988e-05
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.0004444779478944838,
+          "angular_rmse_radians": 1.5011239156592637e-05
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00015869963681325316,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.003289215499535203,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.0013341228477656841,
+          "angular_rmse_radians": 0.010091382078826427
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.005448651500046253,
+      "minimum_detF": 0.7243103981018066,
+      "attachment_gap_rms_m": 0.11943133175373077,
+      "reference_attachment_gap_rms_m": 0.11952383816242218,
+      "attachment_force_rms_N": 0.0,
+      "future_label_poison_max_position_error": null
+    }
+  ],
+  "scope": {
+    "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+    "self_contact": false,
+    "default_alm_semantics": false,
+    "interobject_contact": false,
+    "attachment_damping": 0.0
+  },
+  "formal_whole_demo_acceptance": false,
+  "poison_test_scope": "Only the demo case was poisoned; other cases are independent rollouts, not separate poison tests."
+}

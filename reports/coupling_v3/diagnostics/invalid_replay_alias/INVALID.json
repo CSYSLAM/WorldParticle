@@ -1,0 +1,4 @@
+{
+  "status": "INVALID_RUN_NOT_USED",
+  "reason": "The first multi-layout graph cache reused a training scene object as its mutable carrier. Source NPZ files were unchanged. The process was stopped; these candidate weights are excluded. Independent carriers and source-identity checks are required."
+}

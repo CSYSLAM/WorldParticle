@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "method": "Disjoint capsule x-intervals give a conservative Euclidean surface separation lower bound over every stored teacher frame; adjacent links were already filtered by joints. Newly explicit same-object filters cannot change these existing teacher trajectories.",
+  "records": [
+    {
+      "data": ".local/coupling_v3/data/mixed_00.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06955079734325409
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_01.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06942926347255707
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_02.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06951329112052917
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_03.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06955079734325409
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_04.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06955079734325409
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_05.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06955079734325409
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_06.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06951786577701569
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_07.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06970718502998352
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_08.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06959806382656097
+    },
+    {
+      "data": ".local/coupling_v3/data/mixed_09.npz",
+      "nonadjacent_capsule_distance_lower_bound_m": 0.06961533427238464
+    }
+  ]
+}

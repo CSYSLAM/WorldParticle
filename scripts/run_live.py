@@ -49,7 +49,7 @@ def main():
     checkpoint_digest=hashlib.sha256(checkpoint_bytes).hexdigest()
     checkpoint = torch.load(io.BytesIO(checkpoint_bytes), map_location="cuda:0", weights_only=True)
     config = checkpoint["config"]
-    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2')
+    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2','mixed_coupled_v3','mixed_conditioned_v4')
     device=config.get('device','cuda:0')
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=config["newton_root"], text=True).strip()
     if source != config["newton_sha"]:
@@ -77,7 +77,8 @@ def main():
     if mixed_model != (spec['family']=='mixed'):
         raise ValueError('Asset family and checkpoint architecture do not match')
     if mixed_model and spec.get('contract')!=config['contract']:
-        raise ValueError('Mixed asset must declare the checkpoint physical contract')
+        zero_attachment_subset=config['contract']=='finite_elastic_plane_attachment_v1' and spec.get('contract')=='finite_elastic_plane_ipc_v1' and not spec.get('attachments')
+        if not zero_attachment_subset:raise ValueError('Mixed asset must declare the checkpoint physical contract or its zero-attachment subset')
     for override in args.set:
         key, value = override.split("=", 1)
         container = spec
@@ -105,6 +106,7 @@ def main():
     viewer.gui.ui.io.set_ini_filename(str(ROOT/".local/live-viewer.ini"))
     title="WorldParticle | shared mixed inference | joint rigid soft cloth cable" if mixed_model else "WorldParticle | legacy pilot | asset + material"
     if checkpoint.get('architecture')=='mixed_coarse_v2':title="WorldParticle | v2 coarse inference | joint rigid soft cloth cable"
+    if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):title="WorldParticle | coupled inference | cloth carries rigid body"
     viewer.renderer.set_title(title)
     pending = deepcopy(spec)
     state = scene = render_model = render_state = None
@@ -164,7 +166,7 @@ def main():
         sync_render()
         simulation_time, failure = 0.0, ""
         resets += 1
-        parameter_history.append({"material":deepcopy(spec.get('objects') if mixed_model else spec['material']),"plane":deepcopy(spec.get('plane')),"gravity":spec.get('gravity')})
+        parameter_history.append({"material":deepcopy(spec.get('objects') if mixed_model else spec['material']),"plane":deepcopy(spec.get('plane')),"gravity":spec.get('gravity'),"attachments":deepcopy(spec.get('attachments',[])),"interobject_contacts":spec.get('interobject_contacts')})
 
     reset()
     center = scene.rest_x[scene.movable].mean(0).cpu().numpy()
@@ -182,8 +184,15 @@ def main():
     def ui(imgui):
         nonlocal needs_reset, loop
         label='Shared coarse response v2' if checkpoint.get('architecture')=='mixed_coarse_v2' else 'Shared mixed response'
+        if checkpoint.get('architecture')=='mixed_coupled_v3':label='Shared coupled response v3'
+        if checkpoint.get('architecture')=='mixed_conditioned_v4':label='Shared conditioned response v4'
         imgui.text(f"{label} (K={config['model']['unroll']})" if mixed_model else "Legacy shared pilot (K=2)")
-        imgui.text("Finite elastic + plane contact" if mixed_model else "Long-rollout quality: NOT ACCEPTED")
+        scope_text='Finite elastic + plane contact'
+        if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):scope_text='Cloth <-> rigid + ground'
+        imgui.text(scope_text if mixed_model else "Long-rollout quality: NOT ACCEPTED")
+        if checkpoint.get('architecture') in ('mixed_coupled_v3','mixed_conditioned_v4'):
+            active=sum(a.get('enabled',True) and a['stiffness']>0 for a in spec.get('attachments',[]))
+            imgui.text(f'Applied attachment links: {active}')
         imgui.text(f"Asset: {args.asset.name}")
         imgui.text(f"Entities: {scene.n}, dt: {dt:.6f} s")
         imgui.text(f"Sim time: {simulation_time:.3f} / {horizon:.1f} s pilot")
@@ -204,6 +213,12 @@ def main():
                 pending['plane'].update(particle_mu=uniform,ground_mu=uniform)
                 for part in pending['objects']:part['friction']=uniform
         parts=pending['objects'] if mixed_model else [pending]
+        if pending.get('attachments'):
+            stiffness=float(pending['attachments'][0]['stiffness'])
+            imgui.set_next_item_width(220)
+            changed,stiffness=imgui.input_float('Attachment k (N/m)',stiffness,50.,0.,'%.5g')
+            if changed:
+                for attachment in pending['attachments']:attachment['stiffness']=stiffness
         for part in parts:
             if mixed_model and not imgui.collapsing_header(part['name']+' material'):continue
             for key,value in part['material'].items():
@@ -215,6 +230,10 @@ def main():
                 else:names.update(stretch='Stretch coefficient',shear='Shear coefficient',bending='Bending coefficient',twist='Twist coefficient')
                 label=names.get(key,key)+'##'+part.get('name','')+key
                 _,part['material'][key]=imgui.input_float(label,float(value),max(abs(value)*.05,.001),0,'%.5g')
+        if pending.get('attachments') and imgui.collapsing_header('Cross-object attachments'):
+            for index,attachment in enumerate(pending['attachments']):
+                key=f'Attachment {index} stiffness (N/m)'
+                _,attachment['stiffness']=imgui.input_float(key,float(attachment['stiffness']),50.,0.,'%.5g')
         if pending.get("contacts") == "plane" and (not mixed_model or imgui.collapsing_header('Contact details')):
             for key in ("particle_mu", "ground_mu", "ke", "kd"):
                 value = float(pending["plane"][key])

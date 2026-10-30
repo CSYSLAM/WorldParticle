@@ -1,0 +1,224 @@
+{
+  "status": "COMPLETED",
+  "architecture": "mixed_coupled_v3",
+  "config": {
+    "name": "mixed_coupled_v3",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/coupling_v3/data",
+    "report_dir": "reports/coupling_v3",
+    "checkpoint_dir": "checkpoints/mixed_coupled_v3",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "rigid",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true
+    },
+    "training": {
+      "steps": 1200,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0001,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1200,
+      "batch_seed": 20261101
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_coarse_additive_v2/shared.pt"
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 3.7627395019953838,
+      "validation": {
+        "one_step_loss": 7.136921340133995e-05,
+        "rollout_loss": 3.7626681327819824,
+        "accepted": true,
+        "rollout_steps": 48
+      }
+    },
+    {
+      "step": 100,
+      "loss": 0.00016596238128840923,
+      "validation_score": 3.644518303932273,
+      "validation": {
+        "one_step_loss": 7.240778359118849e-05,
+        "rollout_loss": 3.6444458961486816,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 38.96472428110428
+    },
+    {
+      "step": 200,
+      "loss": 0.0038078296929597855,
+      "validation_score": 3.9126995435290155,
+      "validation": {
+        "one_step_loss": 7.256179378600791e-05,
+        "rollout_loss": 3.9126269817352295,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 67.93034620396793
+    },
+    {
+      "step": 300,
+      "loss": 0.0038584154099226,
+      "validation_score": 3.7950077535788296,
+      "validation": {
+        "one_step_loss": 7.419606845360249e-05,
+        "rollout_loss": 3.794933557510376,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 96.9616886030417
+    },
+    {
+      "step": 400,
+      "loss": 0.004340974614024162,
+      "validation_score": 4.055789420475776,
+      "validation": {
+        "one_step_loss": 7.433639984810725e-05,
+        "rollout_loss": 4.055715084075928,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 125.97183740604669
+    },
+    {
+      "step": 500,
+      "loss": 9.664773824624717e-05,
+      "validation_score": 3.891835274625919,
+      "validation": {
+        "one_step_loss": 7.564060797449201e-05,
+        "rollout_loss": 3.8917596340179443,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 155.44421093002893
+    },
+    {
+      "step": 600,
+      "loss": 0.0014517225790768862,
+      "validation_score": 4.126184664448374,
+      "validation": {
+        "one_step_loss": 7.554121839348227e-05,
+        "rollout_loss": 4.1261091232299805,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 184.49311870406382
+    },
+    {
+      "step": 700,
+      "loss": 0.0021771283354610205,
+      "validation_score": 4.465102217502135,
+      "validation": {
+        "one_step_loss": 7.488519622711465e-05,
+        "rollout_loss": 4.465027332305908,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 213.92846083501354
+    },
+    {
+      "step": 800,
+      "loss": 0.0018600873881950974,
+      "validation_score": 4.2639618999673985,
+      "validation": {
+        "one_step_loss": 7.592508336529136e-05,
+        "rollout_loss": 4.263885974884033,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 243.05595701397397
+    },
+    {
+      "step": 900,
+      "loss": 0.00010549022408667952,
+      "validation_score": 4.244494379214302,
+      "validation": {
+        "one_step_loss": 7.623498822795227e-05,
+        "rollout_loss": 4.244418144226074,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 277.5353085191455
+    },
+    {
+      "step": 1000,
+      "loss": 0.0010781241580843925,
+      "validation_score": 3.8629849806893617,
+      "validation": {
+        "one_step_loss": 7.80478585511446e-05,
+        "rollout_loss": 3.8629069328308105,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 309.11249020299874
+    },
+    {
+      "step": 1100,
+      "loss": 0.003006808925420046,
+      "validation_score": 4.589508618366381,
+      "validation": {
+        "one_step_loss": 7.590199675178155e-05,
+        "rollout_loss": 4.589432716369629,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 338.72241884912364
+    },
+    {
+      "step": 1200,
+      "loss": 0.012123316526412964,
+      "validation_score": 4.6476117951460765,
+      "validation": {
+        "one_step_loss": 7.599421223858371e-05,
+        "rollout_loss": 4.647535800933838,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 368.37228044494987
+    }
+  ],
+  "best_validation_score": 3.644518303932273,
+  "seconds": 368.3788909961004,
+  "checkpoint_sha256": "c3f9e1bc41f0e2dcf0a7b3abcbac70f899b08e942f165bf971b9421b2314e8d0",
+  "base_checkpoint_step": 0,
+  "initialization_checkpoint_step": 400,
+  "initialization_checkpoint_sha256": "01ca02cd80c647ba0cfc493f2aa17aebb6c8d93b2f222d32b23eed6d114b8286"
+}

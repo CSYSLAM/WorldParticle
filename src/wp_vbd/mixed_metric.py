@@ -23,7 +23,7 @@ class MetricTerm:
 
 
 def metric_topology(scene):
-    return [scene.tets, scene.triangles, scene.bend_edges[scene.bending_indices], scene.joints]
+    return [scene.tets, scene.triangles, scene.bend_edges[scene.bending_indices], scene.joints,scene.attachments]
 
 
 class FrozenMixedMetric:
@@ -78,6 +78,7 @@ class FrozenMixedMetric:
         weight = (scene.bend_material[selected, 0] * scene.bend_length[selected])[None, :, None].expand(batch, -1, -1)
         self.terms.append(MetricTerm(ids, bend.detach(), weight))
         self.terms.append(MetricTerm(scene.joints, extras[1].detach(), scene.joint_stiffness[None].expand(batch, -1, -1)))
+        self.terms.append(MetricTerm(scene.attachments,extras[7].detach(),scene.attachment_stiffness[None,:,None].expand(batch,-1,3)))
 
     @property
     def diagonal(self):

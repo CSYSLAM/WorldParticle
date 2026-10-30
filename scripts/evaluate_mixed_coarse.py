@@ -44,6 +44,7 @@ def main():
     sys.modules['newton']=None
     checkpoint_path=args.checkpoint
     checkpoint=torch.load(checkpoint_path,weights_only=True)
+    config=checkpoint['config'];configure(config)
     records=[]
     for mode in args.modes:
         scene,states=load_sample(ROOT/config['data_dir']/'mixed_08.npz')
@@ -87,7 +88,7 @@ def main():
         print(json.dumps(records[-1],indent=2),flush=True)
         del graph,wrapper,model
         torch.cuda.empty_cache()
-    report={'status':'VALIDATION_COMPARISON_EXECUTED','dataset':'mixed_08 validation only','checkpoint_architecture':checkpoint['architecture'],'checkpoint_sha256':hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),'checkpoint_step':checkpoint['step'],'same_checkpoint_all_variants':True,'network_microiterations':args.unroll or checkpoint['config']['model']['unroll'],'newton_import_blocked':True,'records':records,'scope':'No retraining during this evaluation; coarse variants add metric/6x6 work at the same K. Includes entire captured step and synchronization, excludes capture. Not a production VBD speed comparison or frozen-test selection.'}
+    report={'status':'VALIDATION_COMPARISON_EXECUTED','dataset':'mixed_08 validation only','dataset_path':str(ROOT/config['data_dir']/'mixed_08.npz'),'checkpoint_architecture':checkpoint['architecture'],'checkpoint_sha256':hashlib.sha256(checkpoint_path.read_bytes()).hexdigest(),'checkpoint_step':checkpoint['step'],'same_checkpoint_all_variants':True,'network_microiterations':args.unroll or checkpoint['config']['model']['unroll'],'newton_import_blocked':True,'records':records,'physics_scope':config['scope'],'scope':'No retraining during this evaluation; coarse variants add metric/6x6 work at the same K. Includes entire captured step and synchronization, excludes capture. Not a production VBD speed comparison or frozen-test selection.'}
     directory=ROOT/'reports/mixed_coarse_v2';directory.mkdir(parents=True,exist_ok=True)
     path=args.output or directory/('validation_comparison.json' if args.steps==240 and args.modes==['physical','learned','rigid','patch'] else 'validation_'+'_'.join(args.modes)+f'_{args.steps}.json')
     path.parent.mkdir(parents=True,exist_ok=True)

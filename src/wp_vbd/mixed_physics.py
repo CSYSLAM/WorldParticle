@@ -11,6 +11,15 @@ from . import math3d as so3
 from .data import State
 from .physics import elastic_nodes
 from .response_operator import skew
+from .attachments import particle_body_attachment
+
+
+def attachment_system(scene,state):
+    pairs=scene.attachments
+    evaluation=particle_body_attachment(state.x[:,pairs[:,0]],state.x[:,pairs[:,1]],state.q[:,pairs[:,1]],scene.attachment_anchor,scene.attachment_stiffness)
+    residual=state.x.new_zeros(state.x.shape[0],scene.n,6).index_add(1,pairs.flatten(),evaluation.residual.flatten(1,2))
+    diagonal=state.x.new_zeros(state.x.shape[0],scene.n,6,6).index_add(1,pairs.flatten(),evaluation.diagonal.flatten(1,2))
+    return residual,diagonal,evaluation.gap,evaluation.jacobian
 
 
 def rod_measure(parent, child):
@@ -177,12 +186,19 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     residual[...,:3]=residual[...,:3]+elastic
     blocks[...,:3,:3]=blocks[...,:3,:3]+elastic_metric
     joint,joint_metric,coordinates,jacobian=joint_system(scene,state,linearize,batched)
+    attached=attachment_metric=None
+    attachment_gap=state.x.new_empty(state.x.shape[0],0,3)
+    attachment_j=state.x.new_empty(state.x.shape[0],0,3,2,6)
+    if len(scene.attachments):attached,attachment_metric,attachment_gap,attachment_j=attachment_system(scene,state)
     forecast=State(target_x,target_q,start.v,start.omega)
     contact,contact_metric,point_j,slip,distance,active=plane_system(scene,state,start,dt,forecast)
-    residual=(residual+joint+contact)*scene.dof[None]
+    residual=residual+joint+contact
+    if attached is not None:residual=residual+attached
+    residual=residual*scene.dof[None]
     if not linearize:return residual,None,None
     blocks=blocks+joint_metric+contact_metric
-    result=(residual,blocks,(coordinates,jacobian,point_j,slip,distance,active))
+    if attachment_metric is not None:blocks=blocks+attachment_metric
+    result=(residual,blocks,(coordinates,jacobian,point_j,slip,distance,active,attachment_gap,attachment_j))
     return (*result,metric_base+contact_metric) if return_metric_base else result
 
 
@@ -229,6 +245,10 @@ def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
     c=joint_coordinates(scene,state.x[:,scene.joints],state.q[:,scene.joints])
     term=.5*(scene.joint_stiffness*c.square()).sum(-1)
     energy=energy.index_add(1,scene.joints[:,1],term)
+    if len(scene.attachments):
+        pairs=scene.attachments
+        attachment=particle_body_attachment(state.x[:,pairs[:,0]],state.x[:,pairs[:,1]],state.q[:,pairs[:,1]],scene.attachment_anchor,scene.attachment_stiffness)
+        energy=energy.index_add(1,pairs[:,1],attachment.energy)
     _,_,slip,distance,selected=contact_kinematics(scene,state,start)
     normal=.5*scene.contact_ke*(scene.site_margin-distance).clamp_min(0).square()*selected
     norm=(slip[...,:2].square().sum(-1)+1e-30).sqrt();eps=scene.friction_epsilon*dt

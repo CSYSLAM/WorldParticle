@@ -20,7 +20,7 @@ class CoarsePlan:
 class MixedCoarseLayout:
     """Build once outside CUDA capture; only sparse incidence overlaps persist."""
     def __init__(self, scene, mode='rigid', patch_size=4):
-        if mode not in ('rigid', 'patch'):
+        if mode not in ('rigid', 'patch','attachment'):
             raise ValueError('Unknown coarse layout')
         self.plans = []
         self.mode=mode
@@ -37,12 +37,20 @@ class MixedCoarseLayout:
                     overlaps.append((index, rows, mapped[rows].clamp_min(0), mapped[rows] >= 0))
             self.plans.append(CoarsePlan(ids, rigid, weight, overlaps))
 
-        for component in scene.object_entities:
+        for component in scene.interaction_entities:
             ids = component[scene.movable[component]]
             if not len(ids):
                 continue
             patches = mode == 'patch' and bool((~scene.body[ids]).all()) and len(ids) > patch_size
-            add(ids, True, .5 if patches else 1.)
+            clusters=[]
+            if mode=='attachment':
+                for body in torch.unique(scene.attachments[:,1]).tolist():
+                    rows=(scene.attachments[:,1]==body)&(scene.attachment_stiffness>0)
+                    if body in ids.tolist() and bool(rows.any()):
+                        cluster=torch.unique(torch.cat((scene.attachments[rows,0],scene.attachments.new_tensor([body]))),sorted=True)
+                        clusters.append(cluster[scene.movable[cluster]])
+            add(ids, True, .5 if patches or clusters else 1.)
+            for cluster in clusters:add(cluster,True,.5/len(clusters))
             if patches:
                 points = scene.rest_x[ids].cpu().numpy()
                 axis = int(np.ptp(points, axis=0).argmax())

@@ -27,6 +27,7 @@ def main():
     config=json.loads((ROOT/'configs/mixed_response_v1.json').read_text());configure(config)
     sys.modules['newton']=None
     p=torch.load(args.checkpoint,weights_only=True)
+    config=p['config']
     model=MixedSolver(p['config']['model']).cuda().eval();model.load_state_dict(p['model'])
     scene,states=load_sample(ROOT/config['data_dir']/'mixed_00.npz');initial=select(states,slice(0,1))
     graph=CapturedStepper(model,scene,initial,config['dt'])
@@ -49,7 +50,7 @@ def main():
         assert restart<1e-7,restart
         order=torch.randperm(scene.n,device='cuda');inverse=torch.argsort(order)
         per_entity={'rest_x','rest_q','mass','movable','inertia','kind','object_id','body_com'}
-        indices={'tets','triangles','bend_edges','joints'}
+        indices={'tets','triangles','bend_edges','joints','attachments'}
         values={}
         for key,value in scene.values.items():
             if key in per_entity:values[key]=value[order]

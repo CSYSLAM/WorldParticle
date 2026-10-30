@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "additional_parameters": 4832,
+  "zero_initialized_adapter_preserves_encoding_exactly": true,
+  "zero_complete_residual_update": 0.0,
+  "shared_static_world_condition_leakage_error": 0.0,
+  "finite_conditioner_backward": true,
+  "scope": "Frozen-feature response algebra, active-entity conditioning only; whole-network equivariance and general material extrapolation are not established."
+}

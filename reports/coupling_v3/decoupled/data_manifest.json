@@ -1,0 +1,88 @@
+{
+  "status": "PASS",
+  "config": {
+    "name": "mixed_coupled_v3",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/coupling_v3/decoupled",
+    "report_dir": "reports/coupling_v3/decoupled",
+    "checkpoint_dir": "checkpoints/mixed_coupled_v3",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "rigid",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true
+    },
+    "training": {
+      "steps": 1200,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0001,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1200,
+      "batch_seed": 20261101
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_coarse_additive_v2/shared.pt",
+    "fixed_split": "test"
+  },
+  "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "contract": "finite_elastic_plane_attachment_v1",
+  "scenes": [
+    {
+      "index": 0,
+      "split": "test",
+      "path": ".local/coupling_v3/decoupled/mixed_00.npz",
+      "sha256": "84888ad26aa58f60d5716f84fd4db633ce11e525fca5c63955ff4185cccbb768",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS"
+    }
+  ],
+  "convergence": [
+    {
+      "index": 0,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 7.008918601059122e-06,
+      "status": "PASS"
+    }
+  ],
+  "generator_sha256": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+  "wall_seconds": 450.30612268391997
+}

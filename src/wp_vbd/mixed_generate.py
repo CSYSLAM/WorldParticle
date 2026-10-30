@@ -35,6 +35,7 @@ def specifications(config):
                 factor={6:.25,7:4.,8:1.75,9:2.}[i]
                 p['material']['bending']*=factor;p['material']['twist']*=factor
         specs.append(s)
+        for attachment in s.get('attachments',[]):attachment['stiffness']*={1:.25,2:4.,3:.5,4:2.,8:1.5,9:.75}.get(i,1.)
     return specs
 
 

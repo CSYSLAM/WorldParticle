@@ -1,0 +1,249 @@
+{
+  "status": "PASS",
+  "config": {
+    "name": "mixed_coupled_v3",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/coupling_v3/data",
+    "report_dir": "reports/coupling_v3",
+    "checkpoint_dir": "checkpoints/mixed_coupled_v3",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "rigid",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true
+    },
+    "training": {
+      "steps": 1200,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0001,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1200,
+      "batch_seed": 20261101
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_coarse_additive_v2/shared.pt"
+  },
+  "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "contract": "finite_elastic_plane_attachment_v1",
+  "scenes": [
+    {
+      "index": 0,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_00.npz",
+      "sha256": "32772df2822b3af3df6a18f4628a873620b820aaba62e85c78fbc0f1430805bf",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS"
+    },
+    {
+      "index": 1,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_01.npz",
+      "sha256": "b2fcbdd98da7032c18f35ac666277bc2ebc8c4561eb1d907ac7a47ed52253f6c",
+      "minimum_detF": 0.7896191477775574,
+      "minimum_physical_plane_clearance": 0.005336819216609001,
+      "status": "PASS"
+    },
+    {
+      "index": 2,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_02.npz",
+      "sha256": "9043f4a54bf84a79444fab23552c53de2e219ce8ff3b080d77d4436e558499ac",
+      "minimum_detF": 0.717551052570343,
+      "minimum_physical_plane_clearance": 0.005464587360620499,
+      "status": "PASS"
+    },
+    {
+      "index": 3,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_03.npz",
+      "sha256": "f7c360fa5b5d68d61235bde9993bda8a350675a333b427b842bebb0051084e09",
+      "minimum_detF": 0.5774571299552917,
+      "minimum_physical_plane_clearance": 0.007279945537447929,
+      "status": "PASS"
+    },
+    {
+      "index": 4,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_04.npz",
+      "sha256": "550bb87e9e4fa2b3ade15bdc2cccf47bab9e597006913fe712a80ab06efea406",
+      "minimum_detF": 0.835253894329071,
+      "minimum_physical_plane_clearance": 0.0035540538374334574,
+      "status": "PASS"
+    },
+    {
+      "index": 5,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_05.npz",
+      "sha256": "43c52bcf16c2da4f9086a451b17fd9c83e367e7724a1dd1b430a2ebdbf7e7aba",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS"
+    },
+    {
+      "index": 6,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_06.npz",
+      "sha256": "bb058ed9ec6b004d626b688b94553624002e7072a7861c69315bdca042211132",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS"
+    },
+    {
+      "index": 7,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_07.npz",
+      "sha256": "73103004f4bcb77c60ed7ba789a1c334655f832048e6491f47659b2ecb22a8f1",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS"
+    },
+    {
+      "index": 8,
+      "split": "validation",
+      "path": ".local/coupling_v3/data/mixed_08.npz",
+      "sha256": "aae754583ed77fff89661aca2b2c91b303d6c655215dabeff68f0f1ecf45300c",
+      "minimum_detF": 0.7706869840621948,
+      "minimum_physical_plane_clearance": 0.004753054119646549,
+      "status": "PASS"
+    },
+    {
+      "index": 9,
+      "split": "test",
+      "path": ".local/coupling_v3/data/mixed_09.npz",
+      "sha256": "3cdddeea50048e7c161b44b858df01f8a7ff277634bccfff40be15a6c7603205",
+      "minimum_detF": 0.6631577014923096,
+      "minimum_physical_plane_clearance": 0.006270651239901781,
+      "status": "PASS"
+    }
+  ],
+  "convergence": [
+    {
+      "index": 0,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 5.639141136271064e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 1,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 8.63910281623248e-05,
+      "status": "PASS"
+    },
+    {
+      "index": 2,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 4.212708688555722e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 3,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 6.217580903467024e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 4,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 3.857069827972737e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 5,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 5.639141136271064e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 6,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 5.639141136271064e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 7,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 5.639141136271064e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 8,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 9.942843917087885e-06,
+      "status": "PASS"
+    },
+    {
+      "index": 9,
+      "iterations": [
+        64,
+        128
+      ],
+      "maximum_position_difference_over_L": 3.2098083124765253e-06,
+      "status": "PASS"
+    }
+  ],
+  "generator_sha256": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+  "wall_seconds": 213.26294568902813
+}

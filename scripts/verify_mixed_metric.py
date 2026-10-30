@@ -1,5 +1,6 @@
 """Independent dense-oracle checks for the matrix-free mixed coarse metric."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,11 @@ from wp_vbd.mixed_coarse import MixedCoarseLayout, PreparedMixedCoarse
 
 
 def main():
-    config=json.loads((ROOT/'configs/mixed_response_v1.json').read_text());configure(config)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config',type=Path,default=ROOT/'configs/mixed_response_v1.json')
+    parser.add_argument('--report',type=Path,default=ROOT/'reports/mixed_coarse_v2/metric_verification.json')
+    args=parser.parse_args()
+    config=json.loads(args.config.read_text());configure(config)
     sys.modules['newton']=None
     original,states=load_sample(ROOT/config['data_dir']/'mixed_08.npz')
     scene=MixedScene({key:value.double() if value.is_floating_point() else value for key,value in original.values.items()}, original.metadata)
@@ -54,7 +59,7 @@ def main():
     assert old_error<1e-12,old_error
 
     records=[]
-    for mode in ('rigid','patch'):
+    for mode in (('rigid','patch','attachment') if len(scene.attachments) else ('rigid','patch')):
         layout=MixedCoarseLayout(scene,mode)
         coarse=PreparedMixedCoarse(scene,current,metric,layout)
         assert bool(coarse.valid.all())
@@ -95,8 +100,8 @@ def main():
         assert all(g.grad is not None and torch.isfinite(g.grad).all() for g in gains)
         records[-1]['conditioned_positive_gain_symmetry_and_backward']=True
     report={'status':'PASS','metric_symmetry_relative_error':asymmetry,'minimum_active_eigenvalue':float(eigenvalues.min()),'block_diagonal_oracle_relative_error':diagonal_error,'legacy_nonbending_diagonal_relative_error':old_error,'variants':records,'newton_import_blocked':True,'scope':'Real validation states, projected SPD preconditioning metric; nonlinear residual and production checkpoint unchanged.'}
-    path=ROOT/'reports/mixed_coarse_v2';path.mkdir(parents=True,exist_ok=True)
-    (path/'metric_verification.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    args.report.parent.mkdir(parents=True,exist_ok=True)
+    args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
 if __name__=='__main__':main()

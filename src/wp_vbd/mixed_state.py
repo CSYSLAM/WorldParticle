@@ -13,6 +13,9 @@ class MixedScene:
     def __init__(self, values, metadata):
         self.values, self.metadata = values, metadata
         self.n = len(values['rest_x'])
+        values.setdefault('attachments',torch.empty(0,2,device=values['rest_x'].device,dtype=torch.long))
+        values.setdefault('attachment_anchor',values['rest_x'].new_empty(0,3))
+        values.setdefault('attachment_stiffness',values['rest_x'].new_empty(0))
         self.length = float(values['reference_length'])
         self.device = values['rest_x'].device
         for key,value in values.items():
@@ -23,6 +26,8 @@ class MixedScene:
         self.bending_indices = torch.where((self.bend_edges >= 0).all(-1) & (self.bend_material[:,0] > 0))[0]
         self.values['tet_volume']=(1/(6*torch.linalg.det(self.tet_Dm))).abs()
         self.body = self.kind >= 2
+        if self.attachments.ndim!=2 or self.attachments.shape[1]!=2 or bool(((self.attachments<0)|(self.attachments>=self.n)).any()):raise ValueError('Invalid attachment incidence')
+        if bool((self.attachment_stiffness<0).any()) or bool(self.body[self.attachments[:,0]].any()) or bool((~self.body[self.attachments[:,1]]).any()):raise ValueError('Attachments require node/body endpoints and nonnegative stiffness')
         self.axis_z=self.rest_x.new_tensor([0,0,1])
         self.axis_xy=self.rest_x.new_tensor([1,1,0])
         self.generalized_scale=self.rest_x.new_tensor([1/self.length]*3+[1.]*3)
@@ -35,14 +40,27 @@ class MixedScene:
         self.objects = torch.unique(self.object_id,sorted=True).tolist()
         self.object_entities = [torch.where(self.object_id == obj)[0] for obj in self.objects]
         self.object_sites = [torch.where(self.object_id[self.site_owner] == obj)[0] for obj in self.objects]
-        self.floating_components=[(ids,sites) for ids,sites in zip(self.object_entities,self.object_sites) if bool(self.movable[ids].all())]
+        labels={obj:obj for obj in self.objects}
+        def root(obj):
+            while labels[obj]!=obj:obj=labels[obj]
+            return obj
+        for pair,k in zip(self.attachments.tolist(),self.attachment_stiffness.tolist()):
+            if k>0 and all(bool(self.movable[i]) for i in pair):
+                a,b=[root(int(self.object_id[i])) for i in pair]
+                labels[max(a,b)]=min(a,b)
+        self.interaction_id=self.object_id.clone()
+        for obj in self.objects:self.interaction_id[self.object_id==obj]=root(obj)
+        components=torch.unique(self.interaction_id,sorted=True).tolist()
+        self.interaction_entities=[torch.where(self.interaction_id==obj)[0] for obj in components]
+        self.interaction_sites=[torch.where(self.interaction_id[self.site_owner]==obj)[0] for obj in components]
+        self.floating_components=[(ids,sites) for ids,sites in zip(self.interaction_entities,self.interaction_sites) if bool(self.movable[ids].all())]
         if len(self.tets):
-            obj=int(self.object_id[int(self.tets[0,0])])
-            self.tet_entities=torch.where(self.object_id==obj)[0]
+            component=int(self.interaction_id[int(self.tets[0,0])])
+            self.tet_entities=torch.where(self.interaction_id==component)[0]
             self.tet_first=int(self.tet_entities[0])
         self.box_sites = [torch.tensor(row,device=self.device) for row in metadata['box_sites']]
         rows,tags,materials,slices = [],[],[],{}
-        entries=[('tets',0,self.tet_material[:,:2].sum(-1)),('triangles',1,self.tri_material[:,:2].sum(-1)),('bend_edges',2,self.bend_material[:,0]),('joints',3,self.joint_stiffness.sum(-1))]
+        entries=[('tets',0,self.tet_material[:,:2].sum(-1)),('triangles',1,self.tri_material[:,:2].sum(-1)),('bend_edges',2,self.bend_material[:,0]),('joints',3,self.joint_stiffness.sum(-1)),('attachments',5,self.attachment_stiffness)]
         for key,tag,weight in entries:
             start=len(rows)
             source=getattr(self,key)
@@ -62,9 +80,13 @@ class MixedScene:
         relation_kind=torch.tensor(tags,device=self.device,dtype=torch.long)
         # Canonical, geometric relation pooling. No dynamic responses are passed
         # through the common static ground into otherwise independent objects.
-        owner=self.object_id[incidence[:,0]]
-        center=self.rest_x[incidence.clamp_min(0)]
         valid=incidence>=0
+        active=self.movable[incidence.clamp_min(0)]&valid
+        first_active=active.to(torch.int64).argmax(-1)
+        representative=incidence.gather(1,first_active[:,None]).squeeze(-1)
+        representative=torch.where(active.any(-1),representative,incidence[:,0])
+        owner=self.interaction_id[representative]
+        center=self.rest_x[incidence.clamp_min(0)]
         center=(center*valid[:,:,None]).sum(1)/valid.sum(1)[:,None]
         keys=torch.cat((owner[:,None],relation_kind[:,None],center),1).cpu().numpy()
         order=np.lexsort(tuple(keys[:,i] for i in reversed(range(keys.shape[1]))))
@@ -74,7 +96,7 @@ class MixedScene:
             if group!=previous or count==8:
                 counter+=1;components.append(group[0]);count=0
             pool[i]=counter;previous=group;count+=1
-        self.layout=RelationLayout(incidence,self.kind,relation_kind,torch.as_tensor(pool,device=self.device),torch.tensor(components,device=self.device))
+        self.layout=RelationLayout(incidence,self.kind,relation_kind,torch.as_tensor(pool,device=self.device),torch.tensor(components,device=self.device),conditioning_mask=self.movable)
         self.relation_weight=torch.tensor(materials,device=self.device)
         self.origins=torch.zeros_like(self.rest_x)
         for ids in self.object_entities:
@@ -113,6 +135,15 @@ def export_mixed(model, groups, spec, newton):
             joint_stiffness.append(k)
         else:joint_stiffness.append([parameters['linear_ke']]*3+[parameters['angular_ke']]*3)
     output['joint_stiffness']=np.asarray(joint_stiffness,np.float32)
+    output.update(attachments=np.empty((0,2),np.int64),attachment_anchor=np.empty((0,3),np.float32),attachment_stiffness=np.empty(0,np.float32))
+    if model.attachment_particle_body_count:
+        enabled=model.attachment_particle_body_enabled.numpy()
+        bodies=model.attachment_particle_body_body.numpy()[enabled]
+        particles=model.attachment_particle_body_particle.numpy()[enabled]
+        output['attachments']=np.stack((particles,n+bodies),-1).astype(np.int64)
+        output['attachment_anchor']=model.attachment_particle_body_body_point.numpy()[enabled]-model.body_com.numpy()[bodies]
+        output['attachment_stiffness']=model.attachment_particle_body_stiffness.numpy()[enabled]
+        if np.any(model.attachment_particle_body_damping.numpy()[enabled]!=0):raise ValueError('Nonzero attachment damping is outside this contract')
     # Ghost world has no physical shape. All other supports are explicit.
     owners=list(range(n));local=[np.zeros(3)]*n;physical=[0.]*n
     plane=spec['plane'];margins=[plane['activation_radius']+plane['rigid_margin']]*n
@@ -132,7 +163,7 @@ def export_mixed(model, groups, spec, newton):
             owners.append(n+int(b));local.append(xf[:3]+np_rotate(xf[3:],point)-com[b]);physical.append(radius)
             margins.append(plane['rigid_margin']+float(model.shape_margin.numpy()[s]));mu.append(float(np.sqrt(model.shape_material_mu.numpy()[s]*plane['ground_mu'])))
     output.update(site_owner=np.asarray(owners,np.int64),site_local=np.asarray(local,np.float32),site_radius=np.asarray(physical,np.float32),site_margin=np.asarray(margins,np.float32),site_mu=np.asarray(mu,np.float32),plane_height=np.asarray(plane['height'],np.float32),contact_ke=np.asarray(plane['ke'],np.float32),contact_kd=np.asarray(plane['kd'],np.float32),friction_epsilon=np.asarray(plane['friction_epsilon'],np.float32))
-    metadata={'family':'mixed','contacts':'analytic_plane','contract':'finite_elastic_plane_ipc_v1','groups':groups,'box_sites':boxes,'particle_count':n,'body_count':model.body_count,'dt':spec['dt'],'spec':spec}
+    metadata={'family':'mixed','contacts':'analytic_plane','contract':spec.get('contract','finite_elastic_plane_ipc_v1'),'groups':groups,'box_sites':boxes,'particle_count':n,'body_count':model.body_count,'dt':spec['dt'],'spec':spec}
     return output,metadata
 
 

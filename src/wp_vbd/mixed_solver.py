@@ -13,7 +13,7 @@ from .response_operator import RelationResponse
 
 
 def relation_inputs(scene,state,start,extras,dt,feedback):
-    coordinates,joint_j,point_j,slip,distance,active=extras
+    coordinates,joint_j,point_j,slip,distance,active=extras[:6]
     b=state.x.shape[0];r=len(scene.layout.incidence)
     jac=state.x.new_zeros(b,r,9,4,6)
     value=state.x.new_zeros(b,r,9)
@@ -53,6 +53,10 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
     jac[:,sl,:6,:2]=joint_j[:,selected]*scale[None,None,:,None,None]
     value[:,sl,:6]=coordinates[:,selected]*scale
     parameter[:,sl,:6]=torch.log1p(scene.joint_stiffness[selected]/scale.square())/10
+    sl,selected=scene.structural_slices['attachments']
+    jac[:,sl,:3,:2]=extras[7][:,selected]/scene.length
+    value[:,sl,:3]=extras[6][:,selected]/scene.length
+    parameter[:,sl,0]=torch.log1p(scene.attachment_stiffness[selected]*scene.length**2)/10
     sl=slice(scene.contact_start,r)
     contact_rows=torch.stack((scene.site_mu>0,scene.site_mu>0,torch.ones_like(scene.site_mu,dtype=torch.bool)),-1)
     jac[:,sl,:3,0]=point_j/scene.length*active[:,:,None,None]*contact_rows[None,:,:,None]
@@ -89,7 +93,7 @@ def geometry_scale(scene,state,update):
     allowed=torch.where(distance-bound<0,.99*distance.clamp_min(0)/bound,torch.ones_like(distance)).clamp(0,1)
     scales=state.x.new_ones(state.x.shape[0],scene.n)
     valid=torch.ones(state.x.shape[0],device=state.x.device,dtype=torch.bool)
-    for ids,sites in zip(scene.object_entities,scene.object_sites):
+    for ids,sites in zip(scene.interaction_entities,scene.interaction_sites):
         scale=allowed[:,sites].amin(-1) if len(sites) else state.x.new_ones(state.x.shape[0])
         if len(sites):valid=valid&(distance[:,sites]>=-1e-7).all(-1)
         scales[:,ids]=scale[:,None].expand(-1,len(ids))
@@ -113,7 +117,7 @@ class MixedSolver(nn.Module):
     def __init__(self,config):
         super().__init__()
         self.config=config
-        self.response=RelationResponse(width=config.get('width',64),rank=config.get('rank',2),learned_baseline=True,metric_normalization=True)
+        self.response=RelationResponse(width=config.get('width',64),rank=config.get('rank',2),learned_baseline=True,metric_normalization=True,material_film=config.get('material_film',False))
         self.coarse_gain=None
         self.coarse_ablation='full'
         if config.get('learned_coarse',False):
@@ -122,6 +126,8 @@ class MixedSolver(nn.Module):
             width=config.get('width',64)
             self.coarse_gain=nn.Sequential(nn.LayerNorm(width),nn.Linear(width,6))
             nn.init.zeros_(self.coarse_gain[-1].weight);nn.init.constant_(self.coarse_gain[-1].bias,-4.)
+        if config.get('coupled_attachments',False):self.architecture_id='mixed_coupled_v3'
+        if config.get('material_film',False):self.architecture_id='mixed_conditioned_v4'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
@@ -178,7 +184,7 @@ class MixedSolver(nn.Module):
                 metric=FrozenMixedMetric(scene,current,start,tx,tq,dt,extras,jac,base=assembled[3])
                 gains=None
                 if learned and self.coarse_gain is not None:
-                    encoded=self.response.encode_entities(scene.layout,entity)
+                    encoded=self.response.encode_entities(scene.layout,entity,relation)
                     gains=[1.9*self.coarse_gain(encoded[:,plan.ids].mean(1)).sigmoid() for plan in scene.coarse_layout.plans]
                     if self.coarse_ablation=='disabled':gains=[gain*0 for gain in gains]
                 coarse=PreparedMixedCoarse(scene,current,metric,scene.coarse_layout,gains,self.config.get('coarse_composition','balanced'))
@@ -195,7 +201,7 @@ class MixedSolver(nn.Module):
             # Bounded trust radius is numerical, not a user material parameter.
             extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1,keepdim=True)
             trust=torch.ones_like(extent)
-            for ids in scene.object_entities:
+            for ids in scene.interaction_entities:
                 scale=(self.config.get('trust_radius',.1)/extent[:,ids].amax(1,keepdim=True).clamp_min(1e-20)).clamp_max(1)
                 trust[:,ids]=scale.expand(-1,len(ids),-1)
             update=update*trust
@@ -238,7 +244,7 @@ class MixedSolver(nn.Module):
                         diagnostic_state=State(candidate.x.detach(),candidate.q.detach(),start.v,start.omega)
                         merit=self.objective(scene,diagnostic_state,start,tx,tq,dt,lagged_load)
                 choose=torch.zeros_like(selected)
-                for ids in scene.object_entities:
+                for ids in scene.interaction_entities:
                     delta=(merit[:,ids].sum(-1)-previous[:,ids].sum(-1)).to(best_delta.dtype)
                     best_delta[:,ids]=torch.minimum(best_delta[:,ids],delta[:,None].expand(-1,len(ids)))
                     good=(merit[:,ids].sum(-1)<=previous[:,ids].sum(-1)*(1+1e-5)+1e-10)&(step[:,ids].amax(-1)>1e-9)
@@ -254,7 +260,7 @@ class MixedSolver(nn.Module):
             # fallback or a substitute for requested physical-time advancement.
             tolerance=self.config.get('root_tolerance',[5e-7,2e-6])
             small=(physical[...,:3].abs().amax(-1)<=scene.length*tolerance[0])&(physical[...,3:].abs().amax(-1)<=tolerance[1])
-            for ids in scene.object_entities:
+            for ids in scene.interaction_entities:
                 root=small[:,ids].all(-1,keepdim=True).expand(-1,len(ids))&~selected[:,ids]
                 numerical_roots[:,ids]=numerical_roots[:,ids]|root
                 used[:,ids]=torch.where(root,torch.ones_like(used[:,ids]),used[:,ids])

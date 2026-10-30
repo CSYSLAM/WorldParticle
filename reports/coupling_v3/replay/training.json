@@ -1,0 +1,211 @@
+{
+  "status": "COMPLETED",
+  "architecture": "mixed_coupled_v3",
+  "config": {
+    "name": "mixed_coupled_replay_v3",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/coupling_v3/data",
+    "report_dir": "reports/coupling_v3/replay",
+    "checkpoint_dir": "checkpoints/mixed_coupled_replay_v3",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "rigid",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true
+    },
+    "training": {
+      "steps": 200,
+      "batch_size": 4,
+      "horizon": 8,
+      "learning_rate": 5e-05,
+      "validation_interval": 50,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1000,
+      "batch_seed": 20261101
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_coupled_rollout_v3/shared.pt"
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 1.7233964123026908,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "coupled/8",
+            "score": 1.1504933146425174,
+            "one_step_loss": 8.111276110867038e-05,
+            "rollout_loss": 1.1504122018814087,
+            "accepted": true,
+            "rollout_steps": 48
+          },
+          {
+            "dataset": "legacy_plane/8",
+            "score": 2.2962995099628642,
+            "one_step_loss": 3.6286915019445587e-06,
+            "rollout_loss": 2.2962958812713623,
+            "accepted": true,
+            "rollout_steps": 48
+          }
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "step": 50,
+      "loss": 0.00010983741958625615,
+      "validation_score": 1.5961849467718139,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "coupled/8",
+            "score": 1.4058221643208526,
+            "one_step_loss": 8.035352220758796e-05,
+            "rollout_loss": 1.405741810798645,
+            "accepted": true,
+            "rollout_steps": 48
+          },
+          {
+            "dataset": "legacy_plane/8",
+            "score": 1.7865477292227752,
+            "one_step_loss": 3.167836666762014e-06,
+            "rollout_loss": 1.7865445613861084,
+            "accepted": true,
+            "rollout_steps": 48
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 68.24172885483131
+    },
+    {
+      "step": 100,
+      "loss": 8.829856960801408e-05,
+      "validation_score": 1.4017029287572313,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "coupled/8",
+            "score": 1.72077650699066,
+            "one_step_loss": 7.970008300617337e-05,
+            "rollout_loss": 1.7206968069076538,
+            "accepted": true,
+            "rollout_steps": 48
+          },
+          {
+            "dataset": "legacy_plane/8",
+            "score": 1.0826293505238027,
+            "one_step_loss": 2.65012249656138e-06,
+            "rollout_loss": 1.0826267004013062,
+            "accepted": true,
+            "rollout_steps": 48
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 100.21828750497662
+    },
+    {
+      "step": 150,
+      "loss": 0.0001134353005909361,
+      "validation_score": 1.3451463125602459,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "coupled/8",
+            "score": 1.9057427078732871,
+            "one_step_loss": 7.933678716653958e-05,
+            "rollout_loss": 1.9056633710861206,
+            "accepted": true,
+            "rollout_steps": 48
+          },
+          {
+            "dataset": "legacy_plane/8",
+            "score": 0.7845499172472046,
+            "one_step_loss": 2.4690889404155314e-06,
+            "rollout_loss": 0.7845474481582642,
+            "accepted": true,
+            "rollout_steps": 48
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 132.39181673293933
+    },
+    {
+      "step": 200,
+      "loss": 4.5513272198149934e-05,
+      "validation_score": 1.2968674400932514,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "coupled/8",
+            "score": 1.8902419462538091,
+            "one_step_loss": 7.959750655572861e-05,
+            "rollout_loss": 1.8901623487472534,
+            "accepted": true,
+            "rollout_steps": 48
+          },
+          {
+            "dataset": "legacy_plane/8",
+            "score": 0.7034929339326936,
+            "one_step_loss": 2.438250930936192e-06,
+            "rollout_loss": 0.7034904956817627,
+            "accepted": true,
+            "rollout_steps": 48
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 164.75137678300962
+    }
+  ],
+  "best_validation_score": 1.2968674400932514,
+  "seconds": 164.76354172290303,
+  "training_graph_count": 2,
+  "shared_gradient_storage_verified": true,
+  "checkpoint_sha256": "e8624286a5acab5ef82dcd88ef13753694a4ccc754d9f6b06c00a51a54fdb34c",
+  "base_checkpoint_step": 0,
+  "training_source_static_values_preserved": true,
+  "initialization_checkpoint_step": 400,
+  "initialization_checkpoint_sha256": "ba3dddd486a16996abb0517d929b892ab5e3aff86152e03d1fda1d76179f9142"
+}

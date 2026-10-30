@@ -37,6 +37,7 @@ class RelationLayout:
     relation_kind: torch.Tensor   # [R], tet/membrane/bend/joint/rod/attachment/contact
     pool: torch.Tensor            # [R], a static or step-frozen geometric merge
     pool_component: torch.Tensor # [P], physical interaction component, not scene ID
+    conditioning_mask: torch.Tensor | None = None
 
     def __post_init__(self):
         r, _ = self.incidence.shape
@@ -54,6 +55,11 @@ class RelationLayout:
         for slot in range(self.incidence.shape[1]):
             rows = torch.where(self.incidence[:,slot] >= 0)[0]
             self.slots.append((rows, self.incidence[rows,slot]))
+        if self.conditioning_mask is None:self.conditioning_mask=torch.ones_like(self.entity_kind,dtype=torch.bool)
+        if self.conditioning_mask.shape!=self.entity_kind.shape:raise ValueError('Invalid entity conditioning mask')
+        self.entity_degree=torch.zeros_like(self.entity_kind)
+        for rows,ids in self.slots:self.entity_degree=self.entity_degree.index_add(0,ids,torch.ones_like(ids))
+        self.log_entity_degree=self.entity_degree.float().log1p()
         self.components = [torch.where(self.pool_component == label)[0] for label in torch.unique(self.pool_component, sorted=True).tolist()]
         self.counts = torch.bincount(self.pool, minlength=len(self.pool_component)).clamp_min(1)
         self.relation_overlap=torch.ones(r,device=self.incidence.device)
@@ -76,7 +82,7 @@ class RelationResponse(nn.Module):
 
     architecture_id = "relation_response_v0"
 
-    def __init__(self, entity_features=24, relation_features=32, width=64, rank=2, channels=9, learned_baseline=False, metric_normalization=False):
+    def __init__(self, entity_features=24, relation_features=32, width=64, rank=2, channels=9, learned_baseline=False, metric_normalization=False, material_film=False):
         super().__init__()
         self.width, self.rank, self.channels = width, rank, channels
         self.metric_normalization=metric_normalization
@@ -91,14 +97,29 @@ class RelationResponse(nn.Module):
         self.local_head = nn.Linear(width,channels*(rank+1))
         self.coarse_head = nn.Linear(width,channels*rank)
         self.entity_gain=nn.Linear(width,1) if learned_baseline else None
+        self.material_film=None
+        if material_film:
+            self.material_film=nn.Sequential(nn.Linear(18,32),nn.SiLU(),nn.Linear(32,2*width))
+            nn.init.zeros_(self.material_film[-1].weight);nn.init.zeros_(self.material_film[-1].bias)
         if self.entity_gain is not None:
             nn.init.zeros_(self.entity_gain.weight);nn.init.zeros_(self.entity_gain.bias)
 
-    def encode_entities(self, layout, entity_features):
-        return sum(module(entity_features)*(layout.entity_kind == kind)[None,:,None] for kind,module in enumerate(self.entity_encoders))
+    def encode_entities(self, layout, entity_features, relation_features=None):
+        encoded=sum(module(entity_features)*(layout.entity_kind == kind)[None,:,None] for kind,module in enumerate(self.entity_encoders))
+        if self.material_film is None:return encoded
+        if relation_features is None:raise ValueError('Material FiLM requires relation parameter features')
+        tags=torch.nn.functional.one_hot(layout.relation_kind,7).to(encoded.dtype)[None].expand(encoded.shape[0],-1,-1)
+        relation=torch.cat((relation_features[...,9:18],tags,relation_features[...,27:28]),-1)
+        context=encoded.new_zeros(encoded.shape[0],encoded.shape[1],17)
+        for rows,ids in layout.slots:context=context.index_add(1,ids,relation[:,rows])
+        context=context/layout.entity_degree.clamp_min(1)[None,:,None]
+        degree=layout.log_entity_degree.to(encoded.dtype)[None,:,None].expand(encoded.shape[0],-1,-1)
+        gamma,beta=self.material_film(torch.cat((context,degree),-1)).chunk(2,-1)
+        mask=layout.conditioning_mask[None,:,None]
+        return encoded*(1+.25*gamma.tanh()*mask)+.25*beta.tanh()*mask
 
     def factors(self, layout, entity_features, relation_features, encoded=None):
-        if encoded is None:encoded=self.encode_entities(layout,entity_features)
+        if encoded is None:encoded=self.encode_entities(layout,entity_features,relation_features)
         b, r, _ = relation_features.shape
         incident = encoded.new_zeros(b,r,self.width)
         degree = encoded.new_zeros(r)

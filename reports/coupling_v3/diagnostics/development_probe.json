@@ -1,0 +1,61 @@
+{
+  "status": "VALIDATION_COMPARISON_EXECUTED",
+  "dataset": "mixed_08 validation only",
+  "dataset_path": "/home/oem/code/worldparticle/.local/coupling_v3/data/mixed_08.npz",
+  "checkpoint_architecture": "mixed_coupled_v3",
+  "checkpoint_sha256": "c3f9e1bc41f0e2dcf0a7b3abcbac70f899b08e942f165bf971b9421b2314e8d0",
+  "checkpoint_step": 100,
+  "same_checkpoint_all_variants": true,
+  "network_microiterations": 4,
+  "newton_import_blocked": true,
+  "records": [
+    {
+      "mode": "learned",
+      "requested_steps": 240,
+      "completed_steps": 240,
+      "accepted": true,
+      "failure": null,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 9.911420420394279e-06,
+          "angular_rmse_radians": 2.790960752463434e-05
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.053283244371414185,
+          "angular_rmse_radians": 0.01289934292435646
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.0006594076403416693,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.052234288305044174,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.00028426144854165614,
+          "angular_rmse_radians": 0.0021388984750956297
+        }
+      ],
+      "minimum_surface_clearance": 0.004759913310408592,
+      "minimum_tet_detF": 0.7698206305503845,
+      "minimum_alpha": 0.5,
+      "captured_inference_p50_ms": 72.20465084537864,
+      "rollout_wall_seconds": 16.98156033991836,
+      "coarse_blocks_per_iteration": 4
+    }
+  ],
+  "physics_scope": {
+    "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+    "self_contact": false,
+    "default_alm_semantics": false,
+    "interobject_contact": false,
+    "attachment_damping": 0.0
+  },
+  "scope": "No retraining during this evaluation; coarse variants add metric/6x6 work at the same K. Includes entire captured step and synchronization, excludes capture. Not a production VBD speed comparison or frozen-test selection."
+}

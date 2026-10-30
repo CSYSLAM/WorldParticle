@@ -1,0 +1,184 @@
+{
+  "status": "COUPLED_ROLLOUTS_EXECUTED",
+  "architecture": "mixed_coupled_v3",
+  "checkpoint_step": 400,
+  "checkpoint_sha256": "ba3dddd486a16996abb0517d929b892ab5e3aff86152e03d1fda1d76179f9142",
+  "same_checkpoint_all_cases_and_types": true,
+  "newton_import_blocked": true,
+  "bidirectional_external_force_transfer": {
+    "body_force_changes_cloth_position_m": 0.0001584621932124719,
+    "cloth_force_changes_body_position_m": 5.8310673921369016e-05,
+    "unrelated_component_max_position_change_m": 0.0,
+    "force_N": 1.0
+  },
+  "zero_stiffness_body_force_to_cloth_position_change_m": 0.0,
+  "coupled_minus_disabled_final_box_x_m": -0.11769729852676392,
+  "reference_coupled_minus_disabled_final_box_x_m": -0.12390071153640747,
+  "box_counterfactual_direction_agrees": true,
+  "cases": [
+    {
+      "case": "demo",
+      "input_sha256": "32772df2822b3af3df6a18f4628a873620b820aaba62e85c78fbc0f1430805bf",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 5.836746277054772e-05,
+          "angular_rmse_radians": 0.0001886237587314099
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.021065065637230873,
+          "angular_rmse_radians": 0.016446344554424286
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00017646490596234798,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.02031577005982399,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.0013224015710875392,
+          "angular_rmse_radians": 0.010073618032038212
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.005447352770715952,
+      "minimum_detF": 0.7242457866668701,
+      "attachment_gap_rms_m": 0.00037818748387508094,
+      "reference_attachment_gap_rms_m": 0.0006265124538913369,
+      "attachment_force_rms_N": 0.37818747758865356,
+      "future_label_poison_max_position_error": 0.0
+    },
+    {
+      "case": "validation",
+      "input_sha256": "aae754583ed77fff89661aca2b2c91b303d6c655215dabeff68f0f1ecf45300c",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 5.859255907125771e-05,
+          "angular_rmse_radians": 0.00019007606897503138
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.01711851730942726,
+          "angular_rmse_radians": 0.01362925861030817
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.0007159088272601366,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.015717091038823128,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.000275750964647159,
+          "angular_rmse_radians": 0.0020414667669683695
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.004756073001772165,
+      "minimum_detF": 0.7696677446365356,
+      "attachment_gap_rms_m": 0.0002535638341214508,
+      "reference_attachment_gap_rms_m": 0.00042475713416934013,
+      "attachment_force_rms_N": 0.38034573197364807,
+      "future_label_poison_max_position_error": null
+    },
+    {
+      "case": "development_test",
+      "input_sha256": "3cdddeea50048e7c161b44b858df01f8a7ff277634bccfff40be15a6c7603205",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 5.859200973645784e-05,
+          "angular_rmse_radians": 0.00018839268886949867
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.027642475441098213,
+          "angular_rmse_radians": 0.020100850611925125
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00021917035337537527,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.027257388457655907,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.000298857077723369,
+          "angular_rmse_radians": 0.002144278259947896
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.006263148505240679,
+      "minimum_detF": 0.6630150675773621,
+      "attachment_gap_rms_m": 0.0005248466623015702,
+      "reference_attachment_gap_rms_m": 0.0007919302443042397,
+      "attachment_force_rms_N": 0.39363497495651245,
+      "future_label_poison_max_position_error": null
+    },
+    {
+      "case": "disabled",
+      "input_sha256": "84888ad26aa58f60d5716f84fd4db633ce11e525fca5c63955ff4185cccbb768",
+      "accepted": true,
+      "steps": 240,
+      "objects": [
+        {
+          "family": "joint",
+          "position_rmse_over_L": 5.836746277054772e-05,
+          "angular_rmse_radians": 0.0001886237587314099
+        },
+        {
+          "family": "rigid",
+          "position_rmse_over_L": 0.00011121842544525862,
+          "angular_rmse_radians": 1.0490064596524462e-05
+        },
+        {
+          "family": "softbody",
+          "position_rmse_over_L": 0.00017646490596234798,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "cloth",
+          "position_rmse_over_L": 0.08133494108915329,
+          "angular_rmse_radians": null
+        },
+        {
+          "family": "rod",
+          "position_rmse_over_L": 0.0013224015710875392,
+          "angular_rmse_radians": 0.010073618032038212
+        }
+      ],
+      "minimum_physical_plane_clearance": 0.005447352770715952,
+      "minimum_detF": 0.7242457866668701,
+      "attachment_gap_rms_m": 0.15149495005607605,
+      "reference_attachment_gap_rms_m": 0.11952383816242218,
+      "attachment_force_rms_N": 0.0,
+      "future_label_poison_max_position_error": null
+    }
+  ],
+  "scope": {
+    "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+    "self_contact": false,
+    "default_alm_semantics": false,
+    "interobject_contact": false,
+    "attachment_damping": 0.0
+  },
+  "formal_whole_demo_acceptance": false
+}

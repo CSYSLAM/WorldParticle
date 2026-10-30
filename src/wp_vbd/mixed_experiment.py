@@ -13,7 +13,7 @@ import torch
 
 from . import math3d as so3
 from .data import ROOT,State
-from .mixed_state import tensor_scene
+from .mixed_state import MixedScene,tensor_scene
 from .mixed_solver import MixedSolver,apply_update,geometry_scale
 from .mixed_physics import joint_coordinates,joint_system,mass_whitening,predictor,residual_system
 from .runtime import CapturedStepper
@@ -113,6 +113,7 @@ def validation(model,scene,states,config):
 
 
 def copy_static(destination,source):
+    if destination is source:raise ValueError('A mutable training carrier cannot be a source scene')
     if not torch.equal(destination.layout.incidence,source.layout.incidence) or not torch.equal(destination.layout.pool,source.layout.pool):raise ValueError('Training graph requires matching explicit topology')
     for key in ('dof','body','kind','object_id','site_owner'):
         if not torch.equal(getattr(destination,key),getattr(source,key)):raise ValueError(f'Training graph layout differs: {key}')
@@ -155,25 +156,44 @@ class TrainingGraph:
         return self.loss,self.accepted
 
 
+def training_layout_signature(scene):
+    digest=hashlib.sha256()
+    digest.update(str([(k,str(v.dtype),tuple(v.shape)) for k,v in sorted(scene.values.items())]).encode())
+    digest.update(str(scene.length).encode())
+    tensors=[scene.layout.incidence,scene.layout.pool,scene.layout.pool_component,scene.dof,scene.kind,scene.object_id,scene.site_owner]
+    for value in tensors:digest.update(value.cpu().numpy().tobytes())
+    return digest.hexdigest()
+
+
+def static_scene_fingerprint(scene):
+    digest=hashlib.sha256()
+    for key,value in sorted(scene.values.items()):
+        digest.update(key.encode());digest.update(value.cpu().numpy().tobytes())
+    return digest.hexdigest()
+
+
 def train(config):
     configure(config);sys.modules['newton']=None
     report_dir=ROOT/config['report_dir'];manifest_path=report_dir/'data_manifest.json';manifest=json.loads(manifest_path.read_text())
     if manifest['status']!='PASS' or json.loads((report_dir/'verification.json').read_text())['status']!='PASS':raise RuntimeError('Passing teacher and physics verification required')
-    samples=[];valid=None
+    samples=[];validations=[]
     for row in manifest['scenes']:
         path=ROOT/row['path']
         if hashlib.sha256(path.read_bytes()).hexdigest()!=row['sha256']:raise RuntimeError('Dataset changed')
         if row['split']=='test':continue
         sample=load_sample(path)
+        sample[0].dataset_label=row.get('dataset_id',str(row['index']))
         if row['split']=='train':samples.append(sample)
-        else:valid=sample
+        else:validations.append(sample)
+    if not samples or not validations:raise ValueError('Training and validation scenes are required')
     model=MixedSolver(config['model']).cuda().train();cfg=config['training']
     base_step=0
     if config.get('initialize_from') and config.get('resume_from'):raise ValueError('Choose initialization or resume, not both')
     if config.get('initialize_from'):
         base=torch.load(config['initialize_from'],weights_only=True)
         incompatible=model.load_state_dict(base['model'],strict=False)
-        expected=[name for name in model.state_dict() if name.startswith('coarse_gain.')]
+        expected=[name for name in model.state_dict() if name not in base['model']]
+        if any(not name.startswith(('coarse_gain.','response.material_film.')) for name in expected):raise ValueError('Initialization cannot invent untrained missing modules')
         if sorted(incompatible.missing_keys)!=sorted(expected) or incompatible.unexpected_keys:
             raise ValueError(f'Initialization keys differ beyond the declared coarse head: {incompatible}')
     if config.get('resume_from'):
@@ -189,34 +209,54 @@ def train(config):
         temporary.replace(path)
     save(0,'refinement_initial.pt' if base_step else 'initial.pt')
     training_report='training_refinement.json' if base_step else 'training.json'
-    score,metrics=validation(model,*valid,config);best=score;save(0,'shared.pt')
+    def validate_all():
+        rows=[]
+        for scene,states in validations:
+            value,detail=validation(model,scene,states,config)
+            rows.append({'dataset':scene.dataset_label,'score':value,**detail})
+        if len(rows)==1:return rows[0]['score'],{k:v for k,v in rows[0].items() if k not in ('dataset','score')}
+        return sum(row['score'] for row in rows)/len(rows),{'aggregation':'mean_per_validation_scene','scenarios':rows,'accepted':all(row['accepted'] for row in rows)}
+    score,metrics=validate_all();best=score;save(0,'shared.pt')
     history.append({'step':0,'validation_score':score,'validation':metrics});print('initial validation',score,metrics,flush=True)
-    scene,states=load_sample(ROOT/manifest['scenes'][0]['path'])
-    graph=TrainingGraph(model,scene,states,config,optimizer)
+    graphs={};gradient_pointers=None
+    source_fingerprints={id(scene):static_scene_fingerprint(scene) for scene,_ in samples}
+    for scene,states in samples:
+        scene.training_signature=training_layout_signature(scene)
+        if scene.training_signature not in graphs:
+            carrier=MixedScene({key:value.clone() for key,value in scene.values.items()},scene.metadata)
+            if any(value.numel() and value.data_ptr()==scene.values[key].data_ptr() for key,value in carrier.values.items()):raise RuntimeError('Training carrier aliases source tensors')
+            graphs[scene.training_signature]=TrainingGraph(model,carrier,states,config,optimizer)
+            pointers=[None if p.grad is None else p.grad.data_ptr() for p in model.parameters()]
+            if gradient_pointers is not None and pointers!=gradient_pointers:raise RuntimeError('Training graphs do not share stable gradient storage')
+            gradient_pointers=pointers
+    print('captured training layouts',len(graphs),flush=True)
     rng=random.Random(config['seed'])
     index_rng=None if 'batch_seed' not in cfg else torch.Generator(device='cuda').manual_seed(cfg['batch_seed'])
     for step in range(1,cfg['steps']+1):
         sample,states=rng.choice(samples)
         indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda',generator=index_rng)
-        objective,accepted=graph.run(sample,states,indices)
+        objective,accepted=graphs[sample.training_signature].run(sample,states,indices)
         if not bool(accepted.all()) or not bool(torch.isfinite(objective)):
             save(step,'rejected.pt')
-            failure={'step':step,'indices':indices.cpu().tolist(),'accepted':accepted.cpu().tolist(),'scene':sample.metadata['index'],'loss':float(objective)}
+            failure={'step':step,'indices':indices.cpu().tolist(),'accepted':accepted.cpu().tolist(),'scene':sample.metadata['index'],'dataset':sample.dataset_label,'loss':float(objective)}
             (report_dir/'training_failure.json').write_text(json.dumps(failure,indent=2)+'\n')
             raise RuntimeError(f'Training proposal rejected at {step}; keep data and diagnose: {failure}')
         norm=torch.nn.utils.clip_grad_norm_(model.parameters(),cfg['gradient_clip'],error_if_nonfinite=True)
         optimizer.step()
         if step%20==0:print(f'{step}/{cfg["steps"]} loss={float(objective):.6g} grad={float(norm):.4g} seconds={time.perf_counter()-start:.1f}',flush=True)
         if step%cfg['validation_interval']==0 or step==cfg['steps']:
-            score,metrics=validation(model,*valid,config)
+            score,metrics=validate_all()
             history.append({'step':step,'loss':float(objective),'validation_score':score,'validation':metrics,'seconds':time.perf_counter()-start})
             save(step,'last.pt')
             if score<best:best=score;save(step,'shared.pt')
-            report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'seconds':time.perf_counter()-start}
+            report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'seconds':time.perf_counter()-start,'training_graph_count':len(graphs),'shared_gradient_storage_verified':True}
             (report_dir/training_report).write_text(json.dumps(report,indent=2)+'\n');print('validation',step,score,metrics,flush=True)
         if time.perf_counter()-start>cfg['max_seconds']:break
     report.update(status='COMPLETED' if step==cfg['steps'] else 'BUDGET_REACHED',seconds=time.perf_counter()-start,checkpoint_sha256=hashlib.sha256((directory/'shared.pt').read_bytes()).hexdigest())
     report['base_checkpoint_step']=base_step
+    for scene,_ in samples:
+        if static_scene_fingerprint(scene)!=source_fingerprints[id(scene)]:raise RuntimeError('Training mutated an immutable source scene')
+    report['training_source_static_values_preserved']=True
     if config.get('initialize_from'):
         report['initialization_checkpoint_step']=base['step']
         report['initialization_checkpoint_sha256']=hashlib.sha256(Path(config['initialize_from']).read_bytes()).hexdigest()

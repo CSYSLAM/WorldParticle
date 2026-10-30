@@ -1,0 +1,176 @@
+{
+  "status": "COMPLETED",
+  "architecture": "mixed_coupled_v3",
+  "config": {
+    "name": "mixed_coupled_patch_v3",
+    "seed": 20261031,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/coupling_v3/data",
+    "report_dir": "reports/coupling_v3/patch",
+    "checkpoint_dir": "checkpoints/mixed_coupled_patch_v3",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "attachment",
+      "learned_coarse": true,
+      "coarse_composition": "additive",
+      "coupled_attachments": true
+    },
+    "training": {
+      "steps": 800,
+      "batch_size": 8,
+      "horizon": 4,
+      "learning_rate": 0.0001,
+      "validation_interval": 100,
+      "validation_steps": 48,
+      "gradient_clip": 1.0,
+      "max_seconds": 1200,
+      "batch_seed": 20261101
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": false,
+      "interobject_contact": false,
+      "attachment_damping": 0.0
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/mixed_coarse_additive_v2/shared.pt"
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 4.534455867302313,
+      "validation": {
+        "one_step_loss": 7.018614996923134e-05,
+        "rollout_loss": 4.534385681152344,
+        "accepted": true,
+        "rollout_steps": 48
+      }
+    },
+    {
+      "step": 100,
+      "loss": 0.00014744617510586977,
+      "validation_score": 4.2311814327549655,
+      "validation": {
+        "one_step_loss": 7.133677718229592e-05,
+        "rollout_loss": 4.231110095977783,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 40.27666398999281
+    },
+    {
+      "step": 200,
+      "loss": 0.0038950075395405293,
+      "validation_score": 4.443971158427303,
+      "validation": {
+        "one_step_loss": 7.152692705858499e-05,
+        "rollout_loss": 4.443899631500244,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 70.41744087194093
+    },
+    {
+      "step": 300,
+      "loss": 0.0038673607632517815,
+      "validation_score": 4.463125559625041,
+      "validation": {
+        "one_step_loss": 7.280999125214294e-05,
+        "rollout_loss": 4.463052749633789,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 116.73826487502083
+    },
+    {
+      "step": 400,
+      "loss": 0.004386392887681723,
+      "validation_score": 4.69731507106917,
+      "validation": {
+        "one_step_loss": 7.32879270799458e-05,
+        "rollout_loss": 4.69724178314209,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 176.12570424890146
+    },
+    {
+      "step": 500,
+      "loss": 9.487169154454023e-05,
+      "validation_score": 4.385429736044898,
+      "validation": {
+        "one_step_loss": 7.521715451730415e-05,
+        "rollout_loss": 4.385354518890381,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 234.66713028610684
+    },
+    {
+      "step": 600,
+      "loss": 0.001412890967912972,
+      "validation_score": 4.624259746269672,
+      "validation": {
+        "one_step_loss": 7.561464735772461e-05,
+        "rollout_loss": 4.6241841316223145,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 316.0033190299291
+    },
+    {
+      "step": 700,
+      "loss": 0.0022201654501259327,
+      "validation_score": 4.880343549848476,
+      "validation": {
+        "one_step_loss": 7.545292464783415e-05,
+        "rollout_loss": 4.880268096923828,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 405.7969541188795
+    },
+    {
+      "step": 800,
+      "loss": 0.0018762149848043919,
+      "validation_score": 4.8615235011602635,
+      "validation": {
+        "one_step_loss": 7.664370787097141e-05,
+        "rollout_loss": 4.861446857452393,
+        "accepted": true,
+        "rollout_steps": 48
+      },
+      "seconds": 493.93798723304644
+    }
+  ],
+  "best_validation_score": 4.2311814327549655,
+  "seconds": 493.94281572895125,
+  "checkpoint_sha256": "aea22fcf6ef37b89544018b55f92c32683d49cdb8a676e6c9b53d1f8f0a581c6",
+  "base_checkpoint_step": 0,
+  "initialization_checkpoint_step": 400,
+  "initialization_checkpoint_sha256": "01ca02cd80c647ba0cfc493f2aa17aebb6c8d93b2f222d32b23eed6d114b8286"
+}

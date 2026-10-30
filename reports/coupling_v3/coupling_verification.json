@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "cross_object_attachment_count": 2,
+  "interaction_components_including_fixed_world": 5,
+  "disabled_attachment_components_including_fixed_world": 6,
+  "both_endpoints_receive_force": true,
+  "internal_force_balance_max_error": 0.0,
+  "internal_angular_balance_max_error": 1.1920928955078125e-07,
+  "body_translation_rotation_cross_block": 158.9501953125,
+  "no_reaction_outside_connected_component": true,
+  "zero_stiffness_removes_force_and_connection": true,
+  "shared_geometric_step_scale": true,
+  "static_anchor_does_not_merge_or_relay_components": true,
+  "newton_import_blocked": true,
+  "scope": "Finite attachments only; dynamic interobject contact and self-contact remain disabled."
+}
