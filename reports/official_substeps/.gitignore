@@ -1,0 +1,5 @@
+*.log
+*.npz
+/full/
+/smoke/
+/collection_job.json

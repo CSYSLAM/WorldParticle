@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "writer_owns_arrays": true,
+  "reader_fields_do_not_alias": true,
+  "variable_contact_counts": true,
+  "appearing_history_fields": true,
+  "scalar_shapes_preserved": true,
+  "scalar_physical_materials_recorded": true,
+  "device_pointers_excluded": true,
+  "large_integer_ids_exact": true,
+  "modified_chunk_rejected": true,
+  "optional_reverse_self_contact_table": true,
+  "packed_self_contact_rows": true,
+  "self_contact_overflow_rejected": true,
+  "pickle_required": false
+}

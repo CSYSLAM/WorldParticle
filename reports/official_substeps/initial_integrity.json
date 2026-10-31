@@ -1,0 +1,79 @@
+{
+  "processed": 3,
+  "integrity_pass": 3,
+  "results": [
+    {
+      "id": "basic.example_basic_conveyor",
+      "status": "TRACE_INTEGRITY_PASS",
+      "frames": 120,
+      "vbd_calls": 1200,
+      "calls_by_solver_slot": {
+        "0": 1200
+      },
+      "dt_range": [
+        0.001,
+        0.001
+      ],
+      "maximum_external_wrench_component": {
+        "particle_f": 0.0,
+        "body_f": 0.0
+      },
+      "fields_per_record_range": [
+        114,
+        114
+      ],
+      "compressed_bytes": 27741821,
+      "training_admission": false
+    },
+    {
+      "id": "cable.example_cable_bundle_hysteresis",
+      "status": "TRACE_INTEGRITY_PASS",
+      "frames": 120,
+      "vbd_calls": 1200,
+      "calls_by_solver_slot": {
+        "0": 1200
+      },
+      "dt_range": [
+        0.0016666666666666666,
+        0.0016666666666666666
+      ],
+      "maximum_external_wrench_component": {
+        "particle_f": 0.0,
+        "body_f": 0.0
+      },
+      "fields_per_record_range": [
+        114,
+        114
+      ],
+      "compressed_bytes": 167878312,
+      "training_admission": false
+    },
+    {
+      "id": "cable.example_cable_pile",
+      "status": "TRACE_INTEGRITY_PASS",
+      "frames": 120,
+      "vbd_calls": 1200,
+      "calls_by_solver_slot": {
+        "0": 1200
+      },
+      "dt_range": [
+        0.0016666666666666666,
+        0.0016666666666666666
+      ],
+      "maximum_external_wrench_component": {
+        "particle_f": 0.0,
+        "body_f": 0.0
+      },
+      "fields_per_record_range": [
+        174,
+        174
+      ],
+      "compressed_bytes": 713975703,
+      "training_admission": false
+    }
+  ],
+  "training_admission": false,
+  "scope": "Hashes, finite physical state, time indices, per-slot ownership and required observed fields. No complete restart, operator admission or new-model rollout claim.",
+  "superseded_for_training_admission": true,
+  "note": "Early hash/state checks before the complete mutable-model schema; current-format recapture is scheduled and required."
+}

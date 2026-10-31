@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rows_checked": 180,
+      "maximum_force_or_torque_difference": 4.284083843231201e-07,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 4.118426771659725e-09,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "numeric_trial_owns_its_dual": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "rows_checked": 240,
+      "maximum_force_or_torque_difference": 9.453296661376953e-05,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 3.9658898924277565e-09,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "numeric_trial_owns_its_dual": true
+    }
+  ],
+  "scope": "Local residuals and positive metrics on authored states; no complete new-model rod rollout or training admission yet.",
+  "device": "cpu"
+}

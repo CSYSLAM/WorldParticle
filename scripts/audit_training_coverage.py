@@ -1,0 +1,47 @@
+"""Derive all-demo progress from datasets and actual sampling counts."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from wp_vbd.reference_tape import TRACE_FEATURE_SET
+
+
+def audit():
+    inventory = json.loads((ROOT / 'reports/official_demos/coverage.json').read_text())
+    training = json.loads((ROOT / 'reports/official_demos/transport/training.json').read_text())
+    manifest = json.loads((ROOT / 'reports/official_demos/transport/data_manifest.json').read_text())
+    updates = training['sampled_training_updates']
+    sampled = {}
+    for row in manifest['scenes']:
+        if row['split'] == 'train' and row.get('demo'):
+            sampled[row['demo']] = sampled.get(row['demo'], 0) + updates.get(row.get('dataset_id', str(row['index'])), 0)
+    rows = []
+    for example in inventory['examples']:
+        identifier = example['id']
+        trace_path = ROOT / 'reports/official_substeps/full' / (identifier + '.json')
+        trace = json.loads(trace_path.read_text()) if trace_path.exists() else {}
+        row = {'id': identifier, 'reference_execution': example.get('reference_execution_status', 'NOT_RUN'), 'substep_trace': trace.get('status', 'NOT_RUN'), 'trace_feature_set': trace.get('trace_feature_set', 0), 'trace_frames': trace.get('frames_completed', 0), 'trace_vbd_calls': trace.get('physical_vbd_calls', 0), 'actual_sampled_training_updates': sampled.get(identifier, 0), 'trained': sampled.get(identifier, 0) > 0, 'inference_acceptance': example['acceptance_status'], 'pending_operators': example['missing_operators']}
+        rows.append(row)
+    report = {'candidate_count': len(rows), 'substep_trace_ready': sum(row['substep_trace'] == 'PHYSICAL_SUBSTEP_TRACE_READY' for row in rows), 'substep_trace_current_format_ready': sum(row['substep_trace'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['trace_feature_set'] == TRACE_FEATURE_SET for row in rows), 'required_trace_feature_set': TRACE_FEATURE_SET, 'actually_sampled_in_shared_training': sum(row['trained'] for row in rows), 'not_yet_trained': sum(not row['trained'] for row in rows), 'all_trained': all(row['trained'] for row in rows), 'all_inference_accepted': all(row['inference_acceptance'] == 'PASS' for row in rows), 'scope': 'A substep trace is data preparation only; the trained column requires actual optimizer sampling counts. Original terminal checks do not imply visual, accuracy or speed acceptance.', 'examples': rows}
+    output = ROOT / 'reports/all_demo_training_progress.json'
+    output.write_text(json.dumps(report, indent=2) + '\n')
+    with (ROOT / 'reports/all_demo_training_progress.csv').open('w') as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator='\n')
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({**row, 'pending_operators': ';'.join(row['pending_operators'])})
+    print(json.dumps({key: value for key, value in report.items() if key != 'examples'}, indent=2))
+    return report
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--require-trained', action='store_true')
+    args = parser.parse_args()
+    result = audit()
+    raise SystemExit(1 if args.require_trained and not result['all_trained'] else 0)

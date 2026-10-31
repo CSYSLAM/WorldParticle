@@ -4,6 +4,8 @@ WorldParticle is a particle trajectory model built around local continuous convo
 
 The separate shared VBD-replacement research, official Newton demo coverage, training records, and native inference commands are documented in [official demo training](docs/official_demo_training.md).
 
+Full-suite data preparation, history operators, and actual per-demo training status are tracked in [all-demo training](docs/all_demo_training.md).
+
 The main entry points are:
 
 - `config.yaml`: model, dataset, and rollout settings.

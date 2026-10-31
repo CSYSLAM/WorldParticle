@@ -1,0 +1,101 @@
+"""Auditable rod rows with compliant ALM, damping and frozen Dahl forces.
+
+No complete solver is imported. A caller owns the physical step's previous
+poses, numerical trial duals and exactly-once material-memory commit.
+"""
+
+from dataclasses import dataclass, replace
+
+import torch
+
+from . import math3d as so3
+from .joint_history import compliant_coefficients, compliant_dual_step, rod_strain_increment
+from .mixed_physics import rod_measure
+
+
+def rotate_pinned(q, vector):
+    """Match Warp's polynomial evaluation on FP32 normalized quaternions.
+
+    Equivalent unit-quaternion formulae differ at the last bits. A stiff row
+    amplifies that difference, so retain the pinned geometry convention here.
+    """
+    v = q[..., :3]
+    c = 2 * q[..., 3:] * q[..., 3:] - 1
+    d = 2 * (v * vector).sum(-1, keepdim=True)
+    return vector * c + v * d + torch.linalg.cross(v, vector) * q[..., 3:] * 2
+
+
+def coordinates(position, rotation, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist):
+    qa = so3.multiply(rotation[..., 0, :], anchor_qp)
+    qb = so3.multiply(rotation[..., 1, :], anchor_qc)
+    pa = position[..., 0, :] + rotate_pinned(rotation[..., 0, :], anchor_p)
+    pb = position[..., 1, :] + rotate_pinned(rotation[..., 1, :], anchor_c)
+    gap = rotate_pinned(so3.conjugate(qa), pb - pa)
+    measure = rod_measure(qa, qb)
+    twist = measure[..., 2:] - rest_twist[..., None]
+    angular = torch.cat((measure[..., :2] - rest_bend[..., :2], torch.atan2(torch.sin(twist), torch.cos(twist))), -1)
+    return torch.cat((gap, angular), -1)
+
+
+def automatic_rho(stiffness, inverse_mass, inverse_inertia, dt):
+    linear_mobility = inverse_mass.sum(-1)
+    angular_mobility = (inverse_inertia.diagonal(dim1=-2, dim2=-1).sum(-1) / 3 * (inverse_mass > 0)).sum(-1)
+    linear = torch.where(linear_mobility > 0, 1 / (linear_mobility.clamp_min(1e-30) * dt**2), 0.)
+    angular = torch.where(angular_mobility > 0, 1 / (angular_mobility.clamp_min(1e-30) * dt**2), 0.)
+    support = torch.cat((linear[..., None].expand(*linear.shape, 3), angular[..., None].expand(*angular.shape, 3)), -1)
+    return torch.where(stiffness > 0, torch.maximum(support, 9 * stiffness), 0.)
+
+
+@dataclass(frozen=True)
+class RodContext:
+    stiffness: torch.Tensor
+    rho: torch.Tensor
+    dual: torch.Tensor
+    initial: torch.Tensor
+    previous: torch.Tensor
+    damping: torch.Tensor
+    sigma: torch.Tensor
+    friction_metric: torch.Tensor
+    dt: float
+    alpha: float = 0.
+
+    def numeric_trial(self, current):
+        return replace(self, dual=compliant_dual_step(self.dual, current - self.alpha * self.initial, self.stiffness, self.rho))
+
+    def terms(self, current):
+        s, effective, _ = compliant_coefficients(self.stiffness, self.rho)
+        linear = s * self.dual - self.alpha * effective * self.initial
+        linear = linear + torch.cat((torch.zeros_like(self.sigma), self.sigma), -1)
+        delta = torch.cat((current[..., :3] - self.previous[..., :3], rod_strain_increment(current[..., 3:], self.previous[..., 3:])), -1)
+        stress = effective * current + linear + self.damping / self.dt * delta
+        metric = effective + self.damping / self.dt + torch.cat((torch.zeros_like(self.friction_metric), self.friction_metric), -1)
+        energy = (.5 * effective * current.square() + linear * current + .5 * self.damping / self.dt * delta.square()).sum(-1)
+        return stress, metric, energy
+
+
+def evaluate(position, rotation, body_com, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist, context):
+    """Return +energy-gradient residuals, PSD GN self blocks and row Jacobians.
+
+    Position stores the body origin; the tangent translation is at the COM.
+    Keep the authored origin rather than rounding COM and subtracting it back:
+    tens of nanometres can become hundredths of a newton at stiffness 1e6.
+    Supports independent rows with arbitrary leading dimensions. The admitted
+    geometric domain excludes near-antiparallel material tangents, where the
+    pinned reference changes to a capped/fallback branch.
+    """
+    enabled = torch.is_grad_enabled()
+    with torch.enable_grad():
+        delta = position.new_zeros(*position.shape[:-1], 6, requires_grad=True)
+        q = so3.multiply(so3.exp(delta[..., 3:]), rotation)
+        x = position + delta[..., :3] + (rotate_pinned(rotation, body_com) - rotate_pinned(q, body_com))
+        strain = coordinates(x, q, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist)
+        jacobian = torch.stack([torch.autograd.grad(strain[..., column].sum(), delta, retain_graph=True, create_graph=enabled)[0] for column in range(6)], -3)
+    if not enabled:
+        strain, jacobian = strain.detach(), jacobian.detach()
+    stress, weights, energy = context.terms(strain)
+    residual = torch.einsum('...csi,...c->...si', jacobian, stress)
+    blocks = torch.einsum('...csi,...c,...csj->...sij', jacobian, weights, jacobian)
+    qa = so3.multiply(rotation[..., 0, :], anchor_qp)
+    qb = so3.multiply(rotation[..., 1, :], anchor_qc)
+    cosine = (so3.matrix(qa)[..., 2] * so3.matrix(qb)[..., 2]).sum(-1)
+    return {'residual': residual, 'blocks': blocks, 'coordinates': strain, 'jacobian': jacobian, 'energy': energy, 'in_domain': cosine > -.9}
