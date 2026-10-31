@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "checks": [
+    "operator_verification.json",
+    "runtime_initial_final.json",
+    "legacy_regression.json"
+  ],
+  "checkpoint_sha256": "47b24c4ef898316a38d88825793e3dbaa86bd94ab296cdf4477875751bee8bc5",
+  "teacher_manifest": "Same qualified refined transfer and legacy replay episodes as v16; no new teacher labels.",
+  "active_neural_architecture_inherits_legacy_training": false,
+  "scope": "Permission to run the predeclared 128-update experiment after algebra, multi-type initial-state equivalence, CUDA/history checks and legacy-default regression. Full trajectory quality, trained benefit and all-demo acceptance remain independent.",
+  "pretrain_metadata_correction": "initialization_correction.json"
+}

@@ -1,0 +1,170 @@
+{
+  "status": "PARTIAL_ARCHITECTURE_EXPERIMENT",
+  "architecture": "shared_protected_v17",
+  "active_network_parameters": 7013,
+  "stored_legacy_parameters_unused": 109332,
+  "legacy_weights_bitwise_preserved": true,
+  "historical_original_demo_training_count": 10,
+  "active_architecture_original_demo_training_count": 1,
+  "old_neural_training_inherited": false,
+  "all_51_demo_acceptance": false,
+  "prototype_checkpoint_sha256": "47b24c4ef898316a38d88825793e3dbaa86bd94ab296cdf4477875751bee8bc5",
+  "selected_checkpoint_sha256": "721a6a3f3e583bbdffbf0066eef5a672716883c2df745a14cf20c8c427cbc817",
+  "prototype_checks": [
+    "operator_verification.json",
+    "runtime_initial_final.json",
+    "legacy_regression.json"
+  ],
+  "design": "docs/architecture_v3_protected.md",
+  "scope": "New shared scalar graph/shape/factor network. Do not attribute physical projector improvements to learning or inherit the old ten-demo training count.",
+  "training": {
+    "status": "COMPLETED",
+    "completed_updates": 128,
+    "selected_update": 64,
+    "initial_validation_score": 2.858534903264344,
+    "best_validation_score": 2.8509677887546783,
+    "seconds": 326.16859082505107,
+    "trainable_parameters": 7013,
+    "source_static_values_preserved": true,
+    "frozen_parameters_preserved": true
+  },
+  "selected_validation": {
+    "aggregation": "mean_per_validation_scene",
+    "scenarios": [
+      {
+        "dataset": "replay_coupled/8",
+        "score": 8.442540804972282,
+        "one_step_loss": 6.358255973282211e-06,
+        "rollout_loss": 8.442534446716309,
+        "accepted": true,
+        "rollout_steps": 240
+      },
+      {
+        "dataset": "replay_legacy_plane/8",
+        "score": 0.10780101364856627,
+        "one_step_loss": 4.942810541060567e-05,
+        "rollout_loss": 0.10775158554315567,
+        "accepted": true,
+        "rollout_steps": 240
+      },
+      {
+        "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+        "score": 0.0025615476431865413,
+        "one_step_loss": 8.260917498489607e-08,
+        "rollout_loss": 0.0025614650340115563,
+        "accepted": true,
+        "validation_mode": "predeclared_teacher_initialized_windows",
+        "windows": [
+          {
+            "start": 0,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.008236205205321312
+          },
+          {
+            "start": 1080,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.002009310992434621
+          },
+          {
+            "start": 2280,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 3.346541177506879e-07
+          },
+          {
+            "start": 3780,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 9.284172541867974e-09
+          }
+        ]
+      }
+    ],
+    "accepted": true
+  },
+  "native_tasks": {
+    "status": "TASK_EXECUTION_COMPLETE",
+    "checkpoint_sha256": "721a6a3f3e583bbdffbf0066eef5a672716883c2df745a14cf20c8c427cbc817",
+    "same_checkpoint_all_cases": true,
+    "cases": [
+      {
+        "demo": "vbd.example_cable_twist_transfer",
+        "completed": true,
+        "frames": 390,
+        "requested_frames": 390,
+        "physical_substeps": 3900,
+        "test_final": "PASS",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.01589905841565663,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_torsion_material_mapping",
+        "completed": true,
+        "frames": 510,
+        "requested_frames": 510,
+        "physical_substeps": 5100,
+        "test_final": "PASS",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.028739203704817532,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_michell_threshold",
+        "completed": true,
+        "frames": 360,
+        "requested_frames": 360,
+        "physical_substeps": 2880,
+        "test_final": "FAIL: above-threshold sweep did not produce a visible writhe response: {'0.71x': {'factor': 0.7071067811865476, 'critical_twist_factor': 0.7071067811865476, 'total_twist': 6.283185307179586, 'critical_twist': 8.885765876316732, 'twist_stiffness': 75.0, 'twist_to_bend': 1.5, 'z_range': 0.0019999742631947592, 'z_std': 0.0007070948986800128, 'plane_rms': 0.0007070948986800128, 'plane_span': 0.001999974272005879, 'coplanarity': 4.958502999061522e-06, 'finite': True, 'expected': 'stable'}, '0.86x': {'factor': 0.8563488385776753, 'critical_twist_factor': 0.8563488385776753, 'total_twist': 6.283185307179586, 'critical_twist': 7.337179691415753, 'twist_stiffness': 110.00000000000001, 'twist_to_bend': 2.2, 'z_range': 0.0019999742631947592, 'z_std': 0.0007070948986800128, 'plane_rms': 0.0007070948986800127, 'plane_span': 0.001999974273352545, 'coplanarity': 4.958502561222779e-06, 'finite': True, 'expected': 'stable'}, '0.95x': {'factor': 0.9486832980505137, 'critical_twist_factor': 0.9486832980505137, 'total_twist': 6.283185307179586, 'critical_twist': 6.623058843864068, 'twist_stiffness': 135.0, 'twist_to_bend': 2.7, 'z_range': 0.0019999742631947592, 'z_std': 0.0007070948986800128, 'plane_rms': 0.0007070948986800128, 'plane_span': 0.001999974266422211, 'coplanarity': 4.95850255009562e-06, 'finite': True, 'expected': 'stable'}, '1.00x': {'factor': 1.0, 'critical_twist_factor': 1.0, 'total_twist': 6.283185307179586, 'critical_twist': 6.283185307179586, 'twist_stiffness': 150.0, 'twist_to_bend': 3.0, 'z_range': 0.0019999742631947592, 'z_std': 0.0007070948986800128, 'plane_rms': 0.0007070948986800128, 'plane_span': 0.0019999742652356493, 'coplanarity': 4.958502785985663e-06, 'finite': True, 'expected': 'critical'}, '1.05x': {'factor': 1.0488088481701516, 'critical_twist_factor': 1.0488088481701516, 'total_twist': 6.283185307179586, 'critical_twist': 5.990782131693311, 'twist_stiffness': 165.0, 'twist_to_bend': 3.3, 'z_range': 0.563287278204985, 'z_std': 0.1978547583300673, 'plane_rms': 0.007159877035108103, 'plane_span': 0.022080618158509365, 'coplanarity': 0.00202981579384623, 'finite': True, 'expected': 'near-threshold'}, '1.18x': {'factor': 1.1832159566199232, 'critical_twist_factor': 1.1832159566199232, 'total_twist': 6.283185307179586, 'critical_twist': 5.310260795610529, 'twist_stiffness': 210.0, 'twist_to_bend': 4.2, 'z_range': 0.5019706874265983, 'z_std': 0.1656770746341967, 'plane_rms': 0.030469805193715928, 'plane_span': 0.07535275919935693, 'coplanarity': 0.036353397150957284, 'finite': True, 'expected': 'near-threshold'}, '1.41x': {'factor': 1.4142135623730951, 'critical_twist_factor': 1.4142135623730951, 'total_twist': 6.283185307179586, 'critical_twist': 4.442882938158366, 'twist_stiffness': 300.0, 'twist_to_bend': 6.0, 'z_range': 0.3467119713667826, 'z_std': 0.1220591359136374, 'plane_rms': 0.0014985617611849944, 'plane_span': 0.004811888259740873, 'coplanarity': 8.875284373592267e-05, 'finite': True, 'expected': 'writhe'}}",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.013984717816320128,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      }
+    ],
+    "original_final_checks_passed": 2,
+    "all_51_demo_acceptance": false
+  },
+  "same_budget_curve_ablation": {
+    "learned_original_check": "PASS",
+    "physical_original_check": "PASS",
+    "cases": [
+      {
+        "case": "straight",
+        "learned_terminal_profile_rms_degrees": 0.0016735089958562343,
+        "physical_terminal_profile_rms_degrees": 0.00166278709097758
+      },
+      {
+        "case": "v_kink",
+        "learned_terminal_profile_rms_degrees": 0.017824855712116932,
+        "physical_terminal_profile_rms_degrees": 0.017679270528792018
+      },
+      {
+        "case": "semicircle",
+        "learned_terminal_profile_rms_degrees": 1.1196602640846127,
+        "physical_terminal_profile_rms_degrees": 1.1201313076587267
+      }
+    ],
+    "scope": "Same new physical projector, metric, controller, K and acceptance. Terminal profiles only; per-case errors retained."
+  },
+  "fresh_test_protocol": {
+    "demo": "vbd.example_cable_twist_transfer",
+    "parameter_factor": 1.17,
+    "frames": 390,
+    "budgets": [
+      128,
+      256
+    ],
+    "dt": 0.0016666666666666668,
+    "reference_device": "cpu",
+    "purpose": "Fresh material test for the new active neural architecture; factor1.1 is development regression after v16. No new geometry claim.",
+    "freeze_training_completed_updates": 60,
+    "model_evaluation_before_checkpoint_selection": false,
+    "freeze_progress_counter_is_last_persisted_report": true,
+    "frozen_before_training": false
+  }
+}

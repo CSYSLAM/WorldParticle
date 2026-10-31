@@ -1,0 +1,303 @@
+{
+  "status": "SAME_INPUT_REFINEMENT_MEASURED",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "probe_indices": [
+    0,
+    240,
+    480,
+    960,
+    1440,
+    1920,
+    2400,
+    2879
+  ],
+  "budgets": [
+    128,
+    512,
+    1024,
+    2048
+  ],
+  "base_rollout_iterations": 128,
+  "reference_sha256": "99548ce1323bf8cc6a6229029bcae27b7974ff10249ebfd3b7562f912ecad434",
+  "rows": [
+    {
+      "step": 0,
+      "physical_time": 0.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 3.645491655858842e-05,
+          "max_position_over_L": 2.3534777583226458e-05,
+          "max_orientation_rad": 0.01657940289546804,
+          "velocity_component_max": 7.942756652832031
+        },
+        "512_vs_1024": {
+          "max_position_m": 3.458077647491382e-05,
+          "max_position_over_L": 2.232485930078563e-05,
+          "max_orientation_rad": 0.0001874768927425514,
+          "velocity_component_max": 0.08563518524169922
+        },
+        "1024_vs_2048": {
+          "max_position_m": 2.707338827481903e-05,
+          "max_position_over_L": 1.747819585454755e-05,
+          "max_orientation_rad": 0.0002395100069949477,
+          "velocity_component_max": 0.1126103401184082
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 2.6275744438171387,
+        "joint_lambda_ang": 0.0071489810943603516,
+        "body_q_prev": 8.302927017211914e-05
+      }
+    },
+    {
+      "step": 240,
+      "physical_time": 0.5,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.000600714127536599,
+          "max_position_over_L": 0.0003878125289343199,
+          "max_orientation_rad": 0.0038558205671377155,
+          "velocity_component_max": 1.5211677551269531
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.0005839563904629035,
+          "max_position_over_L": 0.00037699397132786455,
+          "max_orientation_rad": 0.0035427685555831485,
+          "velocity_component_max": 1.423677921295166
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.0006686280251744781,
+          "max_position_over_L": 0.0004316567789451169,
+          "max_orientation_rad": 0.003994733313530556,
+          "velocity_component_max": 1.61376953125
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 2.9533162117004395,
+        "joint_lambda_ang": 0.08527827262878418,
+        "body_q_prev": 0.0017526745796203613
+      }
+    },
+    {
+      "step": 480,
+      "physical_time": 1.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.0007794439425841414,
+          "max_position_over_L": 0.0005031979650215172,
+          "max_orientation_rad": 0.004728821662718986,
+          "velocity_component_max": 1.8909783959388733
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.0007766292596038721,
+          "max_position_over_L": 0.000501380845572033,
+          "max_orientation_rad": 0.0045294817756729566,
+          "velocity_component_max": 1.7721731662750244
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.0009509466211043933,
+          "max_position_over_L": 0.0006139176641714199,
+          "max_orientation_rad": 0.005414359074422626,
+          "velocity_component_max": 2.094541072845459
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 4.738702297210693,
+        "joint_lambda_ang": 0.16338157653808594,
+        "body_q_prev": 0.0020651519298553467
+      }
+    },
+    {
+      "step": 960,
+      "physical_time": 2.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.00045911081425118155,
+          "max_position_over_L": 0.00029639543632174314,
+          "max_orientation_rad": 0.0023511049469720794,
+          "velocity_component_max": 1.048201084136963
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.0004475473040089584,
+          "max_position_over_L": 0.00028893019795822345,
+          "max_orientation_rad": 0.002499216612846754,
+          "velocity_component_max": 1.0512003898620605
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.0004946108907571996,
+          "max_position_over_L": 0.0003193137826966116,
+          "max_orientation_rad": 0.002721387633765248,
+          "velocity_component_max": 1.2176613807678223
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 4.737651824951172,
+        "joint_lambda_ang": 0.05967855453491211,
+        "body_q_prev": 0.0013377219438552856
+      }
+    },
+    {
+      "step": 1440,
+      "physical_time": 3.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.0002572491326153666,
+          "max_position_over_L": 0.0001660763949315431,
+          "max_orientation_rad": 0.001585837047927828,
+          "velocity_component_max": 0.6889724731445312
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.0002462193783573598,
+          "max_position_over_L": 0.00015895574186839187,
+          "max_orientation_rad": 0.0014621458571134362,
+          "velocity_component_max": 0.6488876342773438
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.00028255497613243537,
+          "max_position_over_L": 0.00018241348893566686,
+          "max_orientation_rad": 0.0016953004865409597,
+          "velocity_component_max": 0.7924060821533203
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 4.6027069091796875,
+        "joint_lambda_ang": 0.04290771484375,
+        "body_q_prev": 0.0007174313068389893
+      }
+    },
+    {
+      "step": 1920,
+      "physical_time": 4.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.00032103380530518346,
+          "max_position_over_L": 0.0002072548758248173,
+          "max_orientation_rad": 0.0016211855717963059,
+          "velocity_component_max": 0.7732770442962646
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.00031729053552144443,
+          "max_position_over_L": 0.00020483827389259986,
+          "max_orientation_rad": 0.0015724688724675793,
+          "velocity_component_max": 0.7498923540115356
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.000372764150808038,
+          "max_position_over_L": 0.00024065125388966625,
+          "max_orientation_rad": 0.0016987798148114719,
+          "velocity_component_max": 0.811138391494751
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 4.823923110961914,
+        "joint_lambda_ang": 0.04940319061279297,
+        "body_q_prev": 0.0008133798837661743
+      }
+    },
+    {
+      "step": 2400,
+      "physical_time": 5.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.00018121417016884876,
+          "max_position_over_L": 0.0001169893005515069,
+          "max_orientation_rad": 0.0008565293584804812,
+          "velocity_component_max": 0.3455146253108978
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.00018829908458456633,
+          "max_position_over_L": 0.00012156322090878242,
+          "max_orientation_rad": 0.0008791197999751039,
+          "velocity_component_max": 0.3978556990623474
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.0002346435184962257,
+          "max_position_over_L": 0.00015148253076589088,
+          "max_orientation_rad": 0.0010801157800159097,
+          "velocity_component_max": 0.46958208084106445
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 3.2330451011657715,
+        "joint_lambda_ang": 0.027700424194335938,
+        "body_q_prev": 0.0004971921443939209
+      }
+    },
+    {
+      "step": 2879,
+      "physical_time": 5.997916666666667,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_512": {
+          "max_position_m": 0.00012958051145021846,
+          "max_position_over_L": 8.365534210455224e-05,
+          "max_orientation_rad": 0.0006656181775528949,
+          "velocity_component_max": 0.31776636838912964
+        },
+        "512_vs_1024": {
+          "max_position_m": 0.00012511669664508896,
+          "max_position_over_L": 8.077356651626918e-05,
+          "max_orientation_rad": 0.0006920111883834828,
+          "velocity_component_max": 0.2783149480819702
+        },
+        "1024_vs_2048": {
+          "max_position_m": 0.0001916691712780878,
+          "max_position_over_L": 0.00012373890112576355,
+          "max_orientation_rad": 0.00081083164068626,
+          "velocity_component_max": 0.3704381138086319
+        }
+      },
+      "history_refinement_budgets": [
+        1024,
+        2048
+      ],
+      "history_max_differences": {
+        "joint_lambda_lin": 2.318936824798584,
+        "joint_lambda_ang": 0.019125938415527344,
+        "body_q_prev": 0.0003421008586883545
+      }
+    }
+  ],
+  "training_admission_granted": false,
+  "scope": "Identical-input CPU source refinement at eight states, not full dataset, time-step convergence, physical correctness or inference acceptance.",
+  "physical_substeps": 2880,
+  "source_original_check": "PASS",
+  "complete_base_rollout_max_difference_from_independent_cpu128": 0.0,
+  "highest_refinement_pair": "1024_vs_2048",
+  "all_probes_pose_refined_below_declared_limits": false
+}

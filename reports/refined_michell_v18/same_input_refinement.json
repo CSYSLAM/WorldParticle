@@ -1,0 +1,221 @@
+{
+  "status": "SAME_INPUT_REFINEMENT_MEASURED",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "probe_indices": [
+    0,
+    240,
+    480,
+    960,
+    1440,
+    1920,
+    2400,
+    2879
+  ],
+  "budgets": [
+    128,
+    256,
+    512
+  ],
+  "base_rollout_iterations": 128,
+  "reference_sha256": "99548ce1323bf8cc6a6229029bcae27b7974ff10249ebfd3b7562f912ecad434",
+  "rows": [
+    {
+      "step": 0,
+      "physical_time": 0.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 1.5830195836637393e-05,
+          "max_position_over_L": 1.0219750126582226e-05,
+          "max_orientation_rad": 0.015541560514129417,
+          "velocity_component_max": 7.444465637207031
+        },
+        "256_vs_512": {
+          "max_position_m": 2.089871787495631e-05,
+          "max_position_over_L": 1.3491916136228862e-05,
+          "max_orientation_rad": 0.0010385008169682488,
+          "velocity_component_max": 0.498291015625
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 2.414461612701416,
+        "joint_lambda_ang": 0.035068511962890625,
+        "body_q_prev": 0.000379243865609169
+      }
+    },
+    {
+      "step": 240,
+      "physical_time": 0.5,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 0.00022043949296056214,
+          "max_position_over_L": 0.0001423126131436393,
+          "max_orientation_rad": 0.0014452752882992735,
+          "velocity_component_max": 0.5596919059753418
+        },
+        "256_vs_512": {
+          "max_position_m": 0.0003802913480934428,
+          "max_position_over_L": 0.00024551070580069615,
+          "max_orientation_rad": 0.002436593394105673,
+          "velocity_component_max": 0.9697751998901367
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 4.657413482666016,
+        "joint_lambda_ang": 0.05551338195800781,
+        "body_q_prev": 0.001093164086341858
+      }
+    },
+    {
+      "step": 480,
+      "physical_time": 1.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 0.00028192418292684004,
+          "max_position_over_L": 0.00018200625778014252,
+          "max_orientation_rad": 0.0017191553617526647,
+          "velocity_component_max": 0.7088338136672974
+        },
+        "256_vs_512": {
+          "max_position_m": 0.0004975204011243871,
+          "max_position_over_L": 0.0003211921213634359,
+          "max_orientation_rad": 0.003009788710265863,
+          "velocity_component_max": 1.2078983187675476
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 3.8587417602539062,
+        "joint_lambda_ang": 0.10515880584716797,
+        "body_q_prev": 0.0012087821960449219
+      }
+    },
+    {
+      "step": 960,
+      "physical_time": 2.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 0.0001713358234041652,
+          "max_position_over_L": 0.00011061197985120643,
+          "max_orientation_rad": 0.0008726242728324243,
+          "velocity_component_max": 0.3891420364379883
+        },
+        "256_vs_512": {
+          "max_position_m": 0.000287783657130392,
+          "max_position_over_L": 0.00018578905130028735,
+          "max_orientation_rad": 0.0015071059687132074,
+          "velocity_component_max": 0.6689422130584717
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 3.1843461990356445,
+        "joint_lambda_ang": 0.03900575637817383,
+        "body_q_prev": 0.0007268115878105164
+      }
+    },
+    {
+      "step": 1440,
+      "physical_time": 3.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 9.394080138448344e-05,
+          "max_position_over_L": 6.0646850282064614e-05,
+          "max_orientation_rad": 0.0005990613786923417,
+          "velocity_component_max": 0.2527294158935547
+        },
+        "256_vs_512": {
+          "max_position_m": 0.00016332088155403748,
+          "max_position_over_L": 0.00010543764696027543,
+          "max_orientation_rad": 0.0009884953992283995,
+          "velocity_component_max": 0.443894624710083
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 3.7477493286132812,
+        "joint_lambda_ang": 0.028756141662597656,
+        "body_q_prev": 0.0004297792911529541
+      }
+    },
+    {
+      "step": 1920,
+      "physical_time": 4.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 0.0001151003965356774,
+          "max_position_over_L": 7.430718509133868e-05,
+          "max_orientation_rad": 0.0006139604914626953,
+          "velocity_component_max": 0.29293832182884216
+        },
+        "256_vs_512": {
+          "max_position_m": 0.00020593439488926838,
+          "max_position_over_L": 0.0001329483273584244,
+          "max_orientation_rad": 0.0010072278460144521,
+          "velocity_component_max": 0.4803387224674225
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 4.616672456264496,
+        "joint_lambda_ang": 0.0295257568359375,
+        "body_q_prev": 0.0004246830940246582
+      }
+    },
+    {
+      "step": 2400,
+      "physical_time": 5.0,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 6.56026464704692e-05,
+          "max_position_over_L": 4.2352139006330843e-05,
+          "max_orientation_rad": 0.0003087923914278192,
+          "velocity_component_max": 0.13617372512817383
+        },
+        "256_vs_512": {
+          "max_position_m": 0.00011562556388436671,
+          "max_position_over_L": 7.464622569030731e-05,
+          "max_orientation_rad": 0.0005540260382474295,
+          "velocity_component_max": 0.2206871211528778
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 3.9672681093215942,
+        "joint_lambda_ang": 0.012582778930664062,
+        "body_q_prev": 0.00024622678756713867
+      }
+    },
+    {
+      "step": 2879,
+      "physical_time": 5.997916666666667,
+      "same_budget_repeat_state_and_history_bitexact": true,
+      "differences": {
+        "128_vs_256": {
+          "max_position_m": 4.7855983953417206e-05,
+          "max_position_over_L": 3.089514514619806e-05,
+          "max_orientation_rad": 0.0002567089103292026,
+          "velocity_component_max": 0.1225551962852478
+        },
+        "256_vs_512": {
+          "max_position_m": 8.174739852653239e-05,
+          "max_position_over_L": 5.277496217107814e-05,
+          "max_orientation_rad": 0.0004302648558874548,
+          "velocity_component_max": 0.19521117210388184
+        }
+      },
+      "history_max_differences_256_vs_512": {
+        "joint_lambda_lin": 4.475968360900879,
+        "joint_lambda_ang": 0.009771347045898438,
+        "body_q_prev": 0.0001735985279083252
+      }
+    }
+  ],
+  "training_admission_granted": false,
+  "scope": "Identical-input CPU source refinement at eight states, not full dataset, time-step convergence, physical correctness or inference acceptance.",
+  "physical_substeps": 2880,
+  "source_original_check": "PASS",
+  "complete_base_rollout_max_difference_from_independent_cpu128": 0.0,
+  "all_probes_pose_refined_below_declared_limits": false
+}

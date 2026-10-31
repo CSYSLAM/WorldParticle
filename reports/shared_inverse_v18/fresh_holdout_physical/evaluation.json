@@ -1,0 +1,110 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_inverse_v18",
+  "checkpoint_sha256": "71a4e2eb00baa2764e4ebbd4816fb402b8a35e298cdda040fa8edcee3fa0ab2c",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": ".local/shared_protected_v17/holdout117_cpu256.npz",
+      "demo": "vbd.example_cable_twist_transfer",
+      "accepted": true,
+      "completed_substeps": 3900,
+      "requested_substeps": 3900,
+      "physical_seconds": 6.5,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "rod_0",
+          "family": "rod",
+          "rmse_over_L": 3.0128867365419865e-06,
+          "p95_over_L": 5.87291106057819e-06,
+          "scene_length_m": 2.489746570587158,
+          "object_length_m": 2.489746570587158,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 7.501324419872946e-06,
+          "rmse_over_object_length": 3.0128867365419865e-06,
+          "p95_over_object_length": 5.87291106057819e-06,
+          "angular_rmse": 6.475078407675028e-05
+        },
+        {
+          "name": "rod_1",
+          "family": "rod",
+          "rmse_over_L": 5.552816583076492e-05,
+          "p95_over_L": 0.00011475335486466065,
+          "scene_length_m": 2.489746570587158,
+          "object_length_m": 2.489746570587158,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.00013825106044814198,
+          "rmse_over_object_length": 5.552816583076492e-05,
+          "p95_over_object_length": 0.00011475335486466065,
+          "angular_rmse": 0.0005809733993373811
+        },
+        {
+          "name": "rod_2",
+          "family": "rod",
+          "rmse_over_L": 0.004666588269174099,
+          "p95_over_L": 0.008973226882517338,
+          "scene_length_m": 2.489746570587158,
+          "object_length_m": 2.489746570587158,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.011618622139518475,
+          "rmse_over_object_length": 0.004666588269174099,
+          "p95_over_object_length": 0.008973226882517338,
+          "angular_rmse": 0.06546996533870697
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 0.11490253359079361,
+      "step_median_ms": 91.2016840884462,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "learning_enabled": false,
+      "history_errors": {
+        "dual": {
+          "rmse": 22.7947940826416,
+          "reference_rms": 71.85730743408203
+        },
+        "kappa": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "increment": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "stress": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "previous_x": {
+          "rmse": 0.003750160336494446,
+          "reference_rms": 0.7095179557800293
+        },
+        "previous_q": {
+          "rmse": 0.009148560464382172,
+          "reference_rms": 0.499999463558197
+        }
+      },
+      "steps_using_measured_roundoff_band": 14,
+      "maximum_merit_arithmetic_uncertainty": 0.0012362837413046391,
+      "prediction_path": "/home/oem/code/worldparticle/reports/shared_inverse_v18/fresh_holdout_physical/00_holdout117_cpu256_prediction.npz",
+      "prediction_sha256": "09ab5509494ba0db08efafa4b19c01fa3b4b15f6a779cd87ec7b145570789351"
+    }
+  ],
+  "all_official_demo_acceptance": false,
+  "learning_enabled": false,
+  "config_sha256": "166ae7dba346d0f8c1acebee335632bd331bc087494fdf3825710dab53ae956d",
+  "implementation_sha256": {
+    "mixed_solver.py": "eddc3b6ca3811721734b866573f1faf21977f309d70db8f5074b75b5da3cfd2a",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "protected_response.py": "b5a36f7e62a50e8380617b51bfac782fa771919df85fade8cd7928eb66615d9c",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c"
+  }
+}

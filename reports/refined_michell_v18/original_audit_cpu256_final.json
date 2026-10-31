@@ -1,0 +1,15 @@
+{
+  "status": "REFERENCE_EPISODE_RECORDED",
+  "demo": "vbd.example_cable_michell_threshold",
+  "frames": 360,
+  "physical_substeps": 2880,
+  "dt": 0.0020833333333333333,
+  "iterations": 256,
+  "device": "cpu",
+  "parameter_factor": 1.0,
+  "test_final": "PASS",
+  "twist_profiles_radians": null,
+  "dataset": "/home/oem/code/worldparticle/.local/refined_michell_v18/original_audit_cpu256.npz",
+  "dataset_sha256": "22ebd9ccd28e6f4f50639b4c2289d900bbe575548837046a8b4f2e1f607540a6",
+  "scope": "Raw source reference and original assertions. Original terminal checks and reference convergence certification are distinct."
+}

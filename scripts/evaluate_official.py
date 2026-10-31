@@ -18,10 +18,10 @@ from wp_vbd.mixed_solver import MixedSolver
 from wp_vbd.runtime import CapturedStepper
 
 
-def evaluate(model,path,*,steps=None,save=None):
+def evaluate(model,path,*,steps=None,save=None,learned=True):
     scene,states=load_sample(path);count=len(states['x'])-1 if steps is None else min(steps,len(states['x'])-1)
     current=select(states,slice(0,1));dt=scene.metadata['dt']
-    graph=CapturedStepper(model,scene,current,dt)
+    graph=CapturedStepper(model,scene,current,dt,learned=learned)
     predicted=[current];times=[];failure=None;root_entities=0;stationary_steps=0;roundoff_steps=0;precision_budget_max=0.
     for step in range(count):
         current=controlled_start(scene,current,states,step)
@@ -69,19 +69,22 @@ def evaluate(model,path,*,steps=None,save=None):
     minimum_det=None
     if len(scene.tets):
         p=trajectory['x'][:,scene.tets];f=(p[:,:,1:]-p[:,:,:1]).transpose(-1,-2)@scene.tet_Dm;minimum_det=float(torch.linalg.det(f).min())
-    report={'dataset':str(path),'demo':scene.metadata.get('official_demo','mixed_replay'),'accepted':failure is None,'completed_substeps':len(predicted)-1,'requested_substeps':count,'physical_seconds':dt*(len(predicted)-1),'dt':dt,'objects':objects,'failure':failure,'fixed_position_max_error':fixed,'minimum_detF':minimum_det,'maximum_linear_velocity':float(trajectory['v'].norm(dim=-1).max()),'step_median_ms':1000*float(np.median(times)),'future_teacher_poison_error':poison_error,'numerical_root_entity_count':root_entities,'entire_scene_stationary_steps':stationary_steps}
+    report={'dataset':str(path),'demo':scene.metadata.get('official_demo','mixed_replay'),'accepted':failure is None,'completed_substeps':len(predicted)-1,'requested_substeps':count,'physical_seconds':dt*(len(predicted)-1),'dt':dt,'objects':objects,'failure':failure,'fixed_position_max_error':fixed,'minimum_detF':minimum_det,'maximum_linear_velocity':float(trajectory['v'].norm(dim=-1).max()),'step_median_ms':1000*float(np.median(times)),'future_teacher_poison_error':poison_error,'numerical_root_entity_count':root_entities,'entire_scene_stationary_steps':stationary_steps,'learning_enabled':learned}
     if history_errors:report['history_errors']=history_errors
     if current.history is not None:report.update(steps_using_measured_roundoff_band=roundoff_steps,maximum_merit_arithmetic_uncertainty=precision_budget_max)
     del graph;return report
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');p.add_argument('--disable-learning',action='store_true');a=p.parse_args()
     config=json.loads(a.config.read_text());configure(config);sys.modules['newton']=None
     checkpoint=a.checkpoint or ROOT/config['checkpoint_dir']/'shared.pt'
     checkpoint_bytes=checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(config['model']).cuda().eval();model.load_state_dict(stored['model'])
     results=[]
     report={'status':'RUNNING','architecture':model.architecture_id,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'same_checkpoint_all_scenes':True,'newton_import_blocked':True,'results':results,'all_official_demo_acceptance':False}
+    report['learning_enabled']=not a.disable_learning
+    report['config_sha256']=hashlib.sha256(a.config.read_bytes()).hexdigest()
+    report['implementation_sha256']={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('mixed_solver.py','rod_solver.py','rod_rows.py','rod_chain.py','protected_response.py','inverse_response.py','runtime.py')}
     a.report.parent.mkdir(parents=True,exist_ok=True)
     def persist():
         temporary=a.report.with_suffix('.tmp');temporary.write_text(json.dumps(report,indent=2)+'\n');temporary.replace(a.report)
@@ -90,7 +93,7 @@ def main():
         with torch.no_grad():
             for index,path in enumerate(a.data):
                 save=a.report.parent/(f'{index:02d}_'+path.stem+'_prediction.npz') if a.save else None
-                row=evaluate(model,path,steps=a.steps,save=save)
+                row=evaluate(model,path,steps=a.steps,save=save,learned=not a.disable_learning)
                 if save:row.update(prediction_path=str(save),prediction_sha256=hashlib.sha256(save.read_bytes()).hexdigest())
                 results.append(row);persist();print(json.dumps(row),flush=True)
     except Exception as error:

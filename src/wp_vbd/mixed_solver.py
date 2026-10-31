@@ -147,6 +147,16 @@ class MixedSolver(nn.Module):
         if config.get('rod_curvature_ports'):self.architecture_id='shared_curvature_v13'
         if config.get('rod_geometry_fp64'):self.architecture_id='shared_precision_v14'
         if config.get('rod_curvature_flexure'):self.architecture_id='shared_flexure_v15'
+        self.protected_response=None
+        if config.get('protected_learning'):
+            if not config.get('coarse_mode'):raise ValueError('Protected response requires physical coarse columns')
+            from .protected_response import InvariantPortResponse
+            self.protected_response=InvariantPortResponse(config.get('protected_width',32),config.get('protected_factor_bound',.4))
+            self.architecture_id='shared_protected_v17'
+            if config.get('protected_inverse_replacement'):
+                from .inverse_response import InversePortResponse
+                self.protected_response=InversePortResponse(config.get('protected_width',32),ridge=config.get('protected_inverse_ridge',1e-8))
+                self.architecture_id='shared_inverse_v18'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
@@ -158,6 +168,7 @@ class MixedSolver(nn.Module):
             from .rod_solver import step
             return step(self, scene, start, dt, learned, force, torque)
         scene.use_collective_retraction=self.config.get('collective_retraction',False)
+        protected=self.config.get('protected_learning',False)
         scene.use_bending_retraction=self.config.get('coarse_mode')=='bending' and scene.use_collective_retraction
         scene.use_exact_inertia=self.config.get('exact_inertia',False)
         if self.config.get('coarse_mode'):
@@ -238,15 +249,15 @@ class MixedSolver(nn.Module):
                 # and unchanged. Short supervised rollout trains the response
                 # coefficients without multiplying stiff residual Jacobians.
                 residual=residual.detach()
-            white=w@blocks.detach()@w
-            white=white+torch.diag_embed((~scene.dof).to(white.dtype))[None]+1e-6*eye
+            white=w.double()@blocks.detach().double()@w.double() if protected else w@blocks.detach()@w
+            white=white+torch.diag_embed((~scene.dof).to(white.dtype))[None]+1e-6*eye.to(white.dtype)
             baseline=torch.linalg.inv_ex(white,check_errors=False).inverse.detach()
             r=(w@residual[...,None]).squeeze(-1)
-            physical=-(w@baseline@r[...,None]).squeeze(-1)
+            physical=(-(w.double()@baseline@w.double()@residual.double()[...,None]).squeeze(-1)).to(residual.dtype) if protected else -(w@baseline@r[...,None]).squeeze(-1)
             coarse=None
             jac=relation=None
             entity=encoded=None
-            if learned:
+            if learned and not protected:
                 entity=torch.cat(((current.x-scene.origins)/scene.length,start.v*dt/scene.length,(tx-current.x)/scene.length,so3.log(so3.multiply(tq,so3.conjugate(current.q))),torch.asinh(r/.1),physical*scene.generalized_scale),-1)
             response_residual=residual
             if self.config.get('coarse_mode'):
@@ -255,22 +266,27 @@ class MixedSolver(nn.Module):
                 jac,relation=relation_inputs(scene,current,start,extras,dt,feedback)
                 metric=FrozenMixedMetric(scene,current,start,tx,tq,dt,extras,jac,base=assembled[3],elastic_mode=self.config.get('coarse_metric','projected'))
                 gains=None
-                if learned and self.coarse_gain is not None:
+                if learned and not protected and self.coarse_gain is not None:
                     encoded=self.response.encode_entities(scene.layout,entity,relation)
                     gains=[self.coarse_gain(encoded[:,plan.ids].mean(1)) for plan in scene.coarse_layout.plans]
                     gains=[1+.5*gain.tanh() for gain in gains] if self.config.get('coarse_gain_mode')=='centered' else [1.9*gain.sigmoid() for gain in gains]
                     if self.coarse_ablation=='disabled':gains=[gain*0 for gain in gains]
                 coarse=PreparedMixedCoarse(scene,current,metric,scene.coarse_layout,gains,self.config.get('coarse_composition','balanced'))
                 accepted=accepted&coarse.valid
-                coarse_r,response_residual=coarse.residual_complement(residual)
-            if learned:
+                if not protected:coarse_r,response_residual=coarse.residual_complement(residual)
+            if protected:
+                from .protected_response import protected_update
+                update,coarse_value,valid=protected_update(self,scene,current,metric,coarse,residual,w,baseline,relation,physical,dt,learned)
+                coarse_r=coarse_value[...,None]
+                accepted=accepted&valid
+            elif learned:
                 if jac is None:jac,relation=relation_inputs(scene,current,start,extras,dt,feedback)
                 neural=self.response(scene.layout,response_residual,w,baseline,jac,entity,relation,encoded=encoded)
                 gain=self.config.get('response_gain',.1)
                 response_physical=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
                 update=response_physical+gain*(neural-response_physical)
             else:update=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
-            if coarse is not None:update=coarse.combine_negative_local(coarse_r,update)
+            if coarse is not None and not protected:update=coarse.combine_negative_local(coarse_r,update)
             # Bounded trust radius is numerical, not a user material parameter.
             extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1,keepdim=True)
             trust=torch.ones_like(extent)

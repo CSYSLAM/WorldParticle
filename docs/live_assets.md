@@ -58,6 +58,14 @@ cd /home/oem/code/worldparticle
 
 ## 确定性与运行证据
 
+受保护共享网络的研究窗口已接入同一资产/参数界面。显式运行 v18 候选：
+
+```bash
+./run-coupled-live.sh --checkpoint checkpoints/shared_inverse_v18/shared_strict.pt
+```
+
+该候选已执行五类混合场景240帧，截图及证据在 `reports/shared_inverse_v18/mixed_live.*`；实际约0.108×物理实时。它仍有部分布料回归，不能视为已替换旧默认模型或完成全部51项。设计和同预算消融见 [architecture_v3_protected.md](architecture_v3_protected.md)。界面中的弹性、质量、接触摩擦等仍由资产及物理残差决定，学习分支不把教师迭代数作为材料参数。
+
 窗口启用 PyTorch 确定性运算及固定 CUBLAS 工作区；merge 采用排序/前缀和，避免浮点 atomic 聚合以及动态形状的确定性 scatter 与 CUDA capture 冲突。没有引入稠密 N×N merge trace。默认 CUDA graph 重放同一学习步，`--eager` 可对照。
 
 新模型运行检查为 `scripts/verify_mixed_runtime.py`：固定位置与姿态、eager/CUDA 重放、快照、重排和批次隔离；另有 `scripts/verify_mixed_capsule.py` 对照旋转 capsule 的局部力/力矩/完整块。新报告在 `reports/mixed_response_v1/`。

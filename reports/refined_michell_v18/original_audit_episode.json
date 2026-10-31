@@ -1,0 +1,26 @@
+{
+  "status": "REFINEMENT_CHECKED",
+  "demo": "vbd.example_cable_michell_threshold",
+  "episode": "original_audit",
+  "split": "source_audit_only",
+  "parameter_factor": 1.0,
+  "sources": [
+    {
+      "path": ".local/refined_michell_v18/original_audit_cpu128.npz",
+      "sha256": "99548ce1323bf8cc6a6229029bcae27b7974ff10249ebfd3b7562f912ecad434",
+      "iterations": 128,
+      "terminal_check": "PASS"
+    },
+    {
+      "path": ".local/refined_michell_v18/original_audit_cpu256.npz",
+      "sha256": "22ebd9ccd28e6f4f50639b4c2289d900bbe575548837046a8b4f2e1f607540a6",
+      "iterations": 256,
+      "terminal_check": "PASS"
+    }
+  ],
+  "refinement_report": "reports/refined_michell_v18/original_audit_refinement.json",
+  "within_refinement_limits": false,
+  "training_admission_granted": false,
+  "config_sha256": "3f27aa3c5a5aefdd557672940863dfcf74690502f2e3f5de94cbfdf79fd7ec05",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3"
+}

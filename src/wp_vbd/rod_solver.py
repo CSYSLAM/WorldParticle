@@ -210,10 +210,11 @@ class Metric:
 
     def __call__(self, value):
         dtype=value.dtype
-        value=value.to(self.jacobian.dtype)
+        value=value.to(torch.promote_types(value.dtype,self.jacobian.dtype))
+        jacobian=self.jacobian.to(value.dtype)
         result = (self.local.to(value.dtype) @ value[..., None])[..., 0]
-        restricted = torch.einsum('brcsi,brsi->brc', self.jacobian, value[:, self.scene.joints])
-        reaction = torch.einsum('brcsi,brc->brsi', self.jacobian, self.weights * restricted)
+        restricted = torch.einsum('brcsi,brsi->brc', jacobian, value[:, self.scene.joints])
+        reaction = torch.einsum('brcsi,brc->brsi', jacobian, self.weights.to(value.dtype) * restricted)
         return (result.index_add(1, self.scene.joints.flatten(), reaction.flatten(1, 2)) * self.scene.dof).to(dtype)
 
 
@@ -379,6 +380,7 @@ def merit(scene, state, target, context, dt, *, with_roundoff=False):
 def step(model, scene, start, dt, learned, force, torque):
     from .mixed_solver import relation_inputs
     precise=model.config.get('rod_geometry_fp64',False)
+    protected=model.config.get('protected_learning',False)
     context, frozen, previous_pose = begin(scene, start, dt,precise=precise)
     scene.use_exact_inertia = True
     com_start = State(start.x + rotate_pinned(start.q, scene.body_com), start.q, start.v, start.omega)
@@ -415,6 +417,9 @@ def step(model, scene, start, dt, learned, force, torque):
         base_plans=material_plans if material_seed else scene.rod_plans
         plans=[plan for plan in base_plans if plan.root in seed_roots]+(scene.rod_cycle_plans if cycle_seed else [])
         transport=Coarse(scene,start,mass_metric,None,intrinsic=intrinsic,plan_list=plans,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
+        if protected:
+            from .protected_response import ProtectedCoarse
+            transport=ProtectedCoarse(scene,mass_metric,transport.blocks)
         velocity=torch.cat((start.v,start.omega),-1)*dt
         seed=transport((local_mass@velocity[...,None])[...,0])
         seed_scale=start.x.new_ones(batch,scene.n)
@@ -445,7 +450,8 @@ def step(model, scene, start, dt, learned, force, torque):
         local[..., 3:, 3:] = angular_mass
         blocks = local.to(evaluation['blocks'].dtype).index_add(1, scene.joints.flatten(), evaluation['blocks'].flatten(1, 2))
         white = w.double() @ blocks.detach().double() @ w.double() + torch.diag_embed((~scene.dof).double())[None] + 1e-6 * eye.double()
-        baseline = torch.linalg.inv_ex(white, check_errors=False).inverse.to(start.x.dtype).detach()
+        baseline64 = torch.linalg.inv_ex(white, check_errors=False).inverse.detach()
+        baseline = baseline64.to(start.x.dtype)
         if model.config.get('frozen_residual_backward') and torch.is_grad_enabled():residual = residual.detach()
         r = (w @ residual[..., None])[..., 0]
         physical = -(w @ baseline @ r[..., None])[..., 0]; last_physical = physical
@@ -455,7 +461,7 @@ def step(model, scene, start, dt, learned, force, torque):
         entity = torch.cat(((current.x - scene.origins) / scene.length, start.v * dt / scene.length, (target.x - current.x) / scene.length, so3.log(so3.multiply(target.q, so3.conjugate(current.q))), torch.asinh(r / .1), physical * scene.generalized_scale), -1)
         gains = None
         encoded = None
-        if learned:
+        if learned and not protected:
             encoded = model.response.encode_entities(scene.layout, entity, relation)
             if model.coarse_gain is not None:
                 plans=(material_plans if model.config.get('rod_material_twist_modes',False) else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
@@ -468,15 +474,20 @@ def step(model, scene, start, dt, learned, force, torque):
         metric = Metric(scene, local, evaluation['jacobian'], context.terms(evaluation['coordinates'])[1])
         coarse = Coarse(scene, current, metric, gains,intrinsic=intrinsic,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
         accepted &= coarse.valid & evaluation['in_domain'].all(-1)
-        coarse_r = coarse(residual)
-        complement = residual - metric(coarse_r)
-        if learned:
-            local_update = model.response(scene.layout, complement, w, baseline, jac, entity, relation, encoded=encoded)
+        if protected:
+            from .protected_response import protected_update
+            update,coarse_r,valid=protected_update(model,scene,current,metric,coarse,residual,w,baseline64,relation,physical,dt,learned)
+            accepted &= valid
         else:
-            local_update = -(w @ baseline @ (w @ complement[..., None]))[..., 0]
-        update = -coarse_r + local_update - coarse(metric(local_update))
+            coarse_r = coarse(residual)
+            complement = residual - metric(coarse_r)
+            if learned:local_update = model.response(scene.layout, complement, w, baseline, jac, entity, relation, encoded=encoded)
+            else:local_update = -(w @ baseline @ (w @ complement[..., None]))[..., 0]
+            update = -coarse_r + local_update - coarse(metric(local_update))
         size = (update[..., :3] / scene.length).square().sum(-1) + update[..., 3:].square().sum(-1)
         trust=(model.config.get('trust_radius', .1) / size.clamp_min(1e-30).sqrt()).clamp_max(1)
+        if protected:
+            for ids in scene.interaction_entities:trust[:,ids]=trust[:,ids].amin(-1,keepdim=True).expand(-1,len(ids))
         if intrinsic:
             for plan in scene.rod_cycle_plans:
                 trust[:,plan.ids]=trust[:,plan.ids].amin(-1,keepdim=True).expand(-1,len(plan.ids))

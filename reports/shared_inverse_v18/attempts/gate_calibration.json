@@ -1,0 +1,10 @@
+{
+  "status": "INTERRUPTED_BEFORE_TRAINING",
+  "optimizer_updates": 0,
+  "reason": "The first safe-gate mapping saturated positive gates at tiny logits when the negative interval was narrow. Replaced it with a piecewise exponential map having unit slope on both sides of zero and gradual positive saturation.",
+  "interrupted_runtime_report": "runtime_before_gate_calibration.json",
+  "initial_checkpoint_weights_changed": false,
+  "final_operator_report": "../operator_verification.json",
+  "final_runtime_report": "../runtime_initial.json",
+  "acceptance_thresholds_changed": false
+}

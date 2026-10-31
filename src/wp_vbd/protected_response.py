@@ -1,0 +1,296 @@
+"""Protected Galerkin space and a shared invariant learned factor response.
+
+Physical columns are orthogonalized in a sparse positive energy embedding.
+The neural branch changes only the complementary local inverse through
+S (I + Z T Z^T)^2 S^T. T=0 gives an exact physical initialization with a
+nonzero gate gradient. No global dynamics matrix or convergence loop exists.
+"""
+from dataclasses import dataclass
+from types import SimpleNamespace
+import torch
+from torch import nn
+from . import math3d as so3
+from .rod_rows import rotate_pinned
+from .response_operator import skew
+
+
+def metric_terms(scene, metric):
+    if hasattr(metric, 'terms'):
+        return metric.terms
+    return [SimpleNamespace(ids=scene.joints, jacobian=metric.jacobian, weight=metric.weights)]
+
+
+def metric_action(metric, value):
+    # Both interfaces expose the same sparse operator; rod accepts vectors.
+    if hasattr(metric, 'terms'):
+        return metric(value[..., None])[..., 0] if value.ndim == 3 else metric(value)
+    if value.ndim == 3:
+        return metric(value)
+    return torch.stack([metric(value[..., i]) for i in range(value.shape[-1])], -1)
+
+
+@dataclass
+class ComponentTopology:
+    ids: torch.Tensor
+    blocks: list
+    terms: list
+
+
+def topology(scene, metric, blocks):
+    """Freeze index maps during eager warmup; never copy CUDA data in capture."""
+    terms = metric_terms(scene, metric)
+    signature = (tuple((tuple(p.ids.shape), z.shape[-1]) for p, z, *_ in blocks),
+                 tuple(tuple(t.ids.shape) for t in terms))
+    cache = getattr(scene, '_protected_topology', None)
+    if cache is not None and cache[0] == signature:
+        return cache[1]
+    groups = []
+    term_ids = [t.ids.cpu().tolist() for t in terms]
+    block_ids = [p.ids.cpu().tolist() for p, *_ in blocks]
+    for entities in scene.interaction_entities:
+        ids = entities.cpu().tolist()
+        lookup = {entity: i for i, entity in enumerate(ids)}
+        selected = []
+        for index, members in enumerate(block_ids):
+            if set(members).issubset(lookup):
+                selected.append((index, torch.tensor([lookup[i] for i in members], device=scene.device)))
+        mapped = []
+        for index, rows in enumerate(term_ids):
+            retained = [i for i, row in enumerate(rows) if any(entity in lookup for entity in row)]
+            if not retained:
+                continue
+            slots = [[lookup.get(entity, -1) for entity in rows[i]] for i in retained]
+            slots = torch.tensor(slots, device=scene.device)
+            mapped.append((index, torch.tensor(retained, device=scene.device), slots.clamp_min(0), slots >= 0))
+        groups.append(ComponentTopology(entities, selected, mapped))
+    scene._protected_topology = signature, groups
+    return groups
+
+
+class ProtectedCoarse:
+    """Q Q^T with Q^T H Q=I on retained physical directions.
+
+    Two fixed modified Gram--Schmidt passes use scalar normalizations. The
+    total retained component space is explicit (up to 12 in this prototype),
+    rather than pretending the union of small overlapping blocks is a projector.
+    Redundant columns are masked; there is no enlarged dense reduced solve.
+    Physical H/Q are frozen in backward, matching the stated solver policy.
+    """
+    def __init__(self, scene, metric, blocks, *, maximum_columns=12, rank_relative=1e-12):
+        self.scene, self.metric = scene, metric
+        self.topology = topology(scene, metric, blocks)
+        self.groups = []
+        self.ranks = []
+        batch = len(metric.local)
+        self.valid = torch.ones(batch, device=scene.device, dtype=torch.bool)
+        terms = metric_terms(scene, metric)
+        with torch.no_grad():
+            local = metric.local.double()
+            ghost = torch.diag_embed((~scene.dof).double())[None]
+            root, info = torch.linalg.cholesky_ex(local + ghost, check_errors=False)
+            self.valid &= (info == 0).all(-1) & torch.isfinite(root).flatten(1).all(-1)
+            for group in self.topology:
+                if not group.blocks:
+                    self.groups.append((group.ids, local.new_zeros(batch, len(group.ids), 6, 0)))
+                    self.ranks.append(torch.zeros(batch, device=scene.device, dtype=torch.long))
+                    continue
+                raw = []
+                for index, mapped in group.blocks:
+                    z = blocks[index][1].double()
+                    raw.append(z.new_zeros(batch, len(group.ids), 6, z.shape[-1]).index_copy(1, mapped, z))
+                z = torch.cat(raw, -1) * scene.dof[group.ids][None, :, :, None]
+                if z.shape[-1] > maximum_columns:
+                    raise ValueError('Protected component exceeds its declared column budget')
+                embedding = [(root[:, group.ids].transpose(-1, -2) @ z).flatten(1, 2)]
+                for index, rows, ids, valid in group.terms:
+                    term = terms[index]
+                    jacobian = term.jacobian[:, rows].double() * valid[None, :, None, :, None]
+                    image = torch.einsum('brcsi,brsip->brcp', jacobian, z[:, ids])
+                    weight = term.weight[:, rows].double()
+                    self.valid &= torch.isfinite(weight).flatten(1).all(-1) & (weight >= 0).flatten(1).all(-1)
+                    embedding.append((image * weight.clamp_min(0).sqrt()[..., None]).flatten(1, 2))
+                energy = torch.cat(embedding, 1)
+                self.valid &= torch.isfinite(z).flatten(1).all(-1) & torch.isfinite(energy).flatten(1).all(-1)
+                basis, images, retained = [], [], []
+                for column in range(z.shape[-1]):
+                    value, image = z[..., column], energy[..., column]
+                    original = image.square().sum(-1)
+                    if basis:
+                        q, e = torch.stack(basis, -1), torch.stack(images, -1)
+                        for _ in range(2):
+                            coefficient = torch.einsum('bdp,bd->bp', e, image)
+                            value = value - torch.einsum('bnip,bp->bni', q, coefficient)
+                            image = image - torch.einsum('bdp,bp->bd', e, coefficient)
+                    norm = image.square().sum(-1)
+                    keep = (norm > rank_relative * original) & (original > 0) & torch.isfinite(norm)
+                    scale = torch.where(keep, norm.clamp_min(1e-300).rsqrt(), 0.)
+                    basis.append(value * scale[:, None, None])
+                    images.append(image * scale[:, None])
+                    retained.append(keep)
+                self.groups.append((group.ids, torch.stack(basis, -1)))
+                self.ranks.append(torch.stack(retained, -1).sum(-1))
+
+    def __call__(self, value):
+        vector = value.ndim == 3
+        source = value.double()[..., None] if vector else value.double()
+        result = torch.zeros_like(source)
+        for ids, q in self.groups:
+            coefficient = torch.einsum('bnip,bniq->bpq', q, source[:, ids])
+            result = result.index_add(1, ids, torch.einsum('bnip,bpq->bniq', q, coefficient))
+        return (result[..., 0] if vector else result).to(value.dtype)
+
+
+def centers(scene, state):
+    position = state.x
+    if scene.metadata.get('body_position_representation') == 'origin':
+        position = position + rotate_pinned(state.q, scene.body_com)
+    return position
+
+
+class InvariantPortResponse(nn.Module):
+    """One node/relation network shared by particle, cloth, body and rod.
+
+    Scalars encode invariant geometry/physics; two nodal shape fields modulate
+    translation/rotation ports. A bounded isotropic 2x2 block T (Kronecker I3)
+    preserves the arbitrary world-axis gauge. Fixed nodes cannot relay incoming
+    conditioning. This is a frozen-feature SPD response, not a claim about
+    symmetry of the full nonlinear neural Jacobian.
+    """
+    def __init__(self, width=32, bound=.4):
+        super().__init__()
+        if not 0 < bound < 1:
+            raise ValueError('Factor modulation bound must lie in (0,1)')
+        self.bound = bound
+        self.encoder = nn.Sequential(nn.Linear(28, width), nn.SiLU(), nn.Linear(width, width))
+        self.message = nn.Sequential(nn.Linear(width + 19, width), nn.SiLU(), nn.Linear(width, width))
+        self.update = nn.Sequential(nn.Linear(2 * width, width), nn.SiLU(), nn.LayerNorm(width))
+        self.shape = nn.Linear(width, 2)
+        self.factor = nn.Linear(width, 3)
+        nn.init.zeros_(self.factor.weight)
+        nn.init.zeros_(self.factor.bias)
+
+    def encode(self, scene, state, physical, baseline, relation, dt):
+        layout = scene.layout
+        position = centers(scene, state)
+        batch = len(position)
+        mobile = scene.movable
+        active = relation[..., 27]
+        degree = position.new_zeros(batch, scene.n)
+        material = position.new_zeros(batch, scene.n, 9)
+        row_center = position.new_zeros(batch, len(layout.incidence), 3)
+        rest = scene.rest_x
+        if scene.metadata.get('body_position_representation') == 'origin':
+            rest = rest + rotate_pinned(scene.rest_q, scene.body_com)
+        rest_center = torch.zeros_like(row_center)
+        slots = position.new_zeros(len(layout.incidence))
+        for rows, ids in layout.slots:
+            row_center = row_center.index_add(1, rows, position[:, ids])
+            rest_center = rest_center.index_add(1, rows, rest[ids][None].expand(batch, -1, -1))
+            slots = slots.index_add(0, rows, torch.ones_like(rows, dtype=position.dtype))
+            degree = degree.index_add(1, ids, active[:, rows])
+            material = material.index_add(1, ids, relation[:, rows, 9:18] * active[:, rows, None])
+        row_center = row_center / slots.clamp_min(1)[None, :, None]
+        rest_center = rest_center / slots.clamp_min(1)[None, :, None]
+        geometry = []
+        for points, middle in ((position, row_center), (rest[None].expand(batch, -1, -1), rest_center)):
+            average = torch.zeros_like(position)
+            square = position.new_zeros(batch, scene.n, 1)
+            for rows, ids in layout.slots:
+                arm = (middle[:, rows] - points[:, ids]) / scene.length
+                average = average.index_add(1, ids, arm * active[:, rows, None])
+                square = square.index_add(1, ids, arm.square().sum(-1, keepdim=True) * active[:, rows, None])
+            geometry.extend((average.norm(dim=-1, keepdim=True) / degree.clamp_min(1)[..., None], square / degree.clamp_min(1)[..., None]))
+        radius, mass_ratio = position.new_zeros(batch, scene.n, 1), position.new_zeros(batch, scene.n, 1)
+        for ids in scene.interaction_entities:
+            mass = scene.mass[ids] * mobile[ids]
+            center = (position[:, ids] * mass[None, :, None]).sum(1, keepdim=True) / mass.sum().clamp_min(1e-30)
+            radius[:, ids] = (position[:, ids] - center).norm(dim=-1, keepdim=True) / scene.length
+            reference = mass.sum() / mobile[ids].sum().clamp_min(1)
+            mass_ratio[:, ids] = torch.log1p(scene.mass[ids] / reference.clamp_min(1e-30))[None, :, None].expand(batch,-1,-1)
+        tags = torch.nn.functional.one_hot(scene.kind, 4).to(position.dtype)[None].expand(batch, -1, -1)
+        trace = scene.inertia.diagonal(dim1=-2, dim2=-1).sum(-1) / (scene.mass.clamp_min(1e-30) * scene.length**2)
+        features = torch.cat((tags, scene.dof.float().mean(-1)[None, :, None].expand(batch, -1, -1), mass_ratio,
+            torch.log1p(trace)[None, :, None].expand(batch, -1, -1), radius,
+            state.v.norm(dim=-1, keepdim=True) * dt / scene.length, state.omega.norm(dim=-1, keepdim=True) * dt,
+            physical[..., :3].norm(dim=-1, keepdim=True) / scene.length, physical[..., 3:].norm(dim=-1, keepdim=True),
+            baseline.diagonal(dim1=-2, dim2=-1).sum(-1, keepdim=True).to(position.dtype),
+            baseline.square().sum((-1, -2)).sqrt()[..., None].to(position.dtype),
+            material / degree.clamp_min(1)[..., None], degree.log1p()[..., None], *geometry), -1)
+        features = torch.where(mobile[None, :, None], features, 0.)
+        dtype = self.factor.weight.dtype
+        h = self.encoder(features.to(dtype))
+        initial = h
+        kind = torch.nn.functional.one_hot(layout.relation_kind, 7).to(dtype)[None].expand(batch, -1, -1)
+        extent = row_center.new_zeros(batch, len(layout.incidence), 1)
+        for rows, ids in layout.slots:
+            extent = extent.index_add(1, rows, (position[:, ids] - row_center[:, rows]).norm(dim=-1, keepdim=True) / scene.length)
+        extent = extent / slots.clamp_min(1)[None, :, None]
+        row_features = torch.cat((relation[..., 9:18], kind, relation[..., :9].norm(dim=-1, keepdim=True), relation[..., 18:27].norm(dim=-1, keepdim=True), extent), -1).to(dtype)
+        for _ in range(2):
+            pooled = h.new_zeros(batch, len(layout.incidence), h.shape[-1])
+            for rows, ids in layout.slots:
+                pooled = pooled.index_add(1, rows, h[:, ids])
+            message = self.message(torch.cat((pooled / slots.clamp_min(1)[None, :, None], row_features), -1))
+            message = message * active[..., None]
+            gathered = torch.zeros_like(h)
+            for rows, ids in layout.slots:
+                gathered = gathered.index_add(1, ids, message[:, rows])
+            updated = h + self.update(torch.cat((h, gathered / degree.clamp_min(1)[..., None]), -1))
+            h = torch.where(mobile[None, :, None], updated, initial)
+        return h, features
+
+    def forward(self, scene, state, residual, whitening, baseline, relation, physical, coarse, metric, dt):
+        h, _ = self.encode(scene, state, physical, baseline, relation, dt)
+        position = centers(scene, state).double()
+        dof = scene.dof
+        w = whitening.double()
+        safe_w = w + torch.diag_embed((~dof).double())[None]
+        root, info = torch.linalg.cholesky_ex(baseline.double(), check_errors=False)
+        valid = (info == 0).all(-1) & torch.isfinite(root).flatten(1).all(-1)
+        result = -(w @ baseline.double() @ (w @ residual.double()[..., None]))[..., 0]
+        for ids in scene.interaction_entities:
+            mask = scene.movable[ids]
+            mass = scene.mass[ids].double() * mask
+            center = (position[:, ids] * mass[None, :, None]).sum(1, keepdim=True) / mass.sum().clamp_min(1e-30)
+            shape = 1 + .5 * self.shape(h[:, ids]).tanh().double()
+            eye = torch.eye(3, device=position.device, dtype=torch.float64)
+            raw = position.new_zeros(len(position), len(ids), 6, 6)
+            raw[..., :3, :3] = scene.length * shape[..., :1, None] * eye
+            raw[..., :3, 3:] = -shape[..., 1:, None] * skew(position[:, ids] - center)
+            raw[..., 3:, 3:] = shape[..., 1:, None] * eye
+            raw = raw * dof[ids][None, :, :, None]
+            full = raw.new_zeros(len(position), scene.n, 6, 6).index_copy(1, ids, raw)
+            full = full - coarse(metric_action(metric, full))
+            local = full[:, ids]
+            transformed = torch.linalg.solve_ex(safe_w[:, ids], local, check_errors=False)
+            z = torch.linalg.solve_triangular(root[:, ids], transformed.result, upper=False)
+            z = z / z.square().sum((1, 2, 3), keepdim=True).clamp_min(1e-24).sqrt()
+            pooled = (h[:, ids] * mask[None, :, None]).sum(1) / mask.sum().clamp_min(1)
+            a, b, c = (.5 * self.bound * self.factor(pooled).tanh().double()).unbind(-1)
+            two = torch.stack((torch.stack((a, b), -1), torch.stack((b, c), -1)), -2)
+            t = torch.einsum('bij,uv->biujv', two, eye).reshape(len(position), 6, 6)
+            s = safe_w[:, ids] @ root[:, ids]
+            y = (s.transpose(-1, -2) @ residual[:, ids].double()[..., None])[..., 0]
+            def modulation(value):
+                coefficient = torch.einsum('bnip,bni->bp', z, value)
+                return torch.einsum('bnip,bp->bni', z, (t @ coefficient[..., None])[..., 0])
+            first = modulation(y)
+            delta = (s @ (first + modulation(y + first))[..., None])[..., 0]
+            result = result.index_add(1, ids, -delta)
+            valid &= (transformed.info == 0).all(-1) & torch.isfinite(z).flatten(1).all(-1) & torch.isfinite(delta).flatten(1).all(-1)
+        return result * dof, valid
+
+
+def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned):
+    coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks)
+    source = residual.double()
+    coarse_r = coarse(source)
+    complement = source - metric_action(metric, coarse_r)
+    w = whitening.double()
+    if learned:
+        local, valid = model.protected_response(scene, state, complement, w, baseline, relation, physical, coarse, metric, dt)
+    else:
+        local = -(w @ baseline.double() @ (w @ complement[..., None]))[..., 0]
+        valid = torch.ones(len(source), device=source.device, dtype=torch.bool)
+    update = -coarse_r + local - coarse(metric_action(metric, local))
+    return update.to(residual.dtype), coarse_r.to(residual.dtype), coarse.valid & valid

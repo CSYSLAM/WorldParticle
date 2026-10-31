@@ -159,6 +159,20 @@ def validation(model,scene,states,config):
         for i in indices.tolist():
             one=controlled_start(scene,select(states,slice(i,i+1)),states,i)
             single+=float(loss(scene,graph.step(one,**external_inputs(states,slice(i,i+1)))[0],select(states,slice(i+1,i+2))))/len(indices)
+        windows=config['training'].get('validation_windows_by_demo',{}).get(scene.metadata.get('official_demo'))
+        if windows:
+            values=[];details=[]
+            for first in windows['starts']:
+                current=select(states,slice(first,first+1));ok=True
+                for step in range(first,min(first+windows['steps'],len(states['x'])-1)):
+                    current=controlled_start(scene,current,states,step)
+                    current,diagnostic=graph.step(current,**external_inputs(states,slice(step,step+1)))
+                    if not bool(diagnostic['accepted'].all()):ok=False;break
+                value=float(loss(scene,current,select(states,slice(step+1,step+2)))) if ok else 1e6
+                values.append(value);details.append({'start':first,'steps':step-first+1,'accepted':ok,'endpoint_loss':value})
+            model.train()
+            score=sum(values)/len(values)
+            return single+score,{'one_step_loss':single,'rollout_loss':score,'accepted':all(v['accepted'] for v in details),'validation_mode':'predeclared_teacher_initialized_windows','windows':details}
         current=select(states,slice(0,1));ok=True
         count=min(validation_steps,len(states['x'])-1)
         for step in range(count):

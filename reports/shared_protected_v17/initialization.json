@@ -1,0 +1,9 @@
+{
+  "status": "UNTRAINED_NEW_NEURAL_ARCHITECTURE",
+  "parent_checkpoint_sha256": "332f82906fe393b0189e9f30f127bdfd600e3c3bcba08988be1578c476ceced9",
+  "parent_selected_update": 32,
+  "new_network_parameters": 7013,
+  "old_neural_parameters_stored_but_unused": 109332,
+  "new_stage_optimizer_updates": 0,
+  "zero_factor_head": true
+}

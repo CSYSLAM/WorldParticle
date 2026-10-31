@@ -1,0 +1,370 @@
+{
+  "status": "COMPLETED",
+  "architecture": "shared_inverse_v18",
+  "config": {
+    "name": "shared_inverse_v18",
+    "seed": 20261106,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "reports/shared_inverse_v18",
+    "checkpoint_dir": "checkpoints/shared_inverse_v18",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true,
+      "protected_learning": true,
+      "protected_width": 32,
+      "protected_factor_bound": 0.4,
+      "protected_inverse_replacement": true,
+      "protected_inverse_ridge": 1e-08
+    },
+    "training": {
+      "steps": 128,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 0.0003,
+      "validation_interval": 64,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 7200,
+      "batch_seed": 20261106,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "protected_response."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false,
+      "validation_windows_by_demo": {
+        "vbd.example_cable_twist_transfer": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        }
+      }
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Active encoder has one official demo plus five-type custom mixed training, not historical ten-demo neural coverage.",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Same refined transfer and legacy replay manifest as v16; no default-budget rod labels added.",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Frozen physical H and physical coarse Q; scalar encoder and factor gradients are retained. Not an exact full-physics derivative.",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Warm-start shared encoder/shapes from v17 selected update 64; new invariant context and scalar inverse gate initialized to zero.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "Four predeclared 0.2s transfer windows cover startup, ramp end, hold and terminal phases; 12 single-step checks span the full validation episode. Full autoregressive tasks and held-out material are separate.",
+      "protected_response": "Physical energy-orthogonal projection plus shared learned six-column inverse replacement in its complement; zero scalar gate equals the matching physical baseline exactly.",
+      "factor_budget": "At most 6x6 projected inverse solves and local factors; physical Q has at most 12 columns. No global dynamics matrix or convergence loop.",
+      "experimental_comparison": "Sequential architecture development with a warm start, not a matched-total-training-budget architecture comparison."
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_inverse_v18/architecture_probe.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 2.858534903264344,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.469052942224815,
+            "one_step_loss": 6.349512413332073e-06,
+            "rollout_loss": 8.469046592712402,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.10398976245471957,
+            "one_step_loss": 5.136915990832057e-05,
+            "rollout_loss": 0.10393839329481125,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.002562005113496216,
+            "one_step_loss": 8.261406933313294e-08,
+            "rollout_loss": 0.002561922499426883,
+            "accepted": true,
+            "validation_mode": "predeclared_teacher_initialized_windows",
+            "windows": [
+              {
+                "start": 0,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.008237055502831936
+              },
+              {
+                "start": 1080,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.0020102981943637133
+              },
+              {
+                "start": 2280,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 3.267542467710882e-07
+              },
+              {
+                "start": 3780,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 9.546265111737284e-09
+              }
+            ]
+          }
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "step": 64,
+      "loss": 1.3877832216735442e-08,
+      "validation_score": 2.8216044177670523,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.350251835825096,
+            "one_step_loss": 6.360056052775083e-06,
+            "rollout_loss": 8.350245475769043,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.11203817602987487,
+            "one_step_loss": 3.908899421890127e-05,
+            "rollout_loss": 0.11199908703565598,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.0025232414461865338,
+            "one_step_loss": 8.182618837282585e-08,
+            "rollout_loss": 0.002523159619998161,
+            "accepted": true,
+            "validation_mode": "predeclared_teacher_initialized_windows",
+            "windows": [
+              {
+                "start": 0,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.008106421679258347
+              },
+              {
+                "start": 1080,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.0019858842715620995
+              },
+              {
+                "start": 2280,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 3.239587158532231e-07
+              },
+              {
+                "start": 3780,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 8.570456344614286e-09
+              }
+            ]
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 233.45499909296632
+    },
+    {
+      "step": 128,
+      "loss": 7.625377520525944e-07,
+      "validation_score": 2.783438621190106,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.235593488732528,
+            "one_step_loss": 6.368676376193132e-06,
+            "rollout_loss": 8.235587120056152,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.1122230836825036,
+            "one_step_loss": 3.422290846337207e-05,
+            "rollout_loss": 0.11218886077404022,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.0024992911552867312,
+            "one_step_loss": 8.131315636373428e-08,
+            "rollout_loss": 0.0024992098421303677,
+            "accepted": true,
+            "validation_mode": "predeclared_teacher_initialized_windows",
+            "windows": [
+              {
+                "start": 0,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.008025748655200005
+              },
+              {
+                "start": 1080,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 0.0019707591272890568
+              },
+              {
+                "start": 2280,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 3.230035190426861e-07
+              },
+              {
+                "start": 3780,
+                "steps": 120,
+                "accepted": true,
+                "endpoint_loss": 8.582513366661715e-09
+              }
+            ]
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 353.45328904199414
+    }
+  ],
+  "best_validation_score": 2.783438621190106,
+  "training_graph_count": 3,
+  "shared_gradient_storage_verified": true,
+  "sampled_training_updates": {
+    "replay_coupled/0": 10,
+    "replay_coupled/1": 8,
+    "replay_coupled/2": 6,
+    "replay_coupled/3": 4,
+    "replay_coupled/4": 6,
+    "replay_coupled/5": 11,
+    "replay_coupled/6": 8,
+    "replay_coupled/7": 7,
+    "replay_legacy_plane/0": 10,
+    "replay_legacy_plane/1": 7,
+    "replay_legacy_plane/2": 5,
+    "replay_legacy_plane/3": 9,
+    "replay_legacy_plane/4": 10,
+    "replay_legacy_plane/5": 8,
+    "replay_legacy_plane/6": 5,
+    "replay_legacy_plane/7": 4,
+    "vbd.example_cable_twist_transfer/refined_train": 4,
+    "vbd.example_cable_twist_transfer/refined_train_extra": 6
+  },
+  "completed_updates": 128,
+  "selected_checkpoint_step": 128,
+  "trainable_parameters": 8163,
+  "trainable_parameter_names": [
+    "protected_response.encoder.0.weight",
+    "protected_response.encoder.0.bias",
+    "protected_response.encoder.2.weight",
+    "protected_response.encoder.2.bias",
+    "protected_response.message.0.weight",
+    "protected_response.message.0.bias",
+    "protected_response.message.2.weight",
+    "protected_response.message.2.bias",
+    "protected_response.update.0.weight",
+    "protected_response.update.0.bias",
+    "protected_response.update.2.weight",
+    "protected_response.update.2.bias",
+    "protected_response.shape.weight",
+    "protected_response.shape.bias",
+    "protected_response.factor.weight",
+    "protected_response.factor.bias",
+    "protected_response.context.0.weight",
+    "protected_response.context.0.bias",
+    "protected_response.context.2.weight",
+    "protected_response.context.2.bias"
+  ],
+  "seconds": 353.47433135309257,
+  "checkpoint_sha256": "9b079572b2469a36d5ba135b9c068280f4b54192440842a30e4c5996581fcedf",
+  "base_checkpoint_step": 0,
+  "training_source_static_values_preserved": true,
+  "frozen_parameters_preserved": true,
+  "initialization_checkpoint_step": 0,
+  "initialization_checkpoint_sha256": "5a7d2f4a8f61374de7afd13e930dd975d0713ce0e79882e565e2bf23b17e3e63"
+}

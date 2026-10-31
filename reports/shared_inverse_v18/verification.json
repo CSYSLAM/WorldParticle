@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "5a7d2f4a8f61374de7afd13e930dd975d0713ce0e79882e565e2bf23b17e3e63",
+  "operator": "operator_verification.json",
+  "runtime": "runtime_initial.json",
+  "legacy": "legacy_regression.json",
+  "teacher_protocol": "Same qualified v17 manifest and splits; new 1.17 material remains unevaluated and excluded from training.",
+  "active_official_demo_training_count": 1,
+  "scope": "Admit predeclared 128-update architecture experiment only. Full native quality, learned benefit, contact and all-demo acceptance remain independent."
+}

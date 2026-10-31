@@ -49,7 +49,7 @@ def main():
     checkpoint_digest=hashlib.sha256(checkpoint_bytes).hexdigest()
     checkpoint = torch.load(io.BytesIO(checkpoint_bytes), map_location="cuda:0", weights_only=True)
     config = checkpoint["config"]
-    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2','mixed_coupled_v3','mixed_conditioned_v4','shared_objective_v5','shared_bending_v7','shared_history_v9','shared_cycle_v10','shared_boundary_v11')
+    mixed_model=checkpoint.get('architecture') in ('mixed_response_v1','mixed_coarse_v2','mixed_coupled_v3','mixed_conditioned_v4','shared_objective_v5','shared_bending_v7','shared_history_v9','shared_cycle_v10','shared_boundary_v11','shared_protected_v17','shared_inverse_v18')
     device=config.get('device','cuda:0')
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=config["newton_root"], text=True).strip()
     if source != config["newton_sha"]:
@@ -187,6 +187,8 @@ def main():
         if checkpoint.get('architecture')=='mixed_coupled_v3':label='Shared coupled response v3'
         if checkpoint.get('architecture')=='mixed_conditioned_v4':label='Shared conditioned response v4'
         if checkpoint.get('architecture') in ('shared_objective_v5','shared_bending_v7','shared_history_v9','shared_cycle_v10','shared_boundary_v11'):label='Shared material response'
+        if checkpoint.get('architecture')=='shared_protected_v17':label='Shared protected factor response'
+        if checkpoint.get('architecture')=='shared_inverse_v18':label='Shared projected inverse response'
         imgui.text(f"{label} (K={config['model']['unroll']})" if mixed_model else "Legacy shared pilot (K=2)")
         scope_text='Finite elastic + plane contact'
         if config['model'].get('coupled_attachments'):scope_text='Cloth <-> rigid + ground'

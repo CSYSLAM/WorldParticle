@@ -17,7 +17,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     a=p.parse_args()
-    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py')}
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py')}
     import numpy as np
     import torch
     import warp as wp
@@ -144,7 +144,9 @@ def main():
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['applied_parameters']=example.applied_material_parameters
     report['learning_enabled']=not a.disable_learning
-    report['active_neural_parameters']=sum(parameter.numel() for parameter in model.parameters()) if not a.disable_learning else 0
+    active_model=model.protected_response if model.config.get('protected_learning') else model
+    report['active_neural_parameters']=sum(parameter.numel() for parameter in active_model.parameters()) if not a.disable_learning else 0
+    if model.config.get('protected_learning'):report['stored_legacy_parameters_unused']=sum(parameter.numel() for parameter in model.parameters())-sum(parameter.numel() for parameter in active_model.parameters())
     report['implementation_sha256']=implementation
     report['checkpoint_selected_update']=stored.get('step')
     if stored.get('operator_probe_provenance'):report['operator_probe_provenance']=stored['operator_probe_provenance']
