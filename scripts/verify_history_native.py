@@ -25,9 +25,10 @@ def main():
     parser.add_argument('--reports',type=Path,default=ROOT/'reports/rod_cycle_v10/native')
     args=parser.parse_args();directory=args.reports;directory.mkdir(parents=True,exist_ok=True)
     digest=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest();rows=[]
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py')}
     for identifier in args.only:
         path=directory/(identifier+'.json');report=json.loads(path.read_text()) if path.exists() else {}
-        if report.get('checkpoint_sha256')!=digest or report.get('frames')!=FRAMES[identifier]:
+        if report.get('checkpoint_sha256')!=digest or report.get('frames')!=FRAMES[identifier] or report.get('implementation_sha256')!=implementation or report.get('learning_enabled') is not True:
             command=[sys.executable,'-B',str(ROOT/'scripts/run_official_live.py'),'--demo',identifier,'--checkpoint',str(args.checkpoint),'--headless','--frames',str(FRAMES[identifier]),'--test-final','--report',str(path)]
             with path.with_suffix('.log').open('w') as log:result=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
             if not path.exists():

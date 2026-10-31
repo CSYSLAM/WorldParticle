@@ -228,3 +228,81 @@ v11 的这些增益来自几何/物理空间修正，不能归因于新增学习
 .venv/bin/python scripts/plot_dahl_reference_comparison.py
 .venv/bin/python scripts/summarize_rod_probe.py
 ```
+
+## 2026-10-31：开放曲杆的当前兼容模式与完整参考
+
+本轮继续修正曲杆传播，未改变全部 51 项的目标。新增算子仍使用同一份已训练 v10 的全部神经张量，不按 demo 选择权重。`rod_chain.py` 只由资产拓扑、固定端和参考几何生成空间：每条边用当前 Jacobian 的 3×3 系统重建平移；双端固定的闭合映射也是 3×3，用前缀和积分。曾尝试的特征分解无法进行 CUDA capture，失败保存在 `rod_chain_v12/eigh_attempt/`，改为正则化小系统后重新验证。
+
+v12 使半圆后半段传播通过，但 V 形杆仍约 7.15°。v13 用累计转角添加参考曲率支持的材料旋转场，半圆传播接近高预算参考，V 形仍约 7.18°。这些变化均未放宽原版 8° 门槛。
+
+高阻尼曲杆还暴露局部算术问题：`kd/h` 最大为 3e6，约 1e-7 的应变舍入差即可造成显著力矩差。原 FP32 源码力对照在第 0 步严格失败，最大约 1.91；匹配材料轴及逆旋转的多项式顺序后降至约 0.18，仍未通过。独立诊断中只替换源码应变、保留本模型 Jacobian，差异小于 4e-7，支持问题来自应变算术而非虚功装配；源码应变从未进入实际模型。
+
+v14 在减法前用 FP64 计算历史与当前几何、阻尼增量、物理行和小块度量；状态、网络输入和持久历史继续使用原 dtype，避免 CUDA 重放截断状态。有限差分、微小增量、正定块以及六场景运行/反向检查通过。它没有明显改善 V 形杆；同预算关闭学习后仍失败。因此不能把剩余误差全部归因于浮点或通过重新训练掩盖空间不足。`--disable-learning` 现在可独立复现此消融；报告记录学习开关和实际激活参数数目，原版 VBD 仍被禁止。
+
+v15 增加两个**材料法向弯曲方向**，支持由累计转角与弧长之差确定。直杆与均匀曲率资产不添加这些方向；集中曲率资产可以在局部弯曲和材料扭转之间交换响应。它们仍按当前剪切行重建、与扭转块作当前度量分离，最大动力学块保持 6×6，固定四次展开和五档候选不变。曾将弯曲方向对包含轴向拉伸的整个梁块分离，反而引入剪切；该几何失败保留在 `initial_geometry_failure.json`，修正后 70 个分量状态检查通过，最大缩放剪切像约 4.56e-8。
+
+同一 v15 原型完整执行原版曲杆任务 390 帧/3900 子步/6.5 秒，**原版全部终态断言 PASS**：V 形弯折前约 **8.870°**，后半段最大约 **2.375°**；半圆后半段最大约 **17.280°**。完整 VBD 调用和轨迹读取均为 0。物理/墙钟约 0.0195×，尚未达到物理实时。原型为 `checkpoints/shared_flexure_v15/architecture_probe.pt`，SHA256 `3420723dca5935a66d514596f03d72e5d1b71099e85b171409c88d3df2887d87`；本算子阶段优化步仍为 **0**。
+
+同时完成曲杆四份完整材料 episode（1.0、1.25 train；0.8 validation；1.1 test）的 128/256 次 CPU 参考，共八条轨迹。每份保持原 6.5 秒、h、控制器、真实参数刷新和物理输入，两预算的原版断言均 PASS；所有最大位置差/L 小于 4e-5、最大姿态差小于 3.1e-4 rad。另有原参数 256/1024 对照，最大位置差约 4.87e-5 m。配置和脚本分别为 `configs/refined_transfer_data_v14.json`、`scripts/prepare_refined_transfer_data.py`，逐文件 SHA 与收敛量位于 `reports/refined_transfer_v14/`。记录/收敛检查本身不会自动授权训练；后续训练 manifest 单独登记其初版范围。
+
+Dahl 512/1024 的完整 14 秒对照也已完成：相同当前输入和物理参数，最大位置差约 **0.115 mm**，最大姿态差约 **1.05e-4 rad**。独立 FP64 小角度悬臂模型与 512 次参考仍有约 5.02% 的挠度 RMSE/峰值差异，不能只凭两预算接近宣称全部物理误差消失。线性化本身也不是完整非线性真值。该问题与此前原版 0.03 m 断言失败继续分别保留，新训练不加入这些已知欠收敛的默认预算标签。
+
+扩展局部核验时另发现独立 FP64 旋转恒等式使用了直接转成 Double 的 FP32 四元数，未精确落在单位球面；提交前基线也复现该失败。现在只在独立 FP64 恒等式检查中重新归一化；与原 FP32 源码的力对照仍使用未修改的原始位姿，阈值不变。早期 stiffness/Dahl 源码力检查通过，曲杆原严格差异继续保留，不通过修改恒等式测试消除它。
+
+```bash
+./run-official-live.sh --demo vbd.example_cable_twist_transfer \
+  --checkpoint checkpoints/shared_flexure_v15/architecture_probe.pt
+
+CUDA_VISIBLE_DEVICES='' .venv/bin/python scripts/verify_chain_modes.py \
+  --curvature --flexure --precision \
+  --report reports/rod_flexure_v15/mode_verification.json
+.venv/bin/python scripts/prepare_refined_transfer_data.py --generate
+.venv/bin/python scripts/verify_legacy_replay.py
+```
+
+原型、新训练、参考收敛与最终 51 项验收在汇总中分别计数。实际训练覆盖仍为 10/51；一般接触、驱动/限位、自接触、多求解器接口和其余 41 项尚未完成。默认官方窗口仍为 v10，耦合窗口仍为已验证的 v4；不会因单项原型通过而自动替换默认模型。
+
+## 完整参考的首轮校准与下一类算子
+
+`shared_refined_v16` 使用 v15 的物理空间，从同一份已训练 v10 神经张量初始化。新数据为两条完整 256 次曲杆参考，加上 16 条旧耦合/独立接地训练 episode；另有 3 validation、3 test，保持完整参数场景隔离。没有加入旧作者预算的 Dahl、弯曲刚度等新标签，也没有把原始 trace 全部当成收敛教师。该次资格登记限于初版同 h 轨迹训练，不表示全部 P1 物理/时间离散认证。
+
+已完成 **64 次实际优化**（约 248 s），所有 18 条训练 episode 均被抽样；验证选择第 **32** 次。新验证标准在训练前固定，均分 `2.9775701836 → 2.9775687481`，改善极小，不能将主要结构收益归因于这轮训练。只有已有 rod 输入编码器的 5760 个参数可训练，总网络仍为 109332；冻结张量逐比特保留，训练源静态数组和三种图布局的共享梯度存储检查通过。验证对曲杆的自主推进为前 1 秒，12 个单步样本遍布完整验证 episode；原版完整任务另行检查。
+
+严格候选为 `checkpoints/shared_refined_v16/shared_strict.pt`，SHA256 `332f82906fe393b0189e9f30f127bdfd600e3c3bcba08988be1578c476ceced9`。训练后已重新通过六场景 CUDA/反向/隔离/重启检查，以及完整曲杆 6.5 秒和材料映射 8.5 秒的原版断言。更多完整任务的实际结果保存在 `reports/shared_refined_v16/native/`；没有把未执行的新版本任务继承为 PASS。学习分支在新空间中的净收益仍需同预算消融，不能仅凭打开网络且通过原版任务证明。
+
+在完整任务运行期间，新增 `rigid_contact_rows.py` 作为其余 demo 的刚体接触基础。它区分 compliant ALM、legacy hard 和 legacy soft，包含接近阻尼、Coulomb 投影及平滑滑动、旋转表面锚点的摩擦力矩、数值乘子更新、相对接触点 Jacobian 与稀疏双体度量。法向阻尼使用几何骨架点，摩擦使用带偏移的表面点；接触的数值 rho 采用其 Delassus 支持策略，不误用 rod 的 9K 下限。
+
+独立 CPU 核验覆盖三类各 240 行，共 **720 个局部接触**，直接对照固定 Newton 局部内核的力、力矩和 6×6 自块；数值乘子、接触 rho 策略、Coulomb 界、跨体度量正定性和同批次毒化隔离也通过。阈值未在失败后放宽：先修正随机探针的切向 C0 契约，再保持源码几何差分的求值顺序，避免阻尼放大减法舍入。初始严格失败保留在 `reports/rigid_contact_rows_v1/initial_probe_failure.json`。全局力矩只在有效表面锚点重合的合法构型上验证；不将任意冻结几何的罚力矩写成严格角动量守恒。
+
+该模块尚未接入碰撞候选生成、接触 ID/代际历史、缓冲溢出、连续运动可行性和完整学习步进，**新增 demo 训练计数为 0**。下一类接入以原版 `vbd.example_vbd_rigid_rigid_contact` 为起点；只有完整链路和教师通过后才纳入实际训练。当前官方训练覆盖仍为 10/51。
+
+```bash
+.venv/bin/python scripts/prepare_refined_rod_training.py
+.venv/bin/python scripts/run_mixed.py train --config configs/shared_refined_v16.json
+.venv/bin/python scripts/finalize_official_checkpoint.py \
+  --config configs/shared_refined_v16.json \
+  --output-config configs/shared_refined_candidate.json
+CUDA_VISIBLE_DEVICES='' .venv/bin/python scripts/verify_rigid_contact_rows.py
+```
+
+已完成训练的目录和文件用于复核，不要覆盖。准备脚本会拒绝覆盖已有优化记录；复现实验应选新目录/配置。原生窗口仍可显式选择候选，完整任务结果与原型对照见 `reports/rod_flexure_v15/summary.json` 和 `twist_profiles.png`。
+
+这轮还暴露一个后续结构限制：当前学习 coarse gain 只能改变既有空间的响应倍率，不能产生该空间以外的大尺度方向。固定四次局部传播难以弥补缺失的长程模式，因此继续扩大数据或只调输入编码器不能替代空间表达能力。v15 的曲率弯曲方向是通用资产几何规则，仍不能据此证明共享网络已经学会跨拓扑构造耦合模式。后续需要验证由共享特征生成有界数量的空间方向，再通过当前物理 Jacobian、固定 DOF 和小块正度量约束它们；同预算关闭学习、留出几何与分辨率将用于判断其实际收益。这是下一项研究方向，尚未实现，也不计作当前网络能力。
+
+## 本轮完整复核与消融结论
+
+v16 同一份第 32 次权重完成四项原版完整任务，均无数值中断、完整 VBD 调用或轨迹查询：曲杆传播、材料映射和 Michell 屈曲 PASS；解析弯曲 FAIL，三个 RMS 约 0.00639–0.00650 rad（最大约 0.372°），仍高于 0.02°。128/256 次原源码完整解析参考均 PASS，最大位置差约 4.28e-6 m、姿态差约 1.11e-5 rad；该项剩余误差不能归咎于原版断言或参考预算，需继续修正模型近似。
+
+新空间的同预算关闭学习消融完整完成 6.5 秒，也通过原版曲杆断言。对 256 次参考的终态材料旋转 profile RMS（直杆、V 形、半圆）分别为：学习模型约 **0.00181° / 0.02199° / 2.68877°**；关闭学习约 **0.00166° / 0.01719° / 1.12012°**。这些测量没有证明该网络在新曲杆空间中带来净收益，半圆甚至有明显退步；不能把结构修正成功包装为神经网络效果提升。它是终态分布消融，不代替完整轨迹或公平速度比较。
+
+1.1 倍材料的独立留出轨迹另完成完整 3900 子步/6.5 秒。直杆、V 形、半圆的位置 RMSE/L 约 **0.00145% / 0.01089% / 0.78851%**，姿态 RMSE 分别约 **0.00564° / 0.05834° / 5.73183°**；半圆仍有可见误差。未来标签毒化差为 0，固定点误差为 0，Dahl 记忆在此场景本来未启用。完整指标和数值 dual 误差均保存在 `heldout_transfer/evaluation.json`，没有只展示位置或终态成功。
+
+真实原生窗口已再次开窗运行 60 帧/600 子步，并保存 `reports/shared_refined_v16/live_window.png` 与执行报告。窗口显示当前推理、材料/阻尼编辑后重置；绘图 FPS 与物理推进倍速分别记录。物理推进约 0.02×，尚未达到 1× 物理实时。默认入口保留此前权重，测试本轮候选请显式指定：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-official-live.sh --demo vbd.example_cable_twist_transfer \
+  --checkpoint checkpoints/shared_refined_v16/shared_strict.pt
+```
+
+下一项完整 demo 接入仍是刚体接触，同时必须解决学习分支对已解析空间的干扰并验证其净收益。训练覆盖仍为 10/51；局部接触模块和本轮重复校准都没有增加独立 demo 数量。

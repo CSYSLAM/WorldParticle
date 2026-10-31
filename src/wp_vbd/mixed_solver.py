@@ -143,6 +143,10 @@ class MixedSolver(nn.Module):
         if config.get('joint_history'):self.architecture_id='shared_history_v9'
         if config.get('rod_cycle_modes'):self.architecture_id='shared_cycle_v10'
         if config.get('rod_boundary_lift'):self.architecture_id='shared_boundary_v11'
+        if config.get('rod_chain_shear_modes'):self.architecture_id='shared_chain_v12'
+        if config.get('rod_curvature_ports'):self.architecture_id='shared_curvature_v13'
+        if config.get('rod_geometry_fp64'):self.architecture_id='shared_precision_v14'
+        if config.get('rod_curvature_flexure'):self.architecture_id='shared_flexure_v15'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):

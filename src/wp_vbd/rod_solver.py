@@ -28,16 +28,20 @@ class Plan:
     frame_rest: torch.Tensor | None = None
     cycle: dict | None = None
     boundary_basis: torch.Tensor | None = None
+    chain: dict | None = None
 
 
 def prepare(scene):
     scene.rod_enabled_dahl = bool(((scene.rod_dahl_eps > 0) & (scene.rod_dahl_tau > 0)).any())
     scene.rod_plans = []
     scene.rod_material_plans = []
+    scene.rod_curvature_plans = []
+    scene.rod_flexure_plans = []
     scene.rod_cycle_plans = []
     cycle_candidates=[]
     positions = (scene.rest_x + rotate_pinned(scene.rest_q, scene.body_com)).cpu().numpy()
     for component in scene.object_entities:
+        curvature_start=len(scene.rod_curvature_plans)
         ids = component.cpu().numpy()
         mobile = scene.movable[component].cpu().numpy()
         fixed = ids[~mobile]
@@ -107,6 +111,9 @@ def prepare(scene):
         if retained:
             kind='rigid' if not (chain and len(fixed) and len(ids)>=3) else 'static'
             plan=Plan(component, root, torch.as_tensor(basis, device=scene.device), torch.tensor(retained, device=scene.device),kind,boundary_basis=None if boundary_basis is None else torch.as_tensor(boundary_basis,device=scene.device))
+            if kind=='static':
+                from .rod_chain import description
+                plan.chain=description(component,order,scene.joints.cpu().tolist(),fixed,s,scene.device)
             scene.rod_plans.append(plan)
             if kind=='static' and len(ids)>=8:
                 # Three scalar nodal fields follow each body's MATERIAL
@@ -119,9 +126,26 @@ def prepare(scene):
                     local=int(np.where(ids==entity)[0][0])
                     local_spin[local,5]=[1-s[row],s[row],hat[row]]
                 local_spin*=scene.dof[component].cpu().numpy()[...,None]
-                scene.rod_material_plans.append(Plan(component,root,torch.as_tensor(local_spin,device=scene.device),torch.arange(3,device=scene.device),'twist'))
+                scene.rod_material_plans.append(Plan(component,root,torch.as_tensor(local_spin,device=scene.device),torch.arange(3,device=scene.device),'twist',chain=plan.chain))
                 scene.rod_material_plans.append(replace(plan,columns=torch.tensor([i for i in retained if i!=5],device=scene.device)))
-            else:scene.rod_material_plans.append(plan)
+                from .rod_chain import curvature_fields
+                scalar=curvature_fields(s,scene.rest_q[order].cpu().numpy(),scene.movable[order].cpu().numpy())
+                enriched=np.zeros((len(ids),6,scalar.shape[-1]),np.float32)
+                for row,entity in enumerate(order):enriched[int(np.where(ids==entity)[0][0]),5]=scalar[row]
+                scene.rod_curvature_plans.append(Plan(component,root,torch.as_tensor(enriched,device=scene.device),torch.arange(scalar.shape[-1],device=scene.device),'twist',chain=plan.chain))
+                scene.rod_curvature_plans.append(scene.rod_material_plans[-1])
+            else:
+                scene.rod_material_plans.append(plan);scene.rod_curvature_plans.append(plan)
+        scene.rod_flexure_plans.extend(scene.rod_curvature_plans[curvature_start:])
+        if retained and kind=='static' and len(ids)>=8:
+            from .rod_chain import curvature_flexure
+            defect=curvature_flexure(s,scene.rest_q[order].cpu().numpy(),scene.movable[order].cpu().numpy())
+            if defect is not None:
+                flexure=np.zeros((len(ids),6,2),np.float32)
+                for row,entity in enumerate(order):
+                    local=int(np.where(ids==entity)[0][0])
+                    flexure[local,3,0]=defect[row];flexure[local,4,1]=defect[row]
+                scene.rod_flexure_plans.append(Plan(component,root,torch.as_tensor(flexure,device=scene.device),torch.arange(2,device=scene.device),'flexure',chain=plan.chain))
         if chain and not len(fixed) and len(ids)>=8 and all(len(v)==2 for v in neighbors.values()):cycle_candidates.append((component,order))
     if cycle_candidates:
         from .rod_cycle import cyclic_modes
@@ -146,17 +170,19 @@ def prepare(scene):
             scene.rod_cycle_shear_errors.append(error)
 
 
-def strain(scene, state):
-    return coordinates(state.x[:, scene.joints], state.q[:, scene.joints], scene.anchor_p, scene.anchor_c, scene.anchor_qp, scene.anchor_qc, scene.rod_rest_bend, scene.rod_rest_twist)
+def strain(scene, state, *, precise=False):
+    geometry=scene.objective_scene if precise else scene
+    x,q=(state.x.double(),state.q.double()) if precise else (state.x,state.q)
+    return coordinates(x[:, scene.joints], q[:, scene.joints], geometry.anchor_p, geometry.anchor_c, geometry.anchor_qp, geometry.anchor_qc, geometry.rod_rest_bend, geometry.rod_rest_twist,pinned=precise)
 
 
-def begin(scene, state, dt):
+def begin(scene, state, dt, *, precise=False):
     if state.history is None:
         raise ValueError('Rod dynamics requires explicit history, including after restart')
     h = state.history
     reset = h['reset'].expand(-1, len(scene.joints))
     previous = State(torch.where(h['reset'][..., None], state.x, h['previous_x']), torch.where(h['reset'][..., None], state.q, h['previous_q']), state.v, state.omega)
-    previous_c = strain(scene, previous)
+    previous_c = strain(scene, previous,precise=precise)
     memory = DahlMemory(h['kappa'], h['increment'], h['stress'])
     enabled = torch.ones_like(reset)
     if scene.rod_enabled_dahl:
@@ -165,8 +191,16 @@ def begin(scene, state, dt):
         frozen = memory; sigma = torch.zeros_like(memory.stress); friction = torch.zeros_like(sigma)
     rho = automatic_rho(scene.joint_stiffness, scene.rod_inverse_mass[scene.joints], scene.rod_inverse_inertia[scene.joints], dt)
     dual = h['dual'] * scene.metadata['joint_gamma']
-    context = RodContext(scene.joint_stiffness, rho, dual, previous_c, previous_c, scene.rod_damping, sigma, friction, dt, scene.metadata['joint_alpha'])
+    context = RodContext(scene.joint_stiffness, rho, dual, previous_c, previous_c, scene.rod_damping, sigma, friction, dt, scene.metadata['joint_alpha'],precise)
+    if precise:
+        context=RodContext(**{field.name:(getattr(context,field.name).double() if torch.is_tensor(getattr(context,field.name)) else getattr(context,field.name)) for field in fields(context)})
     return context, frozen, previous
+
+
+def physical_rows(scene,state,context):
+    geometry=scene.objective_scene if context.geometry_fp64 else scene
+    x,q=(state.x.double(),state.q.double()) if context.geometry_fp64 else (state.x,state.q)
+    return evaluate(x[:,scene.joints],q[:,scene.joints],geometry.body_com[scene.joints],geometry.anchor_p,geometry.anchor_c,geometry.anchor_qp,geometry.anchor_qc,geometry.rod_rest_bend,geometry.rod_rest_twist,context)
 
 
 class Metric:
@@ -175,10 +209,12 @@ class Metric:
         self.jacobian, self.weights = jacobian.detach(), weights.detach()
 
     def __call__(self, value):
-        result = (self.local @ value[..., None])[..., 0]
+        dtype=value.dtype
+        value=value.to(self.jacobian.dtype)
+        result = (self.local.to(value.dtype) @ value[..., None])[..., 0]
         restricted = torch.einsum('brcsi,brsi->brc', self.jacobian, value[:, self.scene.joints])
         reaction = torch.einsum('brcsi,brc->brsi', self.jacobian, self.weights * restricted)
-        return result.index_add(1, self.scene.joints.flatten(), reaction.flatten(1, 2)) * self.scene.dof
+        return (result.index_add(1, self.scene.joints.flatten(), reaction.flatten(1, 2)) * self.scene.dof).to(dtype)
 
 
 def rigid_modes(scene,state,ids):
@@ -191,10 +227,11 @@ def rigid_modes(scene,state,ids):
 
 
 class Coarse:
-    def __init__(self, scene, state, metric, gains, *, intrinsic=False, plan_list=None, boundary_lift=False, material_twist=False):
+    def __init__(self, scene, state, metric, gains, *, intrinsic=False, plan_list=None, boundary_lift=False, material_twist=False, chain_shear=False, curvature_ports=False, flexure_ports=False):
         self.scene = scene; self.blocks = []
         self.valid = torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
-        plans=(scene.rod_material_plans if material_twist else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
+        material_plans=scene.rod_flexure_plans if flexure_ports else scene.rod_curvature_plans if curvature_ports else scene.rod_material_plans
+        plans=(material_plans if material_twist else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
         if plan_list is not None:plans=plan_list
         for index, plan in enumerate(plans):
             rotation = so3.multiply(state.q[:, plan.root], so3.conjugate(scene.rest_q[plan.root]))
@@ -203,7 +240,7 @@ class Coarse:
             translated = so3.rotate(rotation[:, None, None, :], basis[:, :, :3].transpose(-1, -2)).transpose(-1, -2)
             angular = so3.rotate(rotation[:, None, None, :], basis[:, :, 3:].transpose(-1, -2)).transpose(-1, -2)
             modes = torch.cat((translated, angular), -2)[..., plan.columns] * scene.dof[plan.ids][None, :, :, None]
-            if plan.kind=='twist':
+            if plan.kind in ('twist','flexure'):
                 angular=so3.rotate(state.q[:,plan.ids,None,:],basis[:,:,3:].transpose(-1,-2)).transpose(-1,-2)[...,plan.columns]
                 lever=rotate_pinned(state.q[:,plan.ids],scene.body_com[plan.ids])
                 linear=torch.linalg.cross(angular.transpose(-1,-2),lever[:,:,None,:]).transpose(-1,-2)
@@ -249,13 +286,21 @@ class Coarse:
                 solve=torch.linalg.solve_ex(gram_g,rhs,check_errors=False)
                 self.valid&=(solve.info==0)&torch.isfinite(solve.result).flatten(1).all(-1)
                 modes=(z-g@solve.result[:,None]).to(modes.dtype)
-            full = state.x.new_zeros(len(state.x), scene.n, 6, len(plan.columns)).index_copy(1, plan.ids, modes)
-            if material_twist and plan.kind=='static':
+            if chain_shear and plan.chain is not None:
+                from .rod_chain import current_modes
+                modes,valid=current_modes(plan,modes,metric)
+                self.valid&=valid
+            full = state.x.new_zeros(len(state.x), scene.n, 6, len(plan.columns),dtype=modes.dtype).index_copy(1, plan.ids, modes)
+            if material_twist and plan.kind in ('static','flexure'):
                 # Separate the remaining beam fields in the CURRENT SPD
-                # metric, using only the preceding 3x3 twist factor. The
+                # metric, using only the preceding small twist factor. The
                 # additive blocks then do not count the same response twice.
                 for old_plan,old_modes,old_scale,old_factor,_ in self.blocks:
-                    if old_plan.kind!='twist' or old_plan.root!=plan.root:continue
+                    if old_plan.root!=plan.root:continue
+                    # Beam includes an intentionally extensional axial port;
+                    # subtracting it would reintroduce strain into flexure.
+                    # Beam/flexure overlap remains an additive PSD response.
+                    if old_plan.kind!='twist':continue
                     previous=full.new_zeros(len(state.x),scene.n,6,len(old_plan.columns)).double().index_copy(1,old_plan.ids,old_modes)
                     z=full.double();j=metric.jacobian.double()
                     left=torch.einsum('brcsi,brsip->brcp',j,previous[:,scene.joints])
@@ -308,15 +353,16 @@ def merit(scene, state, target, context, dt, *, with_roundoff=False):
     energy = .5 * geometry.mass[None] / dt**2 * displacement.square().sum(-1)
     energy += .5 / dt**2 * (angle * (geometry.inertia @ angle[..., None])[..., 0]).sum(-1)
     double = RodContext(**{field.name: (getattr(context, field.name).double() if torch.is_tensor(getattr(context, field.name)) else getattr(context, field.name)) for field in fields(context)})
-    c = coordinates(x[:, scene.joints], q[:, scene.joints], geometry.anchor_p, geometry.anchor_c, geometry.anchor_qp, geometry.anchor_qc, geometry.rod_rest_bend, geometry.rod_rest_twist)
+    c = coordinates(x[:, scene.joints], q[:, scene.joints], geometry.anchor_p, geometry.anchor_c, geometry.anchor_qp, geometry.anchor_qc, geometry.rod_rest_bend, geometry.rod_rest_twist,pinned=context.geometry_fp64)
     channels = double.terms(c, per_channel_energy=True)[2]
     potential = energy.index_add(1, scene.joints[:, 1], channels.sum(-1))
     if not with_roundoff:return potential
-    # The deployed local residual uses pinned FP32 geometry. Measure its
-    # arithmetic uncertainty against the FP64 potential, channel by channel,
-    # so cancelling energies cannot hide the error estimate. This is a
-    # state-dependent roundoff band, not a larger user-selected tolerance.
-    rounded_c = strain(scene, state).double()
+    # Retain the same measured acceptance band for both precision branches.
+    # The legacy local residual uses FP32 geometry; the FP64-row experiment
+    # deliberately keeps this policy to isolate the geometry change. Compare
+    # channel by channel so cancelling energies cannot hide the estimate.
+    # This band is explicit; neither branch claims strict energy descent.
+    rounded_c = coordinates(state.x[:,scene.joints],state.q[:,scene.joints],scene.anchor_p,scene.anchor_c,scene.anchor_qp,scene.anchor_qc,scene.rod_rest_bend,scene.rod_rest_twist,pinned=context.geometry_fp64).double()
     rounded_channels = double.terms(rounded_c, per_channel_energy=True)[2]
     row_error = (rounded_channels - channels).abs().sum(-1)
     # A principal-angle branch change is not arithmetic uncertainty.
@@ -332,7 +378,8 @@ def merit(scene, state, target, context, dt, *, with_roundoff=False):
 
 def step(model, scene, start, dt, learned, force, torque):
     from .mixed_solver import relation_inputs
-    context, frozen, previous_pose = begin(scene, start, dt)
+    precise=model.config.get('rod_geometry_fp64',False)
+    context, frozen, previous_pose = begin(scene, start, dt,precise=precise)
     scene.use_exact_inertia = True
     com_start = State(start.x + rotate_pinned(start.q, scene.body_com), start.q, start.v, start.omega)
     target_com, target_q = predictor(scene, com_start, dt, force, torque)
@@ -350,23 +397,24 @@ def step(model, scene, start, dt, learned, force, torque):
     velocity_seed_used=torch.zeros_like(rejected)
     intrinsic=model.config.get('rod_cycle_modes',False)
     cycle_seed=intrinsic and model.config.get('rod_cycle_velocity',False) and bool(scene.rod_cycle_plans)
-    material_seed=model.config.get('rod_material_velocity',False) and model.config.get('rod_material_twist_modes',False) and any(plan.kind=='twist' for plan in scene.rod_material_plans)
+    material_plans=scene.rod_flexure_plans if model.config.get('rod_curvature_flexure',False) else scene.rod_curvature_plans if model.config.get('rod_curvature_ports',False) else scene.rod_material_plans
+    material_seed=model.config.get('rod_material_velocity',False) and model.config.get('rod_material_twist_modes',False) and any(plan.kind=='twist' for plan in material_plans)
     if cycle_seed or material_seed:
         # Preserve representable coarse momentum before the bounded force
         # corrections. Restarting every small step at the old pose repeatedly
         # damps even a resolved bending velocity when K is finite.
         with torch.no_grad():
-            initial_rows=evaluate(start.x[:,scene.joints],start.q[:,scene.joints],scene.body_com[scene.joints],scene.anchor_p,scene.anchor_c,scene.anchor_qp,scene.anchor_qc,scene.rod_rest_bend,scene.rod_rest_twist,context)
+            initial_rows=physical_rows(scene,start,context)
         rotation0=so3.matrix(start.q)
         mass=local_mass=start.x.new_zeros(batch,scene.n,6,6)
         mass[...,:3,:3]=scene.mass[None,:,None,None]/dt**2*eye[:3,:3]
         mass[...,3:,3:]=rotation0@scene.inertia@rotation0.transpose(-1,-2)/dt**2
         mass_metric=Metric(scene,local_mass,initial_rows['jacobian'],start.x.new_zeros(batch,len(scene.joints),6))
-        seed_components=(scene.rod_cycle_plans if cycle_seed else [])+([plan for plan in scene.rod_material_plans if plan.kind=='twist'] if material_seed else [])
+        seed_components=(scene.rod_cycle_plans if cycle_seed else [])+([plan for plan in material_plans if plan.kind=='twist'] if material_seed else [])
         seed_roots={plan.root for plan in seed_components}
-        base_plans=scene.rod_material_plans if material_seed else scene.rod_plans
+        base_plans=material_plans if material_seed else scene.rod_plans
         plans=[plan for plan in base_plans if plan.root in seed_roots]+(scene.rod_cycle_plans if cycle_seed else [])
-        transport=Coarse(scene,start,mass_metric,None,intrinsic=intrinsic,plan_list=plans,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False))
+        transport=Coarse(scene,start,mass_metric,None,intrinsic=intrinsic,plan_list=plans,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
         velocity=torch.cat((start.v,start.omega),-1)*dt
         seed=transport((local_mass@velocity[...,None])[...,0])
         seed_scale=start.x.new_ones(batch,scene.n)
@@ -385,24 +433,24 @@ def step(model, scene, start, dt, learned, force, torque):
             velocity_seed_used[:,ids]=good[:,None].expand(-1,len(ids))
         current=State(torch.where(velocity_seed_used[...,None],candidate.x,current.x),torch.where(velocity_seed_used[...,None],candidate.q,current.q),start.v,start.omega)
     for _ in range(model.config.get('rod_unroll', model.config.get('unroll', 4))):
-        evaluation = evaluate(current.x[:, scene.joints], current.q[:, scene.joints], scene.body_com[scene.joints], scene.anchor_p, scene.anchor_c, scene.anchor_qp, scene.anchor_qc, scene.rod_rest_bend, scene.rod_rest_twist, context)
+        evaluation = physical_rows(scene,current,context)
         displacement = current.x - target.x + (rotate_pinned(current.q, scene.body_com) - rotate_pinned(target.q, scene.body_com))
         rotation = so3.matrix(current.q)
         angular_mass = rotation @ scene.inertia @ rotation.transpose(-1, -2) / dt**2
         angle = so3.log(so3.multiply(current.q, so3.conjugate(target.q)))
         residual = torch.cat((scene.mass[None, :, None] / dt**2 * displacement, (angular_mass @ angle[..., None])[..., 0]), -1)
-        residual = residual.index_add(1, scene.joints.flatten(), evaluation['residual'].flatten(1, 2)) * scene.dof
+        residual = residual.to(evaluation['residual'].dtype).index_add(1, scene.joints.flatten(), evaluation['residual'].flatten(1, 2)).to(start.x.dtype) * scene.dof
         local = start.x.new_zeros(batch, scene.n, 6, 6)
         local[..., :3, :3] = scene.mass[None, :, None, None] / dt**2 * eye[:3, :3]
         local[..., 3:, 3:] = angular_mass
-        blocks = local.index_add(1, scene.joints.flatten(), evaluation['blocks'].flatten(1, 2))
+        blocks = local.to(evaluation['blocks'].dtype).index_add(1, scene.joints.flatten(), evaluation['blocks'].flatten(1, 2))
         white = w.double() @ blocks.detach().double() @ w.double() + torch.diag_embed((~scene.dof).double())[None] + 1e-6 * eye.double()
         baseline = torch.linalg.inv_ex(white, check_errors=False).inverse.to(start.x.dtype).detach()
         if model.config.get('frozen_residual_backward') and torch.is_grad_enabled():residual = residual.detach()
         r = (w @ residual[..., None])[..., 0]
         physical = -(w @ baseline @ r[..., None])[..., 0]; last_physical = physical
         empty3 = start.x.new_empty(batch, 0, 3)
-        extras = (evaluation['coordinates'], evaluation['jacobian'], start.x.new_empty(batch, 0, 3, 6), empty3, start.x.new_empty(batch, 0), torch.empty(batch, 0, device=scene.device, dtype=torch.bool), empty3, start.x.new_empty(batch, 0, 3, 2, 6), [])
+        extras = (evaluation['coordinates'].to(start.x.dtype), evaluation['jacobian'].to(start.x.dtype), start.x.new_empty(batch, 0, 3, 6), empty3, start.x.new_empty(batch, 0), torch.empty(batch, 0, device=scene.device, dtype=torch.bool), empty3, start.x.new_empty(batch, 0, 3, 2, 6), [])
         jac, relation = relation_inputs(scene, current, start, extras, dt, feedback)
         entity = torch.cat(((current.x - scene.origins) / scene.length, start.v * dt / scene.length, (target.x - current.x) / scene.length, so3.log(so3.multiply(target.q, so3.conjugate(current.q))), torch.asinh(r / .1), physical * scene.generalized_scale), -1)
         gains = None
@@ -410,7 +458,7 @@ def step(model, scene, start, dt, learned, force, torque):
         if learned:
             encoded = model.response.encode_entities(scene.layout, entity, relation)
             if model.coarse_gain is not None:
-                plans=(scene.rod_material_plans if model.config.get('rod_material_twist_modes',False) else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
+                plans=(material_plans if model.config.get('rod_material_twist_modes',False) else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
                 gains=[]
                 for plan in plans:
                     value=1+.5*model.coarse_gain(encoded[:,plan.ids].mean(1)).tanh()
@@ -418,7 +466,7 @@ def step(model, scene, start, dt, learned, force, torque):
                     if intrinsic and plan.kind=='cyclic':value=value.mean(-1,keepdim=True).expand_as(value)
                     gains.append(value)
         metric = Metric(scene, local, evaluation['jacobian'], context.terms(evaluation['coordinates'])[1])
-        coarse = Coarse(scene, current, metric, gains,intrinsic=intrinsic,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False))
+        coarse = Coarse(scene, current, metric, gains,intrinsic=intrinsic,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
         accepted &= coarse.valid & evaluation['in_domain'].all(-1)
         coarse_r = coarse(residual)
         complement = residual - metric(coarse_r)
@@ -465,9 +513,9 @@ def step(model, scene, start, dt, learned, force, torque):
         accepted &= selected.all(-1); rejected |= ~selected
         rejected_cost = torch.where(~selected, best_change, rejected_cost)
         current = chosen
-        context = context.numeric_trial(strain(scene, current))
+        context = context.numeric_trial(strain(scene, current,precise=precise))
         feedback = used; minimum = torch.minimum(minimum, used.amin(-1))
-    final_c = strain(scene, current)
+    final_c = strain(scene, current,precise=precise)
     qa = so3.multiply(current.q[:, scene.joints[:, 0]], scene.anchor_qp)
     qb = so3.multiply(current.q[:, scene.joints[:, 1]], scene.anchor_qc)
     accepted &= ((so3.matrix(qa)[..., 2] * so3.matrix(qb)[..., 2]).sum(-1) > -.9).all(-1)
@@ -477,6 +525,7 @@ def step(model, scene, start, dt, learned, force, torque):
     v = (current.x + rotate_pinned(current.q, scene.body_com) - previous_pose.x - rotate_pinned(previous_pose.q, scene.body_com)) / dt
     omega = so3.log(so3.multiply(current.q, so3.conjugate(previous_pose.q))) / dt
     history = {'dual': context.dual, 'kappa': memory.kappa, 'increment': memory.increment, 'stress': memory.stress, 'previous_x': current.x, 'previous_q': current.q, 'reset': torch.zeros_like(start.history['reset'])}
+    history={key:value.to(start.history[key].dtype) for key,value in history.items()}
     result = State(current.x, current.q, v, omega, history)
     finite = torch.stack([torch.isfinite(value).flatten(1).all(-1) for value in (result.x, result.q, result.v, result.omega, *history.values())]).all(0)
     accepted &= finite

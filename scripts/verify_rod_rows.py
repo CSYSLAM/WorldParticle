@@ -143,7 +143,11 @@ def check_tape(name, source_root=None, indices=(0,11,39,59)):
             cast = lambda value: value.double() if torch.is_tensor(value) else value
             from dataclasses import fields
             precise = RodContext(**{field.name: cast(getattr(context, field.name)) for field in fields(context)})
-            xd, qd = x.double(), q.double()
+            # The FP32 source-force comparison above uses authored poses
+            # unchanged. SO(3) identities below require unit quaternions at
+            # FP64 precision; casting an FP32 unit quaternion does not put it
+            # exactly on that manifold and can spoil a strict wrench identity.
+            xd, qd = x.double(), so3.normalize(q.double())
             cd = com.double() + torch.tensor([[.013, -.021, .008], [-.007, .011, -.015]], dtype=torch.float64)
             torch.manual_seed(713)
             direction = torch.randn(*xd.shape[:-1], 6, dtype=torch.float64)
@@ -164,12 +168,13 @@ def check_tape(name, source_root=None, indices=(0,11,39,59)):
             staged = context.numeric_trial(result['coordinates'])
             assert staged.dual.data_ptr() != context.dual.data_ptr()
         checked += len(ids)
-    return {'demo': name, 'rows_checked': checked, 'maximum_force_or_torque_difference': maximum, 'automatic_rho_matches': True, 'balanced_internal_wrenches': True, 'positive_self_metric': True, 'potential_directional_derivative_relative_error': finite_difference_error, 'nonzero_com_virtual_work_and_wrench_balance': True, 'numeric_trial_owns_its_dual': True}
+    return {'demo': name, 'rows_checked': checked, 'maximum_force_or_torque_difference': maximum, 'automatic_rho_matches': True, 'balanced_internal_wrenches': True, 'positive_self_metric': True, 'potential_directional_derivative_relative_error': finite_difference_error, 'nonzero_com_virtual_work_and_wrench_balance': True, 'fp64_rotation_identities_use_unit_quaternions':True, 'fp32_source_force_poses_unchanged':True, 'numeric_trial_owns_its_dual': True}
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-root',type=Path)
+    parser.add_argument('--only',nargs='+',default=['vbd.example_cable_bend_stiffness','vbd.example_cable_dahl_hysteresis'])
     parser.add_argument('--indices',type=int,nargs='+',default=[0,11,39,59])
     parser.add_argument('--report',type=Path,default=ROOT/'reports/official_substeps/rod_rows_verification.json')
     args=parser.parse_args()
@@ -177,13 +182,14 @@ def main():
     wp.init()
     torch.set_num_threads(2)
     results=[]
-    for name in ('vbd.example_cable_bend_stiffness','vbd.example_cable_dahl_hysteresis'):
+    for name in args.only:
         try:results.append({'status':'PASS',**check_tape(name,args.source_root,args.indices)})
         except AssertionError as error:results.append({'status':'FAIL','demo':name,'error':str(error),'diagnostic':getattr(error,'diagnostic',None)})
     report = {'status': 'PASS' if all(row['status']=='PASS' for row in results) else 'FAIL', 'results': results, 'scope': 'Independent local residual and positive-metric checks on authored states; does not certify full-model trajectories, task quality or speed.'}
     report['device'] = 'cpu'
     report.update(source_root=str(args.source_root or ROOT/'.local/official_substeps_smoke'),physical_call_indices=args.indices)
     output = args.report
+    output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
     if report['status']!='PASS':raise RuntimeError('Local force verification failed; retain the diagnostic and investigate')

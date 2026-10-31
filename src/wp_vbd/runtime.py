@@ -6,21 +6,22 @@ from .data import State
 
 
 class CapturedStepper:
-    def __init__(self, model, scene, state, dt):
+    def __init__(self, model, scene, state, dt, *, learned=True):
         if scene.device.type != "cuda":
             raise ValueError("Captured inference requires CUDA")
         self.input = state.clone()
         self.force = torch.zeros_like(state.x)
         self.torque = torch.zeros_like(state.omega) if bool((scene.kind >= 2).any()) else None
+        options={} if learned else {'learned':False}
         stream = torch.cuda.Stream()
         stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(stream), torch.no_grad():
             for _ in range(3):
-                model(scene, self.input, dt, force=self.force, torque=self.torque)
+                model(scene, self.input, dt, force=self.force, torque=self.torque, **options)
         torch.cuda.current_stream().wait_stream(stream)
         self.graph = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self.graph, stream=stream), torch.no_grad():
-            self.output, self.diagnostic = model(scene, self.input, dt, force=self.force, torque=self.torque)
+            self.output, self.diagnostic = model(scene, self.input, dt, force=self.force, torque=self.torque, **options)
         torch.cuda.current_stream().wait_stream(stream)
 
     @torch.no_grad()

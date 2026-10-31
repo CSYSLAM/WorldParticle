@@ -1,0 +1,31 @@
+{
+  "status": "FIGURE_EXPORTED",
+  "sources": {
+    "VBD 256 iterations": {
+      "path": "reports/rod_curvature_v13/transfer_cpu256_final.json",
+      "sha256": "056bff14b5cabc30dfe78bd5c1c47f17620c7a8e2540ebd6b37adb357f695c66",
+      "test_final": "PASS"
+    },
+    "v11 operator": {
+      "path": "reports/rod_boundary_v11/native_velocity_transfer.json",
+      "sha256": "d51495ba0ba6637850de58d84edd440414395aae246360f3221612d65d91714f",
+      "test_final": "FAIL: V-kink twist did not reach the kink: {'straight': {'mid': 0.7663644728051903, 'pre_kink': 0.8685690040540409, 'max_second_half': 0.7663644728051903}, 'v_kink': {'mid': 0.006402500272164902, 'pre_kink': 0.11381665611459461, 'max_second_half': 0.011091683188174084}, 'semicircle': {'mid': 0.0977075191070298, 'pre_kink': 0.12411500232887242, 'max_second_half': 0.0977075191070298}}"
+    },
+    "v14 operator": {
+      "path": "reports/rod_precision_v14/native_transfer_probe.json",
+      "sha256": "2a075e6c98d7c24fa758e49db2383218063c1c961685053dfb72f63a15ace168",
+      "test_final": "FAIL: V-kink twist did not reach the kink: {'straight': {'mid': 0.7663695670967413, 'pre_kink': 0.8685623189065329, 'max_second_half': 0.7663695670967413}, 'v_kink': {'mid': 0.01594165434039583, 'pre_kink': 0.1252373505098984, 'max_second_half': 0.01594165434039583}, 'semicircle': {'mid': 0.3015969713080985, 'pre_kink': 0.37535870025207096, 'max_second_half': 0.3015969713080985}}"
+    },
+    "v15 flexure operator": {
+      "path": "reports/rod_flexure_v15/native_transfer_probe.json",
+      "sha256": "b2f53799b2658ad711169dae1e770abba552f89a7d63024906663c20f03784fe",
+      "test_final": "PASS"
+    },
+    "v16 calibrated": {
+      "path": "reports/shared_refined_v16/native/vbd.example_cable_twist_transfer.json",
+      "sha256": "68274b3d980b5ca3ce25d92a228ae428509807c6b4c036c01cf5702ef27a742f",
+      "test_final": "PASS"
+    }
+  },
+  "scope": "Original terminal measurements; operator variants are not additional optimizer stages. v16, when present, is a separate calibration."
+}

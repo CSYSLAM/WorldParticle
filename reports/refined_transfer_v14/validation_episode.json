@@ -1,0 +1,26 @@
+{
+  "status": "REFINEMENT_CHECKED",
+  "demo": "vbd.example_cable_twist_transfer",
+  "episode": "validation",
+  "split": "validation",
+  "parameter_factor": 0.8,
+  "sources": [
+    {
+      "path": ".local/refined_transfer_v14/validation_cpu128.npz",
+      "sha256": "5eee2707a86b1e5535f5f5ccf168282c3d3e440b96e369b65030406338590832",
+      "iterations": 128,
+      "terminal_check": "PASS"
+    },
+    {
+      "path": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "sha256": "5265f509dfcbf9009f507293a6e9d6982d1f48781e8de82ccd5c92201cdd670c",
+      "iterations": 256,
+      "terminal_check": "PASS"
+    }
+  ],
+  "refinement_report": "reports/refined_transfer_v14/validation_refinement.json",
+  "within_refinement_limits": true,
+  "training_admission_granted": false,
+  "config_sha256": "89a109dc30339f496c01d57b4c4a51c70c698d01314aa43fefdfe2e3646f3a58",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3"
+}

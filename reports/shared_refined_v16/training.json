@@ -1,0 +1,257 @@
+{
+  "status": "COMPLETED",
+  "architecture": "shared_flexure_v15",
+  "config": {
+    "name": "shared_refined_v16",
+    "seed": 20261102,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "reports/shared_refined_v16",
+    "checkpoint_dir": "checkpoints/shared_refined_v16",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true
+    },
+    "training": {
+      "steps": 64,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 1e-05,
+      "validation_interval": 32,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 7200,
+      "batch_seed": 20261103,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "response.entity_encoders.3."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "10 admitted demos, 41 still require contacts/drives/coupling operators",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Authored demo iteration budgets; high-budget reference discrepancy is reported separately, not claimed converged",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Approximate frozen physical residual; exact forward and acceptance, horizon 2 supervised",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Only existing rod input encoder (5760 parameters); all other shared tensors frozen. Step-zero selection is retained if no update improves validation; do not force a release.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "12 single-step samples span each whole validation episode; autonomous transfer model selection covers first 1s. Full original terminal tasks remain independent."
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_cycle_v10/shared_strict.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 2.9775701836259665,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.521726293557236,
+            "one_step_loss": 6.361001084087547e-06,
+            "rollout_loss": 8.521719932556152,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.18910327233354118,
+            "one_step_loss": 2.7057304778369675e-05,
+            "rollout_loss": 0.18907621502876282,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.22188098498712147,
+            "one_step_loss": 1.0200868214421215e-07,
+            "rollout_loss": 0.22188088297843933,
+            "accepted": true,
+            "rollout_steps": 600
+          }
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "step": 32,
+      "loss": 0.0011215903796255589,
+      "validation_score": 2.977568748135576,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.521726293561025,
+            "one_step_loss": 6.361004873648804e-06,
+            "rollout_loss": 8.521719932556152,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.18910327233575097,
+            "one_step_loss": 2.7057306988157587e-05,
+            "rollout_loss": 0.18907621502876282,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.2218766785099509,
+            "one_step_loss": 1.01967096598875e-07,
+            "rollout_loss": 0.2218765765428543,
+            "accepted": true,
+            "rollout_steps": 600
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 167.78981648897752
+    },
+    {
+      "step": 64,
+      "loss": 1.4406426274149453e-08,
+      "validation_score": 2.9775782053955084,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "replay_coupled/8",
+            "score": 8.521726293559405,
+            "one_step_loss": 6.361003253611367e-06,
+            "rollout_loss": 8.521719932556152,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.1891032723345383,
+            "one_step_loss": 2.7057305775497982e-05,
+            "rollout_loss": 0.18907621502876282,
+            "accepted": true,
+            "rollout_steps": 240
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+            "score": 0.2219050502925814,
+            "one_step_loss": 1.0193881400732847e-07,
+            "rollout_loss": 0.2219049483537674,
+            "accepted": true,
+            "rollout_steps": 600
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 248.29707975802012
+    }
+  ],
+  "best_validation_score": 2.977568748135576,
+  "training_graph_count": 3,
+  "shared_gradient_storage_verified": true,
+  "sampled_training_updates": {
+    "replay_coupled/0": 4,
+    "replay_coupled/1": 5,
+    "replay_coupled/2": 4,
+    "replay_coupled/3": 2,
+    "replay_coupled/4": 2,
+    "replay_coupled/5": 1,
+    "replay_coupled/6": 3,
+    "replay_coupled/7": 3,
+    "replay_legacy_plane/0": 1,
+    "replay_legacy_plane/1": 5,
+    "replay_legacy_plane/2": 6,
+    "replay_legacy_plane/3": 4,
+    "replay_legacy_plane/4": 3,
+    "replay_legacy_plane/5": 2,
+    "replay_legacy_plane/6": 5,
+    "replay_legacy_plane/7": 5,
+    "vbd.example_cable_twist_transfer/refined_train": 3,
+    "vbd.example_cable_twist_transfer/refined_train_extra": 6
+  },
+  "completed_updates": 64,
+  "selected_checkpoint_step": 32,
+  "trainable_parameters": 5760,
+  "trainable_parameter_names": [
+    "response.entity_encoders.3.0.weight",
+    "response.entity_encoders.3.0.bias",
+    "response.entity_encoders.3.2.weight",
+    "response.entity_encoders.3.2.bias"
+  ],
+  "seconds": 248.3080168538727,
+  "checkpoint_sha256": "f155162ea8e88a2cfc530a04c08ac1fd92d7c5f22d14ef5ec9e5ff2422d114b6",
+  "base_checkpoint_step": 0,
+  "training_source_static_values_preserved": true,
+  "frozen_parameters_preserved": true,
+  "initialization_checkpoint_step": 160,
+  "initialization_checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c"
+}

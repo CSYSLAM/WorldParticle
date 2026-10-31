@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "error": "Tensor-likes are not close!\n\nMismatched elements: 27 / 180 (15.0%)\nGreatest absolute difference: 5.462851441975433e-06 at index (42, 2) (up to 2e-07 allowed)\nGreatest relative difference: inf at index (30, 2) (up to 0 allowed)",
+  "diagnostic": null,
+  "preexisting_commit": "cd13a95b06ad005aa1308c748a6b65d08c54b885",
+  "rod_rows_sha256": "d71103bf599d7922805e1e79b89ac4f9a31d8a72de1165c2aaa561f47414f1b7",
+  "scope": "Re-run the same extended state indices against the committed rod row implementation. Thresholds unchanged; this identifies a pre-existing scope limitation rather than certifying new code."
+}

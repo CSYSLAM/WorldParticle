@@ -1,0 +1,14 @@
+{
+  "status": "INDEPENDENT_LINEAR_AUDIT_MEASURED",
+  "duration_seconds": 13.999999999999998,
+  "peak_linear_m": 0.019981714221668317,
+  "peak_vbd_m": 0.021387346356534248,
+  "node_bend_rmse_m": 0.0010735879886088215,
+  "node_bend_rmse_over_vbd_peak": 0.05019734429469412,
+  "linear_system_backward_error": 8.590278843412601e-15,
+  "offline_system_dimension": 30,
+  "source_file": ".local/rod_boundary_v11/dahl_cpu512_full.npz",
+  "source_sha256": "a4c0adc3c57ba4216885e625612bf8ae8f57c75575bbbc175925d1ec6bc65d34",
+  "training_admission_granted": false,
+  "scope": "Independent float64 backward-Euler linearization with analytic shear/bending, recorded COM wrenches and inertia. First elastic cantilever only; nonlinear geometric effects and Dahl material are not modeled. Dense solve is offline only. A discrepancy identifies an audit question, not proof that either nonlinear solver is incorrect."
+}

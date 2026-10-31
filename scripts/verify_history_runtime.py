@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/rod_cycle_v10/trained_verification.json')
     args=parser.parse_args();report_path=args.report
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py') if (ROOT/'src/wp_vbd'/name).exists()}
     report_path.parent.mkdir(exist_ok=True)
     report_path.write_text(json.dumps({'status':'RUNNING'})+'\n')
     config = json.loads(args.config.read_text())
@@ -129,6 +130,7 @@ def main():
         precision_regression.append({'snapshot_start_index':start_index,'autoregressive_steps':32,'accepted':True,'merit_geometry_precision':'float64','measured_arithmetic_error_band':True,'root_thresholds_and_candidate_budget_unchanged':True})
     report = {'status': 'PASS', 'architecture': model.architecture_id, 'results': results, 'merit_precision_regression':precision_regression,'newton_import_blocked': True, 'scope': 'Integrated 32-step execution and shared-network backward, not full-duration quality or all-demo acceptance.'}
     report.update(checkpoint_sha256=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),config_sha256=hashlib.sha256(args.config.read_bytes()).hexdigest())
+    report['implementation_sha256']=implementation
     report_path.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
 

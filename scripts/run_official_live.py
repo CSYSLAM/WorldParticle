@@ -14,7 +14,10 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 def main():
     from wp_vbd.official_adapter import ADMITTED
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
+    p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
+    a=p.parse_args()
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py')}
     import numpy as np
     import torch
     import warp as wp
@@ -30,7 +33,7 @@ def main():
     checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(stored['config']['model']).cuda().eval();model.load_state_dict(stored['model'])
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cuda:0')
     viewer=newton.viewer.ViewerNull(num_frames=a.frames or 120) if a.headless else newton.viewer.ViewerGL(width=1920,height=1080,vsync=False)
-    if not a.headless:viewer.renderer.set_title('WorldParticle | official learned inference | '+a.demo)
+    if not a.headless:viewer.renderer.set_title('WorldParticle | '+('shared inference' if not a.disable_learning else 'physical ablation')+' | '+a.demo)
     original_init=newton.solvers.SolverVBD.__init__;original_step=newton.solvers.SolverVBD.step
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD is forbidden in learned inference')
     def build_live(scale,friction,lambda_scale=1.,damping_scale=1.):
@@ -58,7 +61,7 @@ def main():
         if friction is not None and metadata.get('history_contract') and metadata.get('contacts')=='none':
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         scene=tensor_scene(static,metadata);state=initial_state(scene,fresh.model)
-        learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp);fresh.solver=learned
+        learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp,learned=not a.disable_learning);fresh.solver=learned
         fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction}
         if not a.headless:
             # Draw each accepted physical substep while preserving the
@@ -84,7 +87,7 @@ def main():
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
         def ui(imgui):
             nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,needs_reset
-            imgui.text('Shared learned inference')
+            imgui.text('Shared learned inference' if not a.disable_learning else 'Physical ablation: neural response disabled')
             imgui.text_wrapped(a.demo)
             imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
             imgui.text(f'Authored h: {example.sim_dt:g}')
@@ -140,6 +143,9 @@ def main():
     finally:viewer.close()
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['applied_parameters']=example.applied_material_parameters
+    report['learning_enabled']=not a.disable_learning
+    report['active_neural_parameters']=sum(parameter.numel() for parameter in model.parameters()) if not a.disable_learning else 0
+    report['implementation_sha256']=implementation
     report['checkpoint_selected_update']=stored.get('step')
     if stored.get('operator_probe_provenance'):report['operator_probe_provenance']=stored['operator_probe_provenance']
     if task_metrics is not None:report['original_task_metrics']=task_metrics

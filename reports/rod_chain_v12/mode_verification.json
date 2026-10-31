@@ -1,0 +1,623 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "results": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 6.617444900424222e-24,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536494254487e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.1102230246251532e-16,
+      "previous_shear_image_scaled": 7.420320090279857e-05,
+      "geometric_difference_scaled": 7.481073527630673e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 16,
+      "current_shear_image_scaled": 6.617444900424222e-24,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536494254487e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 16,
+      "current_shear_image_scaled": 1.1102230246251565e-16,
+      "previous_shear_image_scaled": 7.420320090279857e-05,
+      "geometric_difference_scaled": 7.481336473918434e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 6.617444900424222e-24,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536494254487e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 7.401486830834377e-17,
+      "previous_shear_image_scaled": 7.420320090279857e-05,
+      "geometric_difference_scaled": 7.481073464620295e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 5.421010862427522e-20,
+      "previous_shear_image_scaled": 2.467410006312676e-07,
+      "geometric_difference_scaled": 8.652920112373064e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 7.401486830834377e-17,
+      "previous_shear_image_scaled": 0.0003371999942605915,
+      "geometric_difference_scaled": 9.023840549907959e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 16,
+      "current_shear_image_scaled": 1.3552527156068805e-20,
+      "previous_shear_image_scaled": 2.793929378963611e-07,
+      "geometric_difference_scaled": 1.0468598478363678e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 16,
+      "current_shear_image_scaled": 7.401486830834377e-17,
+      "previous_shear_image_scaled": 0.0001283217790361372,
+      "geometric_difference_scaled": 7.226895691140693e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 1.6940658945086007e-21,
+      "previous_shear_image_scaled": 2.675978817423541e-07,
+      "geometric_difference_scaled": 9.104664748831785e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 7.401486830834377e-17,
+      "previous_shear_image_scaled": 7.420784455310543e-05,
+      "geometric_difference_scaled": 6.476260490548786e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.26087140771458e-19,
+      "previous_shear_image_scaled": 2.980236057936736e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.0878075646743212e-10,
+      "previous_shear_image_scaled": 0.0007562744152478373,
+      "geometric_difference_scaled": 2.2852737859910222e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 14,
+      "current_shear_image_scaled": 1.26087140771458e-19,
+      "previous_shear_image_scaled": 2.980236057936736e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 14,
+      "current_shear_image_scaled": 1.0878075646743212e-10,
+      "previous_shear_image_scaled": 0.0007562744152478373,
+      "geometric_difference_scaled": 2.2852737859910222e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 28,
+      "current_shear_image_scaled": 2.2946900090894796e-19,
+      "previous_shear_image_scaled": 5.1580942850293354e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 28,
+      "current_shear_image_scaled": 1.0721535033795719e-10,
+      "previous_shear_image_scaled": 0.0007562747758678157,
+      "geometric_difference_scaled": 2.2852737895670203e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 42,
+      "current_shear_image_scaled": 1.26087140771458e-19,
+      "previous_shear_image_scaled": 2.980236057936736e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 42,
+      "current_shear_image_scaled": 1.0878075646743212e-10,
+      "previous_shear_image_scaled": 0.0007562744152478373,
+      "geometric_difference_scaled": 2.285273792634545e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 56,
+      "current_shear_image_scaled": 1.26087140771458e-19,
+      "previous_shear_image_scaled": 2.980236057936736e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 56,
+      "current_shear_image_scaled": 1.0878075646743212e-10,
+      "previous_shear_image_scaled": 0.0007562744152478373,
+      "geometric_difference_scaled": 2.285273792634545e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 70,
+      "current_shear_image_scaled": 2.2946900090894796e-19,
+      "previous_shear_image_scaled": 5.1580942850293354e-09,
+      "geometric_difference_scaled": 7.844376770371753e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 0,
+      "component_root": 70,
+      "current_shear_image_scaled": 1.0721535033795719e-10,
+      "previous_shear_image_scaled": 0.0007562747758678157,
+      "geometric_difference_scaled": 2.2852737963812118e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.8652614175440618e-14,
+      "previous_shear_image_scaled": 0.002420104480896468,
+      "geometric_difference_scaled": 1.0934565881914882e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 6.090261726938886e-11,
+      "previous_shear_image_scaled": 0.0012649442951440104,
+      "geometric_difference_scaled": 1.4494334643101736e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 14,
+      "current_shear_image_scaled": 3.72557887318159e-14,
+      "previous_shear_image_scaled": 0.004834010695603075,
+      "geometric_difference_scaled": 1.3370497244091784e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 14,
+      "current_shear_image_scaled": 3.0470256214541226e-11,
+      "previous_shear_image_scaled": 0.0025250860742940806,
+      "geometric_difference_scaled": 1.9799126139709996e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 28,
+      "current_shear_image_scaled": 5.5762686135274464e-14,
+      "previous_shear_image_scaled": 0.007235485249748486,
+      "geometric_difference_scaled": 9.754047003429633e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 28,
+      "current_shear_image_scaled": 2.0339752299281975e-11,
+      "previous_shear_image_scaled": 0.0037752757666272285,
+      "geometric_difference_scaled": 2.6561595159457774e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 42,
+      "current_shear_image_scaled": 3.0563635999739937e-11,
+      "previous_shear_image_scaled": 1.085142544801291e-07,
+      "geometric_difference_scaled": 1.8271435709749535e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 42,
+      "current_shear_image_scaled": 3.1215314053102755e-09,
+      "previous_shear_image_scaled": 0.0007540597054615424,
+      "geometric_difference_scaled": 4.303823299481313e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 56,
+      "current_shear_image_scaled": 1.4519936369688371e-11,
+      "previous_shear_image_scaled": 9.32494380128301e-08,
+      "geometric_difference_scaled": 7.945568473946486e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 56,
+      "current_shear_image_scaled": 1.7200925668189536e-08,
+      "previous_shear_image_scaled": 0.000747429054193953,
+      "geometric_difference_scaled": 2.3354813118159345e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 70,
+      "current_shear_image_scaled": 8.427889514936613e-11,
+      "previous_shear_image_scaled": 1.984900003291592e-08,
+      "geometric_difference_scaled": 1.4905072653892404e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "state_index": 200,
+      "component_root": 70,
+      "current_shear_image_scaled": 1.234624652379195e-08,
+      "previous_shear_image_scaled": 0.0007364200671054902,
+      "geometric_difference_scaled": 2.1244570502093607e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 6.617444900424222e-24,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536494254487e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 7.401486830834341e-17,
+      "previous_shear_image_scaled": 7.420320090283557e-05,
+      "geometric_difference_scaled": 7.480148347736965e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 16,
+      "current_shear_image_scaled": 6.617444900424222e-24,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536494254487e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 16,
+      "current_shear_image_scaled": 7.401486830834342e-17,
+      "previous_shear_image_scaled": 7.420320090283557e-05,
+      "geometric_difference_scaled": 7.481073534117455e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 1.9371535970226217e-19,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536483152257e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 1.1641235837014874e-10,
+      "previous_shear_image_scaled": 0.0005807339918545706,
+      "geometric_difference_scaled": 2.0086204517463734e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 48,
+      "current_shear_image_scaled": 1.9371535970226217e-19,
+      "previous_shear_image_scaled": 5.21540644005114e-09,
+      "geometric_difference_scaled": 7.931536483152257e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 0,
+      "component_root": 48,
+      "current_shear_image_scaled": 1.1641235837014874e-10,
+      "previous_shear_image_scaled": 0.0005807339918545706,
+      "geometric_difference_scaled": 2.0072326730601056e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 5.421010862427522e-20,
+      "previous_shear_image_scaled": 2.5716536611319896e-07,
+      "geometric_difference_scaled": 1.428618197765806e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 7.401486830834377e-17,
+      "previous_shear_image_scaled": 0.0003543576241078483,
+      "geometric_difference_scaled": 6.410526252424258e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 16,
+      "current_shear_image_scaled": 1.3552527156068805e-20,
+      "previous_shear_image_scaled": 3.2248943260260177e-07,
+      "geometric_difference_scaled": 1.364607902232251e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 16,
+      "current_shear_image_scaled": 9.251858538542972e-17,
+      "previous_shear_image_scaled": 0.0002838943680269305,
+      "geometric_difference_scaled": 1.018829155326868e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 2.1992185779312253e-11,
+      "previous_shear_image_scaled": 1.6269864519173713e-08,
+      "geometric_difference_scaled": 1.133305848101809e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 6.116935391696827e-09,
+      "previous_shear_image_scaled": 0.0005789693576244035,
+      "geometric_difference_scaled": 2.1818891721148148e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 48,
+      "current_shear_image_scaled": 2.377953683599689e-11,
+      "previous_shear_image_scaled": 1.3193328809825016e-08,
+      "geometric_difference_scaled": 1.856565004093591e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "state_index": 200,
+      "component_root": 48,
+      "current_shear_image_scaled": 4.171065506501497e-09,
+      "previous_shear_image_scaled": 0.0005789927773200802,
+      "geometric_difference_scaled": 3.3966632999316015e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.295768089806661e-19,
+      "previous_shear_image_scaled": 4.768373695895889e-09,
+      "geometric_difference_scaled": 8.12859285437284e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 9.097533364059146e-11,
+      "previous_shear_image_scaled": 0.00020754887258896126,
+      "geometric_difference_scaled": 8.180287878416989e-09,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 2.0890980483272155e-11,
+      "previous_shear_image_scaled": 6.56594232414028e-08,
+      "geometric_difference_scaled": 1.6955648827338132e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 4.0977193849968554e-08,
+      "previous_shear_image_scaled": 0.0002047039535137086,
+      "geometric_difference_scaled": 3.6684226948927793e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.1716816921418156e-19,
+      "previous_shear_image_scaled": 4.4703523105482645e-09,
+      "geometric_difference_scaled": 2.4557639366484807e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 0,
+      "current_shear_image_scaled": 4.351091437273925e-11,
+      "previous_shear_image_scaled": 0.00010963621706264453,
+      "geometric_difference_scaled": 1.182429794613082e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 8.052219877914503e-18,
+      "previous_shear_image_scaled": 7.506405563795226e-08,
+      "geometric_difference_scaled": 8.206102053431863e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 32,
+      "current_shear_image_scaled": 1.5278381829657657e-12,
+      "previous_shear_image_scaled": 0.011408629528144566,
+      "geometric_difference_scaled": 1.7935562826587592e-09,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 64,
+      "current_shear_image_scaled": 8.7530546360348e-18,
+      "previous_shear_image_scaled": 9.869393163830509e-08,
+      "geometric_difference_scaled": 1.3111397026421834e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 0,
+      "component_root": 64,
+      "current_shear_image_scaled": 1.7164785489232753e-12,
+      "previous_shear_image_scaled": 0.012857957292175778,
+      "geometric_difference_scaled": 3.645342094155124e-09,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 1.4524476701859894e-12,
+      "previous_shear_image_scaled": 3.409415419413172e-07,
+      "geometric_difference_scaled": 1.5363006833571083e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 0,
+      "current_shear_image_scaled": 4.573658548563154e-08,
+      "previous_shear_image_scaled": 0.00010608570192054568,
+      "geometric_difference_scaled": 3.851140471210399e-08,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 3.7131891528555117e-16,
+      "previous_shear_image_scaled": 5.178972642960744e-06,
+      "geometric_difference_scaled": 1.132076065703258e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 32,
+      "current_shear_image_scaled": 1.4771448096666498e-12,
+      "previous_shear_image_scaled": 0.011418813665768246,
+      "geometric_difference_scaled": 5.4137538111308225e-09,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 64,
+      "current_shear_image_scaled": 3.049630318240071e-15,
+      "previous_shear_image_scaled": 5.046856346319073e-05,
+      "geometric_difference_scaled": 1.253114365884489e-07,
+      "fixed_dofs_zero": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "state_index": 200,
+      "component_root": 64,
+      "current_shear_image_scaled": 1.6453459908682142e-12,
+      "previous_shear_image_scaled": 0.012779710128130867,
+      "geometric_difference_scaled": 4.681694377225293e-09,
+      "fixed_dofs_zero": true
+    }
+  ],
+  "largest_edge_system": 3,
+  "largest_closure_system": 3,
+  "largest_beam_system": 5,
+  "new_neural_parameters": 0,
+  "scope": "Current geometric compatibility and positive coarse factors; not full task, trained-stage or speed acceptance"
+}

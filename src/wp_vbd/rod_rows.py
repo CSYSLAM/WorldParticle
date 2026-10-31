@@ -25,13 +25,36 @@ def rotate_pinned(q, vector):
     return vector * c + v * d + torch.linalg.cross(v, vector) * q[..., 3:] * 2
 
 
-def coordinates(position, rotation, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist):
+def measure_pinned(parent, child):
+    """Finite curvature and Bishop spin in the pinned material convention.
+
+    The explicit material axes and inverse-rotation polynomial matter for
+    curved rods: a last-bit strain difference is amplified by damping / h.
+    The caller admits only the nonsingular tangent domain (cosine > -.9).
+    """
+    def axes(q):
+        x, y, z, w = q.unbind(-1)
+        tangent = torch.stack((2*(x*z+y*w), 2*(y*z-x*w), 1-2*(x*x+y*y)), -1)
+        normal = torch.stack((1-2*(y*y+z*z), 2*(x*y+z*w), 2*(x*z-y*w)), -1)
+        return tangent, normal
+    t0, m0 = axes(parent)
+    t1, m1 = axes(child)
+    denominator = (1+(t0*t1).sum(-1).clamp(-1, 1)).clamp_min(1e-8)
+    curvature = (2/denominator)[..., None]*torch.linalg.cross(t0, t1)
+    curvature = curvature*(20/curvature.square().sum(-1, keepdim=True).clamp_min(1e-20).sqrt()).clamp_max(1)
+    transported = so3.normalize(m0-((m0*t1).sum(-1)/denominator)[..., None]*(t0+t1))
+    twist = torch.atan2((t1*torch.linalg.cross(transported, m1)).sum(-1), (transported*m1).sum(-1))
+    bend = rotate_pinned(so3.conjugate(parent), curvature)
+    return torch.cat((bend[..., :2], twist[..., None]), -1)
+
+
+def coordinates(position, rotation, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist, *, pinned=False):
     qa = so3.multiply(rotation[..., 0, :], anchor_qp)
     qb = so3.multiply(rotation[..., 1, :], anchor_qc)
     pa = position[..., 0, :] + rotate_pinned(rotation[..., 0, :], anchor_p)
     pb = position[..., 1, :] + rotate_pinned(rotation[..., 1, :], anchor_c)
     gap = rotate_pinned(so3.conjugate(qa), pb - pa)
-    measure = rod_measure(qa, qb)
+    measure = measure_pinned(qa, qb) if pinned else rod_measure(qa, qb)
     twist = measure[..., 2:] - rest_twist[..., None]
     angular = torch.cat((measure[..., :2] - rest_bend[..., :2], torch.atan2(torch.sin(twist), torch.cos(twist))), -1)
     return torch.cat((gap, angular), -1)
@@ -58,6 +81,7 @@ class RodContext:
     friction_metric: torch.Tensor
     dt: float
     alpha: float = 0.
+    geometry_fp64: bool = False
 
     def numeric_trial(self, current):
         return replace(self, dual=compliant_dual_step(self.dual, current - self.alpha * self.initial, self.stiffness, self.rho))
@@ -89,7 +113,7 @@ def evaluate(position, rotation, body_com, anchor_p, anchor_c, anchor_qp, anchor
         delta = position.new_zeros(*position.shape[:-1], 6, requires_grad=True)
         q = so3.multiply(so3.exp(delta[..., 3:]), rotation)
         x = position + delta[..., :3] + (rotate_pinned(rotation, body_com) - rotate_pinned(q, body_com))
-        strain = coordinates(x, q, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist)
+        strain = coordinates(x, q, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist, pinned=context.geometry_fp64)
         jacobian = torch.stack([torch.autograd.grad(strain[..., column].sum(), delta, retain_graph=True, create_graph=enabled)[0] for column in range(6)], -3)
     if not enabled:
         strain, jacobian = strain.detach(), jacobian.detach()

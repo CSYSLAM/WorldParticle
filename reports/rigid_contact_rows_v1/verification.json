@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "mode": "compliant",
+      "contacts": 240,
+      "maximum_wrench_difference": 6.103515625e-05,
+      "maximum_metric_difference": 0.0302734375,
+      "equal_opposite_pair_force_exact": true,
+      "fp64_self_metric_psd": true
+    },
+    {
+      "mode": "legacy_hard",
+      "contacts": 240,
+      "maximum_wrench_difference": 0.000213623046875,
+      "maximum_metric_difference": 0.001220703125,
+      "equal_opposite_pair_force_exact": true,
+      "fp64_self_metric_psd": true
+    },
+    {
+      "mode": "legacy_soft",
+      "contacts": 240,
+      "maximum_wrench_difference": 0.0008544921875,
+      "maximum_metric_difference": 0.90625,
+      "equal_opposite_pair_force_exact": true,
+      "fp64_self_metric_psd": true
+    }
+  ],
+  "device": "cpu",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "operator_sha256": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+  "compliant_dual_matches_and_preserves_input": true,
+  "contact_numerical_weight_policy_matches": true,
+  "pair_metric_cross_blocks_and_psd": true,
+  "coulomb_bounds_checked": true,
+  "same_batch_poison_isolation": true,
+  "coincident_surface_anchor_global_moment_error": 1.1102230246251565e-16,
+  "new_demo_training_admissions": 0,
+  "scope": "Independent local contact wrenches, friction regimes and PSD solve metrics only. No collision generation, contact identity/history lifecycle, continuous feasibility, complete learned integration or demo acceptance is claimed.",
+  "reference_kernel_sha256": "61b9c28f001c2a368a9c6cde71472ad486a1327b047cd95b2ca792a35af92816",
+  "verification_script_sha256": "60f4ee080b8448ab5e1c55b308fa0776c5d45acb9b8cf4747e26056eddbebf0f",
+  "comparison_tolerances": {
+    "wrench": {
+      "rtol": 5e-05,
+      "atol": 5e-05
+    },
+    "self_metric": {
+      "rtol": 5e-05,
+      "atol": 0.003
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "status": "PASS",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rows_checked": 90,
+      "maximum_force_or_torque_difference": 1.2658536434173584e-05,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 1.9351026619990167e-09,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "fp64_rotation_identities_use_unit_quaternions": true,
+      "fp32_source_force_poses_unchanged": true,
+      "numeric_trial_owns_its_dual": true
+    },
+    {
+      "status": "PASS",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "rows_checked": 120,
+      "maximum_force_or_torque_difference": 0.000461578369140625,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 7.489424423254528e-11,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "fp64_rotation_identities_use_unit_quaternions": true,
+      "fp32_source_force_poses_unchanged": true,
+      "numeric_trial_owns_its_dual": true
+    }
+  ],
+  "scope": "Independent local residual and positive-metric checks on authored states; does not certify full-model trajectories, task quality or speed.",
+  "device": "cpu",
+  "source_root": ".local/official_substeps_v1",
+  "physical_call_indices": [
+    0,
+    200
+  ]
+}

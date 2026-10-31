@@ -7,9 +7,9 @@ from .runtime import CapturedStepper
 
 
 class LearnedExampleSolver:
-    def __init__(self,model,scene,initial,dt,wp):
+    def __init__(self,model,scene,initial,dt,wp,*,learned=True):
         self.model=model;self.scene=scene;self.dt=dt;self.wp=wp
-        self.graph=CapturedStepper(model,scene,initial,dt)
+        self.graph=CapturedStepper(model,scene,initial,dt,learned=learned)
         self.steps=0;self.last_diagnostic=None
         self.on_substep=None
         self.history=None if initial.history is None else {key:value.clone() for key,value in initial.history.items()}

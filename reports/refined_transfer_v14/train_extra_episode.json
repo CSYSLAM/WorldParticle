@@ -1,0 +1,26 @@
+{
+  "status": "REFINEMENT_CHECKED",
+  "demo": "vbd.example_cable_twist_transfer",
+  "episode": "train_extra",
+  "split": "train",
+  "parameter_factor": 1.25,
+  "sources": [
+    {
+      "path": ".local/refined_transfer_v14/train_extra_cpu128.npz",
+      "sha256": "bc958b88a870025a11df12c0c40c54d37afe75d587e2b52fa1a89ead46b2f826",
+      "iterations": 128,
+      "terminal_check": "PASS"
+    },
+    {
+      "path": ".local/refined_transfer_v14/train_extra_cpu256.npz",
+      "sha256": "1e9ed985d917725b16cbb2f3a86a17463f3196b3608e8e22b7d9a61cc8a41064",
+      "iterations": 256,
+      "terminal_check": "PASS"
+    }
+  ],
+  "refinement_report": "reports/refined_transfer_v14/train_extra_refinement.json",
+  "within_refinement_limits": true,
+  "training_admission_granted": false,
+  "config_sha256": "89a109dc30339f496c01d57b4c4a51c70c698d01314aa43fefdfe2e3646f3a58",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3"
+}

@@ -1,0 +1,30 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "PASS",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rows_checked": 90,
+      "maximum_force_or_torque_difference": 1.2658536434173584e-05,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 1.290500191100893e-09,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "numeric_trial_owns_its_dual": true
+    },
+    {
+      "status": "FAIL",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "error": "Tensor-likes are not close!\n\nMismatched elements: 27 / 180 (15.0%)\nGreatest absolute difference: 5.462851441975433e-06 at index (42, 2) (up to 2e-07 allowed)\nGreatest relative difference: inf at index (30, 2) (up to 0 allowed)",
+      "diagnostic": null
+    }
+  ],
+  "scope": "Independent local residual and positive-metric checks on authored states; does not certify full-model trajectories, task quality or speed.",
+  "device": "cpu",
+  "source_root": ".local/official_substeps_v1",
+  "physical_call_indices": [
+    0,
+    200
+  ]
+}

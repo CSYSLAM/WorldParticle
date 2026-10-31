@@ -1,0 +1,10 @@
+{
+  "status": "FAIL",
+  "demo": "vbd.example_cable_twist_transfer",
+  "physical_call_index": 0,
+  "scaled_shear": 0.00011173792460919337,
+  "original_limit": 3e-05,
+  "reason": "Orthogonalizing the new flexure against a beam block containing an intentionally extensional axial field reintroduced axial strain.",
+  "rod_solver_sha256": "5ebeeea07af0ed1a98c38749f5721b6bb7a8bc211ceef845f1ffbc4ed10b7bac",
+  "threshold_unchanged": true
+}

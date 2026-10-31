@@ -1,0 +1,10 @@
+{
+  "status": "STRICT_COMPARISON_FAILURE",
+  "wrench_mismatched_elements": 2,
+  "wrench_elements": 2880,
+  "maximum_absolute_wrench_difference": 0.00031281,
+  "maximum_relative_wrench_difference": 0.00062581,
+  "rtol": 5e-05,
+  "atol": 5e-05,
+  "scope": "Initial random local probe used a non-tangential friction C0, outside the pinned caller contract. Failure cause not yet established; retained before correcting input generation."
+}

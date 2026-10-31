@@ -1,0 +1,7 @@
+{
+  "status": "CUDA_CAPTURE_FAILED",
+  "operator": "rank-revealing 3x3 closure eigendecomposition",
+  "cpu_geometry_check": "PASS",
+  "neural_weights_changed": false,
+  "action": "Replace eigendecomposition with an explicitly regularized 3x3 closure solve and recheck geometric error"
+}
