@@ -1,0 +1,62 @@
+{
+  "authored20": [
+    {
+      "object": 4,
+      "plane_rms": 0.1638119804475329,
+      "radius_rms": 0.34169067660785385,
+      "max_final_speed": 2.312020778656006
+    },
+    {
+      "object": 5,
+      "plane_rms": 0.1230084174793007,
+      "radius_rms": 0.33412285662351543,
+      "max_final_speed": 2.4466676712036133
+    },
+    {
+      "object": 6,
+      "plane_rms": 0.13817477538953998,
+      "radius_rms": 0.30857856078408813,
+      "max_final_speed": 2.247765064239502
+    }
+  ],
+  "reference128": [
+    {
+      "object": 4,
+      "plane_rms": 0.14105945080583743,
+      "radius_rms": 0.35730610988165806,
+      "max_final_speed": 2.0410258769989014
+    },
+    {
+      "object": 5,
+      "plane_rms": 0.12423722056027123,
+      "radius_rms": 0.37908213440112776,
+      "max_final_speed": 2.284731388092041
+    },
+    {
+      "object": 6,
+      "plane_rms": 0.07536432103169328,
+      "radius_rms": 0.2923649690245879,
+      "max_final_speed": 3.457324981689453
+    }
+  ],
+  "new_cycle": [
+    {
+      "object": 4,
+      "plane_rms": 0.009518713875523277,
+      "radius_rms": 0.27266246021587826,
+      "max_final_speed": 0.10457319766283035
+    },
+    {
+      "object": 5,
+      "plane_rms": 0.09554627650572364,
+      "radius_rms": 0.2859862152225329,
+      "max_final_speed": 0.08540893346071243
+    },
+    {
+      "object": 6,
+      "plane_rms": 0.007582056332241935,
+      "radius_rms": 0.27298691582118884,
+      "max_final_speed": 0.09194807708263397
+    }
+  ]
+}

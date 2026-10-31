@@ -2,6 +2,8 @@
 
 用户要求覆盖固定 Newton 的全部相关 VBD demo，已有四个场景只保留为回放样本，不能作为研究收尾。清单仍为 `configs/vbd_demo_inventory.json` 中的 51 项，不因关节、接触或耦合困难删掉案例。
 
+当前：51/51 份原始 trace 完整，10/51 项实际参与训练；v10 新阶段完成 160 次优化，v11 是保持神经权重不变的算子原型。完整任务结果、窗口命令及教师预算问题见本文后半部分，不将这些阶段合并成全量验收通过。
+
 实时状态由以下命令从实际记录生成：
 
 ```bash
@@ -20,7 +22,7 @@
 .venv/bin/python scripts/collect_official_substeps.py --frames 120
 ```
 
-整批监督入口是 `.venv/bin/python scripts/run_all_demo_collection.py`。配置 `configs/all_demo_collection.json` 固定串行 GPU、20 GiB 输出和 2 小时监督预算，自动保留旧尝试、补采缺失字段、做完整性校验及更新实际训练计数；不擅自启动尚未获准的数据训练。任务状态和 PID 在 `reports/official_substeps/collection_job.json`。达到预算会保留数据和失败状态，不把部分结果当作整批完成。
+整批监督入口是 `.venv/bin/python scripts/run_all_demo_collection.py`。配置 `configs/all_demo_collection.json` 固定串行 GPU、20 GiB 输出和 2 小时监督预算，自动保留旧尝试、补采缺失字段、做完整性校验及更新实际训练计数。训练接入仍需满足对应场景的物理状态和算子契约。任务状态和 PID 在 `reports/official_substeps/collection_job.json`。达到预算会保留数据和失败状态，不把部分结果当作整批完成。
 
 保留原始 `Example.step`、外力、控制、资产、时间步、迭代数、摩擦和自接触；只关闭构造时的 CUDA 捕获，使 Python 能观察每次真实调用。参考侧仍使用固定 Newton 环境和单独的 MuJoCo 3.16 覆盖目录，串行执行。
 
@@ -60,4 +62,169 @@
 .venv/bin/python scripts/validate_substep_tapes.py
 ```
 
-局部算子检查不能替代完整学习步进。下一项需要把独立的数值状态、物理历史和 body-origin 表示接入共享模型、CUDA 重放、训练展开、拒绝回滚与原生窗口，再逐 demo 产生真实训练抽样记录。一般刚体接触、驱动/限位、VF/EE 连续运动保护、多求解器反力接口仍须逐项实现和验证。保持所有 51 项在清单中，只有实际参与优化才计入“已训练”，只有完整新模型推理结果经过复核才计入“验收通过”。
+局部算子检查不能替代完整学习步进。以下记录后续的实际接入；一般刚体接触、驱动/限位、VF/EE 连续运动保护、多求解器反力接口仍须逐项实现和验证。保持所有 51 项在清单中，只有实际参与优化才计入“已训练”，只有完整新模型推理结果经过复核才计入“验收通过”。
+
+## 六个原版 cable 场景的共享历史模型
+
+当前 51/51 原版场景的 feature-set 3 物理子步 trace 已通过完整性检查，证据是 `reports/official_substeps/integrity.json`。这不等于 51 项已进入优化。
+
+新增 `rod_compliant_alm_v1` 物理契约接入 `MixedSolver`，使用同一套 109332 参数的关系网络、材料 FiLM 和 coarse gain；不按 demo 切换权重。契约选择物理关系算子，demo 名只用于入口清单及数据记录。它只接收无接触、单一 owned rigid integration 的 FREE/ROD 场景。当前增加 bend stiffness、bend/twist analytic、Dahl hysteresis、Michell threshold、torsion material mapping、twist transfer 六项。
+
+状态显式携带 origin 位姿、COM 线速度、世界角速度、ALM dual、Dahl kappa/increment/stress、previous pose 及 reset。数值乘子在固定四次展开中更新；物理记忆只在整个子步被接受后提交一次。拒绝会同时恢复位姿、速度和全部历史；保存/重启和 CUDA 重放都复制完整状态。外力/力矩和当前固定端控制是输入，未来标签不参与推理。
+
+每个展开用稀疏局部 6×6 度量与最多六列的 rod 粗空间，五档固定候选；没有全局收敛循环和 VBD 回退。粗空间由资产拓扑、固定端及 rest 几何构造，含梁弯曲、轴向与扭转模式。细长杆的粗 Gram 直接在 FP64 累加正项，局部 6×6 求逆也在 FP64，避免先做 FP32 大刚度相减所引入的批次形状敏感性。
+
+新增每项四份完整参数 episode：1.0/1.25 用于训练、0.8 用于验证、1.1 完全留出。实际参考侧修改物理刚度并调用模型属性刷新，保持原版控制与数值预算。bend stiffness 记录完整 480 帧/8 秒，Dahl 记录 840 帧/14 秒以覆盖卸载和稳定；其余四项当前为 120 帧/2 秒，尚不能宣称其更长解析任务全部通过。旧场景回放保留，合计 36 train、12 validation、12 test。
+
+```bash
+.venv/bin/python scripts/prepare_history_training.py --generate
+.venv/bin/python scripts/verify_history_runtime.py \
+  --config configs/shared_history_v9.json \
+  --checkpoint checkpoints/shared_history_v9/shared_strict.pt \
+  --report reports/rod_history_v9/verification.json
+.venv/bin/python scripts/run_mixed.py train --config configs/shared_history_v9.json
+.venv/bin/python scripts/finalize_official_checkpoint.py \
+  --config configs/shared_history_v9.json \
+  --output-config configs/shared_history_candidate.json
+.venv/bin/python scripts/evaluate_history_suite.py --include-legacy \
+  --config configs/shared_history_v9.json \
+  --checkpoint checkpoints/shared_history_v9/shared_strict.pt
+```
+
+训练阶段使用两步展开、共享梯度存储及先覆盖全部训练 episode 的抽样策略；只有 `optimizer.step()` 成功后才增加对应场景计数。运行中的 `training.json` 每 20 次更新保存进度，最终仍按验证集选择权重。评估默认覆盖六项的原参数及留出材料完整 episode，并用完全同一份 checkpoint 运行旧场景回放。
+
+已保留一次实际失败：首次训练在完成 28 次更新后，Dahl 卸载样本 7091 被拒绝。带 ALM/Dahl 线性项的增量势能为负，原相对容差误要求额外下降；改为 `delta_E <= 1e-5*abs(E_before)+1e-10` 后，同样本的连续两步通过。没有跳过样本或扩大迭代预算，旧尝试保存在 `reports/rod_history_v9/attempt1/`；`negative_merit_fix.json` 记录复现后的检查。
+
+修正后首次完整训练完成 160 次更新、覆盖全部 36 条训练 episode，但验证均分由 1.062720 变为 1.064279；六个 rod 场景改善，旧双向附件回放退步，最优仍为第 0 次。发布检查因此拒绝生成新候选，完整结果保存在 `attempt2/`。下一轮保持网络、学习率、步长、训练步数和验证标准不变，只把官方场景四倍抽样改为等权 episode 抽样，使旧混合回放占比从约 16.7% 恢复到 44.4%。未通过修改验收分数或选取训练终态强制发布。
+
+等权回放的 160 次更新也未解决退步，验证均分为 1.083256，记录在 `attempt3/`。因此将新增算子的首次校准改为阶段训练：从原 v8 权重开始，仅训练**已有的** rod 类型输入编码器，共 5760 个参数；总网络仍为 109332 参数，其余类型编码器、材料 FiLM、关系主干和两个响应 head 均冻结。没有新增 demo 专用网络或更换验证标准。六个新场景均已通过该编码器的非零反向梯度检查，冻结参数另作逐比特复核。此阶段不是所有共享参数的联合微调，其后仍需要带回放保护的联合训练研究。
+
+`verification.json` 区分原始速度差与按 dt 归一化的单步增量差。不同批次大小存在 FP32 几何舍入，不能声称逐比特相同；同一批次中毒化另一条样本时，正常样本位姿和完整历史必须逐比特不变。六项的有限反向传播、32 步执行、完整状态重启和拒绝回滚均有独立记录。完整轨迹质量和物理实时性能仍以本轮训练后的 suite/native 报告为准。
+
+校准阶段最终完成 320 次更新，验证按既定标准选择第 320 次；分数由 1.062720 降至 1.061480。冻结参数和训练源静态数组均已逐比特复核。旧四项能力由已训练父 checkpoint 保留，新六项均有真实优化抽样；总训练覆盖为 10/51，其余 41 项不能标为已训练。
+
+首次完整推演另暴露留出刚度 1.1 的第 310 步拒绝：势能先以 FP32 计算几何再转 FP64，约 `3.6e-9` 的假上升掩盖了真实下降。GPU 保存状态重现该问题；将位姿、锚点、旋转与杆应变**在计算几何前**转为 FP64 后，原状态接受，连续后续 32 步通过。没有增大根阈值、增加候选或修改神经权重。失败轨迹和旧 checkpoint 留在 `prior_merit_precision/`，独立前后对照为 `merit_geometry_cuda_diagnostic.json`。新的候选运行检查保存在 `candidate_verification.json`，完整 suite 重新开始。
+
+原生 Dahl 窗口已实际显示 4 根杆、材料/阻尼编辑和原版 frame 标记；`live_window.png`、`live_window.json` 保存执行证据。此短窗口是界面和真实推理检查，不能代替 14 秒完整任务。该次物理/墙钟比约 0.027×；每物理子步还绘制一次，因此 Viewer 的绘图 FPS 不是作者帧推进速度，更不是物理实时倍速。
+
+随后发现单纯 FP64 势能仍会与固定源码的 FP32 力学装配在算术噪声处不一致。新的接受规则显式计算同一状态下逐能量通道的 FP32/FP64 几何差额，累加绝对值作为舍入区间，并记录使用次数和最大区间。主值角跨分支不计作舍入误差；根阈值和五档候选不变。原参数弯曲案例 4718/4800 步使用了该区间，最大约 `1.75e-6 J`，所以不能宣称严格势能单调下降。完整结果显示修正前后的整段位置误差近似相同，修正用于避免数值拒绝，没有消除模型误差。
+
+`v9` 已完成六项的原参数及留出参数 episode 推演，均无 NaN 或中断，但 Michell 的实际屈曲任务失败：参考非平面 RMS 约 0.12–0.16 m，模型约 0.0006 m。`suite/summary.json` 因此记录 `QUALITY_FAILURE_RECORDED`；不将“步数跑完”写成验收通过。其余尚未执行的旧回放检查在已确定新失败后中止，不能计入本轮执行数量。
+
+## 闭环粗空间及速度运输
+
+Michell 暴露了旧粗空间的逻辑缺口：浮动闭环只有六个刚体模式，内部弯扭只能依赖固定四次局部更新，导致屈曲被压制。新 `shared_cycle_v10` 按资产闭环拓扑构造六个内部 Fourier 弯曲/扭转模式，不识别 demo 名，也不增加神经参数。
+
+模式在每次内部更新中用**当前** rod Jacobian 的三个平移行重建：每条边一个 3×3 变换，闭合误差通过一个 3×3 系统消除，再用一次前缀和积分平移。这样模式不会因大变形重新引入高剪切刚度。内部模式与当前六个刚体模式在质量度量下分离，刚体模式使用解析单位增益，内部模式用共享网络的标量增益。闭环使用共同 trust 缩放，避免逐点截断破坏模式。辅助定位弦退化时切换到合法的姿态框架，不将辅助坐标退化误报为物理状态非法。
+
+随后增加一次受势能和舍入区间保护的质量度量速度运输，再执行原固定四次受力更新。它只读取当前速度、位姿和物理参数；无教师查询和完整求解回退。边/闭合系统最多 3×3，动态粗块最多 6×6。新增算子成本必须计入推理时间，目前仍明显慢于物理实时。
+
+`reports/rod_cycle_v10/mode_verification.json` 包含初始和已屈曲状态的独立几何差分、当前剪切像、质量正交及正定粗块检查，全部通过；参考几何剪切像最大约 `1.07e-15`。六场景 CUDA 重放、批次隔离、完整状态重启、拒绝回滚和反向检查也通过。曾捕获批量索引赋值的 PyTorch CUDA 广播错误，改为显式扩展尺寸后复核；没有放宽检查阈值。
+
+使用相同父权重的算子原型在原 Michell 控制器下完整完成 360 帧/6 秒，原版 `test_final` 为 PASS；`michell_native_proto.json` 记录完整 VBD 和轨迹读取均为 0。原型 checkpoint 明确标为本阶段第 0 次更新，不能冒充新结构已经训练。之后的 `configs/shared_cycle_v10.json` 校准独立记录在新目录，仍只调整已有 rod 编码器。
+
+自由闭环的长轨迹可能有不同屈曲相位。新阶段在训练开始前声明：保留世界坐标 pose loss，另以自由环协方差谱评价尺寸与非平面程度，并将 Michell 验证窗口延长至 2 秒。旧 v9 验证分数不能与该阶段直接比较；完整原版任务检查继续独立执行。不同帧的位置误差不能独自决定闭环任务成功。
+
+`shared_cycle_v10` 已完成 160 次真实优化，验证选择第 160 次，分数为 `2.244585 → 1.783710`；训练源数组、冻结权重和共享梯度存储复核通过。总神经参数仍为 109332，此阶段只校准已有 rod 编码器的 5760 个参数。当前严格候选为 `checkpoints/shared_cycle_v10/shared_strict.pt`，SHA256 为 `a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c`。训练后的原 Michell 360 帧/6 秒也通过原版终态检查，记录在 `reports/rod_cycle_v10/michell_native_trained.json`。
+
+原生窗口入口现在默认加载这份单一候选：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-official-live.sh --demo vbd.example_cable_michell_threshold
+./run-official-live.sh --demo vbd.example_cable_dahl_hysteresis \
+  --material-scale 1.1 --damping-scale 0.8
+```
+
+两条命令都使用原版资产、控制器和渲染，窗口可编辑材料及阻尼后应用重置。六项纯 rod 场景本来没有接触，摩擦参数在此没有物理作用，入口会明确拒绝无效覆盖；需要摩擦和五类接地同屏时仍使用 `./run-coupled-live.sh`。两者的模型与能力边界在报告中分别记录，不能把后者的受限接地算子宣称为官方一般接触已接通。
+
+当前物理/墙钟比只有约 0.02–0.04×，窗口展示的是实际在线生成过程，尚未达到 1× 物理实时。完整测试保留原时间步与全部子步，不靠减少物理子步提高帧速。逐项结果在 `reports/rod_cycle_v10/native/`，原版终态断言失败与数值中断分别记录；全部 51 项的最终验收仍未完成。
+
+最新检查与复现命令：
+
+```bash
+.venv/bin/python scripts/verify_history_runtime.py
+.venv/bin/python scripts/verify_history_native.py
+.venv/bin/python scripts/run_mixed.py train --config configs/shared_cycle_v10.json
+.venv/bin/python scripts/finalize_official_checkpoint.py \
+  --config configs/shared_cycle_v10.json \
+  --output-config configs/shared_cycle_candidate.json
+.venv/bin/python scripts/update_official_coverage.py \
+  --training-report reports/rod_cycle_v10/training.json
+.venv/bin/python scripts/audit_training_coverage.py
+```
+
+重新训练或重新封装 checkpoint 后应重新执行运行与原生测试；检查报告按文件 SHA256 匹配，旧候选的终态结果不能自动转给新权重。
+
+## 参考预算审计的新增发现
+
+弯曲刚度案例原作者 20 次迭代的 8 秒参考端点位移约 0.211 m。相同资产、载荷和时间步，独立 CPU 参考改为 128 次后为 0.0669 m；新模型约 0.0558 m。CPU 的 20 次结果约 0.2114 m，与原 GPU 参考相符。证明作者预算在此例存在显著数值偏差，不能把全部差异都解释为材料或网络错误，也不能把 128 次结果冒充充分收敛认证。审计数据保存在 `reference_budget/`，没有混入训练 manifest。
+
+独立前向积分在较晚真实输入上与固定源码对照通过，最大位置差 0、四元数差约 `5.96e-8`。较晚的局部力对照另有一项严格检查失败：Dahl 第 1199 步最大力/力矩差约 `2.86e-3`，原有 `3e-4` 绝对阈值未通过；失败及按固定源码进行主值角减法后的复查均保留。它不等于全模型任务失败，也不能写成完整物理算子精度认证通过，后续仍需分解高阻尼下的浮点几何误差。
+
+进一步的独立分解已将该差异定位到应变求值：当前与上一步 angular strain 的差别约 `1e-8–4.5e-8`，`kd/h` 最大为 45000。仅在核验中以源码应变替换两侧输入、保留本模型 Jacobian 和装配，力差即降为 `3.81e-6` 并落入原阈值；不是 Jacobian/虚功装配的量级错误。此步骤只用于定位算术来源，源码应变从未进入模型推理或训练。原完整对照依旧为 FAIL，结构化分解保存在 `reports/rod_cycle_v10/late_force_diagnostic.json`，可重跑：
+
+```bash
+CUDA_VISIBLE_DEVICES='' .venv/bin/python scripts/verify_rod_rows.py \
+  --source-root .local/official_substeps_v1 --indices 1199 \
+  --report reports/rod_cycle_v10/late_force_diagnostic.json
+```
+
+该命令会按原严格阈值以非零状态退出，并保存失败及分解；不通过放宽阈值将其改成 PASS。
+
+## 完整任务结果及边界运输原型
+
+v10 同一份已训练权重已完成六项原始控制器的完整任务，推理无完整 VBD、无轨迹读取、无数值中断。严格断言通过与否如下，不能只统计完成步数：
+
+| 原版任务 | 时长 | 原版终态检查 |
+| --- | --- | --- |
+| bend stiffness | 8 s | PASS |
+| bend/twist analytic | 6.5 s | FAIL：弯曲角 RMS 最大约 2.92°，阈值 0.02° |
+| Dahl hysteresis | 14 s | FAIL：弹性挠度约 0.0194 m，低于原门槛 0.03 m；参考预算问题另见下文 |
+| Michell threshold | 6 s | PASS |
+| torsion material mapping | 8.5 s | FAIL：扭转分布 RMS 13.78° |
+| twist transfer | 6.5 s | FAIL：V 形弯折前扭转约 0.47°，未达到 8° |
+
+旧耦合 v4 的 240 步输出与保存基线逐比特相同，四个位姿/速度字段差均为 0；没有把旧耦合默认入口换成退步的权重。v10 的材料 1.1 留出 Michell 另外完成 2 秒推演，真实屈曲恢复，但世界坐标位置误差仍约 26%–29% L；形状谱、中心化形状图与原始误差同时保存，不能用形状指标掩盖原始误差。汇总为 `reports/rod_cycle_v10/summary.json`。
+
+长任务揭示双端固定的旧 `s(1-s)` 单扭转模式不能及时把端点变化传入内部。v11 原型保留 v10 **全部神经张量逐比特不变**，依次比较以下物理空间变化：
+
+1. 对自由 DOF 限制后的线性边界场，完整材料映射误差降到约 0.435°。
+2. 使用每个刚体当前局部材料切线的三个扭转场：两端线性场及中点帽函数。扭转 3×3 块与余下五个梁场在当前 SPD 度量下分离，完整误差进一步降到约 0.104°。
+3. 在固定四次受力更新前，对已有速度作一次质量度量的受保护运输；相同势能/舍入区间决定是否使用，不读取未来状态。材料映射完整 8.5 秒通过原版全部断言，RMS 约 **0.00498°**。
+
+这些变化没有增加神经参数，没有按 demo 切换权重。梁块最大 5×5、扭转块 3×3；闭环仍保持原有最多 6×6 的独立块。固定 DOF、当前度量正交、独立几何差分、六场景 CUDA 重放/重启/批次隔离、拒绝回滚和有限反向均通过。独立匀速扭转探针中，单步角度误差从物理增量的约 0.56% 降到 0.038%。它不等于完整端到端精确梯度或全场景收敛证明。
+
+速度运输原型还完整运行了弯曲杆传播与 Dahl。曲杆依旧未过严格检查：V 形弯折前约 6.52°，半圆后半段最大约 5.60°，均未达到相应的 8° 门槛。独立的原源码 128 次迭代完整任务可以通过，故该问题仍需修正弯曲与扭转的耦合空间，不能归咎于教师或改门槛。
+
+当前原型为 `checkpoints/shared_boundary_v11/material_velocity_probe.pt`，SHA256 `20bfcfc669f301a36244e184f4d55a862ee45593969663929b23d08946ae9e12`。其网络来自已训练 v10，本算子阶段优化更新为 **0**，不能冒充又训练了一轮；实际训练覆盖仍为 10/51。原型的完整测试仅覆盖上述三个开放杆任务，其他场景有短运行检查，不虚报 v11 六项长时验收。真实窗口已开过并保存截图，执行与比较汇总在 `reports/rod_boundary_v11/summary.json`。
+
+```bash
+./run-official-live.sh --demo vbd.example_cable_torsion_material_mapping \
+  --checkpoint checkpoints/shared_boundary_v11/material_velocity_probe.pt
+
+CUDA_VISIBLE_DEVICES='' .venv/bin/python scripts/probe_rod_boundary.py
+CUDA_VISIBLE_DEVICES='' .venv/bin/python scripts/verify_material_twist_modes.py
+.venv/bin/python scripts/verify_history_runtime.py \
+  --config configs/shared_material_velocity_probe.json \
+  --checkpoint checkpoints/shared_boundary_v11/material_velocity_probe.pt \
+  --report reports/rod_boundary_v11/velocity_runtime.json
+```
+
+三个 `*_probe.json` 配置记录算子实验，不是新增优化结果。需要复现实验时，`scripts/prepare_rod_operator_probe.py` 可从已训练父权重创建新的不可覆盖原型，并明确记录零新增优化步；不要覆盖用于已有报告的 checkpoint。新生成文件的哈希须用于新的独立检查。
+
+## 教师预算必须与材料参数分开
+
+Dahl 的独立 CPU 审计保留同一 h、载荷及控制。按原版相同的胶囊起点测点，前三秒的弹性挠度峰值分别为：10 次约 0.1364 m、128 次约 0.02276 m、512 次约 0.02018 m、1024 次约 0.02016 m。512/1024 的控制/外力逐比特相同；整段最大位置差约 `3.64e-5 m`、最大姿态差约 `3.84e-5 rad`。默认 10 次 CPU/GPU 的最大位置差约 `4.96e-5 m`，不足以解释数倍的挠度差。此前较粗的比较曾使用 body origin；正式模型比较已统一为原版 `node_xyz` 测点，不能混用两者。
+
+新模型前三秒的弹性及 Dahl 挠度峰值相对 1024 次参考约低 8.6%/8.5%。完整 14 秒 512 次参考另外记录在 `.local/rod_boundary_v11/dahl_cpu512_full.npz`；与最新算子推演对照，弯曲曲线 RMSE/参考峰值约 5.03%/6.36%，Dahl 扭转反力约 0.243%。反力按原版 joint range 平均，包含 FREE 根行的零项且未含黏性力矩；不能只平均 rod 行。弹性反力在该均值诊断下由端点运动几乎直接决定，不能单独作为内部传播精度证据。加载、卸载、残余应力及回线均有实际曲线，图与指标在 `reports/rod_boundary_v11/dahl_full_comparison/`。这比把默认 10 次轨迹全部当成材料真值更有解释力，但 **512/1024 的完整 14 秒收敛对照尚未完成**，不能把三秒对照扩写到整个周期。
+
+原版挠度至少 0.03 m 的断言连高预算参考也不满足，因此保留严格 FAIL，并单独报告其对数值预算的依赖。当前十场景训练明确属于作者预算的诊断阶段；根据目标文档的 P1 要求，下一轮扩训需先替换和认证教师，不继续扩大已知欠收敛标签。全量 trace 完整性、真实优化次数、充分收敛教师和最终推理验收在进度表中分别记录。
+
+v11 的这些增益来自几何/物理空间修正，不能归因于新增学习更新；下一轮仍须使用合格教师联合训练，并做相同预算关闭学习分支的消融。单位/分辨率和跨资产的独立分量尺度、一般接触、自接触与所有 51 项的最终验收仍未认证。
+
+```bash
+.venv/bin/python scripts/audit_dahl_reference_budget.py
+.venv/bin/python scripts/plot_dahl_reference_comparison.py
+.venv/bin/python scripts/summarize_rod_probe.py
+```

@@ -1,10 +1,10 @@
 {
   "candidate_count": 51,
-  "substep_trace_ready": 37,
-  "substep_trace_current_format_ready": 15,
+  "substep_trace_ready": 51,
+  "substep_trace_current_format_ready": 51,
   "required_trace_feature_set": 3,
-  "actually_sampled_in_shared_training": 4,
-  "not_yet_trained": 47,
+  "actually_sampled_in_shared_training": 10,
+  "not_yet_trained": 41,
   "all_trained": false,
   "all_inference_accepted": false,
   "scope": "A substep trace is data preparation only; the trained column requires actual optimizer sampling counts. Original terminal checks do not imply visual, accuracy or speed acceptance.",
@@ -13,7 +13,7 @@
       "id": "basic.example_basic_conveyor",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -21,13 +21,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_conveyor_forces",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 240,
       "actual_sampled_training_updates": 0,
@@ -35,25 +36,27 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_dzhanibekov",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 480,
-      "actual_sampled_training_updates": 25,
+      "actual_sampled_training_updates": 8,
       "trained": true,
-      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
-      "pending_operators": []
+      "inference_acceptance": "NOT_ACCEPTED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_joints",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -61,13 +64,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_mimic_joint",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 120,
       "actual_sampled_training_updates": 0,
@@ -75,13 +79,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_shapes",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 600,
       "actual_sampled_training_updates": 0,
@@ -89,13 +94,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_urdf",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -103,13 +109,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_bundle_hysteresis",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -118,13 +125,14 @@
       "pending_operators": [
         "Dahl_material_history",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_cross_slide_table",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -133,13 +141,14 @@
       "pending_operators": [
         "persistent_contact_and_friction_history",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_initial_rest_pose",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 600,
       "actual_sampled_training_updates": 0,
@@ -147,13 +156,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_pile",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -162,13 +172,14 @@
       "pending_operators": [
         "persistent_contact_and_friction_history",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_plectoneme",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 960,
       "actual_sampled_training_updates": 0,
@@ -177,13 +188,14 @@
       "pending_operators": [
         "persistent_contact_and_friction_history",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_twist",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -191,13 +203,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_y_junction",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 2400,
       "actual_sampled_training_updates": 0,
@@ -205,29 +218,31 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_bending",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_franka",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
@@ -235,70 +250,75 @@
         "external_solver_coupling_state_and_reactions",
         "rigid_contacts_and_joint_ALM_state",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_hanging",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_poker_cards",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 2400,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_rollers",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_twist",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "COLLECTION_FAILED",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_balance_bird",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -306,13 +326,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_contacts_rj45_plug",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 720,
       "actual_sampled_training_updates": 0,
@@ -320,13 +341,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_domino_spiral",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -334,13 +356,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_newton_cradle",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -348,13 +371,14 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_franka_cable_ik_pick_place",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
       "actual_sampled_training_updates": 0,
@@ -363,13 +387,14 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 0,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 9600,
       "actual_sampled_training_updates": 0,
@@ -378,13 +403,14 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_vbd_admm_solver",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 2,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1920,
       "actual_sampled_training_updates": 0,
@@ -393,13 +419,14 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_vbd_coupled_solver",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
       "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
-      "trace_feature_set": 2,
+      "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 960,
       "actual_sampled_training_updates": 0,
@@ -409,7 +436,8 @@
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_proxy_joint_gripper",
@@ -424,7 +452,8 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_rigid_soft_contact",
@@ -439,7 +468,8 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_softbody_dropping_to_cloth",
@@ -454,7 +484,8 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_softbody_gift",
@@ -469,7 +500,8 @@
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_vbd_dat_rigid_soft",
@@ -485,7 +517,8 @@
         "coupled_solver_world_views_controls_and_reactions",
         "rigid_contacts_and_joint_ALM_state",
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_vbd_mpm_coupled_solver",
@@ -499,7 +532,8 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_xpbd_vbd_coupled_solver",
@@ -513,7 +547,8 @@
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "coupled_solver_world_views_controls_and_reactions"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "softbody.example_softbody_franka",
@@ -528,7 +563,8 @@
       "pending_operators": [
         "external_solver_coupling_state_and_reactions",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "softbody.example_softbody_hanging",
@@ -537,10 +573,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
-      "actual_sampled_training_updates": 24,
+      "actual_sampled_training_updates": 12,
       "trained": true,
-      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
-      "pending_operators": []
+      "inference_acceptance": "NOT_ACCEPTED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_bend_stiffness",
@@ -549,12 +586,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "actual_sampled_training_updates": 16,
+      "trained": true,
+      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_bend_twist_analytic",
@@ -563,12 +599,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "actual_sampled_training_updates": 12,
+      "trained": true,
+      "inference_acceptance": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_dahl_hysteresis",
@@ -577,13 +612,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "Dahl_material_history",
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_michell_threshold",
@@ -592,12 +625,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 960,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "actual_sampled_training_updates": 17,
+      "trained": true,
+      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_torsion_material_mapping",
@@ -606,12 +638,11 @@
       "trace_feature_set": 3,
       "trace_frames": 120,
       "trace_vbd_calls": 1200,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "actual_sampled_training_updates": 10,
+      "trained": true,
+      "inference_acceptance": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_twist_buckling",
@@ -626,115 +657,127 @@
       "pending_operators": [
         "persistent_contact_and_friction_history",
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_twist_transfer",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
-      "actual_sampled_training_updates": 0,
-      "trained": false,
-      "inference_acceptance": "NOT_ACCEPTED",
-      "pending_operators": [
-        "rigid_contacts_and_joint_ALM_state"
-      ]
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cloth_stiff_material_hanging",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
-      "actual_sampled_training_updates": 18,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
+      "actual_sampled_training_updates": 13,
       "trained": true,
-      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
-      "pending_operators": []
+      "inference_acceptance": "NOT_ACCEPTED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cloth_stiff_material_stretch",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
-      "actual_sampled_training_updates": 26,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 1200,
+      "actual_sampled_training_updates": 11,
       "trained": true,
-      "inference_acceptance": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
-      "pending_operators": []
+      "inference_acceptance": "NOT_ACCEPTED",
+      "pending_operators": [],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_gripper_soft_grid",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 2400,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_gripper_soft_triangle",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 2400,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_rigid_rigid_contact",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 600,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_soft_rigid_contact",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 600,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_soft_rigid_mix_contact",
       "reference_execution": "RAW_FRAME_REFERENCE_READY",
-      "substep_trace": "NOT_RUN",
-      "trace_feature_set": 0,
-      "trace_frames": 0,
-      "trace_vbd_calls": 0,
+      "substep_trace": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "trace_feature_set": 3,
+      "trace_frames": 120,
+      "trace_vbd_calls": 600,
       "actual_sampled_training_updates": 0,
       "trained": false,
       "inference_acceptance": "NOT_ACCEPTED",
       "pending_operators": [
         "rigid_contacts_and_joint_ALM_state"
-      ]
+      ],
+      "teacher_certification": "NOT_CERTIFIED"
     }
-  ]
+  ],
+  "training_report": "reports/rod_cycle_v10/training.json",
+  "training_status": "COMPLETED",
+  "selected_checkpoint_step": 160,
+  "full_episode_converged_teacher_count": 0,
+  "training_teacher_scope": "Authored demo iteration budgets; high-budget reference discrepancy is reported separately, not claimed converged"
 }

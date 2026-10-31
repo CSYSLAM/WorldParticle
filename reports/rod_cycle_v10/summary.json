@@ -1,0 +1,307 @@
+{
+  "status": "RESEARCH_PROGRESS_PARTIAL",
+  "architecture": "shared_cycle_v10",
+  "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+  "initialization_checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6",
+  "comparison_v8_checkpoint_sha256": "cb3c4a4e05b22a91da8daf4ca8c044baac11962aa7593684c5d25832523a513e",
+  "selected_stage_update": 160,
+  "completed_updates": 160,
+  "learned_parameters": 109332,
+  "stage_trainable_parameters": 5760,
+  "validation": {
+    "initial_score": 2.244585052654638,
+    "selected_score": 1.7837100234187284,
+    "steps_by_demo": {
+      "vbd.example_cable_michell_threshold": 960
+    },
+    "cyclic_shape_spectrum": true,
+    "scope": "Predeclared v10 protocol; scores are not directly comparable to earlier stages"
+  },
+  "actual_training_demo_count": 10,
+  "actual_training_updates_by_demo": {
+    "softbody.example_softbody_hanging": 12,
+    "vbd.example_cloth_stiff_material_hanging": 13,
+    "basic.example_basic_dzhanibekov": 8,
+    "vbd.example_cloth_stiff_material_stretch": 11,
+    "vbd.example_cable_bend_stiffness": 16,
+    "vbd.example_cable_bend_twist_analytic": 12,
+    "vbd.example_cable_dahl_hysteresis": 14,
+    "vbd.example_cable_michell_threshold": 17,
+    "vbd.example_cable_torsion_material_mapping": 10,
+    "vbd.example_cable_twist_transfer": 14
+  },
+  "same_checkpoint_all_native_cases": true,
+  "changed_parameter_tensors_since_v8": {
+    "response.entity_encoders.3.0.weight": 0.0026200711727142334,
+    "response.entity_encoders.3.0.bias": 0.0009517073631286621,
+    "response.entity_encoders.3.2.weight": 0.002700120210647583,
+    "response.entity_encoders.3.2.bias": 0.0023782551288604736
+  },
+  "all_other_v8_weights_bitwise_preserved": true,
+  "old_four_official_demos": "Inherited trained weights; no claim that all four full tasks were rerun with this release",
+  "old_v4_240_step_difference": {
+    "x": 0.0,
+    "q": 0.0,
+    "v": 0.0,
+    "omega": 0.0
+  },
+  "runtime_verification": "PASS",
+  "mode_verification": "PASS",
+  "heldout_michell": {
+    "dataset": ".local/rod_history_v9/vbd.example_cable_michell_threshold_test.npz",
+    "demo": "vbd.example_cable_michell_threshold",
+    "accepted": true,
+    "completed_substeps": 960,
+    "requested_substeps": 960,
+    "physical_seconds": 2.0,
+    "dt": 0.0020833333333333333,
+    "objects": [
+      {
+        "name": "rod_4",
+        "family": "rod",
+        "rmse_over_L": 0.26481854915618896,
+        "p95_over_L": 0.4995388388633728,
+        "scene_length_m": 1.548980712890625,
+        "object_length_m": 1.548980712890625,
+        "object_length_basis": "declared_reference_for_body_groups",
+        "rmse_m": 0.4101988250586146,
+        "rmse_over_object_length": 0.26481854915618896,
+        "p95_over_object_length": 0.4995388388633728,
+        "angular_rmse": 1.5832898616790771
+      },
+      {
+        "name": "rod_5",
+        "family": "rod",
+        "rmse_over_L": 0.28701841831207275,
+        "p95_over_L": 0.5105137228965759,
+        "scene_length_m": 1.548980712890625,
+        "object_length_m": 1.548980712890625,
+        "object_length_basis": "declared_reference_for_body_groups",
+        "rmse_m": 0.44458599420977407,
+        "rmse_over_object_length": 0.28701841831207275,
+        "p95_over_object_length": 0.5105137228965759,
+        "angular_rmse": 1.6312446594238281
+      },
+      {
+        "name": "rod_6",
+        "family": "rod",
+        "rmse_over_L": 0.281419962644577,
+        "p95_over_L": 0.4946615695953369,
+        "scene_length_m": 1.548980712890625,
+        "object_length_m": 1.548980712890625,
+        "object_length_basis": "declared_reference_for_body_groups",
+        "rmse_m": 0.43591409435885,
+        "rmse_over_object_length": 0.281419962644577,
+        "p95_over_object_length": 0.4946615695953369,
+        "angular_rmse": 1.76638925075531
+      }
+    ],
+    "failure": null,
+    "fixed_position_max_error": 0.0,
+    "minimum_detF": null,
+    "maximum_linear_velocity": 14.536665916442871,
+    "step_median_ms": 105.0908975303173,
+    "future_teacher_poison_error": 0.0,
+    "numerical_root_entity_count": 0,
+    "entire_scene_stationary_steps": 0,
+    "history_errors": {
+      "dual": {
+        "rmse": 543.0772094726562,
+        "reference_rms": 936.2571411132812
+      },
+      "kappa": {
+        "rmse": 0.0,
+        "reference_rms": 0.0
+      },
+      "increment": {
+        "rmse": 0.0,
+        "reference_rms": 0.0
+      },
+      "stress": {
+        "rmse": 0.0,
+        "reference_rms": 0.0
+      },
+      "previous_x": {
+        "rmse": 0.1627064049243927,
+        "reference_rms": 1.291658639907837
+      },
+      "previous_q": {
+        "rmse": 0.2601199150085449,
+        "reference_rms": 0.5
+      }
+    },
+    "steps_using_measured_roundoff_band": 173,
+    "maximum_merit_arithmetic_uncertainty": 0.041419892908127164,
+    "prediction_path": "reports/rod_cycle_v10/heldout_michell/00_vbd.example_cable_michell_threshold_test_prediction.npz",
+    "prediction_sha256": "12000d3d971acf60df254f23fba6b712a2df75ff549b2e373b824d76b0150d37"
+  },
+  "native": {
+    "status": "TASK_EXECUTION_COMPLETE",
+    "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+    "same_checkpoint_all_cases": true,
+    "cases": [
+      {
+        "demo": "vbd.example_cable_bend_stiffness",
+        "completed": true,
+        "frames": 480,
+        "requested_frames": 480,
+        "physical_substeps": 4800,
+        "test_final": "PASS",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.037969697945274515,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_bend_twist_analytic",
+        "completed": true,
+        "frames": 390,
+        "requested_frames": 390,
+        "physical_substeps": 3900,
+        "test_final": "FAIL: bend angle RMS errors too high: [0.00900541061116237, 0.02321164719126925, 0.05091605186545725]",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.027757154287237386,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_dahl_hysteresis",
+        "completed": true,
+        "frames": 840,
+        "requested_frames": 840,
+        "physical_substeps": 8400,
+        "test_final": "FAIL: bend elastic barely deflected: {'name': 'bend_elastic', 'label': 'bend elastic', 'has_dahl': False, 'max_deflection': 0.01944049894572686, 'residual': 2.0132593514077257e-05, 'loop_area': 0.004345846664296715, 'loop_fatness': 11.498987050137679, 'max_tip_x': 0.00015746407697014853, 'max_tip_y': 1.9176549237442941e-10, 'active_sigma': 0.0, 'leak_sigma': 0.0, 'active_kappa': 0.0026393576990816126, 'leak_kappa': 1.3771520812611016e-08}",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.031495535095006494,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_michell_threshold",
+        "completed": true,
+        "frames": 360,
+        "requested_frames": 360,
+        "physical_substeps": 2880,
+        "test_final": "PASS",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.020704295708300305,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_torsion_material_mapping",
+        "completed": true,
+        "frames": 510,
+        "requested_frames": 510,
+        "physical_substeps": 5100,
+        "test_final": "FAIL: twist profile is not linear enough: 13.78433302968275 deg",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.042826623620192884,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      },
+      {
+        "demo": "vbd.example_cable_twist_transfer",
+        "completed": true,
+        "frames": 390,
+        "requested_frames": 390,
+        "physical_substeps": 3900,
+        "test_final": "FAIL: V-kink twist did not reach the kink: {'straight': {'mid': 0.9218733244917887, 'pre_kink': 0.9223142480351385, 'max_second_half': 0.9218733244917887}, 'v_kink': {'mid': 0.006374568297725744, 'pre_kink': 0.008191854845173019, 'max_second_half': 0.006374568297725744}, 'semicircle': {'mid': 0.06480828493404163, 'pre_kink': 0.01025061559714392, 'max_second_half': 0.0880857468301824}}",
+        "failure": null,
+        "simulation_to_wall_ratio": 0.033523503825562774,
+        "full_vbd_calls": 0,
+        "trajectory_files_read": 0
+      }
+    ],
+    "original_final_checks_passed": 2,
+    "all_51_demo_acceptance": false
+  },
+  "quality_acceptance": false,
+  "strict_final_check_failures": [
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cable_twist_transfer"
+  ],
+  "live_window": {
+    "demo": "vbd.example_cable_michell_threshold",
+    "status": "INFERENCE_EXECUTED",
+    "failure": null,
+    "frames": 60,
+    "physical_substeps": 480,
+    "physical_seconds": 1.0,
+    "authored_frame_time": 1.0000000000000013,
+    "seconds": 54.68212362611666,
+    "dt": 0.0020833333333333333,
+    "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+    "full_vbd_calls": 0,
+    "trajectory_files_read": 0,
+    "original_example_step_controls_and_render": true,
+    "test_final": "NOT_RUN",
+    "parameter_resets": 0,
+    "applied_parameters": {
+      "material_scale": 1.0,
+      "lambda_scale": 1.0,
+      "damping_scale": 1.0,
+      "friction_override": null
+    },
+    "architecture": "shared_cycle_v10",
+    "learned_parameters": 109332,
+    "simulation_to_wall_ratio": 0.01828751214633499,
+    "authored_frames_per_second": 1.0972507287800994,
+    "history_contract": "rod_compliant_alm_v1"
+  },
+  "source_trace_integrity": {
+    "processed": 51,
+    "integrity_pass": 51
+  },
+  "implementation_sha256": {
+    "configs/shared_cycle_v10.json": "ff0eaefc3d1fbc73fd89253c15c3c5e404ab8b9e05b38e6d5a017cb9e3993954",
+    "scripts/run_official_live.py": "307ce4d3910f828e8a6c7b517e8d767b17ff4c7b46a29da0d7febbaee54f3ab0",
+    "src/wp_vbd/__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "src/wp_vbd/adapters.py": "45d0f50529d43eae5f2d8477611dd5a715be272852c8b35c5a170dd725ade462",
+    "src/wp_vbd/assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "src/wp_vbd/attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "src/wp_vbd/cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "src/wp_vbd/coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "src/wp_vbd/collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "src/wp_vbd/data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "src/wp_vbd/evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "src/wp_vbd/feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "src/wp_vbd/generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "src/wp_vbd/joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "src/wp_vbd/material_damping.py": "0085c123f875fc51682e49a777489ab4c03552c51bf5875ef8e141c6021b3a15",
+    "src/wp_vbd/math3d.py": "3c51bf6b357723e1897927514cb52250050fd302494e66ae268b681a817d99a6",
+    "src/wp_vbd/mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "src/wp_vbd/mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "src/wp_vbd/mixed_experiment.py": "4b2c4fbfe963957a89b0c289112eb0acd795f8a4764e9ff3bacd0c0ba38fa536",
+    "src/wp_vbd/mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "src/wp_vbd/mixed_metric.py": "612cae862a647b6dee1d86b3071b04617d8b6ec9963a4398b42ea7f226b30c16",
+    "src/wp_vbd/mixed_physics.py": "38eae86f2b27d4c48a4fb4faf18c0687a184eb381212e319eed2662a3f74510e",
+    "src/wp_vbd/mixed_solver.py": "c5b014bef43c1b9e771d2ddd143be01037aa3e74f3ea3e0348de63e6e1f0168f",
+    "src/wp_vbd/mixed_state.py": "5add57f653476bb387ae95bb70a8dfc769d7cfed7f09c528de0df1c15cbc7939",
+    "src/wp_vbd/model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "src/wp_vbd/official.py": "9bdc1206216866b7bdc09f3d118ef9c3f0641e375c6b6662693d094d1da4e356",
+    "src/wp_vbd/official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "src/wp_vbd/official_inference.py": "754322f7100f207bc2fd53e366a4ea80544adb5510df483e282cb07f63a09b19",
+    "src/wp_vbd/physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "src/wp_vbd/reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "src/wp_vbd/response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "src/wp_vbd/rod_adapter.py": "f80c6782a0f5c3aff6ad3568985f690cf01639d4f89170ac6104979256e25550",
+    "src/wp_vbd/rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "src/wp_vbd/rod_rows.py": "d71103bf599d7922805e1e79b89ac4f9a31d8a72de1165c2aaa561f47414f1b7",
+    "src/wp_vbd/rod_solver.py": "f31eaa2870c1018e369471d23f73a0afcf3bbe911b58f4b05b89eb3980813549",
+    "src/wp_vbd/runtime.py": "5e6c9568d139569383358a3e8a1dd8c1949b4bd48c4383100b604378d0c761fd",
+    "src/wp_vbd/train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "src/wp_vbd/verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3"
+  },
+  "all_51_demo_acceptance": false,
+  "remaining_untrained_demos": 41,
+  "known_limitations": [
+    "General contacts, drives/limits, self-contact and multi-solver coupling remain unadmitted",
+    "Physical realtime speed has not been reached",
+    "Source default iteration budgets are not certified converged teachers",
+    "Late Dahl local-force comparison exceeds its unchanged strict floating-point tolerance; diagnostic retained",
+    "Measured geometry arithmetic bands permit small potential increases; no strict monotonicity claim"
+  ]
+}

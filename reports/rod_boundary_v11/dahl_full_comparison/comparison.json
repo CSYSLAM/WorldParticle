@@ -1,0 +1,49 @@
+{
+  "status": "FULL_CYCLE_MEASURED",
+  "checkpoint_sha256": "20bfcfc669f301a36244e184f4d55a862ee45593969663929b23d08946ae9e12",
+  "native_original_final_check": "FAIL: bend elastic barely deflected: {'name': 'bend_elastic', 'label': 'bend elastic', 'has_dahl': False, 'max_deflection': 0.019969102157739373, 'residual': 4.832550954243786e-06, 'loop_area': 0.0034905137366234573, 'loop_fatness': 8.753309287069573, 'max_tip_x': 0.00016574808648472938, 'max_tip_y': 3.6693581506597184e-10, 'active_sigma': 0.0, 'leak_sigma': 0.0, 'active_kappa': 0.002720182063060778, 'leak_kappa': 1.894810353064713e-08}",
+  "physical_seconds": 14.0,
+  "observed_bend_point": "Authored capsule start node, matching node_xyz",
+  "observed_twist_reaction": "Authored joint-range mean of K_twist*kappa_twist + sigma_twist, including the zero FREE-root row and excluding viscous torque",
+  "force_input_max_difference": 1.4570040951511487e-08,
+  "metrics": [
+    {
+      "case": "elastic_bend",
+      "rmse": 0.0010758951841055198,
+      "reference_absolute_peak": 0.021387346356534248,
+      "rmse_over_reference_peak": 0.050305220954950915,
+      "reference_final_value": 0.00032269234607078257,
+      "inference_final_value": 4.832550954243786e-06
+    },
+    {
+      "case": "elastic_reaction",
+      "rmse": 7.361773774156353e-07,
+      "reference_absolute_peak": 12.271846771240234,
+      "rmse_over_reference_peak": 5.99891272388528e-08,
+      "reference_final_value": -5.433875571725366e-12,
+      "inference_final_value": 2.3203661214665772e-11
+    },
+    {
+      "case": "dahl_bend",
+      "rmse": 0.0004852607012632226,
+      "reference_absolute_peak": 0.007623905008310172,
+      "rmse_over_reference_peak": 0.06364988817860152,
+      "reference_final_value": 0.00012691979976132278,
+      "inference_final_value": 0.00013314720188190715
+    },
+    {
+      "case": "dahl_reaction",
+      "rmse": 0.06670863779063989,
+      "reference_absolute_peak": 27.483888626098633,
+      "rmse_over_reference_peak": 0.002427190660614653,
+      "reference_final_value": -11.090616226196289,
+      "inference_final_value": -11.02846724175788
+    }
+  ],
+  "full_cycle_teacher_convergence_certified": false,
+  "scope": "Refined-source comparison, no training use or change to the original terminal assertions. Default-budget differences and model error are separate.",
+  "reference_sha256": {
+    ".local/rod_history_v9/vbd.example_cable_dahl_hysteresis_train.npz": "5551e420c41f01b11815462a54ab4955a432b50b6576ea45cf1dc8b365b89d94",
+    ".local/rod_boundary_v11/dahl_cpu512_full.npz": "a4c0adc3c57ba4216885e625612bf8ae8f57c75575bbbc175925d1ec6bc65d34"
+  }
+}

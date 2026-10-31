@@ -1,0 +1,28 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "PASS",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rows_checked": 45,
+      "maximum_force_or_torque_difference": 0.0006081461906433105,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 7.249077179737157e-10,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "numeric_trial_owns_its_dual": true
+    },
+    {
+      "status": "FAIL",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "error": "\nNot equal to tolerance rtol=0.0008, atol=0.0003\n\nMismatched elements: 10 / 720 (1.39%)\nMax absolute difference: 0.0028553\nMax relative difference: 12.782901\n x: array([[[-5.215271e-02,  0.000000e+00,  2.475997e+00,  0.000000e+00,\n         -3.620224e+00,  0.000000e+00],\n        [ 5.215271e-02,  0.000000e+00, -2.475997e+00,  0.000000e+00,...\n y: array([[[-5.215271e-02,  0.000000e+00,  2.475998e+00,  0.000000e+00,\n         -3.620183e+00,  0.000000e+00],\n        [ 5.215271e-02,  0.000000e+00, -2.475998e+00,  0.000000e+00,..."
+    }
+  ],
+  "scope": "Local residuals and positive metrics on authored states; no complete new-model rod rollout or training admission yet.",
+  "device": "cpu",
+  "source_root": ".local/official_substeps_v1",
+  "physical_call_indices": [
+    1199
+  ]
+}

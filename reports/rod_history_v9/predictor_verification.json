@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "physical_call": 1199,
+  "position_max_error_m": 0.0,
+  "quaternion_max_error": 5.960464477539063e-08,
+  "full_vbd_step_calls": 0,
+  "scope": "Single independent forward integration, not constrained dynamics or task acceptance"
+}

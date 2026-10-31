@@ -9,7 +9,7 @@ class CapturedStepper:
     def __init__(self, model, scene, state, dt):
         if scene.device.type != "cuda":
             raise ValueError("Captured inference requires CUDA")
-        self.input = State(*(getattr(state,key).clone() for key in ("x", "q", "v", "omega")))
+        self.input = state.clone()
         self.force = torch.zeros_like(state.x)
         self.torque = torch.zeros_like(state.omega) if bool((scene.kind >= 2).any()) else None
         stream = torch.cuda.Stream()
@@ -25,12 +25,11 @@ class CapturedStepper:
 
     @torch.no_grad()
     def step(self, state, force=None, torque=None):
-        for key in ("x", "q", "v", "omega"):
-            getattr(self.input,key).copy_(getattr(state,key))
+        self.input.copy_(state)
         self.force.zero_() if force is None else self.force.copy_(force)
         if self.torque is not None:
             self.torque.zero_() if torque is None else self.torque.copy_(torque)
         self.graph.replay()
         # Stable owned snapshots: a rejected replay must not overwrite the last
         # committed live state or an earlier evaluation/restart snapshot.
-        return State(*(getattr(self.output,key).clone() for key in ("x", "q", "v", "omega"))), self.diagnostic
+        return self.output.clone(), self.diagnostic

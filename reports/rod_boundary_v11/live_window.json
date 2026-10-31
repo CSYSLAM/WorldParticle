@@ -1,0 +1,35 @@
+{
+  "demo": "vbd.example_cable_torsion_material_mapping",
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "frames": 30,
+  "physical_substeps": 300,
+  "physical_seconds": 0.49999999999999994,
+  "authored_frame_time": 0.49999999999999994,
+  "seconds": 13.916203536093235,
+  "dt": 0.0016666666666666666,
+  "checkpoint_sha256": "20bfcfc669f301a36244e184f4d55a862ee45593969663929b23d08946ae9e12",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "NOT_RUN",
+  "parameter_resets": 0,
+  "applied_parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null
+  },
+  "checkpoint_selected_update": 0,
+  "operator_probe_provenance": {
+    "status": "UNTRAINED_ARCHITECTURE_PROTOTYPE",
+    "parent_checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+    "weights_changed": false,
+    "new_neural_parameters": 0
+  },
+  "architecture": "shared_boundary_v11",
+  "learned_parameters": 109332,
+  "simulation_to_wall_ratio": 0.035929339399441367,
+  "authored_frames_per_second": 2.155760363966482,
+  "history_contract": "rod_compliant_alm_v1"
+}

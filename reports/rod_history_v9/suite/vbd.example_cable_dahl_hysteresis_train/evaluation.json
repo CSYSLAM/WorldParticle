@@ -1,0 +1,112 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_history_v9",
+  "checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": "/home/oem/code/worldparticle/.local/rod_history_v9/vbd.example_cable_dahl_hysteresis_train.npz",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "accepted": true,
+      "completed_substeps": 8400,
+      "requested_substeps": 8400,
+      "physical_seconds": 13.999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "rod_0",
+          "family": "rod",
+          "rmse_over_L": 0.025758879259228706,
+          "p95_over_L": 0.06081056594848633,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.03863831888884306,
+          "rmse_over_object_length": 0.025758879259228706,
+          "p95_over_object_length": 0.06081056594848633,
+          "angular_rmse": 0.05545570328831673
+        },
+        {
+          "name": "rod_1",
+          "family": "rod",
+          "rmse_over_L": 0.009777430444955826,
+          "p95_over_L": 0.02238919585943222,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.014666145667433739,
+          "rmse_over_object_length": 0.009777430444955826,
+          "p95_over_object_length": 0.02238919585943222,
+          "angular_rmse": 0.02087840810418129
+        },
+        {
+          "name": "rod_2",
+          "family": "rod",
+          "rmse_over_L": 8.567968507122714e-06,
+          "p95_over_L": 1.831844747357536e-05,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 1.2851952760684071e-05,
+          "rmse_over_object_length": 8.567968507122714e-06,
+          "p95_over_object_length": 1.831844747357536e-05,
+          "angular_rmse": 0.023593544960021973
+        },
+        {
+          "name": "rod_3",
+          "family": "rod",
+          "rmse_over_L": 3.7934473766654264e-06,
+          "p95_over_L": 7.224672572192503e-06,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 5.69017106499814e-06,
+          "rmse_over_object_length": 3.7934473766654264e-06,
+          "p95_over_object_length": 7.224672572192503e-06,
+          "angular_rmse": 0.02182828076183796
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 0.01628187857568264,
+      "step_median_ms": 48.24354057200253,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "history_errors": {
+        "dual": {
+          "rmse": 0.9159939289093018,
+          "reference_rms": 2.132061719894409
+        },
+        "kappa": {
+          "rmse": 0.003939239773899317,
+          "reference_rms": 0.011683589778840542
+        },
+        "increment": {
+          "rmse": 4.633615390048362e-05,
+          "reference_rms": 5.0533060857560486e-05
+        },
+        "stress": {
+          "rmse": 0.7239764332771301,
+          "reference_rms": 2.2237906455993652
+        },
+        "previous_x": {
+          "rmse": 0.0115515673533082,
+          "reference_rms": 0.603256106376648
+        },
+        "previous_q": {
+          "rmse": 0.008096316829323769,
+          "reference_rms": 0.5
+        }
+      },
+      "steps_using_measured_roundoff_band": 7596,
+      "maximum_merit_arithmetic_uncertainty": 4.571303298386493e-05,
+      "prediction_path": "/home/oem/code/worldparticle/reports/rod_history_v9/suite/vbd.example_cable_dahl_hysteresis_train/00_vbd.example_cable_dahl_hysteresis_train_prediction.npz",
+      "prediction_sha256": "24ae3e9a27c38bd19a18e64daaeb6223c45c200d2458e45838be576a7a6594d4"
+    }
+  ],
+  "all_official_demo_acceptance": false,
+  "reference_sha256": "5551e420c41f01b11815462a54ab4955a432b50b6576ea45cf1dc8b365b89d94"
+}

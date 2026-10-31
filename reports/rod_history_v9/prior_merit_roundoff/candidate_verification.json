@@ -1,0 +1,128 @@
+{
+  "status": "PASS",
+  "architecture": "shared_history_v9",
+  "results": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 9.094947017729282e-13,
+        "q": 6.613633252161577e-17,
+        "v": 5.238689482212067e-10,
+        "omega": 6.461498003318411e-14
+      },
+      "separate_vs_batched_dimensionless_increment_error": 6.063298011819521e-13,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 1.7763568394002505e-14,
+        "q": 1.7053025658242404e-13,
+        "v": 1.0658141036401503e-11,
+        "omega": 1.8917489796876907e-10
+      },
+      "separate_vs_batched_dimensionless_increment_error": 3.410605131648481e-13,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 4.547473508864641e-13,
+        "q": 1.5742615544489524e-16,
+        "v": 2.6193447411060333e-10,
+        "omega": 1.3530843112619095e-13
+      },
+      "separate_vs_batched_dimensionless_increment_error": 3.0316490059097606e-13,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true,
+      "negative_potential_unloading": {
+        "start_index": 7091,
+        "autoregressive_steps": 2,
+        "accepted": true
+      }
+    },
+    {
+      "demo": "vbd.example_cable_michell_threshold",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 5.960464477539063e-08,
+        "q": 2.9802322387695312e-08,
+        "v": 2.86102294921875e-05,
+        "omega": 1.430511474609375e-05
+      },
+      "separate_vs_batched_dimensionless_increment_error": 5.960464477539063e-08,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 1.3877787807814457e-17,
+        "q": 0.0,
+        "v": 7.105427357601002e-15,
+        "omega": 0.0
+      },
+      "separate_vs_batched_dimensionless_increment_error": 7.542276334333275e-18,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 0.0,
+        "q": 2.9103830456733704e-11,
+        "v": 0.0,
+        "omega": 2.6309862732887268e-08
+      },
+      "separate_vs_batched_dimensionless_increment_error": 5.820766091346741e-11,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    }
+  ],
+  "merit_precision_regression": {
+    "snapshot_start_index": 310,
+    "autoregressive_steps": 32,
+    "accepted": true,
+    "merit_geometry_precision": "float64",
+    "root_thresholds_and_candidate_budget_unchanged": true
+  },
+  "newton_import_blocked": true,
+  "scope": "Integrated 32-step execution and shared-network backward, not full-duration quality or all-demo acceptance."
+}

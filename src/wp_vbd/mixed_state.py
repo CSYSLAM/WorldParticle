@@ -120,6 +120,9 @@ class MixedScene:
         for ids in self.object_entities:
             self.origins.index_copy_(0,ids,self.rest_x[ids].mean(0).expand(len(ids),-1))
         self.objective_scene=SimpleNamespace(**{key:value.double() if value.is_floating_point() else value for key,value in self.values.items()},body=self.body,bending_indices=self.bending_indices,material_damping_flags=self.material_damping_flags,box_sites=self.box_sites,axis_z=self.axis_z.double(),axis_xy=self.axis_xy.double(),rod_rest=self.rod_rest.double())
+        if metadata.get('history_contract') == 'rod_compliant_alm_v1':
+            from .rod_solver import prepare
+            prepare(self)
 
     def __getattr__(self,key):
         if key in self.values:return self.values[key]
@@ -197,4 +200,7 @@ def initial_state(scene,model):
     if b:
         state.v[0,n:n+b]=torch.as_tensor(model.body_qd.numpy()[:,:3],device=scene.device)
         state.omega[0,n:n+b]=torch.as_tensor(model.body_qd.numpy()[:,3:],device=scene.device)
+    if scene.metadata.get('history_contract'):
+        from .rod_adapter import initial_history
+        state.history=initial_history(scene,state)
     return state

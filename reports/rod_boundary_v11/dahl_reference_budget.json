@@ -1,0 +1,62 @@
+{
+  "status": "REFERENCE_BUDGET_MEASURED",
+  "peak_window_seconds": 3.0,
+  "observed_bend_point": "Last capsule start node (child anchor), matching the original demo measurement",
+  "source_budgets": [
+    {
+      "iterations": 10,
+      "device": "cpu",
+      "bend_elastic_peak_m": 0.13641328359624655,
+      "bend_dahl_peak_m": 0.050883382956356964,
+      "recorded_physical_seconds": 3.0,
+      "episode_sha256": "180910db8a0e2bfaf7b149c7817d8470192039f4b27c70a09ff5ab2bae36c4a8"
+    },
+    {
+      "iterations": 128,
+      "device": "cpu",
+      "bend_elastic_peak_m": 0.02275692258453793,
+      "bend_dahl_peak_m": 0.008203132448097401,
+      "recorded_physical_seconds": 3.0,
+      "episode_sha256": "eda1ed4578e7969a05e25b4678d75ba37ee85782943abea8b400b365baca5a00"
+    },
+    {
+      "iterations": 512,
+      "device": "cpu",
+      "bend_elastic_peak_m": 0.02017651336593425,
+      "bend_dahl_peak_m": 0.007465813591089977,
+      "recorded_physical_seconds": 3.0,
+      "episode_sha256": "0fbe5147e1c2b885eab57a46adc9fe198328d5407cf857cfa1bfff1d7558cec3"
+    },
+    {
+      "iterations": 1024,
+      "device": "cpu",
+      "bend_elastic_peak_m": 0.020157937842182783,
+      "bend_dahl_peak_m": 0.007442011058756665,
+      "recorded_physical_seconds": 3.0,
+      "episode_sha256": "f04a8e86f06b8f9be6ef26fc52392f251bfbffa886837c3f06472b6045e6d55f"
+    }
+  ],
+  "source_default_cpu_gpu_max_position_difference_m": 4.960872061883522e-05,
+  "source_512_vs_1024": {
+    "maximum_position_difference_m": 3.636997574580139e-05,
+    "maximum_position_difference_over_L": 2.4246650497200926e-05,
+    "maximum_angular_difference_rad": 3.835367846069144e-05,
+    "same_current_physical_inputs": {
+      "input_x": true,
+      "input_q": true,
+      "input_force": true,
+      "input_torque": true
+    },
+    "window_position_refinement_below_0_002_L": true
+  },
+  "trained_v10_first_3_seconds": {
+    "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+    "bend_elastic_peak_m": 0.01842390039815598,
+    "bend_dahl_peak_m": 0.0068130256192119945,
+    "relative_peak_errors_vs_source1024": [
+      -0.0860225613156784,
+      -0.08451820812662895
+    ]
+  },
+  "scope": "Same h and physical parameters. Three-second refinement only; not full-cycle or all-demo teacher certification. Audit datasets never enter training."
+}

@@ -1,0 +1,136 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_history_v9",
+  "checkpoint_sha256": "4f00f0d8bde98290a8be9a0f13d8491fd94b0fc48dd8dc0547047d12f83168ab",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": "/home/oem/code/worldparticle/.local/rod_history_v9/vbd.example_cable_bend_twist_analytic_test.npz",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "accepted": true,
+      "completed_substeps": 1200,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "rod_0",
+          "family": "rod",
+          "rmse_over_L": 0.005938563030213118,
+          "p95_over_L": 0.014255463145673275,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.007720131656104301,
+          "rmse_over_object_length": 0.005938563030213118,
+          "p95_over_object_length": 0.014255463145673275,
+          "angular_rmse": 0.05388243868947029
+        },
+        {
+          "name": "rod_1",
+          "family": "rod",
+          "rmse_over_L": 0.014676264487206936,
+          "p95_over_L": 0.03474551439285278,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.01907914313355019,
+          "rmse_over_object_length": 0.014676264487206936,
+          "p95_over_object_length": 0.03474551439285278,
+          "angular_rmse": 0.11191651970148087
+        },
+        {
+          "name": "rod_2",
+          "family": "rod",
+          "rmse_over_L": 0.024735620245337486,
+          "p95_over_L": 0.05654634162783623,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.032156305139452446,
+          "rmse_over_object_length": 0.024735620245337486,
+          "p95_over_object_length": 0.05654634162783623,
+          "angular_rmse": 0.16826032102108002
+        },
+        {
+          "name": "rod_3",
+          "family": "rod",
+          "rmse_over_L": 1.8179093785875011e-06,
+          "p95_over_L": 3.6372921385918744e-06,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 2.3632821054790773e-06,
+          "rmse_over_object_length": 1.8179093785875011e-06,
+          "p95_over_object_length": 3.6372921385918744e-06,
+          "angular_rmse": 0.03087221272289753
+        },
+        {
+          "name": "rod_4",
+          "family": "rod",
+          "rmse_over_L": 4.283374892111169e-06,
+          "p95_over_L": 7.323608315346064e-06,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 5.568387155497289e-06,
+          "rmse_over_object_length": 4.283374892111169e-06,
+          "p95_over_object_length": 7.323608315346064e-06,
+          "angular_rmse": 0.06347877532243729
+        },
+        {
+          "name": "rod_5",
+          "family": "rod",
+          "rmse_over_L": 5.57178100279998e-06,
+          "p95_over_L": 8.291252015624195e-06,
+          "scene_length_m": 1.2999999523162842,
+          "object_length_m": 1.2999999523162842,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 7.2433150379567525e-06,
+          "rmse_over_object_length": 5.57178100279998e-06,
+          "p95_over_object_length": 8.291252015624195e-06,
+          "angular_rmse": 0.10012874752283096
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 5.1050639152526855,
+      "step_median_ms": 45.43129843659699,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 462,
+      "entire_scene_stationary_steps": 0,
+      "history_errors": {
+        "dual": {
+          "rmse": 1985.7357177734375,
+          "reference_rms": 32.27836227416992
+        },
+        "kappa": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "increment": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "stress": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "previous_x": {
+          "rmse": 0.008331358432769775,
+          "reference_rms": 0.6892229318618774
+        },
+        "previous_q": {
+          "rmse": 0.02288677729666233,
+          "reference_rms": 0.5
+        }
+      },
+      "prediction_path": "/home/oem/code/worldparticle/reports/rod_history_v9/suite/vbd.example_cable_bend_twist_analytic_test/00_vbd.example_cable_bend_twist_analytic_test_prediction.npz",
+      "prediction_sha256": "3080eb2a05a583aebf14b875d9069f2570c603237b76405ac2f3c62f1f2d259b"
+    }
+  ],
+  "all_official_demo_acceptance": false,
+  "reference_sha256": "c22b3acb3852ea0dd0f4584389087da91b0dac7f551fa6f092cd67642d8d62a6"
+}

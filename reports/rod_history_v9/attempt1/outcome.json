@@ -1,0 +1,7 @@
+{
+  "status": "FAILED_AND_RETAINED",
+  "completed_optimizer_updates": 28,
+  "rejected_attempt": 29,
+  "cause": "Relative potential allowance used signed energy although ALM/Dahl incremental potential can be negative",
+  "rejected_checkpoint_step_label_was_attempt_number": 29
+}

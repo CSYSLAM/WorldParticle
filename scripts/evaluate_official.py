@@ -13,7 +13,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 import numpy as np
 import torch
 from wp_vbd import math3d as so3
-from wp_vbd.mixed_experiment import configure,load_sample,select,controlled_start
+from wp_vbd.mixed_experiment import configure,load_sample,select,controlled_start,external_inputs
 from wp_vbd.mixed_solver import MixedSolver
 from wp_vbd.runtime import CapturedStepper
 
@@ -22,16 +22,29 @@ def evaluate(model,path,*,steps=None,save=None):
     scene,states=load_sample(path);count=len(states['x'])-1 if steps is None else min(steps,len(states['x'])-1)
     current=select(states,slice(0,1));dt=scene.metadata['dt']
     graph=CapturedStepper(model,scene,current,dt)
-    predicted=[current];times=[];failure=None;root_entities=0;stationary_steps=0
+    predicted=[current];times=[];failure=None;root_entities=0;stationary_steps=0;roundoff_steps=0;precision_budget_max=0.
     for step in range(count):
         current=controlled_start(scene,current,states,step)
-        torch.cuda.synchronize();begin=time.perf_counter();candidate,d=graph.step(current);torch.cuda.synchronize();times.append(time.perf_counter()-begin)
+        torch.cuda.synchronize();begin=time.perf_counter();candidate,d=graph.step(current,**external_inputs(states,slice(step,step+1)));torch.cuda.synchronize();times.append(time.perf_counter()-begin)
         if not bool(d['accepted'].all()):
-            failure={'step':step,'rejected_entities':int(d['rejected_entities'].sum()),'max_preconditioned_residual':float(d['rejected_physical_step'].abs().max()),'minimum_cost_change':float(d['rejected_model_cost_change'].min())};break
+            rejected=d['rejected_entities'];changes=d['rejected_model_cost_change']
+            failure={'step':step,'rejected_entities':int(rejected.sum()),'max_preconditioned_residual':float(d['rejected_physical_step'].abs().max()),'minimum_cost_change':float(changes[rejected].min() if bool(rejected.any()) else changes.min())};break
         root_entities+=int(d['numerical_root_entities'].sum())
+        if 'roundoff_accepted_entities' in d:
+            roundoff_steps+=int(bool(d['roundoff_accepted_entities'].any()))
+            precision_budget_max=max(precision_budget_max,float(d['merit_precision_budget'].max()))
         stationary_steps+=int(torch.equal(candidate.x[:,scene.movable],current.x[:,scene.movable]) and torch.equal(candidate.q[:,scene.movable],current.q[:,scene.movable]))
         current=candidate;predicted.append(current)
+        if (step+1)%500==0:
+            print(json.dumps({'dataset':path.stem,'completed_substeps':step+1,'requested_substeps':count,'physical_seconds':dt*(step+1),'median_step_ms':1000*float(np.median(times))}),flush=True)
     trajectory={key:torch.cat([getattr(s,key) for s in predicted],0) for key in ('x','q','v','omega')}
+    history_trajectory={} if current.history is None else {'history__'+key:torch.cat([s.history[key] for s in predicted],0) for key in current.history}
+    history_errors={}
+    for key,value in history_trajectory.items():
+        if not value.is_floating_point():continue
+        reference=states[key][:len(predicted)]
+        rmse=float((value-reference).square().mean().sqrt())
+        history_errors[key.removeprefix('history__')]={'rmse':rmse,'reference_rms':float(reference.square().mean().sqrt())}
     objects=[]
     for obj,group in enumerate(scene.metadata['groups']):
         mask=(scene.object_id==obj)&scene.movable
@@ -44,18 +57,21 @@ def evaluate(model,path,*,steps=None,save=None):
         objects.append({'name':group['name'],'family':group['family'],'rmse_over_L':rmse,'p95_over_L':p95,'scene_length_m':scene.length,'object_length_m':natural,'object_length_basis':'declared_reference_for_body_groups' if group['family'] in ('rigid','joint','rod') else 'rest_mesh_extent','rmse_m':rmse*scene.length,'rmse_over_object_length':rmse*scene.length/natural,'p95_over_object_length':p95*scene.length/natural,'angular_rmse':float(angle.square().mean().sqrt()) if group['family'] in ('rigid','joint','rod') else None})
     # Check restart/teacher independence with poisoned future labels. The
     # captured callable receives only state and parameters in either run.
-    first=graph.step(controlled_start(scene,select(states,slice(0,1)),states,0))[0]
+    first=graph.step(controlled_start(scene,select(states,slice(0,1)),states,0),**external_inputs(states,slice(0,1)))[0]
     fixed=float((trajectory['x'][:,~scene.movable]-states['x'][:len(predicted),~scene.movable]).abs().max()) if bool((~scene.movable).any()) else 0.
-    for value in states.values():value[1:]=float('nan')
-    replay=graph.step(controlled_start(scene,select(states,slice(0,1)),states,0))[0]
+    for value in states.values():
+        if value.is_floating_point():value[1:]=float('nan')
+    replay=graph.step(controlled_start(scene,select(states,slice(0,1)),states,0),**external_inputs(states,slice(0,1)))[0]
     poison_error=max(float((getattr(first,k)-getattr(replay,k)).abs().max()) for k in ('x','q','v','omega'))
     assert poison_error==0
     if save:
-        save.parent.mkdir(parents=True,exist_ok=True);np.savez_compressed(save,**{k:v.cpu().numpy() for k,v in trajectory.items()})
+        save.parent.mkdir(parents=True,exist_ok=True);np.savez_compressed(save,**{k:v.cpu().numpy() for k,v in {**trajectory,**history_trajectory}.items()})
     minimum_det=None
     if len(scene.tets):
         p=trajectory['x'][:,scene.tets];f=(p[:,:,1:]-p[:,:,:1]).transpose(-1,-2)@scene.tet_Dm;minimum_det=float(torch.linalg.det(f).min())
     report={'dataset':str(path),'demo':scene.metadata.get('official_demo','mixed_replay'),'accepted':failure is None,'completed_substeps':len(predicted)-1,'requested_substeps':count,'physical_seconds':dt*(len(predicted)-1),'dt':dt,'objects':objects,'failure':failure,'fixed_position_max_error':fixed,'minimum_detF':minimum_det,'maximum_linear_velocity':float(trajectory['v'].norm(dim=-1).max()),'step_median_ms':1000*float(np.median(times)),'future_teacher_poison_error':poison_error,'numerical_root_entity_count':root_entities,'entire_scene_stationary_steps':stationary_steps}
+    if history_errors:report['history_errors']=history_errors
+    if current.history is not None:report.update(steps_using_measured_roundoff_band=roundoff_steps,maximum_merit_arithmetic_uncertainty=precision_budget_max)
     del graph;return report
 
 

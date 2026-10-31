@@ -14,7 +14,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 def main():
     from wp_vbd.official_adapter import ADMITTED
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_official_transport_v8/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path);a=p.parse_args()
     import numpy as np
     import torch
     import warp as wp
@@ -47,10 +47,16 @@ def main():
                 if name=='edge_bending_properties':value[:,1]*=damping_scale
                 else:value[:,1]*=lambda_scale;value[:,2]*=damping_scale
                 array.assign(value)
+        if a.demo.startswith('vbd.example_cable_'):
+            if lambda_scale!=1.:raise ValueError('Lamé lambda is not a rod material input; use material and damping scales')
+            fresh.model.joint_target_ke.assign(fresh.model.joint_target_ke.numpy()*scale)
+            fresh.model.joint_target_kd.assign(fresh.model.joint_target_kd.numpy()*damping_scale)
         if friction is not None:
             fresh.model.soft_contact_mu=friction
             value=fresh.model.shape_material_mu.numpy();value[:]=friction;fresh.model.shape_material_mu.assign(value)
         static,metadata=export_official(fresh,solvers[0][1],a.demo,newton)
+        if friction is not None and metadata.get('history_contract') and metadata.get('contacts')=='none':
+            raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         scene=tensor_scene(static,metadata);state=initial_state(scene,fresh.model)
         learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp);fresh.solver=learned
         fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction}
@@ -84,12 +90,14 @@ def main():
             imgui.text(f'Authored h: {example.sim_dt:g}')
             imgui.set_next_item_width(260)
             _,pending_scale=imgui.input_float('Material scale',pending_scale,.05,0.,'%.3f')
-            imgui.set_next_item_width(260)
-            _,pending_lambda=imgui.input_float('Lambda scale',pending_lambda,.05,0.,'%.3f')
+            if not solver.scene.metadata.get('history_contract'):
+                imgui.set_next_item_width(260)
+                _,pending_lambda=imgui.input_float('Lambda scale',pending_lambda,.05,0.,'%.3f')
             imgui.set_next_item_width(260)
             _,pending_damping=imgui.input_float('Damping scale',pending_damping,.05,0.,'%.3f')
-            imgui.set_next_item_width(260)
-            _,pending_friction=imgui.input_float('Friction mu',pending_friction,.05,0.,'%.3f')
+            if len(solver.scene.site_mu):
+                imgui.set_next_item_width(260)
+                _,pending_friction=imgui.input_float('Friction mu',pending_friction,.05,0.,'%.3f')
             if imgui.button('Apply parameters + reset'):needs_reset=True
             imgui.text_wrapped('Research model; official acceptance is in progress')
             if failure:imgui.text_wrapped(failure)
@@ -98,21 +106,33 @@ def main():
     try:
         while viewer.is_running() and (a.frames is None or frames<a.frames):
             if needs_reset:
-                try:example,solver=build_live(pending_scale,pending_friction,pending_lambda,pending_damping);failure=None;resets+=1
+                try:example,solver=build_live(pending_scale,pending_friction if len(solver.scene.site_mu) else None,pending_lambda,pending_damping);failure=None;resets+=1
                 except (ValueError,RuntimeError) as error:failure=str(error)
                 needs_reset=False
             if viewer.should_step() and not failure:
                 try:
                     with wp.ScopedStream(stream):example.step()
                     frames+=1
+                    if a.headless and frames%60==0:print(f'progress {a.demo}: {frames} frames, {solver.steps} physical substeps, t={example.sim_time:.3f}s',flush=True)
                 except RuntimeError as error:
                     failure=str(error)
                     if a.headless:break
             with wp.ScopedStream(stream):example.render()
-        final_test='NOT_RUN'
+        final_test='NOT_RUN';task_metrics=None
         if a.test_final and not failure:
             try:example.test_final();final_test='PASS'
             except Exception as error:final_test='FAIL: '+str(error)
+            if hasattr(example,'analysis_metrics'):
+                task_metrics=example.analysis_metrics()
+            elif hasattr(example,'_measure_twists'):
+                task_metrics={'twists_radians':example._measure_twists(),'target_tip_twist_radians':example.TARGET_TIP_TWIST}
+            elif hasattr(example,'_measure_twist_profile'):
+                task_metrics={'twist_profiles_radians':{case['label']:example._measure_twist_profile(case) for case in example.cases}}
+            elif hasattr(example,'_measured_tip_state'):
+                task_metrics={'tip_dz_dx_dy':example._measured_tip_state()}
+            elif hasattr(example,'_metrics'):
+                task_metrics={case['label']:example._metrics(case) for case in example.cases}
+            if task_metrics is not None:task_metrics=json.loads(json.dumps(task_metrics,default=lambda value:value.tolist()))
         if a.screenshot and not a.headless and viewer.is_running():
             from PIL import Image
             a.screenshot.parent.mkdir(parents=True,exist_ok=True)
@@ -120,6 +140,10 @@ def main():
     finally:viewer.close()
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['applied_parameters']=example.applied_material_parameters
+    report['checkpoint_selected_update']=stored.get('step')
+    if stored.get('operator_probe_provenance'):report['operator_probe_provenance']=stored['operator_probe_provenance']
+    if task_metrics is not None:report['original_task_metrics']=task_metrics
+    report.update(architecture=model.architecture_id,learned_parameters=sum(p.numel() for p in model.parameters()),simulation_to_wall_ratio=report['physical_seconds']/report['seconds'],authored_frames_per_second=frames/report['seconds'],history_contract=solver.scene.metadata.get('history_contract'))
     print(json.dumps(report,indent=2))
     if a.report:a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(report,indent=2)+'\n')
     if report['status']=='FAIL':sys.exit(1)

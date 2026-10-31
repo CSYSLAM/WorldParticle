@@ -17,9 +17,25 @@ class State:
     q: torch.Tensor
     v: torch.Tensor
     omega: torch.Tensor
+    history: dict[str, torch.Tensor] | None = None
 
     def detach(self):
-        return State(*(value.detach() for value in (self.x, self.q, self.v, self.omega)))
+        return State(*(value.detach() for value in (self.x, self.q, self.v, self.omega)), None if self.history is None else {key: value.detach() for key, value in self.history.items()})
+
+    def clone(self):
+        return State(*(value.clone() for value in (self.x, self.q, self.v, self.omega)), None if self.history is None else {key: value.clone() for key, value in self.history.items()})
+
+    def copy_(self, source):
+        if (self.history is None) != (source.history is None):
+            raise ValueError('State history contract changed')
+        if self.history is not None and self.history.keys() != source.history.keys():
+            raise ValueError('State history fields changed')
+        for key in ('x', 'q', 'v', 'omega'):
+            getattr(self, key).copy_(getattr(source, key))
+        if self.history is not None:
+            for key in self.history:
+                self.history[key].copy_(source.history[key])
+        return self
 
 
 class Scene:

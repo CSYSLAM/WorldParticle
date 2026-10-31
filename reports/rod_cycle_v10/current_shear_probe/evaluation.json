@@ -1,0 +1,98 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_cycle_v10",
+  "checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": ".local/rod_history_v9/vbd.example_cable_michell_threshold_train.npz",
+      "demo": "vbd.example_cable_michell_threshold",
+      "accepted": true,
+      "completed_substeps": 960,
+      "requested_substeps": 960,
+      "physical_seconds": 2.0,
+      "dt": 0.0020833333333333333,
+      "objects": [
+        {
+          "name": "rod_4",
+          "family": "rod",
+          "rmse_over_L": 0.26837044954299927,
+          "p95_over_L": 0.4462340474128723,
+          "scene_length_m": 1.548980712890625,
+          "object_length_m": 1.548980712890625,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.4157006502518925,
+          "rmse_over_object_length": 0.26837044954299927,
+          "p95_over_object_length": 0.4462340474128723,
+          "angular_rmse": 1.4864507913589478
+        },
+        {
+          "name": "rod_5",
+          "family": "rod",
+          "rmse_over_L": 0.28309211134910583,
+          "p95_over_L": 0.4857325255870819,
+          "scene_length_m": 1.548980712890625,
+          "object_length_m": 1.548980712890625,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.43850422045125015,
+          "rmse_over_object_length": 0.28309211134910583,
+          "p95_over_object_length": 0.4857325255870819,
+          "angular_rmse": 1.553614616394043
+        },
+        {
+          "name": "rod_6",
+          "family": "rod",
+          "rmse_over_L": 0.2747405767440796,
+          "p95_over_L": 0.45072805881500244,
+          "scene_length_m": 1.548980712890625,
+          "object_length_m": 1.548980712890625,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.42556785442502587,
+          "rmse_over_object_length": 0.2747405767440796,
+          "p95_over_object_length": 0.45072805881500244,
+          "angular_rmse": 1.6720812320709229
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 12.78825855255127,
+      "step_median_ms": 87.10770157631487,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "history_errors": {
+        "dual": {
+          "rmse": 215.79173278808594,
+          "reference_rms": 851.1424560546875
+        },
+        "kappa": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "increment": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "stress": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "previous_x": {
+          "rmse": 0.16127482056617737,
+          "reference_rms": 1.29180109500885
+        },
+        "previous_q": {
+          "rmse": 0.24686580896377563,
+          "reference_rms": 0.5
+        }
+      },
+      "steps_using_measured_roundoff_band": 115,
+      "maximum_merit_arithmetic_uncertainty": 0.01705519623537219,
+      "prediction_path": "reports/rod_cycle_v10/current_shear_probe/00_vbd.example_cable_michell_threshold_train_prediction.npz",
+      "prediction_sha256": "060cbbdbb61bc4a8b8e84fda6492eb80578a7e9f97a9b56769dd8fffe6b5bae2"
+    }
+  ],
+  "all_official_demo_acceptance": false
+}

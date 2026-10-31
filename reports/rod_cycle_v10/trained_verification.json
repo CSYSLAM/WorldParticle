@@ -1,0 +1,141 @@
+{
+  "status": "PASS",
+  "architecture": "shared_cycle_v10",
+  "results": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 3.552713678800501e-14,
+        "q": 1.2967057982926633e-16,
+        "v": 2.1827872842550278e-11,
+        "omega": 1.1723955140041653e-13
+      },
+      "separate_vs_batched_dimensionless_increment_error": 2.4253192047278082e-14,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 9.313225746154785e-10,
+        "q": 2.3283064365386963e-08,
+        "v": 5.960464477539062e-07,
+        "omega": 3.981590270996094e-05
+      },
+      "separate_vs_batched_dimensionless_increment_error": 6.635983784993489e-08,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 3.637978807091713e-12,
+        "q": 3.0834709785487746e-16,
+        "v": 2.2118911147117615e-09,
+        "omega": 4.2810199829546036e-13
+      },
+      "separate_vs_batched_dimensionless_increment_error": 2.457656794124179e-12,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true,
+      "negative_potential_unloading": {
+        "start_index": 7091,
+        "autoregressive_steps": 2,
+        "accepted": true
+      }
+    },
+    {
+      "demo": "vbd.example_cable_michell_threshold",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      },
+      "separate_vs_batched_dimensionless_increment_error": 0.0,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 8.673617379884035e-19,
+        "q": 0.0,
+        "v": 5.551115123125783e-16,
+        "omega": 0.0
+      },
+      "separate_vs_batched_dimensionless_increment_error": 5.02818422288885e-19,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "steps": 32,
+      "cuda_replay_difference": 0.0,
+      "complete_state_restart_difference": 0.0,
+      "separate_vs_batched_raw_differences": {
+        "x": 0.0,
+        "q": 1.862645149230957e-09,
+        "v": 0.0,
+        "omega": 3.3974647521972656e-06
+      },
+      "separate_vs_batched_dimensionless_increment_error": 5.662441253662109e-09,
+      "same_batch_other_sample_poison_difference": 0.0,
+      "source_history_unchanged": true,
+      "rejected_step_rolls_back_all_history_and_state": true,
+      "finite_backward": true,
+      "same_shared_weights": true
+    }
+  ],
+  "merit_precision_regression": [
+    {
+      "snapshot_start_index": 310,
+      "autoregressive_steps": 32,
+      "accepted": true,
+      "merit_geometry_precision": "float64",
+      "measured_arithmetic_error_band": true,
+      "root_thresholds_and_candidate_budget_unchanged": true
+    },
+    {
+      "snapshot_start_index": 180,
+      "autoregressive_steps": 32,
+      "accepted": true,
+      "merit_geometry_precision": "float64",
+      "measured_arithmetic_error_band": true,
+      "root_thresholds_and_candidate_budget_unchanged": true
+    }
+  ],
+  "newton_import_blocked": true,
+  "scope": "Integrated 32-step execution and shared-network backward, not full-duration quality or all-demo acceptance.",
+  "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+  "config_sha256": "ff0eaefc3d1fbc73fd89253c15c3c5e404ab8b9e05b38e6d5a017cb9e3993954"
+}

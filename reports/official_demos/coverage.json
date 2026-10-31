@@ -42,7 +42,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_conveyor_forces",
@@ -84,7 +85,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_dzhanibekov",
@@ -111,7 +113,7 @@
       ],
       "runtime_status": "CONSTRUCTED",
       "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
-      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "acceptance_status": "NOT_ACCEPTED",
       "datasets": [
         {
           "dataset_id": "rigid_train",
@@ -145,7 +147,7 @@
       "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
       "reference_frames": 10,
-      "original_final_check_status": "PASS"
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_joints",
@@ -185,7 +187,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_mimic_joint",
@@ -224,7 +227,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_shapes",
@@ -262,7 +266,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "basic.example_basic_urdf",
@@ -294,7 +299,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_bundle_hysteresis",
@@ -329,7 +335,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_cross_slide_table",
@@ -372,7 +379,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_initial_rest_pose",
@@ -403,7 +411,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_pile",
@@ -438,7 +447,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_plectoneme",
@@ -474,7 +484,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_twist",
@@ -504,7 +515,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cable.example_cable_y_junction",
@@ -534,7 +546,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_bending",
@@ -570,7 +583,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_franka",
@@ -617,7 +631,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_hanging",
@@ -654,7 +669,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_poker_cards",
@@ -697,7 +713,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_rollers",
@@ -738,7 +755,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "cloth.example_cloth_twist",
@@ -774,7 +792,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_balance_bird",
@@ -809,7 +828,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_contacts_rj45_plug",
@@ -847,7 +867,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_domino_spiral",
@@ -880,7 +901,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "contacts.example_newton_cradle",
@@ -916,7 +938,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_franka_cable_ik_pick_place",
@@ -955,7 +978,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
@@ -999,7 +1023,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_vbd_admm_solver",
@@ -1044,7 +1069,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_mujoco_vbd_coupled_solver",
@@ -1092,7 +1118,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_proxy_joint_gripper",
@@ -1133,7 +1160,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_rigid_soft_contact",
@@ -1178,7 +1206,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_softbody_dropping_to_cloth",
@@ -1223,7 +1252,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_softbody_gift",
@@ -1265,7 +1295,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_vbd_dat_rigid_soft",
@@ -1311,7 +1342,8 @@
         "vertex_face_and_edge_edge_self_contact_with_motion_guard"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_vbd_mpm_coupled_solver",
@@ -1347,7 +1379,8 @@
         "coupled_solver_world_views_controls_and_reactions"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "multiphysics.example_xpbd_vbd_coupled_solver",
@@ -1387,7 +1420,8 @@
         "coupled_solver_world_views_controls_and_reactions"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "softbody.example_softbody_franka",
@@ -1430,7 +1464,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "softbody.example_softbody_hanging",
@@ -1459,7 +1494,7 @@
       ],
       "runtime_status": "CONSTRUCTED",
       "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
-      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "acceptance_status": "NOT_ACCEPTED",
       "datasets": [
         {
           "dataset_id": "softbody_train",
@@ -1493,7 +1528,7 @@
       "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
       "reference_frames": 10,
-      "original_final_check_status": "PASS"
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_bend_stiffness",
@@ -1516,14 +1551,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_bend_stiffness/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train.npz",
+          "split": "train",
+          "sha256": "34a23465ca4a0eaf6cdac898af992a845a105eab07d84b228db583c237a16ce9",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_stiffness/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train_extra.npz",
+          "split": "train",
+          "sha256": "49c9cf3b2652558c149a434bd328fa8bc2d8ad0389638f11f7f121d8f520f11d",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_stiffness/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_validation.npz",
+          "split": "validation",
+          "sha256": "4e02e2ddc5fb827102c637651186cc9ce63878522d64f3fe17d8f4b0c93caaf8",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_stiffness/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_test.npz",
+          "split": "test",
+          "sha256": "591f9dd716048a5b45da36b8a9a297cbe8a248015efb7d6a6dee177db486e2af",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "PASS"
     },
     {
       "id": "vbd.example_cable_bend_twist_analytic",
@@ -1547,14 +1611,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_bend_twist_analytic/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_twist_analytic_train.npz",
+          "split": "train",
+          "sha256": "9cdd50262000f951bc8b8e24bd00665e61385e44e00236f85da8743410f42477",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_twist_analytic/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_twist_analytic_train_extra.npz",
+          "split": "train",
+          "sha256": "e8353607a0b9a6ecb71114b790b167e9b65f839a5aa0422c45cd5f97506d7777",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_twist_analytic/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_twist_analytic_validation.npz",
+          "split": "validation",
+          "sha256": "0e30baf16d19769b87fadced471c48184b298fa61577fcb0bf0cc10e0b78017a",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_bend_twist_analytic/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_bend_twist_analytic_test.npz",
+          "split": "test",
+          "sha256": "c22b3acb3852ea0dd0f4584389087da91b0dac7f551fa6f092cd67642d8d62a6",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "FAIL: bend angle RMS errors too high: [0.00900541061116237, 0.02321164719126925, 0.05091605186545725]"
     },
     {
       "id": "vbd.example_cable_dahl_hysteresis",
@@ -1578,15 +1671,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "Dahl_material_history",
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_dahl_hysteresis/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_dahl_hysteresis_train.npz",
+          "split": "train",
+          "sha256": "5551e420c41f01b11815462a54ab4955a432b50b6576ea45cf1dc8b365b89d94",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_dahl_hysteresis/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_dahl_hysteresis_train_extra.npz",
+          "split": "train",
+          "sha256": "3924a98fce364ffe3913b4a41af54c8b2ef6ed2bbbeb0abbe0ce0264fc8dbd57",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_dahl_hysteresis/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_dahl_hysteresis_validation.npz",
+          "split": "validation",
+          "sha256": "4edde0e8720a76289fb074466143b5a88cd1e00bd5a1825ffa5dcbc445df6182",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_dahl_hysteresis/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_dahl_hysteresis_test.npz",
+          "split": "test",
+          "sha256": "776da67a1f81ec05ce8d5d118a32bde37ed73d33be47435c2e65fdc35dc00d3e",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "FAIL: bend elastic barely deflected: {'name': 'bend_elastic', 'label': 'bend elastic', 'has_dahl': False, 'max_deflection': 0.01944049894572686, 'residual': 2.0132593514077257e-05, 'loop_area': 0.004345846664296715, 'loop_fatness': 11.498987050137679, 'max_tip_x': 0.00015746407697014853, 'max_tip_y': 1.9176549237442941e-10, 'active_sigma': 0.0, 'leak_sigma': 0.0, 'active_kappa': 0.0026393576990816126, 'leak_kappa': 1.3771520812611016e-08}"
     },
     {
       "id": "vbd.example_cable_michell_threshold",
@@ -1608,14 +1729,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_michell_threshold/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_michell_threshold_train.npz",
+          "split": "train",
+          "sha256": "3eb861c4e0f1ec31e8c353f4c566893672dd03962f5a612ae398f903a0f8033a",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_michell_threshold/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_michell_threshold_train_extra.npz",
+          "split": "train",
+          "sha256": "81b2bf52ef6e91be5aeb5fbc6288edbb070eca02025db402dab58db769467eeb",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_michell_threshold/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_michell_threshold_validation.npz",
+          "split": "validation",
+          "sha256": "96193211ef52b23518170de34a2215ff26099da33108b909ee0a362e50331615",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_michell_threshold/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_michell_threshold_test.npz",
+          "split": "test",
+          "sha256": "8610fd263bbeec0337c67b5ec7492a295c87717c342cb71c42edd3525bc056c2",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "PASS"
     },
     {
       "id": "vbd.example_cable_torsion_material_mapping",
@@ -1637,14 +1787,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_torsion_material_mapping/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train.npz",
+          "split": "train",
+          "sha256": "d082b067d82da718d013ff8fef86bfbf5e30a0d5d2fc91679ed0e5ee8c83f45f",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_torsion_material_mapping/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train_extra.npz",
+          "split": "train",
+          "sha256": "4a8312f044cfd4aab6da4e1699b60db60924e2fb8b6f16e1fc9cbdca9c30792e",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_torsion_material_mapping/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_validation.npz",
+          "split": "validation",
+          "sha256": "92dade155c63d4743a81a52b13d2b4dbf3fd8dabb9a3a19e26b2a0d1d4a29789",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_torsion_material_mapping/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_test.npz",
+          "split": "test",
+          "sha256": "84951c58452b929051f03dccbbbd89ede632074064db0a9a200eca25294fab31",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "FAIL: twist profile is not linear enough: 13.78433302968275 deg"
     },
     {
       "id": "vbd.example_cable_twist_buckling",
@@ -1679,7 +1858,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cable_twist_transfer",
@@ -1702,14 +1882,43 @@
         "default_rigid_alm_requires_runtime_check"
       ],
       "runtime_status": "CONSTRUCTED",
-      "training_status": "OPERATOR_REQUIRED",
-      "acceptance_status": "NOT_ACCEPTED",
-      "datasets": [],
-      "missing_operators": [
-        "rigid_contacts_and_joint_ALM_state"
+      "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
+      "acceptance_status": "REVIEW_STRICT_FINAL_CHECK_FAILED",
+      "datasets": [
+        {
+          "dataset_id": "vbd.example_cable_twist_transfer/train",
+          "path": ".local/rod_history_v9/vbd.example_cable_twist_transfer_train.npz",
+          "split": "train",
+          "sha256": "b1ea6fc47496b95516b0fb3641ad750fde8cedb8c8f59ea74af5a0c419b6863d",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_twist_transfer/train_extra",
+          "path": ".local/rod_history_v9/vbd.example_cable_twist_transfer_train_extra.npz",
+          "split": "train",
+          "sha256": "85c8aa564d4b47cb82625b6f2dc9715c48f677452a3c6b6ce53a150043ac9abf",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_twist_transfer/validation",
+          "path": ".local/rod_history_v9/vbd.example_cable_twist_transfer_validation.npz",
+          "split": "validation",
+          "sha256": "2b12f7bd12c715cdeb823439da942453c840db1c8696dd85baa642c6cdea1f52",
+          "status": "PASS"
+        },
+        {
+          "dataset_id": "vbd.example_cable_twist_transfer/test",
+          "path": ".local/rod_history_v9/vbd.example_cable_twist_transfer_test.npz",
+          "split": "test",
+          "sha256": "3a4d256291c59455ef639ac65cfac721b95fac45b193ac2f8c6ef92a7bc6f455",
+          "status": "PASS"
+        }
       ],
+      "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED",
+      "original_final_check_status": "FAIL: V-kink twist did not reach the kink: {'straight': {'mid': 0.9218733244917887, 'pre_kink': 0.9223142480351385, 'max_second_half': 0.9218733244917887}, 'v_kink': {'mid': 0.006374568297725744, 'pre_kink': 0.008191854845173019, 'max_second_half': 0.006374568297725744}, 'semicircle': {'mid': 0.06480828493404163, 'pre_kink': 0.01025061559714392, 'max_second_half': 0.0880857468301824}}"
     },
     {
       "id": "vbd.example_cloth_stiff_material_hanging",
@@ -1738,7 +1947,7 @@
       ],
       "runtime_status": "CONSTRUCTED",
       "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
-      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "acceptance_status": "NOT_ACCEPTED",
       "datasets": [
         {
           "dataset_id": "cloth_train",
@@ -1772,7 +1981,7 @@
       "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
       "reference_frames": 10,
-      "original_final_check_status": "PASS"
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_cloth_stiff_material_stretch",
@@ -1800,7 +2009,7 @@
       ],
       "runtime_status": "CONSTRUCTED",
       "training_status": "TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE",
-      "acceptance_status": "ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING",
+      "acceptance_status": "NOT_ACCEPTED",
       "datasets": [
         {
           "dataset_id": "stretch_train",
@@ -1834,7 +2043,7 @@
       "missing_operators": [],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
       "reference_frames": 10,
-      "original_final_check_status": "PASS"
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_gripper_soft_grid",
@@ -1872,7 +2081,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_gripper_soft_triangle",
@@ -1909,7 +2119,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_rigid_rigid_contact",
@@ -1947,7 +2158,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_soft_rigid_contact",
@@ -1991,7 +2203,8 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     },
     {
       "id": "vbd.example_vbd_soft_rigid_mix_contact",
@@ -2036,11 +2249,14 @@
         "rigid_contacts_and_joint_ALM_state"
       ],
       "reference_execution_status": "RAW_FRAME_REFERENCE_READY",
-      "reference_frames": 10
+      "reference_frames": 10,
+      "teacher_certification": "NOT_CERTIFIED"
     }
   ],
   "constructed_count": 51,
-  "demos_with_dataset": 4,
+  "demos_with_dataset": 10,
   "all_demo_acceptance": false,
-  "reference_execution_ready_count": 51
+  "reference_execution_ready_count": 51,
+  "active_training_report": "reports/rod_cycle_v10/training.json",
+  "active_checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c"
 }

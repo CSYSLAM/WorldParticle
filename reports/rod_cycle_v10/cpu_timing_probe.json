@@ -1,0 +1,9 @@
+{
+  "device": "cpu",
+  "threads": 2,
+  "mode": "eager no-grad standalone same fixed state",
+  "median_step_ms": 140.69085358642042,
+  "samples": 10,
+  "physical_step": 0.0020833333333333333,
+  "scope": "Probe only; native CPU backend not yet wired, different from a fair end-to-end deployment benchmark"
+}

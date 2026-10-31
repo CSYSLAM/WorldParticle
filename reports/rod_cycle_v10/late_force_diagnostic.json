@@ -1,0 +1,56 @@
+{
+  "status": "FAIL",
+  "results": [
+    {
+      "status": "PASS",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rows_checked": 45,
+      "maximum_force_or_torque_difference": 0.0006081461906433105,
+      "automatic_rho_matches": true,
+      "balanced_internal_wrenches": true,
+      "positive_self_metric": true,
+      "potential_directional_derivative_relative_error": 7.249077179737157e-10,
+      "nonzero_com_virtual_work_and_wrench_balance": true,
+      "numeric_trial_owns_its_dual": true
+    },
+    {
+      "status": "FAIL",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "error": "\nNot equal to tolerance rtol=0.0008, atol=0.0003\n\nMismatched elements: 10 / 720 (1.39%)\nMax absolute difference: 0.0028553\nMax relative difference: 12.782901\n x: array([[[-5.215271e-02,  0.000000e+00,  2.475997e+00,  0.000000e+00,\n         -3.620224e+00,  0.000000e+00],\n        [ 5.215271e-02,  0.000000e+00, -2.475997e+00,  0.000000e+00,...\n y: array([[[-5.215271e-02,  0.000000e+00,  2.475998e+00,  0.000000e+00,\n         -3.620183e+00,  0.000000e+00],\n        [ 5.215271e-02,  0.000000e+00, -2.475998e+00,  0.000000e+00,...",
+      "diagnostic": {
+        "physical_call_index": 1199,
+        "maximum_original_force_difference": 0.0028553009033203125,
+        "maximum_source_strain_reassembly_difference": 3.814697265625e-06,
+        "source_strain_reassembly_within_original_tolerance": true,
+        "maximum_current_strain_difference_by_channel": [
+          1.7763568394002505e-15,
+          0.0,
+          0.0,
+          1.1831929214167758e-08,
+          3.816126081801485e-09,
+          4.470348358154297e-08
+        ],
+        "maximum_previous_strain_difference_by_channel": [
+          4.440892098500626e-16,
+          0.0,
+          0.0,
+          1.2214487199457835e-08,
+          4.783544227393577e-09,
+          4.0978193283081055e-08
+        ],
+        "maximum_damping_over_h": 45000.0,
+        "source_strains_never_used_in_model": true,
+        "original_tolerance_unchanged": {
+          "rtol": 0.0008,
+          "atol": 0.0003
+        }
+      }
+    }
+  ],
+  "scope": "Independent local residual and positive-metric checks on authored states; does not certify full-model trajectories, task quality or speed.",
+  "device": "cpu",
+  "source_root": ".local/official_substeps_v1",
+  "physical_call_indices": [
+    1199
+  ]
+}

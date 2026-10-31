@@ -42,7 +42,11 @@ def unwrap_hinge(angle, reference):
 
 def rod_strain_increment(current, previous):
     delta = current - previous
-    return torch.cat((delta[..., :2], torch.atan2(torch.sin(delta[..., 2:]), torch.cos(delta[..., 2:]))), -1)
+    twist=delta[...,2:]
+    # The inputs are principal angles. Match the pinned bounded subtraction
+    # instead of adding trigonometric roundoff that damping amplifies by 1/h.
+    twist=torch.where(twist>torch.pi,twist-2*torch.pi,torch.where(twist<-torch.pi,twist+2*torch.pi,twist))
+    return torch.cat((delta[..., :2],twist),-1)
 
 
 @dataclass(frozen=True)

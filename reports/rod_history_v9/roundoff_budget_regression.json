@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "snapshot_index": 180,
+  "autoregressive_steps": 600,
+  "source": "Actual failed held-out material snapshot",
+  "maximum_measured_arithmetic_energy_budget": 1.3327906626182705e-06,
+  "steps_using_roundoff_band": 582,
+  "fixed_relative_tolerance": 1e-05,
+  "fixed_absolute_tolerance": 1e-10,
+  "root_and_candidate_budgets_unchanged": true
+}

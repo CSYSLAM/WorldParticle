@@ -1,0 +1,73 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_history_v9",
+  "checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": "/home/oem/code/worldparticle/.local/rod_history_v9/vbd.example_cable_torsion_material_mapping_test.npz",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "accepted": true,
+      "completed_substeps": 1200,
+      "requested_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "rod_0",
+          "family": "rod",
+          "rmse_over_L": 2.3765713194734417e-05,
+          "p95_over_L": 4.2337847844464704e-05,
+          "scene_length_m": 1.8399999141693115,
+          "object_length_m": 1.8399999141693115,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 4.37289102384838e-05,
+          "rmse_over_object_length": 2.3765713194734417e-05,
+          "p95_over_object_length": 4.2337847844464704e-05,
+          "angular_rmse": 0.1321617215871811
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 0.10172365605831146,
+      "step_median_ms": 34.073041984811425,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "history_errors": {
+        "dual": {
+          "rmse": 24.681476593017578,
+          "reference_rms": 3.7004013061523438
+        },
+        "kappa": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "increment": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "stress": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "previous_x": {
+          "rmse": 2.4172062694560736e-05,
+          "reference_rms": 0.41197431087493896
+        },
+        "previous_q": {
+          "rmse": 0.03161492198705673,
+          "reference_rms": 0.49999991059303284
+        }
+      },
+      "steps_using_measured_roundoff_band": 2,
+      "maximum_merit_arithmetic_uncertainty": 0.00041704583398900015,
+      "prediction_path": "/home/oem/code/worldparticle/reports/rod_history_v9/suite/vbd.example_cable_torsion_material_mapping_test/00_vbd.example_cable_torsion_material_mapping_test_prediction.npz",
+      "prediction_sha256": "c12aa230ba5b059180ae1d1f7e106a93a76cbb98f7637337b2a83181ceff8eb4"
+    }
+  ],
+  "all_official_demo_acceptance": false,
+  "reference_sha256": "84951c58452b929051f03dccbbbd89ede632074064db0a9a200eca25294fab31"
+}

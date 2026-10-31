@@ -1,0 +1,28 @@
+{
+  "demo": "vbd.example_cable_torsion_material_mapping",
+  "status": "FAIL",
+  "failure": null,
+  "frames": 510,
+  "physical_substeps": 5100,
+  "physical_seconds": 8.5,
+  "authored_frame_time": 8.500000000000002,
+  "seconds": 194.13870836398564,
+  "dt": 0.0016666666666666666,
+  "checkpoint_sha256": "25a244f305ff089b46fbc106c391a936ff3b4c10750c08dcc5cfa2d27e021701",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "FAIL: twist profile is not linear enough: 0.10362632559780724 deg",
+  "parameter_resets": 0,
+  "applied_parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null
+  },
+  "architecture": "shared_boundary_v11",
+  "learned_parameters": 109332,
+  "simulation_to_wall_ratio": 0.043783128422094836,
+  "authored_frames_per_second": 2.62698770532569,
+  "history_contract": "rod_compliant_alm_v1"
+}

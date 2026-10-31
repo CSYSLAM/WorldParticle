@@ -1,0 +1,5 @@
+{
+  "status": "COMPLETED_BUT_NO_TRAINED_CHECKPOINT_SELECTED",
+  "completed_optimizer_updates": 160,
+  "reason": "Six rod validation scores improved, but mixed attachment replay regression outweighed this in the declared validation mean. Initial checkpoint selected; release rejected."
+}

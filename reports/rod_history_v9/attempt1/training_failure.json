@@ -1,0 +1,12 @@
+{
+  "step": 29,
+  "indices": [
+    7091
+  ],
+  "accepted": [
+    false
+  ],
+  "scene": 0,
+  "dataset": "vbd.example_cable_dahl_hysteresis/train",
+  "loss": 0.005025865975767374
+}

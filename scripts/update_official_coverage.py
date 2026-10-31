@@ -1,5 +1,6 @@
 """Keep all VBD candidates visible, independently of training admission."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,7 +14,16 @@ def main():
         path=directory/name/'data_manifest.json'
         if path.exists():manifests.append((name,json.loads(path.read_text())))
     training=json.loads(a.training_report.read_text()) if a.training_report else None
+    history_run=bool(training and training.get('config',{}).get('model',{}).get('joint_history'))
+    checkpoint_hash=None
+    if history_run:
+        checkpoint=ROOT/training['config']['checkpoint_dir']/'shared_strict.pt'
+        if checkpoint.exists():checkpoint_hash=hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    if a.training_report:
+        path=a.training_report.parent/'data_manifest.json'
+        if path.exists():manifests.append(('active_training',json.loads(path.read_text())))
     for row in coverage['examples']:
+        row.setdefault('teacher_certification','NOT_CERTIFIED')
         runtime_path=directory/(row['id']+'.json');runtime=json.loads(runtime_path.read_text())
         row['runtime_status']=runtime['status'];missing=[]
         execution=directory/'execution'/(row['id']+'.json')
@@ -35,23 +45,33 @@ def main():
         if data:
             missing=[];row['training_status']='DATA_READY'
             if training:
-                rows=training.get('history',[])
-                updated=max((r['step'] for r in rows),default=0)>0
+                updated=sum(training.get('sampled_training_updates',{}).get(item['dataset_id'],0) for item in data if item['split']=='train')>0
                 if updated:row['training_status']='TRAINED_REQUIRES_ROLLOUT_ACCEPTANCE'
                 if 'FAILED' in training.get('status',''):row['training_status']='TRAINING_FAILED_RETAINED_FOR_DIAGNOSIS'
         else:
             row['training_status']='OPERATOR_REQUIRED'
             if not missing:missing=['scene_geometry_controls_and_physical_contract_adapter']
         row['missing_operators']=sorted(set(missing));row['acceptance_status']='NOT_ACCEPTED'
-        final_check=directory/'prediction_final'/(row['id']+'.json')
+        row.pop('original_final_check_status',None)
+        final_directory=a.training_report.parent/'native' if history_run else directory/'prediction_final'
+        final_check=final_directory/(row['id']+'.json')
         if data and final_check.exists():
             check=json.loads(final_check.read_text())
-            row['original_final_check_status']=check['status']
-            if check['status']=='PASS':row['acceptance_status']='ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING'
+            if history_run and (checkpoint_hash is None or check.get('checkpoint_sha256')!=checkpoint_hash):
+                row['original_final_check_status']='STALE_CHECKPOINT_REPORT_IGNORED'
+                continue
+            original_status=check.get('test_final',check['status'])
+            row['original_final_check_status']=original_status
+            if original_status=='PASS':row['acceptance_status']='ORIGINAL_FINAL_CHECK_PASS_QUALITY_AND_SPEED_PENDING'
+            elif check.get('failure'):row['acceptance_status']='MODEL_FAILED'
+            elif original_status.startswith('FAIL'):row['acceptance_status']='REVIEW_STRICT_FINAL_CHECK_FAILED'
     coverage['constructed_count']=sum(r['runtime_status']=='CONSTRUCTED' for r in coverage['examples'])
     coverage['demos_with_dataset']=sum(bool(r['datasets']) for r in coverage['examples'])
     coverage['reference_execution_ready_count']=sum(r.get('reference_execution_status')=='RAW_FRAME_REFERENCE_READY' for r in coverage['examples'])
     coverage['all_demo_acceptance']=False
+    if a.training_report:
+        coverage['active_training_report']=str(a.training_report)
+        coverage['active_checkpoint_sha256']=checkpoint_hash
     (directory/'coverage.json').write_text(json.dumps(coverage,indent=2)+'\n')
     print({k:v for k,v in coverage.items() if k!='examples'})
 

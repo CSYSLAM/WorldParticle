@@ -1,8 +1,9 @@
 """Fail-closed import of authored Newton scenes into the shared state schema.
 
-The first admitted contract contains objective tet/shell damping and free
-rigid inertia. ALM, self-contact, springs, drives and rigid contacts need their
-own operators before admission; they are never silently turned off here.
+The material contract contains objective tet/shell damping and free rigid
+inertia; the separate pure-rod contract carries compliant ALM/Dahl history.
+Self-contact, springs, drives and rigid contacts need their own operators
+before admission; they are never silently turned off here.
 """
 
 import numpy as np
@@ -15,11 +16,20 @@ ADMITTED=(
     'vbd.example_cloth_stiff_material_hanging',
     'vbd.example_cloth_stiff_material_stretch',
     'basic.example_basic_dzhanibekov',
+    'vbd.example_cable_bend_stiffness',
+    'vbd.example_cable_bend_twist_analytic',
+    'vbd.example_cable_dahl_hysteresis',
+    'vbd.example_cable_michell_threshold',
+    'vbd.example_cable_torsion_material_mapping',
+    'vbd.example_cable_twist_transfer',
 )
 
 
 def export_official(example,configuration,identifier,newton):
     if identifier not in ADMITTED:raise ValueError(f'{identifier}: physical operators not yet admitted')
+    if identifier.startswith('vbd.example_cable_'):
+        from .rod_adapter import export_model
+        return export_model(example.model, configuration, identifier, newton, example.sim_dt)
     model=example.model
     if configuration['particle_enable_self_contact'] or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
         raise ValueError('Self-contact, persistent contact history or solver coupling requires a new operator')

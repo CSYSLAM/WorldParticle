@@ -1,0 +1,28 @@
+{
+  "demo": "vbd.example_cable_michell_threshold",
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "frames": 360,
+  "physical_substeps": 2880,
+  "physical_seconds": 6.0,
+  "authored_frame_time": 5.999999999999984,
+  "seconds": 289.98824524809606,
+  "dt": 0.0020833333333333333,
+  "checkpoint_sha256": "cd3a9fe204ed9269dfceebc56d44d8781386bb3a1c61d49ed3abde0485f75461",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "PASS",
+  "parameter_resets": 0,
+  "applied_parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null
+  },
+  "architecture": "shared_cycle_v10",
+  "learned_parameters": 109332,
+  "simulation_to_wall_ratio": 0.020690493833178548,
+  "authored_frames_per_second": 1.2414296299907128,
+  "history_contract": "rod_compliant_alm_v1"
+}

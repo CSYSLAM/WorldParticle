@@ -1,0 +1,9 @@
+{
+  "status": "RUNNING",
+  "architecture": "shared_history_v9",
+  "checkpoint_sha256": "71139ef1d10ac87e65b9afb077cfad8909348e74ccbbf83ecf2780b9bb7d4c3f",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [],
+  "all_official_demo_acceptance": false
+}

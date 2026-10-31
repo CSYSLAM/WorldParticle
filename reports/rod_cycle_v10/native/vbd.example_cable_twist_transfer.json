@@ -1,0 +1,28 @@
+{
+  "demo": "vbd.example_cable_twist_transfer",
+  "status": "FAIL",
+  "failure": null,
+  "frames": 390,
+  "physical_substeps": 3900,
+  "physical_seconds": 6.5,
+  "authored_frame_time": 6.499999999999982,
+  "seconds": 193.89381354115903,
+  "dt": 0.0016666666666666666,
+  "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "FAIL: V-kink twist did not reach the kink: {'straight': {'mid': 0.9218733244917887, 'pre_kink': 0.9223142480351385, 'max_second_half': 0.9218733244917887}, 'v_kink': {'mid': 0.006374568297725744, 'pre_kink': 0.008191854845173019, 'max_second_half': 0.006374568297725744}, 'semicircle': {'mid': 0.06480828493404163, 'pre_kink': 0.01025061559714392, 'max_second_half': 0.0880857468301824}}",
+  "parameter_resets": 0,
+  "applied_parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null
+  },
+  "architecture": "shared_cycle_v10",
+  "learned_parameters": 109332,
+  "simulation_to_wall_ratio": 0.033523503825562774,
+  "authored_frames_per_second": 2.0114102295337664,
+  "history_contract": "rod_compliant_alm_v1"
+}

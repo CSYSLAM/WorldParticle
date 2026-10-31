@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "corrected_sign_independent_roundoff_tolerance": true,
+  "prior_failure_sample": [
+    {
+      "index": 7091,
+      "accepted": [
+        true
+      ],
+      "rejected_entities": 0
+    },
+    {
+      "index": 7092,
+      "accepted": [
+        true
+      ],
+      "rejected_entities": 0
+    }
+  ],
+  "reproduction_checkpoint": "checkpoints/shared_history_v9/attempt1/rejected.pt",
+  "reproduction_checkpoint_sha256": "2c1ceaa6963b8b71ebabfa4b8d459829d9a5dddede8b1482ad3532834e1f04e0",
+  "checkpoint_contains_successful_updates": 28
+}

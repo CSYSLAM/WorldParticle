@@ -140,12 +140,19 @@ class MixedSolver(nn.Module):
         if config.get('material_film',False):self.architecture_id='mixed_conditioned_v4'
         if config.get('coarse_metric')=='objective':self.architecture_id='shared_objective_v5'
         if config.get('coarse_mode')=='bending':self.architecture_id='shared_bending_v7'
+        if config.get('joint_history'):self.architecture_id='shared_history_v9'
+        if config.get('rod_cycle_modes'):self.architecture_id='shared_cycle_v10'
+        if config.get('rod_boundary_lift'):self.architecture_id='shared_boundary_v11'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if scene.metadata.get('history_contract') == 'rod_compliant_alm_v1':
+            if not self.config.get('joint_history'):raise ValueError('Checkpoint does not support joint material history')
+            from .rod_solver import step
+            return step(self, scene, start, dt, learned, force, torque)
         scene.use_collective_retraction=self.config.get('collective_retraction',False)
         scene.use_bending_retraction=self.config.get('coarse_mode')=='bending' and scene.use_collective_retraction
         scene.use_exact_inertia=self.config.get('exact_inertia',False)

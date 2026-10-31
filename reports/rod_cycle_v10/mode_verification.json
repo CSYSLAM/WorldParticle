@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "reference_geometry_maximum_shear_image": 1.0708777725916922e-15,
+  "results": [
+    {
+      "state_index": 0,
+      "component_root": 192,
+      "linear_shear_image_scaled": 4.1015542320918577e-08,
+      "mass_normalized_rigid_overlap": 7.638750363682529e-09,
+      "geometric_difference_scaled": 7.793252626271161e-08
+    },
+    {
+      "state_index": 0,
+      "component_root": 240,
+      "linear_shear_image_scaled": 3.93214395958194e-08,
+      "mass_normalized_rigid_overlap": 3.119192328920779e-09,
+      "geometric_difference_scaled": 7.537019794709191e-08
+    },
+    {
+      "state_index": 0,
+      "component_root": 288,
+      "linear_shear_image_scaled": 2.6540493370119963e-08,
+      "mass_normalized_rigid_overlap": 1.0274119122261017e-08,
+      "geometric_difference_scaled": 7.552398339318389e-08
+    },
+    {
+      "state_index": 600,
+      "component_root": 192,
+      "linear_shear_image_scaled": 3.223714538223568e-08,
+      "mass_normalized_rigid_overlap": 3.817210316614914e-09,
+      "geometric_difference_scaled": 5.997402305359698e-08
+    },
+    {
+      "state_index": 600,
+      "component_root": 240,
+      "linear_shear_image_scaled": 4.4277116409764474e-08,
+      "mass_normalized_rigid_overlap": 6.91944779751409e-09,
+      "geometric_difference_scaled": 9.97152679031848e-08
+    },
+    {
+      "state_index": 600,
+      "component_root": 288,
+      "linear_shear_image_scaled": 4.8427012665611246e-08,
+      "mass_normalized_rigid_overlap": 9.406813104721756e-09,
+      "geometric_difference_scaled": 6.496342499621795e-08
+    }
+  ],
+  "largest_edge_projection_system": 3,
+  "largest_closure_system": 3,
+  "largest_dynamic_coarse_system": 6,
+  "neural_parameters_added": 0,
+  "scope": "Kinematic nullspace and mass separation at initial and deformed states, not full task or speed acceptance"
+}

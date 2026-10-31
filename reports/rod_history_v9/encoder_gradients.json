@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "same_shared_network": true,
+  "only_existing_rod_encoder_trainable": true,
+  "cases": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "rod_encoder_gradient_max": 1.1199073352702316e-12,
+      "nonzero_gradient": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "rod_encoder_gradient_max": 0.00011791763972723857,
+      "nonzero_gradient": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "rod_encoder_gradient_max": 4.351869904439809e-07,
+      "nonzero_gradient": true
+    },
+    {
+      "demo": "vbd.example_cable_michell_threshold",
+      "rod_encoder_gradient_max": 1.2887468869848817e-08,
+      "nonzero_gradient": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "rod_encoder_gradient_max": 2.6942797148876707e-07,
+      "nonzero_gradient": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "rod_encoder_gradient_max": 2.1457248067235923e-07,
+      "nonzero_gradient": true
+    }
+  ]
+}

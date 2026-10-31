@@ -1,0 +1,611 @@
+{
+  "status": "COMPLETED",
+  "architecture": "shared_cycle_v10",
+  "config": {
+    "name": "shared_cycle_v10",
+    "seed": 20261102,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "reports/rod_cycle_v10",
+    "checkpoint_dir": "checkpoints/shared_cycle_v10",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true
+    },
+    "training": {
+      "steps": 160,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 1e-05,
+      "validation_interval": 80,
+      "validation_steps": 120,
+      "gradient_clip": 1.0,
+      "max_seconds": 7200,
+      "batch_seed": 20261101,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 4,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "response.entity_encoders.3."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_michell_threshold": 960
+      },
+      "validation_cyclic_shape": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "10 admitted demos, 41 still require contacts/drives/coupling operators",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Authored demo iteration budgets; high-budget reference discrepancy is reported separately, not claimed converged",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Approximate frozen physical residual; exact forward and acceptance, horizon 2 supervised",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Calibrate the existing rod input encoder first; freeze all previously shared trunk and response weights, one checkpoint for every type",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently"
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_history_v9/shared_strict.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "history": [
+    {
+      "step": 0,
+      "validation_score": 2.244585052654638,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.016177241382730398,
+            "one_step_loss": 2.1112692746849682e-08,
+            "rollout_loss": 0.01617722027003765,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 2.007169919457944,
+            "one_step_loss": 0.04670603796532931,
+            "rollout_loss": 1.9604638814926147,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 9.997584028249065,
+            "one_step_loss": 6.361012736988413e-06,
+            "rollout_loss": 9.997577667236328,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.21357427217994862,
+            "one_step_loss": 2.70573142641152e-05,
+            "rollout_loss": 0.2135472148656845,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "stretch_validation",
+            "score": 8.15113063806367e-08,
+            "one_step_loss": 2.277520909138005e-12,
+            "rollout_loss": 8.150902885972755e-08,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_stiffness/validation",
+            "score": 3.631673011760461e-05,
+            "one_step_loss": 7.812472823309421e-08,
+            "rollout_loss": 3.6238605389371514e-05,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_twist_analytic/validation",
+            "score": 0.12380039812442664,
+            "one_step_loss": 0.00042725474950674694,
+            "rollout_loss": 0.12337314337491989,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_dahl_hysteresis/validation",
+            "score": 0.0007027931092791309,
+            "one_step_loss": 3.3184583783199494e-06,
+            "rollout_loss": 0.000699474650900811,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_michell_threshold/validation",
+            "score": 14.478086342307993,
+            "one_step_loss": 0.00716100834157866,
+            "rollout_loss": 14.470925333966415,
+            "accepted": true,
+            "rollout_steps": 960,
+            "rollout_pose_loss": 149.83250427246094,
+            "rollout_metric": "free_ring_covariance_spectrum",
+            "ring_shapes": [
+              {
+                "component_root": 192,
+                "predicted_principal_rms_m": [
+                  0.017183458324011774,
+                  0.1928448610792467,
+                  0.19749456558852632
+                ],
+                "reference_principal_rms_m": [
+                  0.16495947824040816,
+                  0.19152200483418327,
+                  0.2492125395716702
+                ]
+              },
+              {
+                "component_root": 240,
+                "predicted_principal_rms_m": [
+                  0.16102128900906662,
+                  0.1732443867754931,
+                  0.19609300409864822
+                ],
+                "reference_principal_rms_m": [
+                  0.1248225423800229,
+                  0.22599543152871723,
+                  0.23820510761801036
+                ]
+              },
+              {
+                "component_root": 288,
+                "predicted_principal_rms_m": [
+                  0.14278319551731664,
+                  0.17207460001827096,
+                  0.19793801931820887
+                ],
+                "reference_principal_rms_m": [
+                  0.13642781255745215,
+                  0.17886749785651207,
+                  0.22589124483649892
+                ]
+              }
+            ]
+          },
+          {
+            "dataset": "vbd.example_cable_torsion_material_mapping/validation",
+            "score": 0.0172263590779547,
+            "one_step_loss": 1.0954376701584722e-06,
+            "rollout_loss": 0.01722526364028454,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/validation",
+            "score": 0.08066287178073583,
+            "one_step_loss": 4.301848751888246e-06,
+            "rollout_loss": 0.08065856993198395,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      }
+    },
+    {
+      "step": 80,
+      "loss": 3.7966279009538084e-09,
+      "validation_score": 2.600912506006611,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.016177241382730398,
+            "one_step_loss": 2.1112692746849682e-08,
+            "rollout_loss": 0.01617722027003765,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 2.007169919457944,
+            "one_step_loss": 0.04670603796532931,
+            "rollout_loss": 1.9604638814926147,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 9.997584028241201,
+            "one_step_loss": 6.361004873648804e-06,
+            "rollout_loss": 9.997577667236328,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.21357427217267266,
+            "one_step_loss": 2.7057306988157587e-05,
+            "rollout_loss": 0.2135472148656845,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "stretch_validation",
+            "score": 8.15113063806367e-08,
+            "one_step_loss": 2.277520909138005e-12,
+            "rollout_loss": 8.150902885972755e-08,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_stiffness/validation",
+            "score": 3.633350064686534e-05,
+            "one_step_loss": 7.812417519313086e-08,
+            "rollout_loss": 3.625537647167221e-05,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_twist_analytic/validation",
+            "score": 0.12383013955720276,
+            "one_step_loss": 0.00042717150815338,
+            "rollout_loss": 0.12340296804904938,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_dahl_hysteresis/validation",
+            "score": 0.0007034591330469198,
+            "one_step_loss": 3.3186447129196087e-06,
+            "rollout_loss": 0.0007001404883340001,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_michell_threshold/validation",
+            "score": 18.75357903083778,
+            "one_step_loss": 0.0071610093047335495,
+            "rollout_loss": 18.746418021533046,
+            "accepted": true,
+            "rollout_steps": 960,
+            "rollout_pose_loss": 135.15310668945312,
+            "rollout_metric": "free_ring_covariance_spectrum",
+            "ring_shapes": [
+              {
+                "component_root": 192,
+                "predicted_principal_rms_m": [
+                  0.026731109015463907,
+                  0.1906750277574514,
+                  0.19658804866261193
+                ],
+                "reference_principal_rms_m": [
+                  0.16495947824040816,
+                  0.19152200483418327,
+                  0.2492125395716702
+                ]
+              },
+              {
+                "component_root": 240,
+                "predicted_principal_rms_m": [
+                  0.13173215484952364,
+                  0.17571423324318716,
+                  0.1973808988517812
+                ],
+                "reference_principal_rms_m": [
+                  0.1248225423800229,
+                  0.22599543152871723,
+                  0.23820510761801036
+                ]
+              },
+              {
+                "component_root": 288,
+                "predicted_principal_rms_m": [
+                  0.019711496345244738,
+                  0.18722528597034413,
+                  0.20002807809120052
+                ],
+                "reference_principal_rms_m": [
+                  0.13642781255745215,
+                  0.17886749785651207,
+                  0.22589124483649892
+                ]
+              }
+            ]
+          },
+          {
+            "dataset": "vbd.example_cable_torsion_material_mapping/validation",
+            "score": 0.017126453977015985,
+            "one_step_loss": 1.1026225361938952e-06,
+            "rollout_loss": 0.01712535135447979,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/validation",
+            "score": 0.08116910436362886,
+            "one_step_loss": 4.282381245133464e-06,
+            "rollout_loss": 0.08116482198238373,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 444.9950748370029
+    },
+    {
+      "step": 160,
+      "loss": 0.0004199140821583569,
+      "validation_score": 1.7837100234187284,
+      "validation": {
+        "aggregation": "mean_per_validation_scene",
+        "scenarios": [
+          {
+            "dataset": "softbody_validation",
+            "score": 0.016177241382730398,
+            "one_step_loss": 2.1112692746849682e-08,
+            "rollout_loss": 0.01617722027003765,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "cloth_validation",
+            "score": 2.007169919457944,
+            "one_step_loss": 0.04670603796532931,
+            "rollout_loss": 1.9604638814926147,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "rigid_validation",
+            "score": 7.94415352535576e-09,
+            "one_step_loss": 1.667236496000781e-13,
+            "rollout_loss": 7.94398680170616e-09,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_coupled/8",
+            "score": 9.997584028237412,
+            "one_step_loss": 6.361001084087547e-06,
+            "rollout_loss": 9.997577667236328,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "replay_legacy_plane/8",
+            "score": 0.21357427217046288,
+            "one_step_loss": 2.7057304778369675e-05,
+            "rollout_loss": 0.2135472148656845,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "stretch_validation",
+            "score": 8.15113063806367e-08,
+            "one_step_loss": 2.277520909138005e-12,
+            "rollout_loss": 8.150902885972755e-08,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_stiffness/validation",
+            "score": 3.627646009621115e-05,
+            "one_step_loss": 7.81234942553305e-08,
+            "rollout_loss": 3.6198336601955816e-05,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_bend_twist_analytic/validation",
+            "score": 0.12413667489913013,
+            "one_step_loss": 0.00042712290909793256,
+            "rollout_loss": 0.1237095519900322,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_dahl_hysteresis/validation",
+            "score": 0.0007025571425176296,
+            "one_step_loss": 3.3185818894836297e-06,
+            "rollout_loss": 0.0006992385606281459,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_michell_threshold/validation",
+            "score": 8.947255240528804,
+            "one_step_loss": 0.007160889018905436,
+            "rollout_loss": 8.940094351509899,
+            "accepted": true,
+            "rollout_steps": 960,
+            "rollout_pose_loss": 97.06761932373047,
+            "rollout_metric": "free_ring_covariance_spectrum",
+            "ring_shapes": [
+              {
+                "component_root": 192,
+                "predicted_principal_rms_m": [
+                  0.05883522859035022,
+                  0.1897246486933569,
+                  0.1979335444199319
+                ],
+                "reference_principal_rms_m": [
+                  0.16495947824040816,
+                  0.19152200483418327,
+                  0.2492125395716702
+                ]
+              },
+              {
+                "component_root": 240,
+                "predicted_principal_rms_m": [
+                  0.1299048243241228,
+                  0.17860316251887057,
+                  0.19712119936793346
+                ],
+                "reference_principal_rms_m": [
+                  0.1248225423800229,
+                  0.22599543152871723,
+                  0.23820510761801036
+                ]
+              },
+              {
+                "component_root": 288,
+                "predicted_principal_rms_m": [
+                  0.1103374400760733,
+                  0.1839717742803096,
+                  0.19862082510039275
+                ],
+                "reference_principal_rms_m": [
+                  0.13642781255745215,
+                  0.17886749785651207,
+                  0.22589124483649892
+                ]
+              }
+            ]
+          },
+          {
+            "dataset": "vbd.example_cable_torsion_material_mapping/validation",
+            "score": 0.016968205575047184,
+            "one_step_loss": 1.1213162524005835e-06,
+            "rollout_loss": 0.016967084258794785,
+            "accepted": true,
+            "rollout_steps": 120
+          },
+          {
+            "dataset": "vbd.example_cable_twist_transfer/validation",
+            "score": 0.08091577571513603,
+            "one_step_loss": 4.221318983529766e-06,
+            "rollout_loss": 0.0809115543961525,
+            "accepted": true,
+            "rollout_steps": 120
+          }
+        ],
+        "accepted": true
+      },
+      "seconds": 658.0279956799932
+    }
+  ],
+  "best_validation_score": 1.7837100234187284,
+  "training_graph_count": 12,
+  "shared_gradient_storage_verified": true,
+  "sampled_training_updates": {
+    "softbody_train": 6,
+    "softbody_train_extra": 6,
+    "cloth_train": 9,
+    "cloth_train_extra": 4,
+    "rigid_train": 5,
+    "rigid_train_extra": 3,
+    "replay_coupled/0": 1,
+    "replay_coupled/1": 3,
+    "replay_coupled/2": 2,
+    "replay_coupled/3": 1,
+    "replay_coupled/4": 3,
+    "replay_coupled/5": 1,
+    "replay_coupled/6": 2,
+    "replay_coupled/7": 1,
+    "replay_legacy_plane/0": 4,
+    "replay_legacy_plane/1": 2,
+    "replay_legacy_plane/2": 2,
+    "replay_legacy_plane/3": 2,
+    "replay_legacy_plane/4": 3,
+    "replay_legacy_plane/5": 1,
+    "replay_legacy_plane/6": 3,
+    "replay_legacy_plane/7": 2,
+    "stretch_train": 4,
+    "stretch_train_extra": 7,
+    "vbd.example_cable_bend_stiffness/train": 7,
+    "vbd.example_cable_bend_stiffness/train_extra": 9,
+    "vbd.example_cable_bend_twist_analytic/train": 6,
+    "vbd.example_cable_bend_twist_analytic/train_extra": 6,
+    "vbd.example_cable_dahl_hysteresis/train": 5,
+    "vbd.example_cable_dahl_hysteresis/train_extra": 9,
+    "vbd.example_cable_michell_threshold/train": 5,
+    "vbd.example_cable_michell_threshold/train_extra": 12,
+    "vbd.example_cable_torsion_material_mapping/train": 4,
+    "vbd.example_cable_torsion_material_mapping/train_extra": 6,
+    "vbd.example_cable_twist_transfer/train": 6,
+    "vbd.example_cable_twist_transfer/train_extra": 8
+  },
+  "completed_updates": 160,
+  "selected_checkpoint_step": 160,
+  "trainable_parameters": 5760,
+  "trainable_parameter_names": [
+    "response.entity_encoders.3.0.weight",
+    "response.entity_encoders.3.0.bias",
+    "response.entity_encoders.3.2.weight",
+    "response.entity_encoders.3.2.bias"
+  ],
+  "seconds": 658.039188003866,
+  "checkpoint_sha256": "b804bfccf785620715c60517b536f9b800118844880c869c6c2ece29c665674d",
+  "base_checkpoint_step": 0,
+  "training_source_static_values_preserved": true,
+  "frozen_parameters_preserved": true,
+  "initialization_checkpoint_step": 320,
+  "initialization_checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6"
+}

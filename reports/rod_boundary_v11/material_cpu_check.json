@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        3,
+        5,
+        3,
+        5,
+        3,
+        5
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        3,
+        5,
+        3,
+        5,
+        3,
+        5,
+        3,
+        5,
+        3,
+        5,
+        3,
+        5
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        3,
+        5,
+        3,
+        5,
+        3,
+        5,
+        3,
+        5
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_michell_threshold",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        3,
+        5
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "accepted": true,
+      "finite_backward": true,
+      "coarse_dimensions": [
+        3,
+        5,
+        3,
+        5,
+        3,
+        5
+      ]
+    }
+  ],
+  "device": "cpu",
+  "steps": 2,
+  "scope": "Initial execution and backward probe; not full task acceptance"
+}

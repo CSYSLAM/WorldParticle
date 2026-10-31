@@ -1,0 +1,99 @@
+{
+  "status": "ROLLOUT_EXECUTED",
+  "architecture": "shared_history_v9",
+  "checkpoint_sha256": "85a33a15764af892ecf0b7c3c502b4fe7ad7bc5628fe8277a5a6500b1ea08df6",
+  "same_checkpoint_all_scenes": true,
+  "newton_import_blocked": true,
+  "results": [
+    {
+      "dataset": "/home/oem/code/worldparticle/.local/rod_history_v9/vbd.example_cable_bend_stiffness_test.npz",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "accepted": true,
+      "completed_substeps": 4800,
+      "requested_substeps": 4800,
+      "physical_seconds": 7.999999999999999,
+      "dt": 0.0016666666666666666,
+      "objects": [
+        {
+          "name": "rod_0",
+          "family": "rod",
+          "rmse_over_L": 0.046761371195316315,
+          "p95_over_L": 0.09561899304389954,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.07014205679297447,
+          "rmse_over_object_length": 0.046761371195316315,
+          "p95_over_object_length": 0.09561899304389954,
+          "angular_rmse": 0.10037002712488174
+        },
+        {
+          "name": "rod_1",
+          "family": "rod",
+          "rmse_over_L": 0.015726497396826744,
+          "p95_over_L": 0.03246629610657692,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.023589746095240116,
+          "rmse_over_object_length": 0.015726497396826744,
+          "p95_over_object_length": 0.03246629610657692,
+          "angular_rmse": 0.033744290471076965
+        },
+        {
+          "name": "rod_2",
+          "family": "rod",
+          "rmse_over_L": 0.00513328704982996,
+          "p95_over_L": 0.010595211759209633,
+          "scene_length_m": 1.5,
+          "object_length_m": 1.5,
+          "object_length_basis": "declared_reference_for_body_groups",
+          "rmse_m": 0.00769993057474494,
+          "rmse_over_object_length": 0.00513328704982996,
+          "p95_over_object_length": 0.010595211759209633,
+          "angular_rmse": 0.011008504778146744
+        }
+      ],
+      "failure": null,
+      "fixed_position_max_error": 0.0,
+      "minimum_detF": null,
+      "maximum_linear_velocity": 0.02137927897274494,
+      "step_median_ms": 43.542899074964225,
+      "future_teacher_poison_error": 0.0,
+      "numerical_root_entity_count": 0,
+      "entire_scene_stationary_steps": 0,
+      "history_errors": {
+        "dual": {
+          "rmse": 0.7068987488746643,
+          "reference_rms": 0.9284237623214722
+        },
+        "kappa": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "increment": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "stress": {
+          "rmse": 0.0,
+          "reference_rms": 0.0
+        },
+        "previous_x": {
+          "rmse": 0.024013172835111618,
+          "reference_rms": 0.5652031302452087
+        },
+        "previous_q": {
+          "rmse": 0.014875982888042927,
+          "reference_rms": 0.5
+        }
+      },
+      "steps_using_measured_roundoff_band": 4732,
+      "maximum_merit_arithmetic_uncertainty": 1.8766640215323375e-06,
+      "prediction_path": "/home/oem/code/worldparticle/reports/rod_history_v9/suite/vbd.example_cable_bend_stiffness_test/00_vbd.example_cable_bend_stiffness_test_prediction.npz",
+      "prediction_sha256": "874645a6236b2fadf512588b2041e9b4624e1a90ec002cf31e6898222761efb0"
+    }
+  ],
+  "all_official_demo_acceptance": false,
+  "reference_sha256": "591f9dd716048a5b45da36b8a9a297cbe8a248015efb7d6a6dee177db486e2af"
+}

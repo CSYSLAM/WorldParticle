@@ -19,7 +19,7 @@ def rotate_pinned(q, vector):
     Equivalent unit-quaternion formulae differ at the last bits. A stiff row
     amplifies that difference, so retain the pinned geometry convention here.
     """
-    v = q[..., :3]
+    v, vector = torch.broadcast_tensors(q[..., :3], vector)
     c = 2 * q[..., 3:] * q[..., 3:] - 1
     d = 2 * (v * vector).sum(-1, keepdim=True)
     return vector * c + v * d + torch.linalg.cross(v, vector) * q[..., 3:] * 2
@@ -62,14 +62,15 @@ class RodContext:
     def numeric_trial(self, current):
         return replace(self, dual=compliant_dual_step(self.dual, current - self.alpha * self.initial, self.stiffness, self.rho))
 
-    def terms(self, current):
+    def terms(self, current, *, per_channel_energy=False):
         s, effective, _ = compliant_coefficients(self.stiffness, self.rho)
         linear = s * self.dual - self.alpha * effective * self.initial
         linear = linear + torch.cat((torch.zeros_like(self.sigma), self.sigma), -1)
         delta = torch.cat((current[..., :3] - self.previous[..., :3], rod_strain_increment(current[..., 3:], self.previous[..., 3:])), -1)
         stress = effective * current + linear + self.damping / self.dt * delta
         metric = effective + self.damping / self.dt + torch.cat((torch.zeros_like(self.friction_metric), self.friction_metric), -1)
-        energy = (.5 * effective * current.square() + linear * current + .5 * self.damping / self.dt * delta.square()).sum(-1)
+        energy = .5 * effective * current.square() + linear * current + .5 * self.damping / self.dt * delta.square()
+        if not per_channel_energy:energy = energy.sum(-1)
         return stress, metric, energy
 
 

@@ -2,6 +2,8 @@
 
 这是 v4.1 目标下的增量研究记录。目标仍是全部相关 VBD demo、共享权重、材料参数控制、物体耦合和自接触；本阶段不宣称全部完成。原 WorldParticle 没有这里新增的跨类型共享动力学能力。
 
+本文记录 v8 的四场景阶段。后续已扩展到同一权重的 10 个场景，原生入口默认加载 `shared_cycle_v10`；最新结果与剩余 41 项见 [all_demo_training.md](all_demo_training.md)。下文显式指定 v8 的命令用于复现该阶段。
+
 ## 覆盖范围和数据
 
 Newton 固定为 `25298aea1691e060c86f95e8d2b773c898c006d3`，源码未修改。`reports/official_demos/coverage.json` 保留全部 51 个候选及其独立状态；51 个构建检查成功只代表原场景可以构造，不代表训练或验收成功。带多个求解器的 ADMM 示例明确选择其 `vbd-cable` 路径。

@@ -1,0 +1,46 @@
+{
+  "checkpoint_sha256": "a939ad81162f9fa8094568beff8166cbbd15e40d78f78266d5ac1d3cbd7bf64c",
+  "results": [
+    {
+      "object_id": 4,
+      "reference_principal_rms_m": [
+        0.1632637107757129,
+        0.19463921932001668,
+        0.2459723316797314
+      ],
+      "predicted_principal_rms_m": [
+        0.08464006630191231,
+        0.18584817317645824,
+        0.1962688776428714
+      ]
+    },
+    {
+      "object_id": 5,
+      "reference_principal_rms_m": [
+        0.12230641903441895,
+        0.21913486388983083,
+        0.24023500739977616
+      ],
+      "predicted_principal_rms_m": [
+        0.12016439304838164,
+        0.18455628201237745,
+        0.19498189549989117
+      ]
+    },
+    {
+      "object_id": 6,
+      "reference_principal_rms_m": [
+        0.13814055940219336,
+        0.1804036619898587,
+        0.22374275307447894
+      ],
+      "predicted_principal_rms_m": [
+        0.06120565698915738,
+        0.19101851535953354,
+        0.19469421506510912
+      ]
+    }
+  ],
+  "figure": "reports/rod_cycle_v10/heldout_michell/shape_comparison.png",
+  "scope": "Measured shape comparison. Raw world-coordinate errors remain in evaluation.json; no full-duration held-out task or speed acceptance claim."
+}

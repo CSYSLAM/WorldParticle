@@ -1,5 +1,6 @@
 """Verify new rod residuals on authored geometry against pinned local kernels."""
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -16,6 +17,12 @@ from wp_vbd import math3d as so3
 from wp_vbd.joint_history import compliant_coefficients
 from wp_vbd.reference_tape import read_tape
 from wp_vbd.rod_rows import RodContext, automatic_rho, coordinates, evaluate, rotate_pinned
+
+
+class ForceComparisonError(AssertionError):
+    def __init__(self, message, diagnostic):
+        super().__init__(message)
+        self.diagnostic = diagnostic
 
 
 @wp.kernel
@@ -44,8 +51,8 @@ def pinned_rows(poses: wp.array2d[wp.transform], previous: wp.array2d[wp.transfo
             strains[row, axis + 3] = kappa[axis]
 
 
-def check_tape(name):
-    directory = ROOT / '.local/official_substeps_smoke' / name
+def check_tape(name, source_root=None, indices=(0,11,39,59)):
+    directory = (source_root or ROOT / '.local/official_substeps_smoke') / name
     with np.load(directory / 'static.npz', allow_pickle=False) as archive:
         values = {key.removeprefix('solver0__'): torch.as_tensor(archive[key].copy()) for key in archive.files if archive[key].dtype.kind in 'biuf'}
     ids = torch.where(values['definition__joint_constraint_dim'] == 4)[0]
@@ -66,7 +73,7 @@ def check_tape(name):
     checked = 0
     finite_difference_error = 0.
     for index, (arrays, metadata) in enumerate(read_tape(directory)):
-        if index not in (0, 11, 39, 59):
+        if index not in indices:
             continue
         poses = torch.from_numpy(arrays['output__body_q'])[pair]
         previous = torch.from_numpy(arrays['aux_before__body_q_prev'])[pair]
@@ -96,7 +103,31 @@ def check_tape(name):
         expected = output.numpy()
         actual = result['residual'].numpy()
         maximum = max(maximum, float(np.abs(actual - expected).max()))
-        np.testing.assert_allclose(actual, expected, rtol=8e-4, atol=3e-4)
+        try:
+            np.testing.assert_allclose(actual, expected, rtol=8e-4, atol=3e-4)
+        except AssertionError as error:
+            # Isolate strain arithmetic from virtual-work/Jacobian assembly.
+            # Source strains are used ONLY in this independent diagnostic.
+            from dataclasses import replace
+            source_previous = wp.zeros((len(ids), 6), dtype=float, device='cpu')
+            scratch = wp.zeros((len(ids), 2, 6), dtype=float, device='cpu')
+            wp.launch(pinned_rows, (len(ids), 2), [array(previous, wp.transform), array(previous, wp.transform), array(anchor, wp.transform), array(com, wp.vec3), array(kb, wp.vec3), array(twist, float), array(effective, float), array(linear, float), array(damping, float), array(friction, wp.vec3), metadata['dt'], scratch, source_previous], device='cpu')
+            source_current = torch.from_numpy(strains.numpy())
+            source_previous = torch.from_numpy(source_previous.numpy())
+            isolated = replace(context, previous=source_previous)
+            reassembled = torch.einsum('rcsi,rc->rsi', result['jacobian'], isolated.terms(source_current)[0]).numpy()
+            diagnostic = {
+                'physical_call_index': index,
+                'maximum_original_force_difference': float(np.abs(actual - expected).max()),
+                'maximum_source_strain_reassembly_difference': float(np.abs(reassembled - expected).max()),
+                'source_strain_reassembly_within_original_tolerance': bool(np.all(np.abs(reassembled - expected) <= 3e-4 + 8e-4 * np.abs(expected))),
+                'maximum_current_strain_difference_by_channel': (result['coordinates'] - source_current).abs().amax(0).tolist(),
+                'maximum_previous_strain_difference_by_channel': (context.previous - source_previous).abs().amax(0).tolist(),
+                'maximum_damping_over_h': float((context.damping / context.dt).max()),
+                'source_strains_never_used_in_model': True,
+                'original_tolerance_unchanged': {'rtol': 8e-4, 'atol': 3e-4},
+            }
+            raise ForceComparisonError(str(error), diagnostic) from error
         assert bool(result['in_domain'].all())
         # Different positive self metrics are allowed, but they must be finite
         # and PSD. The pinned isotropic-arm split is not our coupled GN block.
@@ -106,7 +137,7 @@ def check_tape(name):
         torque = result['residual'][..., 3:] + torch.linalg.cross(center, result['residual'][..., :3])
         torch.testing.assert_close(net_force, torch.zeros_like(net_force), atol=1e-5, rtol=0)
         torch.testing.assert_close(torque.sum(1), torch.zeros_like(net_force), atol=1e-4, rtol=0)
-        if index == 39:
+        if index == indices[-1]:
             # Check the assembled wrench against directional differences of
             # the frozen incremental row potential at FP64 precision.
             cast = lambda value: value.double() if torch.is_tensor(value) else value
@@ -137,15 +168,25 @@ def check_tape(name):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-root',type=Path)
+    parser.add_argument('--indices',type=int,nargs='+',default=[0,11,39,59])
+    parser.add_argument('--report',type=Path,default=ROOT/'reports/official_substeps/rod_rows_verification.json')
+    args=parser.parse_args()
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
     wp.init()
     torch.set_num_threads(2)
-    results = [check_tape(name) for name in ('vbd.example_cable_bend_stiffness', 'vbd.example_cable_dahl_hysteresis')]
-    report = {'status': 'PASS', 'results': results, 'scope': 'Local residuals and positive metrics on authored states; no complete new-model rod rollout or training admission yet.'}
+    results=[]
+    for name in ('vbd.example_cable_bend_stiffness','vbd.example_cable_dahl_hysteresis'):
+        try:results.append({'status':'PASS',**check_tape(name,args.source_root,args.indices)})
+        except AssertionError as error:results.append({'status':'FAIL','demo':name,'error':str(error),'diagnostic':getattr(error,'diagnostic',None)})
+    report = {'status': 'PASS' if all(row['status']=='PASS' for row in results) else 'FAIL', 'results': results, 'scope': 'Independent local residual and positive-metric checks on authored states; does not certify full-model trajectories, task quality or speed.'}
     report['device'] = 'cpu'
-    output = ROOT / 'reports/official_substeps/rod_rows_verification.json'
+    report.update(source_root=str(args.source_root or ROOT/'.local/official_substeps_smoke'),physical_call_indices=args.indices)
+    output = args.report
     output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
+    if report['status']!='PASS':raise RuntimeError('Local force verification failed; retain the diagnostic and investigate')
 
 
 if __name__ == '__main__':
