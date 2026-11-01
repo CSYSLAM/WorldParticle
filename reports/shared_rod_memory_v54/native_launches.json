@@ -1,5 +1,5 @@
 {
-  "status": "NATIVE_TASK_REVIEW_IN_PROGRESS",
+  "status": "BUNDLE_FIRST_ATTEMPT_REJECTED_AND_Y_MOTION_REVIEW_REQUIRED",
   "checkpoint_sha256": "82ff198bfdb237aaeaeac661ee43ee7cdb49c262fb60b39f1912abfecc465a4d",
   "actual_selected_training_coverage": "28/51",
   "native_source_commit": "d8b185b",
@@ -16,7 +16,11 @@
     "explicit_numerical_surface_motion_budget_m": 0.02,
     "report": "reports/shared_rod_memory_v54/bundle_360_cuda.json",
     "log": "/tmp/wp-v54-bundle-full.log",
-    "review_after_completion": "scripts/review_bundle_native.py with .local/rod_memory_v52/bundle_fresh_authored.npz"
+    "review_after_completion": "scripts/review_bundle_native.py with .local/rod_memory_v52/bundle_fresh_authored.npz",
+    "status": "MODEL_FAILED",
+    "accepted_physical_steps": 602,
+    "accepted_physical_seconds": 1.0033333333333334,
+    "failure_summary": "First regular iterate accepted all 285 entities; later three rounds stalled on all 280 dynamic rods. Exact saved CUDA state replay and explicit retention policy verified separately."
   },
   "same_weight_y_comparison": {
     "source_commit": "673dcdc",
@@ -27,7 +31,8 @@
       "pid_at_launch": 3077905,
       "session": 6615,
       "report": "reports/rod_gravity_v55/y_baseline_180_cpu.json",
-      "log": "/tmp/wp-v55-y-baseline-full.log"
+      "log": "/tmp/wp-v55-y-baseline-full.log",
+      "mean_final_vertical_displacement_m": -0.004138928348735227
     },
     "six_additional_gravity_moment_columns": {
       "pid_at_launch": 3077962,
@@ -36,9 +41,11 @@
       "log": "/tmp/wp-v55-y-gravity-full.log",
       "total_protected_column_budget": 18,
       "new_optimizer_updates": 0,
-      "new_training_admissions": 0
+      "new_training_admissions": 0,
+      "mean_final_vertical_displacement_m": -0.00415034415358204
     },
-    "review_after_completion": "scripts/review_rod_branch_motion.py for each, then scripts/probe_rod_static_balance.py using final accepted float64 poses"
+    "review_after_completion": "scripts/review_rod_branch_motion.py for each, then scripts/probe_rod_static_balance.py using final accepted float64 poses",
+    "status": "BOTH_COMPLETE_SOURCE_ASSERTIONS_PASS_MOTION_REVIEW_REQUIRED"
   },
   "still_unverified_for_selected_28": [
     "complete bundle load hold release behavior",

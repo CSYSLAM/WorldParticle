@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "executed_demos": [
+    "vbd.example_vbd_rigid_rigid_contact",
+    "contacts.example_balance_bird",
+    "contacts.example_domino_spiral",
+    "basic.example_basic_shapes",
+    "basic.example_basic_joints",
+    "basic.example_basic_mimic_joint",
+    "contacts.example_newton_cradle",
+    "basic.example_basic_conveyor_forces",
+    "basic.example_basic_conveyor",
+    "basic.example_basic_urdf",
+    "vbd.example_vbd_soft_rigid_contact",
+    "vbd.example_vbd_soft_rigid_mix_contact",
+    "vbd.example_vbd_gripper_soft_triangle",
+    "vbd.example_vbd_gripper_soft_grid",
+    "cable.example_cable_initial_rest_pose",
+    "cable.example_cable_y_junction",
+    "cable.example_cable_twist",
+    "cable.example_cable_bundle_hysteresis",
+    "basic.example_basic_dzhanibekov",
+    "softbody.example_softbody_hanging",
+    "vbd.example_cable_bend_stiffness",
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_michell_threshold",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cable_twist_transfer",
+    "vbd.example_cloth_stiff_material_hanging",
+    "vbd.example_cloth_stiff_material_stretch"
+  ],
+  "trained_demo_count": 28,
+  "array_count": 201,
+  "state_velocity_orientation_history_bitexact": true,
+  "new_optimizer_updates": 0,
+  "snapshot_sha256": [
+    "7d190d4348feacdc2bef16088cb4dfa0a2380523fedbcdabac1790dafd9c3c7c",
+    "7d190d4348feacdc2bef16088cb4dfa0a2380523fedbcdabac1790dafd9c3c7c"
+  ],
+  "scope": "One actual current-input prediction per trained demo on one checkpoint, using explicit before/after sources. No complete trajectory or new training claim."
+}

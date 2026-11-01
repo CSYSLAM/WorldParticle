@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--dahl-history-features',action='store_true',help='Expose normalized Dahl stress and prior strain increment to the shared relation encoder')
     parser.add_argument('--motion-budget',type=float,help='Explicit numerical surface-travel envelope in metres; smaller values tighten motion admission and the matching expanded query')
     parser.add_argument('--gravity-material-ports',action='store_true',help='Experimental six additional gravity-moment material columns, explicit total budget 18')
+    parser.add_argument('--retain-rod-iterate',action='store_true',help='Explicit rod policy: retain accepted regular iterates if later rounds stall; wholly stalled or invalid proposals still reject')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -56,6 +57,7 @@ def main():
     if args.dahl_history_features:configuration['rod_dahl_history_features']=True
     if args.motion_budget is not None:configuration['native_contact_motion_budget']=args.motion_budget
     if args.gravity_material_ports:configuration['rod_gravity_material_ports']=True
+    if args.retain_rod_iterate:configuration['rod_retain_accepted_primal_iterate']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -127,7 +129,8 @@ def main():
                                                 **({'rod_prescribed_removal_events':True} if args.bundle_release_events else {}),
                                                 **({'rod_dahl_history_features':True} if args.dahl_history_features else {}),
                                                 **({'native_contact_motion_budget':args.motion_budget} if args.motion_budget is not None else {}),
-                                                **({'rod_gravity_material_ports':True} if args.gravity_material_ports else {})},
+                                                **({'rod_gravity_material_ports':True} if args.gravity_material_ports else {}),
+                                                **({'rod_retain_accepted_primal_iterate':True} if args.retain_rod_iterate else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     n=model.body_count;hq=solver.history['rod_previous_q'][0,:n];hx=solver.history['rod_previous_x'][0,:n]

@@ -1,0 +1,91 @@
+{
+  "status": "FULL_MIXED_MOTION_REVIEW_PASS",
+  "demo": "vbd.example_vbd_soft_rigid_mix_contact",
+  "checkpoint_sha256": "eaeb90dad958250bb01192fa86985ee6f387fe355d32da95e95322a1ec0ffefa",
+  "physical_seconds": 5.0,
+  "checks": {
+    "complete_authored_episode": true,
+    "original_test_final": true,
+    "nonzero_imposed_lift": true,
+    "bodies_move_up_with_bag": true,
+    "bodies_remain_at_bag_scale": true,
+    "bag_bottom_moves_up": true
+  },
+  "body_origin_lift_m": [
+    0.30275237560272217,
+    0.2991926372051239,
+    0.2998916506767273,
+    0.3012910485267639,
+    0.3002893328666687
+  ],
+  "reference_body_origin_lift_m": [
+    0.30068179965019226,
+    0.2794243097305298,
+    0.296279639005661,
+    0.2995375692844391,
+    0.2959299683570862
+  ],
+  "body_origin_height_final_m": [
+    0.6220807433128357,
+    0.6360642313957214,
+    0.6277396082878113,
+    0.6692019701004028,
+    0.6753537058830261
+  ],
+  "reference_body_origin_height_final_m": [
+    0.5875658392906189,
+    0.6141722798347473,
+    0.6133955717086792,
+    0.6708114147186279,
+    0.6625168919563293
+  ],
+  "body_lift_relative_to_pin_lift": [
+    1.0091745452414138,
+    0.9973087510542571,
+    0.9996387958670141,
+    1.0043034551817793,
+    1.0009644031141438
+  ],
+  "lifted_body_count": 5,
+  "required_body_count": 4,
+  "bodies_within_final_bag_bounds_plus_shape_radius": [
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "bags": [
+    {
+      "material_object": 0,
+      "pin_lift_m": 0.30000001192092896,
+      "bottom_lift_m": 0.29999032616615295
+    }
+  ],
+  "cloth_shape_diagnostics_only": {
+    "model_final_triangle_edge_length_ratio_quantiles": [
+      0.9999314118694825,
+      1.000000001253652,
+      1.000039741470944,
+      1.0001271026032448
+    ],
+    "reference_final_triangle_edge_length_ratio_quantiles": [
+      0.9683335368332318,
+      1.0329568536669895,
+      1.0867601836631062,
+      1.1065243420462207
+    ]
+  },
+  "body_com_position_rms_difference_m": 0.026789219696073605,
+  "offline_reference_reads": 1,
+  "teacher_trajectory_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_rod_driven_v50/mixed_bag_300.json": "80d43db9f957aa7e35086a8ac9f9acbab8d2355944213ab571c8f3f1b9180b6e",
+    "reports/shared_rod_driven_v50/mixed_bag_300.npz": "a5bee20421e16fb67ffbcf39959434be198ceef550e4ba4ce4700b34345adec6",
+    ".local/mixed_bag_v36/soft_rigid_mix_authored.npz": "cde3443df1aa2a27689700cd2f41bcd419a4afbe71cae1621b1cfa23984f7f02",
+    "/home/oem/code/worldparticle/scripts/review_mixed_contact_motion.py": "bfc8f46d060363e84b950558840b9f0efdb14b2b3ad601f24ef50d7eaed89d27"
+  },
+  "scope": "Task-scale motion, bag containment and actual lifting. Trajectory RMS is diagnostic only. A partial episode cannot pass; this does not certify new training, other demos or physical realtime."
+}

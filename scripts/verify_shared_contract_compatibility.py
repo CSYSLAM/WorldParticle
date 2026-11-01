@@ -59,6 +59,7 @@ def main():
         with np.load(path, allow_pickle=False) as archive: contract = json.loads(str(archive['metadata']))['contract']
         scene, states = loaders[contract](path, wp, newton, 'cpu')
         index = 800 if contract == 'elastic_surface_joint_contact_v38' else 655 if contract == 'elastic_shape_contact_v33' else 871 if row['demo'] == 'basic.example_basic_urdf' else min(160, len(states['x'])-2)
+        if row['demo']=='cable.example_cable_bundle_hysteresis':index=298
         episodes.append((scene, states, index, True))
     affected = {scene.metadata['official_demo'] for scene, *_ in episodes}
     old = json.loads((ROOT/'reports/shared_legacy_suite_v25/data_manifest.json').read_text())
@@ -78,7 +79,7 @@ def main():
             if contract == 'elastic_surface_joint_contact_v38': set_controls(scene, states, index)
             current = apply_pin_input(scene, current, states, index); query_mixed(scene, current, wp)
         elif contract == 'rod_shape_contact_com_v40':
-            if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+            if scene.metadata.get('prescribed_rod_training_schema') or scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
                 from wp_vbd.rod_contact_data import apply_prescribed_input
                 current=apply_prescribed_input(scene,current,states,index)
             query_rod(scene, current, wp)
