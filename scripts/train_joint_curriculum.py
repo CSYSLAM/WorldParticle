@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import random
+import subprocess
 import sys
 import time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
@@ -22,7 +23,9 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');p.add_argument('--include-cradle',action='store_true');p.add_argument('--include-conveyor',action='store_true');p.add_argument('--include-prescribed',action='store_true');p.add_argument('--include-urdf',action='store_true');p.add_argument('--include-mixed',action='store_true')
     p.add_argument('--include-mixed-bag',action='store_true')
+    p.add_argument('--include-surface-joints',action='store_true')
     args=p.parse_args()
+    if args.include_surface_joints:args.include_mixed_bag=True
     if args.include_mixed_bag:args.include_mixed=True
     if args.include_mixed:args.include_urdf=True
     if args.include_urdf:args.include_prescribed=True
@@ -39,6 +42,7 @@ def main():
     from wp_vbd.rigid_contact_data import load_reference as load_contact,query
     from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
+    from wp_vbd.surface_joint_data import load_reference as load_surface
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -46,6 +50,7 @@ def main():
     parent_stage='shared_urdf_contact_v32' if args.include_mixed else 'shared_prescribed_v30' if args.include_urdf else 'shared_contact_observables_v29' if args.include_prescribed else 'shared_joint_contacts_v28' if args.include_conveyor else 'shared_mimic_v27' if args.include_cradle else 'shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
     inherited_count=20 if args.include_mixed else 19 if args.include_urdf else 18 if args.include_prescribed else 17 if args.include_conveyor else 16 if args.include_cradle else 15 if args.include_mimic else 14
     if args.include_mixed_bag:stage,parent_stage,inherited_count='shared_mixed_bag_v36','shared_mixed_contact_v33',21
+    if args.include_surface_joints:stage,parent_stage,inherited_count='shared_surface_joint_v39','shared_mixed_bag_v36',22
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -84,6 +89,7 @@ def main():
     if args.include_urdf:filenames.append('urdf_authored.npz')
     if args.include_mixed:filenames.append('soft_rigid_authored.npz')
     if args.include_mixed_bag:filenames.append('soft_rigid_mix_authored.npz')
+    if args.include_surface_joints:filenames.extend(('gripper_triangle_authored.npz','gripper_grid_authored.npz'))
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -93,16 +99,20 @@ def main():
         if filename=='urdf_authored.npz':path=ROOT/'.local/packed_world_v32/urdf_authored.npz'
         if filename=='soft_rigid_authored.npz':path=ROOT/'.local/mixed_contact_v33/soft_rigid_authored.npz'
         if filename=='soft_rigid_mix_authored.npz':path=ROOT/'.local/mixed_bag_v36/soft_rigid_mix_authored.npz'
-        scene,states=(load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
+        surface=filename in ('gripper_triangle_authored.npz','gripper_grid_authored.npz')
+        if surface:path=ROOT/'.local/surface_joint_v38'/filename.removeprefix('gripper_')
+        scene,states=(load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
+        if surface:train_range=(100,int(.6*size))
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
         episodes.append((label,scene,states,joint,train_range,validation))
         rows.append({'dataset_id':label,'demo':scene.metadata['official_demo'],'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'teacher_iterations':scene.metadata['teacher_iterations'],'split':'train_temporal_prefix_and_validation_suffix','train_start_range':list(train_range),'validation_starts':validation})
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD forbidden in shared curriculum predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     def advance(scene,state,states,index,joint):
-        if scene.metadata.get('contract')=='elastic_shape_contact_v33':
+        if scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38'):
+            if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':set_controls(scene,states,index)
             state=apply_pin_input(scene,state,states,index);query_mixed(scene,state,wp)
             return model(scene,state,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
         if joint:
@@ -140,11 +150,29 @@ def main():
     if args.include_mixed_bag:
         protocol['operator_provenance']='Direct parent is the actual selected 21-demo v33 checkpoint. Mixed component packing, positive contact anticipation and bounded internal stalling change only the numerical operator, with zero inherited optimizer samples from v34/v35 probes. Both authored mixed episodes and all ten affected contact/joint datasets are replayed.'
         protocol['mixed_operator_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'reports/contact_anticipation_v35/verification_cpu_final_material.json',ROOT/'reports/contact_anticipation_v35/verification_cuda_final_material.json',ROOT/'reports/contact_anticipation_v35/lifecycle_cpu_final.json',ROOT/'reports/contact_anticipation_v35/lifecycle_cuda_final.json',ROOT/'reports/contact_anticipation_v35/inherited_compatibility.json',ROOT/'reports/mixed_bag_v36/contact_operator_cpu.json',ROOT/'reports/mixed_bag_v36/contact_operator_cuda.json',ROOT/'reports/mixed_bag_v36/partition_cpu.json',ROOT/'reports/mixed_bag_v36/partition_cuda.json',ROOT/'reports/mixed_bag_v36/training_view_cuda.json']}
+    if args.include_surface_joints:
+        protocol['operator_provenance']='Direct parent is the actual selected 22-demo v36 checkpoint. New weighted analytic contact and finite-joint operators share its complete neural state; v37/v38 zero-update probes add no inherited optimizer samples. All twelve affected older contact/joint/mixed datasets and both grippers are replayed.'
+        protocol['surface_sampling']='Alternate driven frame-boundary starts 20*k in [100,1200) and constant-target holding starts in [1400,0.6*T). Validation remains the untouched temporal suffix. No physical clock is added as a neural input.'
+        protocol['surface_selection']='Both grippers require actual loaded intended face/edge rows, a shared-head gradient above Adam epsilon, and real samples with changed as well as unchanged target input. Keep every old per-object cap and equal dataset score.'
+        protocol['frozen_contact_metric_policy']='Surface solve Jacobian and PSD spectrum are frozen like the existing metrics; physical residual remains differentiable. Preserve the pre-fix nonfinite-gradient report separately; no invalid optimizer update is imported.'
+        paths=[ROOT/'reports/surface_joint_v38'/name for name in ('lifecycle_cpu.json','lifecycle_cuda_short.json','triangle_training_view_cpu.json','grid_training_view_cpu.json','triangle_training_view_cuda.json','grid_training_view_cuda.json','inherited_compatibility.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['surface_operator_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
     frozen={n:v.clone() for n,v in model.state_dict().items() if not n.startswith('protected_response.coarse_response.')}
     report={'status':'RUNNING','reference_validation':reference,'optimization_samples':samples,'history':history,'config':config,'current_stage_trainable_parameters':33,'inherited_active_training_demos':inherited_count,'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')}}
+    source_root=(ROOT/'src').resolve();loaded_sources={}
+    for name,module in list(sys.modules.items()):
+        filename=getattr(module,'__file__',None)
+        if not name.startswith('wp_vbd') or filename is None:continue
+        path=Path(filename).resolve()
+        if path.suffix!='.py':continue
+        if not path.is_relative_to(source_root):raise AssertionError('Imported model source is outside the declared checkout: '+str(path))
+        loaded_sources[name]={'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+    report['imported_model_sources']=loaded_sources
+    report['source_git_commit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     def save(step,name):
         checkpoint={'architecture':model.architecture_id,'config':config,'model':model.state_dict(),'step':step,'parent_checkpoint_sha256':parent_sha,'initial_checkpoint_sha256':hashlib.sha256(initial_raw).hexdigest(),'sampled_updates':counts.copy(),'data_manifest_sha256':hashlib.sha256((directory/'data_manifest.json').read_bytes()).hexdigest()}
         if args.include_mixed_bag:
@@ -161,14 +189,17 @@ def main():
             label,scene,states,joint,train_range,_=episodes[(update-1)%len(episodes)];index=rng.randrange(*train_range)
             if scene.metadata.get('contract')=='elastic_shape_contact_v33':
                 index=rng.randrange(100,599) if counts[label]%2==0 else 5*(rng.randrange(600,900)//5)
+            if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
+                index=20*rng.randrange(5,60) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
             optimizer.zero_grad(set_to_none=False);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
-            mixed_motion=0.;mixed_active=0
+            mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)}
             for offset in range(2):
                 if scene.metadata.get('contract')=='elastic_shape_contact_v33':
                     mixed_motion=max(mixed_motion,float((states['input_pin_x'][index+offset:index+offset+1]-current.x[:,scene.fixed_particle_ids]).norm(dim=-1).max()))
                 current,d=advance(scene,current,states,index+offset,joint)
                 mixed_active=max(mixed_active,d.get('active_particle_shape_rows',0))
+                for key,value in d.get('active_soft_feature_rows',{}).items():surface_active[key]=max(surface_active[key],value)
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training rejected {label} {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))*scale/2
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training objective')
@@ -176,6 +207,9 @@ def main():
             if not bool(torch.isfinite(gradient)):raise RuntimeError('Nonfinite shared-head gradient')
             optimizer.step();counts[label]+=1;samples.append({'update':update,'dataset':label,'index':index,'loss':float(objective),'gradient_norm':float(gradient)})
             if scene.metadata.get('contract')=='elastic_shape_contact_v33':samples[-1].update(imposed_pin_motion_m=mixed_motion,active_particle_shape_rows=mixed_active)
+            if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
+                target_change=float((states['input_joint_target'][index]-states['input_joint_target'][max(index-1,0)]).abs().max())
+                samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
             if update%10==0:progress('RUNNING',update);print(f'update={update} dataset={label} loss={float(objective):.6g} grad={float(gradient):.6g}',flush=True)
             if update%args.validation_interval==0 or update==args.updates:
                 metrics=validate();eligible=all(metrics[k]<=reference[k]+.05*max(reference[k],1e-4) for k in metrics)
@@ -184,6 +218,11 @@ def main():
                         if mixed_scene.metadata.get('contract')!='elastic_shape_contact_v33':continue
                         loaded=[s for s in samples if s['dataset']==mixed_label and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                         eligible=eligible and any(s['imposed_pin_motion_m']==0 for s in loaded) and any(s['imposed_pin_motion_m']>0 for s in loaded)
+                if args.include_surface_joints:
+                    for surface_label in ('gripper_triangle_train_default','gripper_grid_train_default'):
+                        kind='3' if surface_label=='gripper_triangle_train_default' else '2'
+                        loaded=[s for s in samples if s['dataset']==surface_label and s.get('active_soft_feature_rows',{}).get(kind,0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                        eligible=eligible and any(s['joint_target_input_change']>0 for s in loaded) and any(s['joint_target_input_change']==0 for s in loaded)
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],1e-4) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}
@@ -228,7 +267,7 @@ def main():
     for row in rows:
         key=row['dataset_id'];old=lineage.get(key,{'dataset':key,'updates':0,'official_demo':row['demo']})
         lineage[key]={**old,'ancestor_selected_updates':old['updates'],'current_selected_updates':selected_counts[key],'updates':old['updates']+selected_counts[key]}
-    demos=sorted({r['official_demo'] for r in lineage.values() if r['official_demo']});assert len(demos)==inherited_count+1
+    demos=sorted({r['official_demo'] for r in lineage.values() if r['official_demo']});assert len(demos)==inherited_count+(2 if args.include_surface_joints else 1)
     evidence={'status':'CANDIDATE_FROZEN_FOR_TASK_CHECKS','checkpoint':str(target.relative_to(ROOT)),'checkpoint_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'parent_checkpoint_sha256':parent_sha,'selected_new_updates':selected,'completed_current_trial_updates':args.updates,'trained_official_demo_count':len(demos),'trained_official_demos':demos,'current_stage_optimizer_datasets':selected_counts,'current_stage_nonzero_gradient_updates':nonzero,'selected_checkpoint_datasets':list(lineage.values()),'count_scope':'Cumulative real optimizer samples in selected active-weight ancestry plus this selected trial. Parent counts are never presented as new updates; data eligibility grants no count.','inherited_legacy_behavior_audit':audited,'frozen_active_parameters_bitexact':True,'trainable_parameter_names':[n for n,p in model.named_parameters() if p.requires_grad],'candidate_relative_validation_score':best,'all_object_validation_caps_passed':True,'full_vbd_prediction_calls':0,'scope':'One shared 84139-parameter model, same coarse head for contacts and finite joints. Newly sampled joint is now actually trained; complete native tasks, other 36 demos, self-contact, mixed external exchange and realtime remain separate gates.'}
     evidence['scope']=f'One shared 84139-parameter model. Selected real training ancestry covers {len(demos)}/51 official demos; {51-len(demos)} remain. Current affected contact, finite joint and optional ideal mimic datasets all have actual gradients. Complete native behavior, general self-contact, external exchange and realtime are independent gates.'
     (directory/'checkpoint.json').write_text(json.dumps(evidence,indent=2)+'\n');print(json.dumps({k:evidence[k] for k in ('status','checkpoint_sha256','selected_new_updates','trained_official_demo_count','candidate_relative_validation_score')},indent=2),flush=True)

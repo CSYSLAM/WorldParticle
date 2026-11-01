@@ -17,7 +17,9 @@ def main():
     parser.add_argument('--data', type=Path, required=True)
     parser.add_argument('--checkpoint', type=Path, default=ROOT/'checkpoints/shared_mixed_bag_v36/shared_strict.pt')
     parser.add_argument('--device', default='cpu'); parser.add_argument('--indices', type=int, nargs='+', default=[400, 800, 1800, 6000])
-    parser.add_argument('--report', type=Path, required=True); args = parser.parse_args()
+    parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--anomaly', action='store_true', help='Identify the actual backward operation producing nonfinite gradients')
+    args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import torch
     import warp as wp
@@ -29,6 +31,7 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_experiment import select, loss, external_inputs
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
+    torch.autograd.set_detect_anomaly(args.anomaly)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     if args.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     scene, states = load_reference(args.data, wp, newton, args.device)

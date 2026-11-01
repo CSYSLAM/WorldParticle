@@ -1,0 +1,35 @@
+{
+  "status": "OFFLINE_MIXED_SAME_CAMERA_RENDERED",
+  "demo": "vbd.example_vbd_soft_rigid_mix_contact",
+  "checkpoint_sha256": "c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d",
+  "physical_seconds": [
+    2.0,
+    5.0
+  ],
+  "original_asset": true,
+  "original_camera": false,
+  "shared_camera_at_all_selected_times": true,
+  "fitted_camera": {
+    "position": [
+      -1.4161691069602966e-05,
+      -0.8646963275969028,
+      0.8664883629202476
+    ],
+    "pitch_degrees": -20.0,
+    "yaw_degrees": 90.0,
+    "fov_degrees": 45.0
+  },
+  "full_vbd_calls_during_render": 0,
+  "model_execution_during_render": false,
+  "offline_teacher_reads": 1,
+  "teacher_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_mixed_bag_v36/native_mixed_bag_300.json": "71b62a723ceeec24cb641dc64a2c4b03cf3fd93daedbd12521e3ca2d50940ac2",
+    "reports/shared_mixed_bag_v36/native_mixed_bag_300.npz": "ea7bd7f2f06a2880188b7a45271ea5619365d99c22008d39f47e8405709f6622",
+    ".local/mixed_bag_v36/soft_rigid_mix_authored.npz": "cde3443df1aa2a27689700cd2f41bcd419a4afbe71cae1621b1cfa23984f7f02",
+    "/home/oem/code/worldparticle/scripts/render_mixed_contact_comparison.py": "e4b74efd7719e00908ce036bb5eef4d60d04f256315336a2d8cbe73c22e378e4"
+  },
+  "scope": "Offline same-camera visualization of recorded cloth and rigid poses; native execution is documented separately. This is not live inference or physical realtime."
+}

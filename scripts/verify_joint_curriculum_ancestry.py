@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 import torch
@@ -10,8 +11,9 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36'}[args.stage]
+    surface=args.stage=='shared_surface_joint_v39'
     mixed=args.stage=='shared_mixed_contact_v33'
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());training=json.loads((directory/'training.json').read_text());manifest=json.loads((directory/'data_manifest.json').read_text())
     path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/('shared_coverage.pt' if mixed else 'shared_strict.pt')
@@ -45,13 +47,13 @@ def main():
         assert any(row['update']==96 and row['eligible'] for row in parent_training['history'])
     else:assert parent_training['selected_checkpoint_sampled_updates']==before['sampled_updates']
     ancestry=sum(r['updates'] for r in frozen['selected_checkpoint_datasets']);assert ancestry==sum(r['updates'] for r in parent_report['selected_checkpoint_datasets'])+selected['step']
-    demos={r['official_demo'] for r in frozen['selected_checkpoint_datasets'] if r['official_demo']};assert demos==set(frozen['trained_official_demos']) and len(demos)==parent_report['trained_official_demo_count']+1
+    demos={r['official_demo'] for r in frozen['selected_checkpoint_datasets'] if r['official_demo']};assert demos==set(frozen['trained_official_demos']) and len(demos)==parent_report['trained_official_demo_count']+(2 if surface else 1)
     for row in manifest['current_optimization_scenes']:assert hashlib.sha256((ROOT/row['path']).read_bytes()).hexdigest()==row['sha256']
     snapshot=directory/'training_script.py'
     if snapshot.exists():assert hashlib.sha256(snapshot.read_bytes()).hexdigest()==manifest['training_script_sha256']
     phase_samples=[]
-    if mixed or args.stage=='shared_mixed_bag_v36':
-        labels=['soft_rigid_train_default']+(['soft_rigid_mix_train_default'] if args.stage=='shared_mixed_bag_v36' else [])
+    if mixed or args.stage=='shared_mixed_bag_v36' or surface:
+        labels=['soft_rigid_train_default']+(['soft_rigid_mix_train_default'] if args.stage=='shared_mixed_bag_v36' or surface else [])
         for label in labels:
             loaded=[s for s in samples if s['dataset']==label and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>1e-8]
             assert any(s['imposed_pin_motion_m']==0 for s in loaded) and any(s['imposed_pin_motion_m']>0 for s in loaded)
@@ -59,6 +61,20 @@ def main():
     result={'status':'SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED','checkpoint_sha256':frozen['checkpoint_sha256'],'parent_checkpoint_sha256':frozen['parent_checkpoint_sha256'],'current_selected_optimizer_updates':selected['step'],'current_completed_optimizer_updates':training['completed_updates'],'selected_ancestor_and_current_samples':ancestry,'current_trial_sampled_official_demos':len(manifest['current_optimization_scenes']),'cumulative_active_trained_official_demos':len(demos),'unchanged_non_head_model_tensors_bitexact':unchanged,'shared_head_parameter_change_norm':delta,'new_neural_parameters':0,'active_neural_parameters':sum(p.numel() for p in model.protected_response.parameters()),'old_model_config_changes':changed_config,'inherited_legacy_demos_with_executed_exact_predictions':10,'all_current_datasets_have_real_nonzero_gradients':True,'scope':'Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.'}
     if mixed:result.update(selected_loaded_mixed_phase_samples=phase_samples,contact_covered_parent_prefix_separately_verified=True)
     if args.stage=='shared_mixed_bag_v36':result.update(selected_loaded_mixed_phase_samples=phase_samples,zero_update_operator_probes_excluded_from_training_counts=True)
+    if surface:
+        commit=training['source_git_commit']
+        for module,source in training['imported_model_sources'].items():
+            contents=subprocess.check_output(['git','show',commit+':'+source['path']],cwd=ROOT)
+            assert hashlib.sha256(contents).hexdigest()==source['sha256'],module
+        contents=subprocess.check_output(['git','show',commit+':scripts/train_joint_curriculum.py'],cwd=ROOT)
+        assert hashlib.sha256(contents).hexdigest()==manifest['training_script_sha256']
+        loaded=[]
+        for label,kind in (('gripper_triangle_train_default','3'),('gripper_grid_train_default','2')):
+            current=[s for s in samples if s['dataset']==label and s.get('active_soft_feature_rows',{}).get(kind,0)>0 and s['gradient_norm']>1e-8]
+            assert any(s['joint_target_input_change']>0 for s in current) and any(s['joint_target_input_change']==0 for s in current)
+            loaded.extend(current)
+        assert sum(selected['active_weight_optimizer_samples'].values())==ancestry
+        result.update(selected_loaded_mixed_phase_samples=phase_samples,selected_loaded_surface_joint_phase_samples=loaded,zero_update_operator_probes_and_failed_backward_excluded=True,imported_model_sources_match_immutable_commit=commit)
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

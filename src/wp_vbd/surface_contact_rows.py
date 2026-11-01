@@ -78,7 +78,7 @@ def rows(snapshot, state, body_com, context):
         empty_metric = point.new_zeros(*depth.shape, 3, 3)
         return {'force': torch.zeros_like(point), 'torque': torch.zeros_like(point),
                 'residual': point.new_zeros(len(point), snapshot.ports.node_count, 6),
-                'metric_term': snapshot.ports.metric_term(jacobian, empty_metric),
+                'metric_term': snapshot.ports.metric_term(jacobian.detach(), empty_metric),
                 'normal_solve_metric': empty_metric, 'tangent_solve_metric': empty_metric,
                 'tangent_force': point[:, :, 0], 'valid': torch.ones_like(depth, dtype=torch.bool),
                 'point': point, 'jacobian': jacobian, 'raw_depth': depth,
@@ -102,7 +102,10 @@ def rows(snapshot, state, body_com, context):
     damping = material.damping[None]*(normal_displacement < 0)*active
     normal_metric = (material.stiffness[None]+damping/context.dt)*active
     metric = normal_metric[..., None, None]*(normal[:, :, None]*normal[:, None, :])+result['tangent_solve_metric']
-    term = snapshot.ports.metric_term(jacobian, metric)
+    # This is a frozen positive solve metric, as in the existing elastic and
+    # rigid paths. Differentiating its eigenvectors is undefined at repeated
+    # tangent eigenvalues. The physical residual above remains differentiable.
+    term = snapshot.ports.metric_term(jacobian.detach(), metric.detach())
     result.update(residual=residual, metric_term=term, point=point, jacobian=jacobian,
                   raw_depth=depth, normal_load=load, damping_active=damping, active=active)
     return result
