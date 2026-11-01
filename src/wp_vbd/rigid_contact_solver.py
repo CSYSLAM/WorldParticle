@@ -86,7 +86,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
-    allow_stall=scene.metadata.get('contract')=='elastic_shape_contact_v33' and bool(model.config.get('allow_internal_stall',False))
+    allow_stall=scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[]
     for _ in range(model.config.get('unroll',4)):
@@ -120,7 +120,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         dual_change=(contact['tangent_force']-context.dual_t).norm(dim=-1)/context.rho_t.clamp_min(1e-30)
         if scene.fast_rigid_contact:
             bad=(dual_change>scene.length*5e-7).long()
-            counts=torch.zeros_like(small,dtype=torch.long).index_add(1,context.contacts.owners.flatten(),bad[:,:,None].expand(-1,-1,2).flatten(1,2))
+            owners=context.contacts.owners
+            values=bad[:,:,None].expand(-1,-1,owners.shape[1])*(owners>=0)[None]
+            counts=torch.zeros_like(small,dtype=torch.long).index_add(1,owners.clamp_min(0).flatten(),values.flatten(1,2))
             ids=scene.interaction_id
             primal_bad=torch.zeros_like(counts).index_add(1,ids,(~small).long())
             dual_bad=torch.zeros_like(counts).index_add(1,ids,(counts>0).long())
@@ -158,6 +160,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())
         diagnostic['active_particle_shape_rows']=int((updated['active']&particle_shape[None]).sum())
     if hasattr(context,'anticipated_contacts'):diagnostic['anticipated_contact_metric_rows']=context.anticipated_contacts
+    if hasattr(context.contacts,'soft_feature_size'):
+        diagnostic['active_soft_feature_rows']={str(size):int((updated['active']&(context.contacts.soft_feature_size==size)[None]).sum()) for size in (1,2,3)}
+    if physics is not None and hasattr(physics,'contact_safety'):diagnostic['contact_safety']=physics.contact_safety
     if allow_stall:diagnostic['internal_stalls_allowed_with_final_selection_required']=True
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its

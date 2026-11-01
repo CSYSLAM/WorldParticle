@@ -11,7 +11,7 @@ def np_rotate(q, x):
     return x + 2*np.cross(q[:3], np.cross(q[:3], x) + q[3]*x)
 
 
-def export_static(family, model, params, gravity, newton):
+def export_static(family, model, params, gravity, newton, *, include_joint_relations=True):
     kind = {"softbody": 0, "cloth": 1, "joint": 2, "rigid": 2, "rod": 3}[family]
     nodes = family in ("softbody", "cloth")
     def get(name, shape, dtype=np.float32):
@@ -49,7 +49,10 @@ def export_static(family, model, params, gravity, newton):
                 out[target] = value.numpy()
     else:
         types=get('joint_type',(-1,),np.int64)
-        ids = [j for j, jt in enumerate(types) if jt != int(newton.JointType.FREE)]
+        # New finite-joint assemblers own their complete rows separately.
+        # Export only real body slots there, without a second legacy joint
+        # energy or an additional world ghost from this older codec.
+        ids = [j for j, jt in enumerate(types) if jt != int(newton.JointType.FREE)] if include_joint_relations else []
         parents, children = get('joint_parent',(-1,),np.int64),get('joint_child',(-1,),np.int64)
         xp, xc = get('joint_X_p',(-1,7)),get('joint_X_c',(-1,7))
         pairs, tags, kp, kc, qp, qc, axes, materials, rest_rel = [], [], [], [], [], [], [], [], []

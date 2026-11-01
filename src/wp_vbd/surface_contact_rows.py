@@ -35,7 +35,7 @@ def export_material(model, snapshot, wp, newton):
     return SurfaceMaterial(ke, kd, (mu_shape*mu_soft).sqrt())
 
 
-def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction_epsilon):
+def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction_epsilon, *, material_start=None):
     if not math.isfinite(dt) or dt <= 0 or not math.isfinite(friction_epsilon) or friction_epsilon < 0:
         raise ValueError('Positive dt and finite friction regularization required')
     if inverse_mass_blocks.shape != (len(start.x), snapshot.ports.node_count, 6, 6):
@@ -66,7 +66,8 @@ def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction
     c0 = -(delta-(delta*normal).sum(-1, keepdim=True)*normal)
     owner = snapshot.ports.ids[:, 0]
     velocity = so3.rotate(start.q[:, owner], snapshot.body_local_velocity[None])
-    return SimpleNamespace(start_point=point, rho_n=rho_n, rho_t=rho_t, c0_t=c0,
+    previous_point = point if material_start is None else snapshot.geometry(material_start, body_com)[0]
+    return SimpleNamespace(start_point=previous_point, rho_n=rho_n, rho_t=rho_t, c0_t=c0,
                            dual_t=torch.zeros_like(delta), material=material, dt=dt,
                            friction_epsilon=friction_epsilon, surface_velocity=velocity)
 

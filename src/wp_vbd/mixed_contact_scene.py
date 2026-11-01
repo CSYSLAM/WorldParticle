@@ -9,12 +9,12 @@ from .mixed_state import MixedScene
 from .unified_graph import build_topology
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu'):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False):
     if configuration['particle_enable_self_contact'] or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
         raise ValueError('Self-contact, retained contact history and external ownership need their own operators')
     if model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):
         raise ValueError('Additional spring/attachment operators are not admitted by this mixed contract')
-    if np.any(model.joint_type.numpy() != int(newton.JointType.FREE)):
+    if not finite_joint_export and np.any(model.joint_type.numpy() != int(newton.JointType.FREE)):
         raise ValueError('Mixed finite joints require a separate operator integration')
     if np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
         raise ValueError('Prescribed/proxy rigid motion requires a separate ownership contract')
@@ -22,7 +22,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu'):
     if len(gravity) != 1:
         raise ValueError('Packed mixed worlds need explicit particle/body gravity ownership')
     node = export_static('softbody', model, {}, gravity[0], newton)
-    body = export_static('joint', model, {}, gravity[0], newton)
+    body = export_static('joint', model, {}, gravity[0], newton, include_joint_relations=not finite_joint_export)
     shared = ('rest_x', 'rest_q', 'mass', 'movable', 'inertia', 'kind', 'object_id')
     values = {key: np.concatenate((node[key], body[key])) for key in shared}
     values.update({key: value for key, value in node.items() if key not in shared})
@@ -64,6 +64,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu'):
         values[key] = np.concatenate((array, np.asarray(tail, dtype=array.dtype).reshape(1, *array.shape[1:])))
     values.update(site_owner=np.empty(0, np.int64), site_local=np.empty((0, 3)), site_radius=np.empty(0), site_margin=np.empty(0), site_mu=np.empty(0), plane_height=np.asarray(0.), contact_ke=np.asarray(0.), contact_kd=np.asarray(0.), friction_epsilon=np.asarray(configuration['friction_epsilon']))
     metadata = {'family': 'mixed', 'official_demo': identifier, 'contract': 'elastic_shape_contact_v33', 'box_sites': [], 'groups': descriptions, 'particle_count': n, 'body_count': b, 'dt': dt, 'solver_configuration': configuration, 'contacts': 'particle_shape_and_rigid_shape', 'contact_alpha': 0., 'friction_epsilon': configuration['friction_epsilon'], 'body_position_representation': 'com', 'tet_min_det': .01, 'cross_step_contact_history': False, 'prescribed_particle_history': 'accepted_pin_positions_v33'}
+    if finite_joint_export:metadata['requires_finite_joint_assembly']=True
     tensors = {key: torch.as_tensor(value, device=device, dtype=torch.bool if np.asarray(value).dtype.kind == 'b' else torch.long if np.asarray(value).dtype.kind in 'iu' else torch.float64) for key, value in values.items()}
     return MixedContactScene(tensors, metadata)
 

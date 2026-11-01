@@ -1,0 +1,42 @@
+"""Positive contact anticipation for two-to-four-owner physical rows."""
+import torch
+
+from . import math3d as so3
+from .contact_anticipation import secant_weight
+from .data import State
+from .mixed_metric import MetricTerm
+
+
+@torch.no_grad()
+def metric(scene, state, forecast, base, candidates, result, residual):
+    if not len(candidates.owners):
+        return [], result['active'], torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
+    local = base.diagonal.double()
+    ghost = torch.diag_embed((~scene.dof).double())[None]
+    inverse = torch.linalg.inv_ex(local+ghost, check_errors=False)
+    value = inverse.inverse*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
+    jacobian = candidates.normal_jacobian(scene, state)
+    ids = candidates.owners.clamp_min(0)
+    compliance = torch.einsum('brsi,brsij,brsj->br', jacobian, value[:, ids], jacobian)
+    support = torch.where(compliance > 0, compliance.clamp_min(1e-300).reciprocal(), 0.)
+    target = candidates.depth(scene, forecast)
+    delta = -(value@residual.double()[..., None])[..., 0]
+    travel = delta[..., :3].norm(dim=-1)+scene.body_radius*delta[..., 3:].norm(dim=-1)
+    bound = scene.geometry_oracle.motion_budget
+    delta = delta*(bound/travel.clamp_min(bound)).clamp_max(1)[..., None]
+    q = so3.normalize(so3.multiply(so3.exp(delta[..., 3:]), state.q))
+    local_state = State(state.x+delta[..., :3], q, state.v, state.omega)
+    target = torch.maximum(target, candidates.depth(scene, local_state))
+    labels = scene.material_object_index; count = len(scene.material_object_keys)
+    maximum = travel.new_zeros(len(travel), count).scatter_reduce(1, labels[None].expand_as(travel), delta[..., :3].norm(dim=-1), reduce='amax', include_self=True)
+    drive = delta.new_zeros(len(travel), count, 3).index_add(1, labels, -residual[..., :3])
+    shift = drive/drive.norm(dim=-1, keepdim=True).clamp_min(1e-30)*maximum[..., None]
+    object_x = state.x+shift[:, labels]*scene.movable[None, :, None]
+    object_x = torch.where((scene.kind < 2)[None, :, None], object_x, local_state.x)
+    target = torch.maximum(target, candidates.depth(scene, State(object_x, q, state.v, state.omega)))
+    current = result['raw_depth']; gap = (-current).clamp_min(0); closing = (target-current).clamp_min(0)
+    weight = secant_weight(candidates.material[None], support, gap, closing)
+    weight = torch.where((current < 0) & (target > 0), weight, 0.)
+    valid = (inverse.info == 0).all(-1) & torch.isfinite(weight).all(-1) & torch.isfinite(value).flatten(1).all(-1)
+    topology = result['active'] | (weight > 0)
+    return [MetricTerm(ids, jacobian[:, :, None], weight[..., None])], topology, valid
