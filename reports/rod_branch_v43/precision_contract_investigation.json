@@ -1,0 +1,11 @@
+{
+  "status": "INVESTIGATION_REQUIRED",
+  "observed_implementation": "Training carries the accepted float64 State directly to its second predicted step. Native rod runtime writes float32 body_q/body_qd, then reads and normalizes them into float64 every physical step, while rod_previous_x/q in material history remain the prior accepted float64 poses.",
+  "risk_to_verify": "An unchanged native projected pose can differ from the previous accepted high-precision pose. Rod damping can interpret this roundtrip discrepancy as strain rate, and stiff material profiles can be driven by projection noise.",
+  "static_balance_probe": "reports/rod_branch_v43/conservative_static_balance.json",
+  "caution": "The static diagnostic uses recorded float32 poses at large stiffness and excludes damping/inertia. Its residuals cannot prove full dynamic imbalance or numerical locking.",
+  "next_experiment": "Measure accepted high-precision versus projected/re-read native state and the resulting strain/damping difference. If significant, add an explicit restartable native-projection bridge preserving accepted state precision while honoring changed pose/velocity inputs. Validate first commands, external edits and rejection rollback before complete Y runs.",
+  "alternative_if_precision_is_not_the_cause": "Investigate load-conditioned material fields through a reverse adjoint forest pass before forward material integration; preserve the bounded small-block budget and explicitly audit the global operator scope.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

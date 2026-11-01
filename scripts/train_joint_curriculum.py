@@ -27,7 +27,9 @@ def main():
     p.add_argument('--include-rod-contact',action='store_true')
     p.add_argument('--include-rod-branch',action='store_true')
     p.add_argument('--include-prescribed-rods',action='store_true')
+    p.add_argument('--retain-accepted-iterate',action='store_true')
     args=p.parse_args()
+    if args.retain_accepted_iterate and not args.include_prescribed_rods:p.error('Iterate retention currently requires the explicit prescribed-rod curriculum')
     if args.include_prescribed_rods:args.include_rod_branch=True
     if args.include_rod_branch:args.include_rod_contact=True
     if args.include_rod_contact:args.include_surface_joints=True
@@ -61,6 +63,7 @@ def main():
     if args.include_rod_contact:stage,parent_stage,inherited_count='shared_rod_contact_v41','shared_surface_joint_v39',24
     if args.include_rod_branch:stage,parent_stage,inherited_count='shared_rod_branch_v43','shared_rod_contact_v41',25
     if args.include_prescribed_rods:stage,parent_stage,inherited_count='shared_rod_driven_v45','shared_rod_branch_v43',26
+    if args.retain_accepted_iterate:stage='shared_rod_driven_v47'
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -85,6 +88,7 @@ def main():
     if args.include_urdf:config['model'].update(rigid_component_batch=True,general_joint_singleton_fast_path=True)
     if args.include_mixed_bag:config['model'].update(mixed_component_batch=True,predictive_contact_metric=True,allow_internal_stall=True)
     if args.include_prescribed_rods:config['model'].update(rod_contact_force_ports=True,rod_prescribed_fresh_inputs=True)
+    if args.retain_accepted_iterate:config['model']['retain_accepted_primal_iterate']=True
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
@@ -201,6 +205,21 @@ def main():
         paths=[ROOT/'reports/rod_prescribed_v44'/name for name in ('lifecycle_cpu.json','lifecycle_cuda.json','training_view_cpu.json','training_view_cuda.json','inherited_compatibility.json','reference_policy_comparison.json')]
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['prescribed_rod_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    prior_rejected=None
+    if args.retain_accepted_iterate:
+        prior_directory=ROOT/'reports/shared_rod_driven_v45'
+        prior_report=json.loads((prior_directory/'training.json').read_text())
+        assert prior_report['status']=='FAILED' and prior_report['selected_step']==0 and prior_report['completed_updates']==45
+        prior_rejected=torch.load(ROOT/'checkpoints/shared_rod_driven_v45/rejected.pt',weights_only=True,map_location='cpu')
+        assert prior_rejected['step']==45
+        protocol['model_config_overrides']['retain_accepted_primal_iterate']=True
+        protocol['iterate_retention_policy']='Within unchanged K=4 and five line-search scales, retain previously selected iterates when later internal proposals stall. Every entity needs a selected regular iterate or the unchanged numerical-root condition; all geometry, finite/H validity and step rollback guards remain. No source samples are skipped.'
+        paths=[ROOT/'reports/rod_prescribed_v44'/name for name in ('iterate_retention_cpu.json','iterate_retention_cuda.json','retention_default_compatibility.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['iterate_retention_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+        protocol['discarded_trial_report_sha256']=hashlib.sha256((prior_directory/'training.json').read_bytes()).hexdigest()
+        protocol['discarded_trial_optimizer_samples_imported']=0
+        protocol['sampling_audit']='Repeat the same seed, order and learning rate from parent26. At update45 require NN tensors and sampled indices to match the rejected trial prefix bitexact; then revisit the exact failed mixed window.'
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -238,6 +257,7 @@ def main():
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
             rod_pin_rotation=0.
+            retained_iterates=0
             for offset in range(2):
                 if scene.metadata.get('contract')=='elastic_shape_contact_v33':
                     mixed_motion=max(mixed_motion,float((states['input_pin_x'][index+offset:index+offset+1]-current.x[:,scene.fixed_particle_ids]).norm(dim=-1).max()))
@@ -246,6 +266,7 @@ def main():
                     command=states['input_pin_q'][index+offset:index+offset+1]
                     rod_pin_rotation=max(rod_pin_rotation,float(so3.log(so3.multiply(command,so3.conjugate(current.q[:,ids]))).norm(dim=-1).max()))
                 current,d=advance(scene,current,states,index+offset,joint)
+                if 'retained_accepted_iterate_entities' in d:retained_iterates=max(retained_iterates,int(d['retained_accepted_iterate_entities'].sum()))
                 mixed_active=max(mixed_active,d.get('active_particle_shape_rows',0))
                 for key,value in d.get('active_soft_feature_rows',{}).items():surface_active[key]=max(surface_active[key],value)
                 rod_contacts=max(rod_contacts,d.get('active_rigid_contact_rows',0));rod_rows=max(rod_rows,d.get('rod_rows_with_nonzero_wrench',0))
@@ -255,6 +276,12 @@ def main():
             objective.backward();gradient=clip_gradient_norm_fp64([p for p in model.parameters() if p.requires_grad],1.)
             if not bool(torch.isfinite(gradient)):raise RuntimeError('Nonfinite shared-head gradient')
             optimizer.step();counts[label]+=1;samples.append({'update':update,'dataset':label,'index':index,'loss':float(objective),'gradient_norm':float(gradient)})
+            if args.retain_accepted_iterate:
+                samples[-1]['retained_accepted_iterate_entities']=retained_iterates
+                if update==prior_rejected['step']:
+                    assert all(torch.equal(value.cpu(),prior_rejected['model'][name]) for name,value in model.state_dict().items())
+                    assert [(s['dataset'],s['index']) for s in samples]==[(s['dataset'],s['index']) for s in prior_report['optimization_samples']]
+                    report['discarded_trial_45_update_NN_prefix_bitexact']=True
             if scene.metadata.get('contract')=='elastic_shape_contact_v33':samples[-1].update(imposed_pin_motion_m=mixed_motion,active_particle_shape_rows=mixed_active)
             if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
                 target_change=float((states['input_joint_target'][index]-states['input_joint_target'][max(index-1,0)]).abs().max())

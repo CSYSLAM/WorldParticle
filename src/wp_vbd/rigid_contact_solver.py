@@ -89,6 +89,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
     allow_stall=scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))
+    retain_accepted=allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))
+    progressed=torch.zeros_like(roots) if retain_accepted else None
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[]
     for _ in range(model.config.get('unroll',4)):
@@ -143,6 +145,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
                 selected[:,ids]|=stationary
                 roots[:,ids]|=stationary&dual_fixed
         if not allow_stall:valid=valid&selected.all(-1)
+        if retain_accepted:progressed|=selected
         iterations.append({'inverse_valid':bool((inverse.info==0).all()),'response_valid':bool(ok.all()),'contact_valid':bool(contact['valid'].all()),'selected':selected.detach().cpu().tolist(),'maximum_physical':float(physical.abs().max()),'maximum_update':float(update.abs().max())})
         current=chosen
         updated=evaluate_rows(scene,current,start,context)
@@ -151,7 +154,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         feedback=torch.where(selected,torch.where(used>0,used,1.),0.)
         minimum=torch.minimum(minimum,feedback[:,scene.movable].amin(-1))
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
-    if allow_stall:valid=valid&selected.all(-1)
+    if allow_stall:valid=valid&(progressed if retain_accepted else selected).all(-1)
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
     if physics is not None:valid=valid&physics.valid_state(scene,result)
@@ -169,6 +172,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if physics is not None and hasattr(physics,'contact_safety'):diagnostic['contact_safety']=physics.contact_safety
     if physics is not None and hasattr(physics,'diagnostics'):diagnostic.update(physics.diagnostics(scene,updated))
     if allow_stall:diagnostic['internal_stalls_allowed_with_final_selection_required']=True
+    if retain_accepted:
+        diagnostic['internal_stalls_allowed_with_final_selection_required']=False
+        diagnostic['accepted_primal_iterate_required_for_each_entity']=True
+        diagnostic['retained_accepted_iterate_entities']=(progressed&~selected&scene.movable[None]).detach()
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its
         # tangent multiplier is advanced. Re-evaluation would add a dual step.

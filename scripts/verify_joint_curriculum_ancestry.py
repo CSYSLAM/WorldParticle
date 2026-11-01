@@ -11,10 +11,11 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39','shared_rod_contact_v41','shared_rod_branch_v43','shared_rod_driven_v45'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36','shared_rod_contact_v41':'shared_surface_joint_v39','shared_rod_branch_v43':'shared_rod_contact_v41','shared_rod_driven_v45':'shared_rod_branch_v43'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39','shared_rod_contact_v41','shared_rod_branch_v43','shared_rod_driven_v45','shared_rod_driven_v47'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36','shared_rod_contact_v41':'shared_surface_joint_v39','shared_rod_branch_v43':'shared_rod_contact_v41','shared_rod_driven_v45':'shared_rod_branch_v43','shared_rod_driven_v47':'shared_rod_branch_v43'}[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
-    prescribed_rods=args.stage=='shared_rod_driven_v45'
+    retained=args.stage=='shared_rod_driven_v47'
+    prescribed_rods=args.stage=='shared_rod_driven_v45' or retained
     rod_branch=args.stage=='shared_rod_branch_v43' or prescribed_rods
     rod_contact=args.stage=='shared_rod_contact_v41' or rod_branch
     mixed=args.stage=='shared_mixed_contact_v33'
@@ -34,6 +35,7 @@ def main():
     changed_config=sorted(key for key in before['config']['model'].keys()|selected['config']['model'].keys() if before['config']['model'].get(key)!=selected['config']['model'].get(key))
     allowed=['constitutive_coarse_scope'] if args.stage=='shared_joints_v26' else ['allow_internal_stall','mixed_component_batch','predictive_contact_metric'] if args.stage=='shared_mixed_bag_v36' else []
     if prescribed_rods:allowed=['rod_contact_force_ports','rod_prescribed_fresh_inputs']
+    if retained:allowed.append('retain_accepted_primal_iterate');allowed.sort()
     assert changed_config==allowed
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
@@ -93,6 +95,14 @@ def main():
         assert loaded
         result['selected_loaded_driven_rod_contact_samples']=loaded
         result['fresh_contact_policy_and_first_command_contract_explicit']=True
+    if retained:
+        assert manifest['discarded_trial_optimizer_samples_imported']==0
+        assert training['discarded_trial_45_update_NN_prefix_bitexact']
+        revisited=[s for s in samples if s['update']==46]
+        assert len(revisited)==1 and revisited[0]['dataset']=='soft_rigid_mix_train_default' and revisited[0]['index']==155
+        assert revisited[0]['retained_accepted_iterate_entities']>0 and revisited[0]['gradient_norm']>1e-8
+        result['revisited_exact_previously_rejected_sample']=revisited[0]
+        result['discarded_trial_weights_and_samples_not_inherited']=True
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 
