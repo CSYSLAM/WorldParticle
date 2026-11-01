@@ -1,0 +1,37 @@
+{
+  "status": "SELECTED_CHECKPOINT_NATIVE_TESTS_STARTED",
+  "source_commit": "276134062a4ee6ab2b1e90311a9b9fef1c6e2cf7",
+  "checkpoint_sha256": "eaeb90dad958250bb01192fa86985ee6f387fe355d32da95e95322a1ec0ffefa",
+  "actual_selected_trained_demos": 27,
+  "jobs": [
+    {
+      "report": "affected_native_summary.json",
+      "scope": "Ten prior complete rigid-contact/joint cases; long tasks explicitly separate"
+    },
+    {
+      "report": "twist_360_cpu.json",
+      "frames": 360,
+      "expected_steps": 3600,
+      "physical_seconds": 6,
+      "runtime_overrides": {}
+    },
+    {
+      "report": "mixed_bag_300.json",
+      "frames": 300,
+      "expected_steps": 1500,
+      "physical_seconds": 5,
+      "runtime_overrides": {}
+    },
+    {
+      "report": "y_float64_180_cpu.json",
+      "frames": 180,
+      "expected_steps": 3600,
+      "physical_seconds": 3,
+      "runtime_overrides": {
+        "rod_native_float64_state": true
+      }
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "scope": "CPU launches on the selected twenty-seven-demo checkpoint. No parent task pass copied; complete behavior, other demos and physical realtime are still pending."
+}
