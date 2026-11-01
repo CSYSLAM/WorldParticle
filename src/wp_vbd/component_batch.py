@@ -8,9 +8,14 @@ import torch
 
 class ComponentLayout:
     def __init__(self, scene):
-        if scene.metadata.get('contract') not in ('rigid_contact_primal_dual_v21', 'rigid_joint_contact_finite_v26'):
+        mixed=scene.metadata.get('contract')=='elastic_shape_contact_v33'
+        if not mixed and scene.metadata.get('contract') not in ('rigid_contact_primal_dual_v21', 'rigid_joint_contact_finite_v26'):
             raise ValueError('Component batching currently requires a rigid six-DOF contract')
-        if not bool((scene.kind == 2).all()) or not torch.equal(scene.dof, scene.movable[:, None].expand(-1, 6)):
+        if mixed:
+            expected=scene.movable[:,None]&torch.cat((torch.ones(scene.n,3,device=scene.device,dtype=torch.bool),(scene.kind==2)[:,None].expand(-1,3)),1)
+            if not bool(((scene.kind>=0)&(scene.kind<=2)).all()) or not torch.equal(scene.dof,expected):
+                raise ValueError('Mixed component batching requires particle translation and rigid six-DOF masks')
+        elif not bool((scene.kind == 2).all()) or not torch.equal(scene.dof, scene.movable[:, None].expand(-1, 6)):
             raise ValueError('Component batching requires complete rigid response DOFs')
         self.scene = scene
         self.keys, self.labels = torch.unique(scene.interaction_id, sorted=True, return_inverse=True)

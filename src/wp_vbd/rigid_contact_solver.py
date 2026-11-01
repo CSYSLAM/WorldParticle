@@ -72,7 +72,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) if physics is None else bool(model.config.get('general_joint_singleton_fast_path',False))
     scene.fast_rigid_contact=scene.fast_rigid_contact or scene.component_batch
     if physics is not None and not getattr(physics,'supports_rigid_component_batch',True):
-        scene.component_batch=False;scene.fast_rigid_contact=False
+        scene.component_batch=bool(model.config.get('mixed_component_batch',False));scene.fast_rigid_contact=scene.component_batch
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)

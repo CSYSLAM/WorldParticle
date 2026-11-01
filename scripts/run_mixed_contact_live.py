@@ -1,5 +1,6 @@
 """Experimental native mixed-contact inference using one shared checkpoint."""
 import argparse
+import copy
 import hashlib
 import io
 import json
@@ -21,6 +22,7 @@ def main():
     parser.add_argument('--frames', type=int, default=300); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--disable-learning', action='store_true')
+    parser.add_argument('--component-batch',action='store_true',help='Experimental equivalent component operator; does not change neural weights or training counts')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
@@ -41,7 +43,9 @@ def main():
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     raw = args.checkpoint.read_bytes(); stored = torch.load(io.BytesIO(raw), weights_only=True, map_location=args.device)
-    network = MixedSolver(stored['config']['model']).to(args.device).eval(); network.load_state_dict(stored['model'])
+    model_config=copy.deepcopy(stored['config']['model'])
+    if args.component_batch:model_config['mixed_component_batch']=True
+    network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
         viewer.renderer.set_title('WorldParticle | shared elastic contact | ' + args.demo)
@@ -103,6 +107,7 @@ def main():
     result['active_weight_mixed_training_samples'] = samples.get(label, 0)
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
     result['scope'] = 'One shared checkpoint and native asset/control/render. Actual selected training, complete mixed task behavior and physical realtime are separate checks.'
+    result['runtime_model_config_overrides']={'mixed_component_batch':True} if args.component_batch else {}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]))
     args.report.write_text(json.dumps(result, indent=2) + '\n')

@@ -12,12 +12,12 @@ from .unified_graph import build_topology
 def export_model(model, configuration, identifier, newton, dt, device='cpu'):
     if configuration['particle_enable_self_contact'] or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
         raise ValueError('Self-contact, retained contact history and external ownership need their own operators')
-    if model.spring_count or model.attachment_particle_body_count:
+    if model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):
         raise ValueError('Additional spring/attachment operators are not admitted by this mixed contract')
     if np.any(model.joint_type.numpy() != int(newton.JointType.FREE)):
         raise ValueError('Mixed finite joints require a separate operator integration')
-    if np.any(model.body_flags.numpy() == int(newton.BodyFlags.KINEMATIC)):
-        raise ValueError('Prescribed rigid motion is not admitted by this mixed contract')
+    if np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
+        raise ValueError('Prescribed/proxy rigid motion requires a separate ownership contract')
     gravity = model.gravity.numpy().reshape(-1, 3)
     if len(gravity) != 1:
         raise ValueError('Packed mixed worlds need explicit particle/body gravity ownership')
