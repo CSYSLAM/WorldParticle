@@ -1,0 +1,38 @@
+{
+  "status": "NATIVE_VALIDATION_STARTED",
+  "source_commit": "33bafcab553f8d2e4d27144274cba0950131e13a",
+  "checkpoint_sha256": "59d6ee2bc0478ea36dd1ce923b48ee63429024939725281e20e31f3dd2a7fa49",
+  "jobs": [
+    {
+      "report": "affected_native_summary.json",
+      "scope": "ten prior rigid-contact/joint complete cases; URDF, mixed, surfaces and rods explicitly pending",
+      "session": 60915
+    },
+    {
+      "report": "y_junction_180_cpu.json",
+      "frames": 180,
+      "expected_steps": 3600,
+      "material_ports": "constant",
+      "session": 61174
+    },
+    {
+      "report": "initial_rest_force_360_cpu.json",
+      "frames": 360,
+      "expected_steps": 1800,
+      "material_ports": "force_shaped",
+      "session": 91919
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "trained_demo_count": 26,
+  "scope": "Launch only. Every source/module hash and original task result must be reviewed after actual completion. No parent pass is copied.",
+  "live_worker_processes_at_recording": [
+    "2975512       00:12 /bin/bash -lc CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 /home/oem/code/worldparticle/.venv/bin/python -u scripts/run_rod_contact_live.py --checkpoint /home/oem/code/worldparticle/checkpoints/shared_rod_branch_v43/shared_strict.pt --force-shaped-material-ports --device cpu --headless --frames 360 --test-final --report /home/oem/code/worldparticle/reports/shared_rod_branch_v43/initial_rest_force_360_cpu.json > /tmp/wp-v43-trained26-initial-rest-force-full.log 2>&1",
+    "2975513       00:12 /bin/bash -lc CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 /home/oem/code/worldparticle/.venv/bin/python -u scripts/evaluate_joint_curriculum_native.py --stage shared_rod_branch_v43 --skip-urdf --skip-mixed --skip-surface --skip-rod > /tmp/wp-v43-trained26-prior-native.log 2>&1",
+    "2975514       00:12 /bin/bash -lc CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 /home/oem/code/worldparticle/.venv/bin/python -u scripts/run_rod_contact_live.py --demo cable.example_cable_y_junction --checkpoint /home/oem/code/worldparticle/checkpoints/shared_rod_branch_v43/shared_strict.pt --device cpu --headless --frames 180 --test-final --report /home/oem/code/worldparticle/reports/shared_rod_branch_v43/y_junction_180_cpu.json > /tmp/wp-v43-trained26-y-full.log 2>&1",
+    "2975533       00:12 /home/oem/code/worldparticle/.venv/bin/python -u scripts/run_rod_contact_live.py --demo cable.example_cable_y_junction --checkpoint /home/oem/code/worldparticle/checkpoints/shared_rod_branch_v43/shared_strict.pt --device cpu --headless --frames 180 --test-final --report /home/oem/code/worldparticle/reports/shared_rod_branch_v43/y_junction_180_cpu.json",
+    "2975534       00:12 /home/oem/code/worldparticle/.venv/bin/python -u scripts/run_rod_contact_live.py --checkpoint /home/oem/code/worldparticle/checkpoints/shared_rod_branch_v43/shared_strict.pt --force-shaped-material-ports --device cpu --headless --frames 360 --test-final --report /home/oem/code/worldparticle/reports/shared_rod_branch_v43/initial_rest_force_360_cpu.json",
+    "2975535       00:12 /home/oem/code/worldparticle/.venv/bin/python -u scripts/evaluate_joint_curriculum_native.py --stage shared_rod_branch_v43 --skip-urdf --skip-mixed --skip-surface --skip-rod",
+    "2975979       00:00 /bin/bash -c .venv/bin/python - <<'PY' from pathlib import Path import json,subprocess p=Path('reports/shared_rod_branch_v43/native_launch.json');r=json.loads(p.read_text());r['source_commit']=subprocess.check_output(['git','rev-parse','33bafca'],text=True).strip();r['jobs'][0]['session']=60915;r['jobs'][1]['session']=61174;r['jobs'][2]['session']=91919 processes=subprocess.check_output(['ps','-eo','pid,etime,args'],text=True).splitlines();r['live_worker_processes_at_recording']=[s.strip() for s in processes if ('python -u scripts/run_rod_contact_live.py' in s or 'python -u scripts/evaluate_joint_curriculum_native.py' in s) and '--checkpoint /home/oem/code/worldparticle/checkpoints/shared_rod_branch_v43/' in s or 'python -u scripts/evaluate_joint_curriculum_native.py --stage shared_rod_branch_v43' in s] p.write_text(json.dumps(r,indent=2)+'\\n') PY"
+  ]
+}
