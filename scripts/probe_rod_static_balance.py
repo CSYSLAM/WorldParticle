@@ -28,13 +28,15 @@ def main():
     poses=[]
     for report in a.native_reports:
         with np.load(report.with_suffix('.npz'),allow_pickle=False) as data:
-            poses.append((str(report),data['body_pose'][-1],float(np.linalg.norm(data['body_velocity'][-1],axis=-1).max())))
+            pose=data['final_accepted_body_pose_float64'] if 'final_accepted_body_pose_float64' in data else data['body_pose'][-1]
+            velocity=data['final_accepted_body_velocity_float64'] if 'final_accepted_body_velocity_float64' in data else data['body_velocity'][-1]
+            poses.append((str(report),pose,float(np.linalg.norm(velocity,axis=-1).max()),'accepted_float64' if 'final_accepted_body_pose_float64' in data else 'native_float32'))
     if a.reference_probe:
         with np.load(a.reference_probe.with_suffix('.npz'),allow_pickle=False) as data:
-            poses.extend((name,data[name],None) for name in data.files if name.endswith('_final_pose'))
+            poses.extend((name,data[name],None,'reference_float32') for name in data.files if name.endswith('_final_pose'))
     results=[];spec=scene.rod;dt=scene.metadata['dt']
     with torch.no_grad():
-        for name,pose,speed in poses:
+        for name,pose,speed,precision in poses:
             origin=torch.as_tensor(pose[:,:3],dtype=torch.float64);q=so3.normalize(torch.as_tensor(pose[:,3:],dtype=torch.float64))
             x=origin+so3.rotate(q,scene.body_com[:-1]);zero=x.new_zeros(1,1,3)
             state=State(torch.cat((x[None],zero),1),torch.cat((q[None],q.new_tensor([[[0.,0.,0.,1.]]])),1),torch.zeros_like(torch.cat((x[None],zero),1)),torch.zeros_like(torch.cat((x[None],zero),1)))
@@ -46,7 +48,7 @@ def main():
             mobile=scene.movable;weight=scene.mass[mobile]*scene.gravity.norm()
             linear=res[0,mobile,:3].norm(dim=-1)/weight
             angular=res[0,mobile,3:].norm(dim=-1)/(weight*scene.length)
-            results.append({'poses':name,'rms_linear_residual_over_body_weight':float(linear.square().mean().sqrt()),
+            results.append({'poses':name,'pose_precision':precision,'rms_linear_residual_over_body_weight':float(linear.square().mean().sqrt()),
                             'maximum_linear_residual_over_body_weight':float(linear.max()),
                             'rms_torque_residual_over_body_weight_times_reference_length':float(angular.square().mean().sqrt()),
                             'maximum_recorded_native_velocity_norm':speed})

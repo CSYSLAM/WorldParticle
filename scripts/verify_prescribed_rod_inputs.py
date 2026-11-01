@@ -14,6 +14,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device',default='cpu');parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--native-float64-state',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -42,6 +43,7 @@ def main():
     checkpoint=ROOT/'checkpoints/shared_rod_branch_v43/shared_strict.pt'
     stored=torch.load(checkpoint,weights_only=True,map_location=args.device)
     configuration={**stored['config']['model'],'rod_contact_force_ports':True,'rod_prescribed_fresh_inputs':True}
+    if args.native_float64_state:configuration['rod_native_float64_state']=True
     network=MixedSolver(configuration).to(args.device).eval();network.load_state_dict(stored['model'])
     dt=.001;commits=0;contexts=[]
     original_commit=memory.commit_dahl;original_begin=physics.begin
@@ -86,6 +88,12 @@ def main():
     try:
         initial=snapshot(asset.state());solver=runtime(native(initial));current=advance(solver,native(initial),4)
         saved=snapshot(current);history={key:value.clone() for key,value in solver.history.items()}
+        if args.native_float64_state:
+            velocity=wp.to_torch(current.body_qd);original_velocity=velocity.clone()
+            velocity[3,0]+=.1;read=solver.read(current)
+            assert float(read.v[0,3,0])==float(velocity[3,0].double())
+            assert all(torch.equal(value,solver.history[key]) for key,value in history.items())
+            velocity.copy_(original_velocity)
         final=advance(solver,current,4);expected=snapshot(final);final_history={key:value.clone() for key,value in solver.history.items()}
         resumed=runtime(native(saved),history,4);other=advance(resumed,native(saved),4)
         assert all(np.array_equal(expected[key],snapshot(other)[key]) for key in expected)
@@ -103,8 +111,18 @@ def main():
         assert all(np.array_equal(before_input[key],snapshot(incoming)[key]) for key in before_input)
         assert all(np.array_equal(before_output[key],snapshot(output)[key]) for key in before_output)
         assert all(torch.equal(value,rejected.history[key]) for key,value in before_history.items())
+        if args.native_float64_state:
+            cached=rejected.history.pop('rod_native_v');queries=rejected.oracle.queries
+            try:rejected.step(incoming,output,None,None,dt)
+            except ValueError:pass
+            else:raise AssertionError('Missing accepted velocity cache was accepted')
+            assert rejected.oracle.queries==queries and rejected.steps==0
+            rejected.history['rod_native_v']=cached
     finally:memory.commit_dahl=original_commit;physics.begin=original_begin
     result={'status':'PASS','device':args.device,'body_count':asset.body_count,'maximum_COM_offset_m':float(asset.body_com.numpy().max()),
+            'native_float64_state_contract':args.native_float64_state,
+            'changed_native_velocity_input_honored_without_mutating_history':args.native_float64_state,
+            'missing_native_velocity_cache_rejected_before_query':args.native_float64_state,
             'first_command_uses_prior_accepted_pose':True,'first_command_velocity_errors':first_errors,
             'four_plus_four_restart_state_and_history_bitexact':True,'Dahl_commit_once_per_accepted_physical_step':True,
             'rejected_first_command_preserves_input_output_history_clock':True,'explicit_source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,

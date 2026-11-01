@@ -4,7 +4,7 @@ import torch
 from . import math3d as so3
 from .data import State
 from .rigid_contact_runtime import ContactExampleSolver
-from .rod_contact_system import validate_history
+from .rod_contact_system import HISTORY_KEYS,validate_history
 
 
 class RodContactExampleSolver(ContactExampleSolver):
@@ -13,9 +13,14 @@ class RodContactExampleSolver(ContactExampleSolver):
         super().__init__(network, scene, initial, dt, wp, newton, source_model, learned=learned)
         self.history = {key: value.clone() for key, value in initial.history.items()}
         self.prescribed_fresh_inputs=bool(network.config.get('rod_prescribed_fresh_inputs',False))
+        self.native_float64_state=bool(network.config.get('rod_native_float64_state',False))
+        if self.native_float64_state:
+            self.history['rod_native_v']=initial.v.clone();self.history['rod_native_omega']=initial.omega.clone()
         self.source_cache_reuse_requests=0
         initial = self.read(native)
         self.history['rod_previous_x'] = initial.x.clone(); self.history['rod_previous_q'] = initial.q.clone()
+        if self.native_float64_state:
+            self.history['rod_native_v']=initial.v.clone();self.history['rod_native_omega']=initial.omega.clone()
         names = ('body_mass', 'body_inv_mass', 'body_inertia', 'body_inv_inertia', 'body_com', 'body_flags',
                  'body_q', 'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_world', 'body_world',
                  'shape_margin', 'shape_collision_radius', 'shape_flags', 'shape_gap',
@@ -38,7 +43,27 @@ class RodContactExampleSolver(ContactExampleSolver):
         state = super().read(native)
         if any(not bool(torch.isfinite(value).all()) for value in (state.x, state.q, state.v, state.omega)):
             raise ValueError('Nonfinite native rod/contact state')
-        return State(state.x, state.q, state.v, state.omega, self.history)
+        if not self.native_float64_state:
+            return State(state.x, state.q, state.v, state.omega, self.history)
+        if set(self.history)!=HISTORY_KEYS|{'rod_native_v','rod_native_omega'}:
+            raise ValueError('Complete restartable native float64 rod state required')
+        history={key:value for key,value in self.history.items() if key in HISTORY_KEYS}
+        validate_history(self.scene,State(state.x,state.q,state.v,state.omega,history))
+        for key in ('rod_native_v','rod_native_omega'):
+            value=self.history[key]
+            if value.shape!=state.v.shape or value.dtype!=state.v.dtype or not bool(torch.isfinite(value).all()):
+                raise ValueError('Invalid native float64 rod state: '+key)
+        n=self.scene.world;h=self.history;pose=self.wp.to_torch(native.body_q);velocity=self.wp.to_torch(native.body_qd)
+        # Reuse the accepted state only when this exact native buffer value is
+        # its projection. Changed pose/velocity inputs remain explicit inputs.
+        previous_x=h['rod_previous_x'];previous_q=h['rod_previous_q']
+        projected_pose=torch.cat((previous_x[0,:n]-so3.rotate(previous_q[0,:n],self.scene.body_com[:n]),previous_q[0,:n]),-1).to(pose.dtype)
+        projected_velocity=torch.cat((h['rod_native_v'][0,:n],h['rod_native_omega'][0,:n]),-1).to(velocity.dtype)
+        def mask(equal):
+            return torch.cat((equal,equal.new_ones(1)))[None,:,None]&h['rod_initialized'][:,None,None]
+        same_pose=mask((pose==projected_pose).all(-1));same_velocity=mask((velocity==projected_velocity).all(-1))
+        return State(torch.where(same_pose,previous_x,state.x),torch.where(same_pose,previous_q,state.q),
+                     torch.where(same_velocity,h['rod_native_v'],state.v),torch.where(same_velocity,h['rod_native_omega'],state.omega),history)
 
     def refresh(self, control):
         model = self.source_model; spec = self.scene.rod
@@ -84,5 +109,7 @@ class RodContactExampleSolver(ContactExampleSolver):
         pose[:, :3].copy_(result.x[0, :n]-so3.rotate(result.q[0, :n], self.scene.body_com[:n])); pose[:, 3:].copy_(result.q[0, :n])
         velocity[:, :3].copy_(result.v[0, :n]); velocity[:, 3:].copy_(result.omega[0, :n])
         self.history = {key: value.detach().clone() for key, value in result.history.items()}
+        if self.native_float64_state:
+            self.history['rod_native_v']=result.v.detach().clone();self.history['rod_native_omega']=result.omega.detach().clone()
         self.steps += 1
         if self.on_substep is not None: self.on_substep(state_out)

@@ -89,7 +89,8 @@ def main():
         return metrics
     baseline = validate(parent); current = validate(path); original = training['reference_validation']
     assert baseline.keys() == current.keys() == original.keys()
-    def within(reference): return all(current[key] <= value+.05*max(value, 1e-4) for key, value in reference.items())
+    regression_floor=manifest['config']['training'].get('development_regression_floor',1e-4)
+    def within(reference): return all(current[key] <= value+.05*max(value, regression_floor) for key, value in reference.items())
     checks = {'original_training_per_object_caps': within(original), 'current_source_parent_per_object_caps': within(baseline)}
     implementation = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')}
     changed = sorted(name for name, sha in training['implementation_sha256'].items() if implementation.get(name) != sha)

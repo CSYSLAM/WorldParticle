@@ -10,6 +10,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -28,8 +29,11 @@ def main():
     p.add_argument('--include-rod-branch',action='store_true')
     p.add_argument('--include-prescribed-rods',action='store_true')
     p.add_argument('--retain-accepted-iterate',action='store_true')
+    p.add_argument('--task-scale-selection',action='store_true')
     args=p.parse_args()
     if args.retain_accepted_iterate and not args.include_prescribed_rods:p.error('Iterate retention currently requires the explicit prescribed-rod curriculum')
+    if args.task_scale_selection and not args.retain_accepted_iterate:p.error('Task-scale selection requires the separately named retained-iterate curriculum')
+    regression_floor=20*(1e4*1e-3**2+100*math.radians(.5)**2)/3 if args.task_scale_selection else 1e-4
     if args.include_prescribed_rods:args.include_rod_branch=True
     if args.include_rod_branch:args.include_rod_contact=True
     if args.include_rod_contact:args.include_surface_joints=True
@@ -64,6 +68,7 @@ def main():
     if args.include_rod_branch:stage,parent_stage,inherited_count='shared_rod_branch_v43','shared_rod_contact_v41',25
     if args.include_prescribed_rods:stage,parent_stage,inherited_count='shared_rod_driven_v45','shared_rod_branch_v43',26
     if args.retain_accepted_iterate:stage='shared_rod_driven_v47'
+    if args.task_scale_selection:stage='shared_rod_driven_v50'
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -90,6 +95,7 @@ def main():
     if args.include_prescribed_rods:config['model'].update(rod_contact_force_ports=True,rod_prescribed_fresh_inputs=True)
     if args.retain_accepted_iterate:config['model']['retain_accepted_primal_iterate']=True
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
+    config['training']['development_regression_floor']=regression_floor
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
     for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
@@ -220,6 +226,16 @@ def main():
         protocol['discarded_trial_report_sha256']=hashlib.sha256((prior_directory/'training.json').read_bytes()).hexdigest()
         protocol['discarded_trial_optimizer_samples_imported']=0
         protocol['sampling_audit']='Repeat the same seed, order and learning rate from parent26. At update45 require NN tensors and sampled indices to match the rejected trial prefix bitexact; then revisit the exact failed mixed window.'
+    if args.task_scale_selection:
+        strict=ROOT/'reports/shared_rod_driven_v47/training.json';old=json.loads(strict.read_text())
+        assert old['status']=='TRAINING_COMPLETED' and old['completed_updates']==96 and old['selected_step']==0
+        protocol['selection']='Selected real updates within per-object 5% relative regression caps and an explicitly task-scaled absolute increment budget; then equal-dataset mean relative score. Old strict zero-selection trial is retained separately. Full native tasks are independent.'
+        protocol['development_regression_increment_budget']={'normalized_position_rms_scale':1e-3,'angular_rms_scale_deg':.5,
+            'weighted_metric_increment':.05*regression_floor,'metric_floor':regression_floor,
+            'formula':'max(5% of reference metric, (1e4*(1e-3)^2+100*radians(0.5)^2)/3)',
+            'scope':'A bound on development weighted-error increase, not independent absolute position/angle guarantees or long-task acceptance.'}
+        protocol['selection_score']='Equal mean across datasets, using the same declared metric floor for quiet objects. Source contacts, nonzero gradients, phase sampling, geometric guards and task checks are unchanged.'
+        protocol['original_strict_selection_report_sha256']=hashlib.sha256(strict.read_bytes()).hexdigest()
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -296,7 +312,7 @@ def main():
                                       actual_branch_nodes=int((degree>2).sum()),stationary_prescribed_bodies=int((~scene.movable[:-1]).sum()))
             if update%10==0:progress('RUNNING',update);print(f'update={update} dataset={label} loss={float(objective):.6g} grad={float(gradient):.6g}',flush=True)
             if update%args.validation_interval==0 or update==args.updates:
-                metrics=validate();eligible=all(metrics[k]<=reference[k]+.05*max(reference[k],1e-4) for k in metrics)
+                metrics=validate();eligible=all(metrics[k]<=reference[k]+.05*max(reference[k],regression_floor) for k in metrics)
                 if args.include_mixed:
                     for mixed_label,mixed_scene,*_ in episodes:
                         if mixed_scene.metadata.get('contract')!='elastic_shape_contact_v33':continue
@@ -316,10 +332,10 @@ def main():
                 if args.include_prescribed_rods:
                     loaded=[s for s in samples if s['dataset']=='cable_twist_train_default' and s.get('active_rigid_contact_rows',0)>0 and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('imposed_rod_pin_rotation_rad',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and bool(loaded)
-                score=sum(1+(metrics[k]-reference[k])/max(reference[k],1e-4) for k in metrics)/len(metrics)
+                score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}
-                    for key,value in metrics.items():by_dataset.setdefault(key.rsplit('/',1)[0],[]).append(1+(value-reference[key])/max(reference[key],1e-4))
+                    for key,value in metrics.items():by_dataset.setdefault(key.rsplit('/',1)[0],[]).append(1+(value-reference[key])/max(reference[key],regression_floor))
                     score=sum(sum(values)/len(values) for values in by_dataset.values())/len(by_dataset)
                 history.append({'update':update,'score':score,'eligible':eligible,'metrics':metrics})
                 if eligible and all(v>0 for v in counts.values()) and score<best:

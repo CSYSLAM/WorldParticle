@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--friction', type=float); parser.add_argument('--disable-learning', action='store_true')
     parser.add_argument('--force-shaped-material-ports', action='store_true', help='Experimental six material fields shaped by the current constitutive stress/positive weight')
     parser.add_argument('--fresh-rod-inputs', action='store_true', help='Explicit prescribed-pose contract and always-fresh geometry override of source cache-reuse requests')
+    parser.add_argument('--native-float64-state', action='store_true', help='Preserve accepted state precision when native buffers equal its float32 projection; serialize velocity caches for restart')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -37,6 +38,7 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.rod_contact_scene import export_model
     from wp_vbd.rod_contact_runtime import RodContactExampleSolver
+    from wp_vbd import math3d as so3
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     if args.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
@@ -44,6 +46,7 @@ def main():
     configuration=dict(stored['config']['model'])
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
+    if args.native_float64_state:configuration['rod_native_float64_state']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -95,16 +98,22 @@ def main():
               'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,
               'source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,
               'native_fixed_pose_input_contract':solver.prescribed_fresh_inputs,
+              'native_float64_state_contract':solver.native_float64_state,
               'physical_scene_contract': scene.metadata['contract'],
               'applied_parameters': {'stiffness_scale': args.stiffness_scale, 'damping_scale': args.damping_scale, 'friction': args.friction},
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
-                                                **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
+                                                **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {}),
+                                                **({'rod_native_float64_state':True} if args.native_float64_state else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
+    n=model.body_count;hq=solver.history['rod_previous_q'][0,:n];hx=solver.history['rod_previous_x'][0,:n]
+    accepted={'final_accepted_body_pose_float64':torch.cat((hx-so3.rotate(hq,scene.body_com[:n]),hq),-1).cpu().numpy()}
+    if solver.native_float64_state:
+        accepted['final_accepted_body_velocity_float64']=torch.cat((solver.history['rod_native_v'][0,:n],solver.history['rod_native_omega'][0,:n]),-1).cpu().numpy()
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]),
-                        body_pose=np.stack([r[1] for r in trajectory]), body_velocity=np.stack([r[2] for r in trajectory]))
+                        body_pose=np.stack([r[1] for r in trajectory]), body_velocity=np.stack([r[2] for r in trajectory]),**accepted)
     args.report.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({key: result[key] for key in ('status', 'failure', 'physical_substeps', 'original_test_final', 'seconds')}, indent=2), flush=True)
     if failure is not None or final.startswith('FAIL'): raise SystemExit(1)

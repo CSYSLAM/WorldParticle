@@ -9,12 +9,28 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 import torch
 from wp_vbd.mixed_solver import MixedSolver
 
+PARENTS={
+    'shared_joints_v26':'shared_legacy_suite_v25',
+    'shared_mimic_v27':'shared_joints_v26',
+    'shared_joint_contacts_v28':'shared_mimic_v27',
+    'shared_contact_observables_v29':'shared_joint_contacts_v28',
+    'shared_prescribed_v30':'shared_contact_observables_v29',
+    'shared_mixed_contact_v33':'shared_urdf_contact_v32',
+    'shared_mixed_bag_v36':'shared_mixed_contact_v33',
+    'shared_surface_joint_v39':'shared_mixed_bag_v36',
+    'shared_rod_contact_v41':'shared_surface_joint_v39',
+    'shared_rod_branch_v43':'shared_rod_contact_v41',
+    'shared_rod_driven_v45':'shared_rod_branch_v43',
+    'shared_rod_driven_v47':'shared_rod_branch_v43',
+    'shared_rod_driven_v50':'shared_rod_branch_v43',
+}
+
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39','shared_rod_contact_v41','shared_rod_branch_v43','shared_rod_driven_v45','shared_rod_driven_v47'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36','shared_rod_contact_v41':'shared_surface_joint_v39','shared_rod_branch_v43':'shared_rod_contact_v41','shared_rod_driven_v45':'shared_rod_branch_v43','shared_rod_driven_v47':'shared_rod_branch_v43'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=tuple(PARENTS),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
-    retained=args.stage=='shared_rod_driven_v47'
+    retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
     prescribed_rods=args.stage=='shared_rod_driven_v45' or retained
     rod_branch=args.stage=='shared_rod_branch_v43' or prescribed_rods
     rod_contact=args.stage=='shared_rod_contact_v41' or rod_branch
@@ -103,6 +119,14 @@ def main():
         assert revisited[0]['retained_accepted_iterate_entities']>0 and revisited[0]['gradient_norm']>1e-8
         result['revisited_exact_previously_rejected_sample']=revisited[0]
         result['discarded_trial_weights_and_samples_not_inherited']=True
+    if args.stage=='shared_rod_driven_v50':
+        policy=manifest['development_regression_increment_budget']
+        assert policy['normalized_position_rms_scale']==1e-3 and policy['angular_rms_scale_deg']==.5
+        old=ROOT/'reports/shared_rod_driven_v47/training.json'
+        assert hashlib.sha256(old.read_bytes()).hexdigest()==manifest['original_strict_selection_report_sha256']
+        assert json.loads(old.read_text())['selected_step']==0
+        result['task_scale_development_selection_policy']=policy
+        result['old_zero_selection_result_preserved']=True
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 
