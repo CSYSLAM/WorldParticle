@@ -2,9 +2,13 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**当前冻结候选实际训练覆盖9/51，剩余42项。** 同一个层次共享网络加入33参数的接触粗响应，冻结文件为 `checkpoints/shared_contact_suite_v23/shared_coverage.pt`，SHA256 `ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f`。训练、选权重、逐数据梯度及51项不删减清单见 `reports/shared_contact_suite_v23/`。正在扩展额外5个布料/杆场景；数据合格、训练启动不提前增加冻结候选计数。
+**当前冻结训练候选实际覆盖14/51，剩余37项。** 文件为 `checkpoints/shared_legacy_suite_v25/shared_strict.pt`，SHA256 `66e93127e8043379f3e6101b249daa5920491155df12805de96be3a0b07d33d8`。同一个84139活跃参数的共享模型实际采样全部38条训练数据，新增cloth stretch、cable bend stiffness、Dahl hysteresis、Michell threshold、torsion material mapping五个demo均有非零梯度。这次只开放原共享逆响应倍率33参数及接触粗响应33参数，其他参数逐比特冻结。192次更新选192次，均衡开发验证改善约0.0330%，全部对象5%上限通过；不声称显著学习收益或全51项完成。
 
-该9项候选独立完成四个刚体原版任务：六形状容器300帧/5秒，basic_shapes 300帧/3秒，平衡鸟120帧/2秒，多米诺120帧/2秒；原版终态检查均PASS。完整VBD推理调用、教师轨迹读取均为0。前5个训练demo的继承参数及行为在此候选保持不变。原版自带检查、初版行为质量和训练覆盖分别统计，不把任务终态断言当作全轨迹精度证明。
+Dahl改用已有1024预算完整参考、Michell用256预算参考，二者按时间前缀/后缀划分开发训练与验证，不冒充留出材料。其余新增场景沿用明确标注的有限作者预算数据，测试场景不进入训练。首轮多拓扑CUDA图捕获显存不足，在优化前失败、更新计数0；保留失败，改成相同数据/物理预算/回归上限下逐场景执行训练。审计见 `reports/shared_legacy_suite_v25/` 和 `reports/legacy_demo_expansion_v25/`。
+
+14项候选已实际开原生窗口30帧/150物理子步，材料/接触刚度、阻尼、摩擦面板及官方相机可见，截图为 `reports/shared_legacy_suite_v25/live_30.png`。新增五项的完整任务和四项刚体回归正在执行；**训练覆盖不是行为验收通过数**。窗口默认仍指向此前已完成四个刚体任务的9项候选：`checkpoints/shared_contact_suite_v23/shared_coverage.pt`，SHA256 `ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f`。
+
+此前9项候选独立完成四个刚体原版任务：六形状容器300帧/5秒，basic_shapes 300帧/3秒，平衡鸟120帧/2秒，多米诺120帧/2秒；原版终态检查均PASS。完整VBD推理调用、教师轨迹读取均为0。多米诺相同2秒内新模型推倒18块，有限预算VBD参考17块，符合粗传播量级。前5个训练demo的继承参数及行为在该9项候选保持不变；14项候选更新了共享倍率，须独立回归。原版自带检查、初版行为质量和训练覆盖分别统计，不把任务终态断言当作全轨迹精度证明。
 
 窗口入口 `./run-constitutive-official.sh --device cpu`；可加 `--demo contacts.example_domino_spiral`、`--demo contacts.example_balance_bird` 或 `--demo basic.example_basic_shapes`。刚体窗口保留官方相机、控制器和渲染，支持接触刚度比例、阻尼及摩擦编辑后重置。四个CPU完整测试约0.0195–0.0560×物理实时，未达到实时。六项旧入口与默认checkpoint未替换。
 
@@ -26,7 +30,7 @@ v20基线结果见[统一层次主干](architecture_v5_unified.md)及 `reports/s
 | P1 | RUNNING | 五类混合场景的有限弹性/平面摩擦契约、参数数据、64/128 教师对照已完成；默认 ALM/历史/完整清单未完成 |
 | P2 | RUNNING | 惯性/材料/joint/rod/接触/跨类型附件残差、耦合 6×6 块与新学习响应已接通；完整关节和历史未覆盖 |
 | P3 | RUNNING | tet 前缀防反转、节点和旋转 BOX/CAPSULE 平面路径通过受限检查；一般接触/自接触 DAT 未完成 |
-| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触粗响应已接入统一网络；冻结候选训练覆盖9/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
+| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触粗响应已接入统一网络；冻结训练候选覆盖14/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
 | P5 | NOT_STARTED | 已有新结构设计与算子探针；未满足正式结构定型入口 |
 | P6 | NOT_STARTED | 独立长期推进 |
 | P7 | NOT_STARTED | 固定范围内刚体/关节完整行为 |

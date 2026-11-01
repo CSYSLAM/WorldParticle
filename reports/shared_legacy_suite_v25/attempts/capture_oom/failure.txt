@@ -1,0 +1,45 @@
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module newton._src.geometry.inertia 060c986 load on device 'cuda:0' took 7.34 ms  (cached)
+Module validate_and_correct_inertia_kernel_1ff2ac62 1ff2ac6 load on device 'cuda:0' took 1.39 ms  (cached)
+Module newton._src.geometry.bvh de48d2e load on device 'cuda:0' took 2.79 ms  (cached)
+Module newton._src.viewer.kernels e1bfbc9 load on device 'cuda:0' took 7.01 ms  (cached)
+Module newton._src.sim.collide 688d952 load on device 'cuda:0' took 0.74 ms  (cached)
+Module newton._src.geometry.broad_phase_nxn 0c4afcd load on device 'cuda:0' took 0.38 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 5f0fed3 load on device 'cuda:0' took 0.67 ms  (cached)
+Module narrow_phase_gjk_mpr_True_False_write_contact_support_map_default 1297df1 load on device 'cuda:0' took 5.14 ms  (cached)
+Module narrow_phase_mesh_overlaps_0 64dd330 load on device 'cuda:0' took 0.67 ms  (cached)
+Module narrow_phase_mesh_overlaps_8 4b9c269 load on device 'cuda:0' took 0.60 ms  (cached)
+Module newton._src.geometry.contact_reduction_global 604e7d2 load on device 'cuda:0' took 0.54 ms  (cached)
+Module mesh_triangle_contacts_to_reducer_kernel_cfe922e3 eb00a56 load on device 'cuda:0' took 8.00 ms  (cached)
+Module newton._src.geometry.contact_reduction_global c917dbd load on device 'cuda:0' took 0.58 ms  (cached)
+Module export_reduced_contacts_write_contact c09a53f load on device 'cuda:0' took 0.43 ms  (cached)
+Module newton._src.geometry.narrow_phase 1cdd129 load on device 'cuda:0' took 0.43 ms  (cached)
+Module newton._src.geometry.contact_sort 896bb11 load on device 'cuda:0' took 0.36 ms  (cached)
+Module narrow_phase_gjk_mpr_True_False_write_contact_support_map_lean_post_process_minkowski_only 1055adc load on device 'cuda:0' took 7.38 ms  (cached)
+Module newton._src.geometry.sdf_contact 7e51c88 load on device 'cuda:0' took 0.53 ms  (cached)
+Module narrow_phase_mesh_plane_write_contact_to_reducer_True d0011e4 load on device 'cuda:0' took 0.37 ms  (cached)
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/scripts/train_constitutive_coarse.py", line 179, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/home/oem/code/worldparticle/scripts/train_constitutive_coarse.py", line 129, in main
+    graphs[signature]=TrainingGraph(model,carrier,states,scene_config(config,scene),optimizer)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/src/wp_vbd/mixed_experiment.py", line 259, in __init__
+    with torch.cuda.graph(self.graph,stream=stream):self.loss,self.accepted=forward_backward()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/cuda/graphs.py", line 186, in __exit__
+    self.cuda_graph.capture_end()
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/cuda/graphs.py", line 84, in capture_end
+    super().capture_end()
+RuntimeError: CUDA error: out of memory
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+

@@ -1,0 +1,189 @@
+{
+  "status": "PASS",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "scenes": [
+    {
+      "index": 32,
+      "dataset_id": "stretch_train",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_train.npz",
+      "split": "train",
+      "parameter_factor": 1.0,
+      "sha256": "c67a75d3f5aca577421e9eb5f377b3e42f49ac321dd0e81e2d4605e5b3d092b8",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 33,
+      "dataset_id": "stretch_train_extra",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_train_extra.npz",
+      "split": "train",
+      "parameter_factor": 1.25,
+      "sha256": "1471ee4fc0b1d8c2d7e3a0c96c444aa9fc4d707af2ab62759ab52b2859cdb2a1",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 34,
+      "dataset_id": "stretch_validation",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_validation.npz",
+      "split": "validation",
+      "parameter_factor": 0.8,
+      "sha256": "a81958b19530b0f51741cd4d5c71022492f96eeda5a93810cd5c05957a137114",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 36,
+      "dataset_id": "vbd.example_cable_bend_stiffness/train",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train.npz",
+      "split": "train",
+      "sha256": "34a23465ca4a0eaf6cdac898af992a845a105eab07d84b228db583c237a16ce9",
+      "parameter_factor": 1.0,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 37,
+      "dataset_id": "vbd.example_cable_bend_stiffness/train_extra",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train_extra.npz",
+      "split": "train",
+      "sha256": "49c9cf3b2652558c149a434bd328fa8bc2d8ad0389638f11f7f121d8f520f11d",
+      "parameter_factor": 1.25,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 38,
+      "dataset_id": "vbd.example_cable_bend_stiffness/validation",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_validation.npz",
+      "split": "validation",
+      "sha256": "4e02e2ddc5fb827102c637651186cc9ce63878522d64f3fe17d8f4b0c93caaf8",
+      "parameter_factor": 0.8,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 52,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/train",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train.npz",
+      "split": "train",
+      "sha256": "d082b067d82da718d013ff8fef86bfbf5e30a0d5d2fc91679ed0e5ee8c83f45f",
+      "parameter_factor": 1.0,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 53,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/train_extra",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train_extra.npz",
+      "split": "train",
+      "sha256": "4a8312f044cfd4aab6da4e1699b60db60924e2fb8b6f16e1fc9cbdca9c30792e",
+      "parameter_factor": 1.25,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 54,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/validation",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_validation.npz",
+      "split": "validation",
+      "sha256": "92dade155c63d4743a81a52b13d2b4dbf3fd8dabb9a3a19e26b2a0d1d4a29789",
+      "parameter_factor": 0.8,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "dataset_id": "vbd.example_cable_dahl_hysteresis/refined_temporal",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "path": ".local/rod_chain_v12/dahl_cpu1024_full.npz",
+      "sha256": "d49c891e669a66c289a9f29553ff7d5f99314bfca5da6e37f75bed343b3ea292",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "training_index_range": [
+        0,
+        5040
+      ],
+      "validation_starts": [
+        5460,
+        6047,
+        6634,
+        7222,
+        7809,
+        8397
+      ],
+      "teacher_iterations": 1024,
+      "teacher_target": "Existing high-budget reference, temporal development split. No held-out material or full refinement certificate claimed."
+    },
+    {
+      "dataset_id": "vbd.example_cable_michell_threshold/refined_temporal",
+      "demo": "vbd.example_cable_michell_threshold",
+      "path": ".local/refined_michell_v18/original_audit_cpu256.npz",
+      "sha256": "22ebd9ccd28e6f4f50639b4c2289d900bbe575548837046a8b4f2e1f607540a6",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "training_index_range": [
+        0,
+        1728
+      ],
+      "validation_starts": [
+        1872,
+        2073,
+        2274,
+        2475,
+        2676,
+        2877
+      ],
+      "teacher_iterations": 256,
+      "teacher_target": "Existing high-budget reference, temporal development split. No held-out material or full refinement certificate claimed."
+    }
+  ],
+  "new_official_candidates": [
+    "vbd.example_cable_bend_stiffness",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_michell_threshold",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cloth_stiff_material_stretch"
+  ],
+  "training_updates_granted": 0,
+  "scope": "Previously converted material/rod data eligibility. Test episodes remain excluded. Actual shared optimizer gradients, selected weights and native behavior must be verified independently."
+}

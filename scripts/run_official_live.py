@@ -17,11 +17,14 @@ def main():
     from wp_vbd.official_adapter import ADMITTED
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     p.add_argument('--contact-damping',type=float,help='Absolute shape kd override for the rigid-contact research backend')
+    p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference currently supports the rigid-contact research backend')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
+    if a.trajectory_output and not a.headless:p.error('--trajectory-output currently requires headless inference without parameter resets')
+    if a.trajectory_output and a.trajectory_output.exists():raise FileExistsError('Diagnostic trajectories are immutable')
     if a.device=='cpu' and a.demo not in RIGID_CONTACT_DEMOS:p.error('--device cpu currently requires the rigid-contact research backend')
     if a.contact_damping is not None and (a.demo not in RIGID_CONTACT_DEMOS or not 0<=a.contact_damping<float('inf')):p.error('--contact-damping requires a rigid-contact demo and a finite nonnegative value')
     if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
@@ -116,6 +119,12 @@ def main():
         viewer.set_camera(wp.vec3(*(center+np.array([distance,-distance,.8*distance]))));viewer.camera.look_at(center)
         right=viewer.camera.get_right();viewer.camera.look_at(center-.2*distance*np.array([right.x,right.y,right.z]))
     failure=None;frames=0;begin=time.perf_counter();needs_reset=False;resets=0
+    trajectory=[]
+    def record_frame():
+        if a.trajectory_output:
+            particle=example.state_0.particle_q;body=example.state_0.body_q
+            trajectory.append((solver.steps,particle.numpy().copy() if particle is not None else np.empty((0,3),np.float32),body.numpy().copy() if body is not None else np.empty((0,7),np.float32)))
+    record_frame()
     pending_scale=a.material_scale;pending_friction=float(solver.scene.site_mu[0]) if len(solver.scene.site_mu) else float(example.model.soft_contact_mu)
     pending_lambda=a.lambda_scale;pending_damping=a.damping_scale
     pending_contact_damping=a.contact_damping if a.contact_damping is not None else 0.
@@ -160,6 +169,7 @@ def main():
                 try:
                     with scope():example.step()
                     frames+=1
+                    record_frame()
                     if a.headless and frames%60==0:print(f'progress {a.demo}: {frames} frames, {solver.steps} physical substeps, t={example.sim_time:.3f}s',flush=True)
                 except (RuntimeError,ValueError) as error:
                     failure=str(error)
@@ -186,6 +196,10 @@ def main():
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(a.screenshot)
     finally:viewer.close()
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
+    if a.trajectory_output:
+        a.trajectory_output.parent.mkdir(parents=True,exist_ok=True)
+        np.savez_compressed(a.trajectory_output,physical_substep=np.asarray([r[0] for r in trajectory]),particle_x=np.stack([r[1] for r in trajectory]),body_pose=np.stack([r[2] for r in trajectory]),metadata=np.asarray(json.dumps({'demo':a.demo,'checkpoint_sha256':report['checkpoint_sha256'],'dt':example.sim_dt,'body_position_representation':'native_body_origin','purpose':'Offline behavior diagnostics; poses only, no complete restart history'})))
+        report['trajectory_output']={'path':str(a.trajectory_output.resolve()),'sha256':hashlib.sha256(a.trajectory_output.read_bytes()).hexdigest(),'samples':len(trajectory),'purpose':'Offline pose comparison, no teacher input or restart claim','timing':'Per-frame observation copies included in seconds; final archive compression excluded'}
     report['applied_parameters']=example.applied_material_parameters
     report['learning_enabled']=not (a.disable_learning or a.physical_vector)
     report['device']=a.device

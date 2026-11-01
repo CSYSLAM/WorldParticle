@@ -1,0 +1,7 @@
+{
+  "status": "FAILED_BEFORE_OPTIMIZER",
+  "reason": "CUDA out of memory during TrainingGraph capture across legacy layouts",
+  "completed_optimizer_updates": 0,
+  "training_coverage_granted": 0,
+  "next_action": "Sequential eager legacy training; identical data, trainable prefixes, physical budgets and object validation caps"
+}

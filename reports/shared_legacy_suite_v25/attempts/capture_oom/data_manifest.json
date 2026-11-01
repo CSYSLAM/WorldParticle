@@ -1,0 +1,993 @@
+{
+  "status": "PASS",
+  "scenes": [
+    {
+      "index": 0,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_00.npz",
+      "sha256": "32772df2822b3af3df6a18f4628a873620b820aaba62e85c78fbc0f1430805bf",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/0"
+    },
+    {
+      "index": 1,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_01.npz",
+      "sha256": "b2fcbdd98da7032c18f35ac666277bc2ebc8c4561eb1d907ac7a47ed52253f6c",
+      "minimum_detF": 0.7896191477775574,
+      "minimum_physical_plane_clearance": 0.005336819216609001,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/1"
+    },
+    {
+      "index": 2,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_02.npz",
+      "sha256": "9043f4a54bf84a79444fab23552c53de2e219ce8ff3b080d77d4436e558499ac",
+      "minimum_detF": 0.717551052570343,
+      "minimum_physical_plane_clearance": 0.005464587360620499,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/2"
+    },
+    {
+      "index": 3,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_03.npz",
+      "sha256": "f7c360fa5b5d68d61235bde9993bda8a350675a333b427b842bebb0051084e09",
+      "minimum_detF": 0.5774571299552917,
+      "minimum_physical_plane_clearance": 0.007279945537447929,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/3"
+    },
+    {
+      "index": 4,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_04.npz",
+      "sha256": "550bb87e9e4fa2b3ade15bdc2cccf47bab9e597006913fe712a80ab06efea406",
+      "minimum_detF": 0.835253894329071,
+      "minimum_physical_plane_clearance": 0.0035540538374334574,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/4"
+    },
+    {
+      "index": 5,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_05.npz",
+      "sha256": "43c52bcf16c2da4f9086a451b17fd9c83e367e7724a1dd1b430a2ebdbf7e7aba",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/5"
+    },
+    {
+      "index": 6,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_06.npz",
+      "sha256": "bb058ed9ec6b004d626b688b94553624002e7072a7861c69315bdca042211132",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/6"
+    },
+    {
+      "index": 7,
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_07.npz",
+      "sha256": "73103004f4bcb77c60ed7ba789a1c334655f832048e6491f47659b2ecb22a8f1",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/7"
+    },
+    {
+      "index": 8,
+      "split": "validation",
+      "path": ".local/coupling_v3/data/mixed_08.npz",
+      "sha256": "aae754583ed77fff89661aca2b2c91b303d6c655215dabeff68f0f1ecf45300c",
+      "minimum_detF": 0.7706869840621948,
+      "minimum_physical_plane_clearance": 0.004753054119646549,
+      "status": "PASS",
+      "dataset_id": "replay_coupled/8"
+    },
+    {
+      "index": 10,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_00.npz",
+      "sha256": "31cdc3824745489d9aaba4d99ee5615e028a331683ca717cf69d2948d4901959",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/0"
+    },
+    {
+      "index": 11,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_01.npz",
+      "sha256": "7c635b5e5e98d4c89c303f7a76df437ac8d655c4f79c8b54588e362041916cc2",
+      "minimum_detF": 0.7896191477775574,
+      "minimum_physical_plane_clearance": 0.005336819216609001,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/1"
+    },
+    {
+      "index": 12,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_02.npz",
+      "sha256": "267471a061dfa03b05f21512fd33ec6d3eb0195b17c55fe03daacb047e2ec9f8",
+      "minimum_detF": 0.717551052570343,
+      "minimum_physical_plane_clearance": 0.005464587360620499,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/2"
+    },
+    {
+      "index": 13,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_03.npz",
+      "sha256": "8cd4dc0ec92bbd4afd60ef8dc0d3eedbc94cb01a299813903afde94905ef2f9c",
+      "minimum_detF": 0.5774571299552917,
+      "minimum_physical_plane_clearance": 0.007279945537447929,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/3"
+    },
+    {
+      "index": 14,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_04.npz",
+      "sha256": "b57455b9f5f45482c8721bc2110617569c27504eae65a293366aa5fe0d40dd13",
+      "minimum_detF": 0.835253894329071,
+      "minimum_physical_plane_clearance": 0.0035540538374334574,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/4"
+    },
+    {
+      "index": 15,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_05.npz",
+      "sha256": "07f0f6a95c92f946dd8d9a739615bc2947eeb95ceaea8f6ef19c9c21c3b81afb",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/5"
+    },
+    {
+      "index": 16,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_06.npz",
+      "sha256": "4a2bc4569f0b0fc510dff0f5ab3336b6aa264b236ee01da5a446a16f391aac26",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/6"
+    },
+    {
+      "index": 17,
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_07.npz",
+      "sha256": "0ae5c4dd58f9f43d24a4d4f2ae80a93dbb124ad0b6fd97dea493e9bd3047c9e1",
+      "minimum_detF": 0.7242544889450073,
+      "minimum_physical_plane_clearance": 0.005446201656013727,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/7"
+    },
+    {
+      "index": 18,
+      "split": "validation",
+      "path": ".local/mixed_response_v1/data/mixed_08.npz",
+      "sha256": "5b1ac5a77879280fb5f4c8650cc8b3e740c39cb18c60f2fed17da1bf8148c247",
+      "minimum_detF": 0.7706869840621948,
+      "minimum_physical_plane_clearance": 0.004753054119646549,
+      "status": "PASS",
+      "dataset_id": "replay_legacy_plane/8"
+    },
+    {
+      "index": 20,
+      "dataset_id": "vbd.example_cable_twist_transfer/refined_train",
+      "demo": "vbd.example_cable_twist_transfer",
+      "path": ".local/rod_chain_v12/transfer_cpu256_full.npz",
+      "split": "train",
+      "sha256": "0bb914920fe24e8f6d097d25659fe49b5930746d8c64b56c1484d09ca83d6968",
+      "parameter_factor": 1.0,
+      "substeps": 3900,
+      "dt": 0.0016666666666666668,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_transfer_v14/train_refinement.json"
+    },
+    {
+      "index": 21,
+      "dataset_id": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "demo": "vbd.example_cable_twist_transfer",
+      "path": ".local/refined_transfer_v14/train_extra_cpu256.npz",
+      "split": "train",
+      "sha256": "1e9ed985d917725b16cbb2f3a86a17463f3196b3608e8e22b7d9a61cc8a41064",
+      "parameter_factor": 1.25,
+      "substeps": 3900,
+      "dt": 0.0016666666666666668,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_transfer_v14/train_extra_refinement.json"
+    },
+    {
+      "index": 22,
+      "dataset_id": "vbd.example_cable_twist_transfer/refined_validation",
+      "demo": "vbd.example_cable_twist_transfer",
+      "path": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "split": "validation",
+      "sha256": "5265f509dfcbf9009f507293a6e9d6982d1f48781e8de82ccd5c92201cdd670c",
+      "parameter_factor": 0.8,
+      "substeps": 3900,
+      "dt": 0.0016666666666666668,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_transfer_v14/validation_refinement.json"
+    },
+    {
+      "dataset_id": "softbody.example_softbody_hanging/refined_train",
+      "demo": "softbody.example_softbody_hanging",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "sha256": "9b3e4cf5fbbd6092f3e50041798699ac0e60b47817b2a3d3ec205fb5af528fe5",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.0,
+      "teacher_refinement_report": "reports/shared_multitype_reference_v20/softbody_train_refinement.json",
+      "index": 24
+    },
+    {
+      "dataset_id": "softbody.example_softbody_hanging/refined_train_extra",
+      "demo": "softbody.example_softbody_hanging",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_extra_512.npz",
+      "sha256": "f48c2e38e4b74ff674df09744d94ab63e44e5f1646ba3606bacd323657c5cb88",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.25,
+      "teacher_refinement_report": "reports/shared_multitype_reference_v20/softbody_train_extra_refinement.json",
+      "index": 25
+    },
+    {
+      "dataset_id": "softbody.example_softbody_hanging/refined_validation",
+      "demo": "softbody.example_softbody_hanging",
+      "path": ".local/shared_multitype_reference_v20/softbody_validation_512.npz",
+      "sha256": "b039648683e38cbf5e576638be046d42af4cb7073d681bcb2c50bef49a38b540",
+      "split": "validation",
+      "status": "PASS",
+      "parameter_factor": 1.15,
+      "teacher_refinement_report": "reports/shared_multitype_reference_v20/softbody_validation_refinement.json",
+      "index": 26
+    },
+    {
+      "dataset_id": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "path": ".local/qualified_windows_v20/cloth_train.npz",
+      "sha256": "ef6634f1fc8eb67a0d0030c6a4cacb1afe4bff9801b6e508cfee927dd4e6f77b",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.0,
+      "teacher_refinement_report": "reports/qualified_windows_v20/cloth_train.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "cloth_train",
+        "demo": "vbd.example_cloth_stiff_material_hanging",
+        "split": "train",
+        "factor": 1.0,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_train_1024.npz",
+            "sha256": "8a9aaa1d619a91a3bb8c20eb06276ee23ba35f57dafd02dada99d100b6e3902e",
+            "iterations": 1024,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_train_2048.npz",
+            "sha256": "a7e9581595d1643084b30ff2bda979781586a993123b90e14dae7d924c6e2031",
+            "iterations": 2048,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 0.005515773656118063,
+        "maximum_orientation_difference_rad": 0.0,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 27
+    },
+    {
+      "dataset_id": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "path": ".local/qualified_windows_v20/cloth_train_extra.npz",
+      "sha256": "76e6ece752dbe32320176a9516885854e8f36089fb855f414ea108942eb0bb97",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.25,
+      "teacher_refinement_report": "reports/qualified_windows_v20/cloth_train_extra.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "cloth_train_extra",
+        "demo": "vbd.example_cloth_stiff_material_hanging",
+        "split": "train",
+        "factor": 1.25,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_train_extra_1024.npz",
+            "sha256": "734d4ba0140d8cc18430e861f5a579565e16af10a7c5327b8e74cdced95bdfaa",
+            "iterations": 1024,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_train_extra_2048.npz",
+            "sha256": "66b73a1cfd4f114dc9ec7e1b3458b6a713c2351f7e7a0e988d3b2ddc4f043376",
+            "iterations": 2048,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 0.005150122064716366,
+        "maximum_orientation_difference_rad": 0.0,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 28
+    },
+    {
+      "dataset_id": "vbd.example_cloth_stiff_material_hanging/qualified_validation",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "path": ".local/qualified_windows_v20/cloth_validation.npz",
+      "sha256": "5d688389fa23f61e62203c973fc5dbe1a94bdd9f2d9bef689747cf6770e75c1f",
+      "split": "validation",
+      "status": "PASS",
+      "parameter_factor": 1.15,
+      "teacher_refinement_report": "reports/qualified_windows_v20/cloth_validation.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "cloth_validation",
+        "demo": "vbd.example_cloth_stiff_material_hanging",
+        "split": "validation",
+        "factor": 1.15,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_validation_1024.npz",
+            "sha256": "5deac358d61075ae9b3af1b6769e5f15a0fd53ab60cc267e7190d9c564b5dfe5",
+            "iterations": 1024,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/cloth_validation_2048.npz",
+            "sha256": "d8f89ae1a6411623cbaad6c1cf0525f71f43c2b38d2e583eee85281e242433e0",
+            "iterations": 2048,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 0.005189621735805204,
+        "maximum_orientation_difference_rad": 0.0,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 29
+    },
+    {
+      "dataset_id": "basic.example_basic_dzhanibekov/qualified_train",
+      "demo": "basic.example_basic_dzhanibekov",
+      "path": ".local/qualified_windows_v20/rigid_train.npz",
+      "sha256": "78f443631b63ec01e42f14532a2903b030b34f01f8056f1a0b95d302f8c5e168",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.0,
+      "teacher_refinement_report": "reports/qualified_windows_v20/rigid_train.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "rigid_train",
+        "demo": "basic.example_basic_dzhanibekov",
+        "split": "train",
+        "factor": 1.0,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_train_4.npz",
+            "sha256": "785993eb8424ef0a679fb4be30a7c4a3a095dc12f852e4431de204eeb6de1048",
+            "iterations": 4,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_train_8.npz",
+            "sha256": "c66d656e77cb59913452a2b057afb8707436a47433e8304357a213bdb8b0400b",
+            "iterations": 8,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 1.986499823902085e-10,
+        "maximum_orientation_difference_rad": 3.124989215006737,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 30
+    },
+    {
+      "dataset_id": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "demo": "basic.example_basic_dzhanibekov",
+      "path": ".local/qualified_windows_v20/rigid_train_extra.npz",
+      "sha256": "2f9fbade94a21eb3a163278f78c80f9a310d75946a8a724ca04f932fb77a2586",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.25,
+      "teacher_refinement_report": "reports/qualified_windows_v20/rigid_train_extra.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "rigid_train_extra",
+        "demo": "basic.example_basic_dzhanibekov",
+        "split": "train",
+        "factor": 1.25,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_train_extra_4.npz",
+            "sha256": "bdc5712b034f29e59f72976fcafffa494cb9a31d31fa470c901dede730d16ae9",
+            "iterations": 4,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_train_extra_8.npz",
+            "sha256": "16d56101bae0ae8f6f5b8c963b0a785cafb25a09ea0c1a2fa990117e823f269d",
+            "iterations": 8,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 2.411493191393761e-10,
+        "maximum_orientation_difference_rad": 3.1399217394434764,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 31
+    },
+    {
+      "dataset_id": "basic.example_basic_dzhanibekov/qualified_validation",
+      "demo": "basic.example_basic_dzhanibekov",
+      "path": ".local/qualified_windows_v20/rigid_validation.npz",
+      "sha256": "c593d7143446f38176ab4176e019d0da783b47d0813adf372b5c6c0d5f2cdd86",
+      "split": "validation",
+      "status": "PASS",
+      "parameter_factor": 1.15,
+      "teacher_refinement_report": "reports/qualified_windows_v20/rigid_validation.json",
+      "data_layout": "teacher_queried_windows_v1",
+      "excluded_full_episode_refinement": {
+        "name": "rigid_validation",
+        "demo": "basic.example_basic_dzhanibekov",
+        "split": "validation",
+        "factor": 1.15,
+        "sources": [
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_validation_4.npz",
+            "sha256": "2be89ccb8cebcbdfc978169d183a0ea77d795a7bae837368e7ecd5bae1d148f5",
+            "iterations": 4,
+            "terminal_check": "PASS"
+          },
+          {
+            "path": ".local/shared_multitype_reference_v20/rigid_validation_8.npz",
+            "sha256": "b413678f5b1d63021612b2c9b190e22f79ed388b3ac3d3e166ef8c0727853dca",
+            "iterations": 8,
+            "terminal_check": "PASS"
+          }
+        ],
+        "same_static_and_current_inputs": true,
+        "maximum_position_difference_over_L": 2.681232973437253e-10,
+        "maximum_orientation_difference_rad": 3.1174331746030965,
+        "finite": true,
+        "minimum_detF": null,
+        "within_refinement_limits": false,
+        "original_terminal_checks_passed": true,
+        "training_admission_granted": false,
+        "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+      },
+      "index": 32
+    },
+    {
+      "dataset_id": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "path": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "sha256": "56d88f5109715507e77254df78c37eb113a7a54906e89ec5febd399bad7a66ed",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.0,
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_analytic_v20/train_refinement.json",
+      "index": 33
+    },
+    {
+      "dataset_id": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "path": ".local/refined_analytic_v20/train_extra_cpu256.npz",
+      "sha256": "9913e7f5de472a216a8583d81f265d94f6b0f39e8b92df5336a72222de6bcc44",
+      "split": "train",
+      "status": "PASS",
+      "parameter_factor": 1.25,
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_analytic_v20/train_extra_refinement.json",
+      "index": 34
+    },
+    {
+      "dataset_id": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "path": ".local/refined_analytic_v20/validation_cpu256.npz",
+      "sha256": "028f91dfd17e1eea1cecbdf526c808ce1dec5f130c09d7bea759c3e758ebb5d3",
+      "split": "validation",
+      "status": "PASS",
+      "parameter_factor": 0.85,
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_refinement_report": "reports/refined_analytic_v20/validation_refinement.json",
+      "index": 35
+    },
+    {
+      "index": 32,
+      "dataset_id": "stretch_train",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_train.npz",
+      "split": "train",
+      "parameter_factor": 1.0,
+      "sha256": "c67a75d3f5aca577421e9eb5f377b3e42f49ac321dd0e81e2d4605e5b3d092b8",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 33,
+      "dataset_id": "stretch_train_extra",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_train_extra.npz",
+      "split": "train",
+      "parameter_factor": 1.25,
+      "sha256": "1471ee4fc0b1d8c2d7e3a0c96c444aa9fc4d707af2ab62759ab52b2859cdb2a1",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 34,
+      "dataset_id": "stretch_validation",
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "path": ".local/official_v5/controlled/stretch_validation.npz",
+      "split": "validation",
+      "parameter_factor": 0.8,
+      "sha256": "a81958b19530b0f51741cd4d5c71022492f96eeda5a93810cd5c05957a137114",
+      "status": "PASS",
+      "dt": 0.0016666666666666666,
+      "substeps": 3600,
+      "fixed_target_error": 0.0,
+      "kinematic_entity_count": 210,
+      "dynamic_teacher_inputs": false,
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 36,
+      "dataset_id": "vbd.example_cable_bend_stiffness/train",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train.npz",
+      "split": "train",
+      "sha256": "34a23465ca4a0eaf6cdac898af992a845a105eab07d84b228db583c237a16ce9",
+      "parameter_factor": 1.0,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 37,
+      "dataset_id": "vbd.example_cable_bend_stiffness/train_extra",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train_extra.npz",
+      "split": "train",
+      "sha256": "49c9cf3b2652558c149a434bd328fa8bc2d8ad0389638f11f7f121d8f520f11d",
+      "parameter_factor": 1.25,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 38,
+      "dataset_id": "vbd.example_cable_bend_stiffness/validation",
+      "demo": "vbd.example_cable_bend_stiffness",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_validation.npz",
+      "split": "validation",
+      "sha256": "4e02e2ddc5fb827102c637651186cc9ce63878522d64f3fe17d8f4b0c93caaf8",
+      "parameter_factor": 0.8,
+      "substeps": 4800,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 52,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/train",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train.npz",
+      "split": "train",
+      "sha256": "d082b067d82da718d013ff8fef86bfbf5e30a0d5d2fc91679ed0e5ee8c83f45f",
+      "parameter_factor": 1.0,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 53,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/train_extra",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train_extra.npz",
+      "split": "train",
+      "sha256": "4a8312f044cfd4aab6da4e1699b60db60924e2fb8b6f16e1fc9cbdca9c30792e",
+      "parameter_factor": 1.25,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "index": 54,
+      "dataset_id": "vbd.example_cable_torsion_material_mapping/validation",
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_validation.npz",
+      "split": "validation",
+      "sha256": "92dade155c63d4743a81a52b13d2b4dbf3fd8dabb9a3a19e26b2a0d1d4a29789",
+      "parameter_factor": 0.8,
+      "substeps": 1200,
+      "dt": 0.0016666666666666666,
+      "status": "PASS",
+      "history_contract": "rod_compliant_alm_v1",
+      "teacher_target": "Original finite-budget dynamics with explicit controls/history; comparable behavior, no converged-trajectory or exact-pose claim."
+    },
+    {
+      "dataset_id": "vbd.example_cable_dahl_hysteresis/refined_temporal",
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "path": ".local/rod_chain_v12/dahl_cpu1024_full.npz",
+      "sha256": "d49c891e669a66c289a9f29553ff7d5f99314bfca5da6e37f75bed343b3ea292",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "training_index_range": [
+        0,
+        5040
+      ],
+      "validation_starts": [
+        5460,
+        6047,
+        6634,
+        7222,
+        7809,
+        8397
+      ],
+      "teacher_iterations": 1024,
+      "teacher_target": "Existing high-budget reference, temporal development split. No held-out material or full refinement certificate claimed."
+    },
+    {
+      "dataset_id": "vbd.example_cable_michell_threshold/refined_temporal",
+      "demo": "vbd.example_cable_michell_threshold",
+      "path": ".local/refined_michell_v18/original_audit_cpu256.npz",
+      "sha256": "22ebd9ccd28e6f4f50639b4c2289d900bbe575548837046a8b4f2e1f607540a6",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "training_index_range": [
+        0,
+        1728
+      ],
+      "validation_starts": [
+        1872,
+        2073,
+        2274,
+        2475,
+        2676,
+        2877
+      ],
+      "teacher_iterations": 256,
+      "teacher_target": "Existing high-budget reference, temporal development split. No held-out material or full refinement certificate claimed."
+    },
+    {
+      "dataset_id": "rigid_contact_train_default",
+      "path": ".local/rigid_contact_v21/rigid_contact_128.npz",
+      "sha256": "725e2bcf37c211390db3abf8f2e2fcd3a056b3c6c816fdec101f59518e163154",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "demo": "vbd.example_vbd_rigid_rigid_contact",
+      "train_start_range": [
+        100,
+        900
+      ],
+      "validation_starts": [
+        950,
+        1070,
+        1190,
+        1310,
+        1430
+      ],
+      "teacher_iterations": 128,
+      "teacher_terminal_check": "PASS",
+      "teacher_accuracy_claim": "Finite-budget offline teacher; full-trajectory refinement is diagnostic. User requests comparable physical behavior, not matching every pose."
+    },
+    {
+      "dataset_id": "balance_bird_train_default",
+      "path": ".local/rigid_contact_v21/balance_bird_authored.npz",
+      "sha256": "5ca580085278b7d43939ab57ece3872610756da32342631064137bbbb825516a",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "demo": "contacts.example_balance_bird",
+      "train_start_range": [
+        100,
+        720
+      ],
+      "validation_starts": [
+        768,
+        875,
+        982,
+        1089,
+        1197
+      ],
+      "teacher_iterations": 10,
+      "teacher_terminal_check": "PASS",
+      "teacher_accuracy_claim": "Finite-budget offline teacher; full-trajectory refinement is diagnostic. User requests comparable physical behavior, not matching every pose."
+    },
+    {
+      "dataset_id": "domino_spiral_train_default",
+      "path": ".local/rigid_contact_v21/domino_spiral_authored.npz",
+      "sha256": "a56158014e4c844698c18544c2fa3f68414b7738516e442c4712177ab464c59d",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "demo": "contacts.example_domino_spiral",
+      "train_start_range": [
+        100,
+        720
+      ],
+      "validation_starts": [
+        768,
+        875,
+        982,
+        1089,
+        1197
+      ],
+      "teacher_iterations": 10,
+      "teacher_terminal_check": "PASS",
+      "teacher_accuracy_claim": "Finite-budget offline teacher; full-trajectory refinement is diagnostic. User requests comparable physical behavior, not matching every pose."
+    },
+    {
+      "dataset_id": "basic_shapes_train_default",
+      "path": ".local/rigid_contact_v21/basic_shapes_authored.npz",
+      "sha256": "7a55ea5e97880f8e2bba80d989de0860b35894135222aa86ea8cc111694f7d0f",
+      "split": "train_temporal_prefix_and_validation_suffix",
+      "demo": "basic.example_basic_shapes",
+      "train_start_range": [
+        100,
+        360
+      ],
+      "validation_starts": [
+        384,
+        437,
+        490,
+        543,
+        597
+      ],
+      "teacher_iterations": 5,
+      "teacher_terminal_check": "PASS",
+      "teacher_accuracy_claim": "Finite-budget offline teacher; full-trajectory refinement is diagnostic. User requests comparable physical behavior, not matching every pose."
+    }
+  ],
+  "old_training_episodes": 34,
+  "old_validation_episodes": 12,
+  "contact_episode_count": 4,
+  "contact_validation": "Later times of the same authored default-material episode; development only, no held-out asset/material claim.",
+  "horizon": 2,
+  "initial_checkpoint_sha256": "ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f",
+  "new_trainable_parameters": 66,
+  "selection": "Coverage-first trained candidate after every required dataset is sampled, within the same 5% per-object caps and 1e-4 loss floor. Then minimize mean relative loss among eligible trained candidates; improvement over the initializer is optional.",
+  "full_vbd_prediction_calls": 0,
+  "training_script_sha256": "921b98df0a03c76713068a6d590d3a3e3c7bd2c136e513ceef1492a49cb4b275",
+  "command_line": [
+    "scripts/train_constitutive_coarse.py",
+    "--initial",
+    "checkpoints/shared_contact_suite_v23/shared_coverage.pt",
+    "--report-dir",
+    "reports/shared_legacy_suite_v25",
+    "--checkpoint-dir",
+    "checkpoints/shared_legacy_suite_v25",
+    "--contact-data",
+    ".local/rigid_contact_v21/rigid_contact_128.npz",
+    ".local/rigid_contact_v21/balance_bird_authored.npz",
+    ".local/rigid_contact_v21/domino_spiral_authored.npz",
+    ".local/rigid_contact_v21/basic_shapes_authored.npz",
+    "--extra-manifest",
+    "reports/legacy_demo_expansion_v25/data_manifest.json",
+    "--trainable-prefix",
+    "protected_response.factor.",
+    "protected_response.coarse_response.",
+    "--coverage-first",
+    "--fast-contact",
+    "--updates",
+    "192",
+    "--validation-interval",
+    "96",
+    "--learning-rate",
+    "0.00001"
+  ],
+  "config": {
+    "name": "shared_legacy_suite_v25",
+    "seed": 20261101,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "/home/oem/code/worldparticle/reports/shared_legacy_suite_v25",
+    "checkpoint_dir": "/home/oem/code/worldparticle/checkpoints/shared_legacy_suite_v25",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true,
+      "protected_learning": true,
+      "protected_width": 32,
+      "protected_factor_bound": 0.4,
+      "protected_inverse_replacement": true,
+      "protected_inverse_ridge": 1e-08,
+      "protected_vector_ports": true,
+      "shared_hierarchy": true,
+      "maximum_super_tokens": 128,
+      "shared_constitutive_coarse": true,
+      "constitutive_coarse_scope": "active_contact",
+      "rigid_contact_singleton_fast_path": true
+    },
+    "training": {
+      "steps": 192,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 1e-05,
+      "validation_interval": 96,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 3600,
+      "batch_seed": 20261108,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "protected_response.factor.",
+        "protected_response.coarse_response."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false,
+      "validation_windows_by_demo": {
+        "vbd.example_cable_twist_transfer": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        },
+        "vbd.example_cable_bend_twist_analytic": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        }
+      },
+      "validation_selection": {
+        "maximum_relative_increase": 0.05,
+        "absolute_floor": 0.0001
+      },
+      "record_sample_history": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Derived from this run and selected-checkpoint sampling counts. All 51 demos are integration targets; unsupported operators are never silently removed.",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Qualified same-h multi-type and analytic rod reference pairs listed in data_manifest.json, plus prior transfer and finite mixed replay. Preliminary trajectory admission, not full P1 certification.",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Frozen physical H and physical coarse Q; scalar encoder and factor gradients are retained. Not an exact full-physics derivative.",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Development follow-up to the 64-update full-response validation regression: preserve every inherited v19 parameter and train only the new hierarchy and carrier transport. Same data, 128 updates, seed, window selection and frozen per-object 5% caps. Start again from the untrained zero augmentation; no blind test observed.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "Four predeclared 0.2s transfer windows cover startup, ramp end, hold and terminal phases; 12 single-step checks span the full validation episode. Full autoregressive tasks and held-out material are separate.",
+      "protected_response": "Six directional proposal/propagation/velocity columns, per-column inverse-metric scaling, rank mask and shared projected inverse gate.",
+      "factor_budget": "At most 6x6 projected inverse solves and local factors; physical Q has at most 12 columns. No global dynamics matrix or convergence loop.",
+      "experimental_comparison": "Sequential architecture/curriculum development; prior full-response attempt must be archived and total optimizer usage reported separately. No matched-total-budget architecture claim.",
+      "acceptance": "Architecture expansion experiment. Reserved dynamic relation kinds do not admit missing physics/history/geometry or external solver operators.",
+      "input_normalization": "Material energy divided by local mobile mass times L^2/dt^2; inverse conditioning already dimensionless because W=h M^-1/2. Inactive numerical padding excluded. Encoding covariance is separate from whole-solver covariance.",
+      "validation_selection": "Per-object mixed/new-official endpoint or mean of the four rod-window endpoints, with predeclared 5% regression caps. No individual-window or full-trajectory guarantee.",
+      "physical_vector_control": "Same six vector columns with unit shapes and prescribed near-unit metric gate, no NN calls. Compare separately from zero-gate physical baseline.",
+      "test_isolation": "Old material1.33 and mixed09 are development. Newly frozen held-out materials are separate from optimizer and selection.",
+      "default_promoted": false,
+      "shared_hierarchy": "Four type tokenizers, material/relation FiLM, three shared coarse attention blocks and two full-resolution cross decoders with hyperedge bypass. Only latent features merge; inherited physical/vector response budgets remain unchanged.",
+      "vector_transport": "Invariant tiled full-resolution carrier attention adds remote directions into existing nonzero port columns, with zero-initialized bounded polar/axial gains. Same root-preserving inverse and <=6x6 solve budget. Quadratic pair arithmetic is reported, not claimed linear.",
+      "completed_updates": 128,
+      "selected_update": 64
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_contact_suite_v23/shared_coverage.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  }
+}
