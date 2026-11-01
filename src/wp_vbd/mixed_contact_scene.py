@@ -72,6 +72,7 @@ class MixedContactScene(MixedScene):
     def __init__(self, values, metadata):
         super().__init__(values, metadata)
         self.world = self.n - 1
+        self.material_object_keys,self.material_object_index=torch.unique(self.object_id,sorted=True,return_inverse=True)
         self.redistribute_structural_energy = True
         self.objective_scene.redistribute_structural_energy = True
         self.objective_scene.movable = self.movable

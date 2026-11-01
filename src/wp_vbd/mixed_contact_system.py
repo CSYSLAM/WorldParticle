@@ -44,7 +44,13 @@ def system(scene, state, start, tx, tq, context):
     jacobian, _ = relation_inputs(scene.elastic_scene, state, material_start, extras, context.dt, torch.ones_like(state.x[..., 0]))
     elastic = FrozenMixedMetric(scene, state, material_start, tx, tq, context.dt, extras, jacobian, base=base, elastic_mode='objective')
     result = rows(scene, state, start, context)
-    metric = contact.ContactMetric(elastic.local, [*elastic.terms, *result['terms']], scene.dof)
+    anticipation=[]
+    if getattr(scene,'predictive_contact_metric',False):
+        from .contact_anticipation import metric as prepare
+        anticipation,topology,valid=prepare(scene,state,State(tx,tq,start.v,start.omega),elastic,context.contacts,result,residual)
+        result['topology_active']=topology;result['valid']=torch.cat((result['valid'],valid[:,None]),-1)
+        context.anticipated_contacts=int((topology&~result['active']).sum())
+    metric = contact.ContactMetric(elastic.local, [*elastic.terms, *result['terms'],*anticipation], scene.dof)
     result['elastic_extras'] = extras
     return (residual + result['residual']) * scene.dof, metric, result
 

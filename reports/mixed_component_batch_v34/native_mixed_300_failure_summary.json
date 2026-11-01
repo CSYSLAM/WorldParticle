@@ -1,0 +1,55 @@
+{
+  "status": "AUTONOMOUS_MIXED_ROLLOUT_FAILED",
+  "source_commit": "59e02bb",
+  "checkpoint_sha256": "af5288c9a7db15c15af9ea1c7731617f537272cb9ebf62ab24084877e6978816",
+  "frames_completed": 3,
+  "accepted_physical_steps": 18,
+  "failure_physical_time_seconds": 0.06,
+  "original_test_final": "NOT_RUN",
+  "iterations": [
+    {
+      "inverse_valid": true,
+      "response_valid": true,
+      "contact_valid": true,
+      "maximum_physical": 0.0019395812079843302,
+      "maximum_update": 0.0015516665180524303,
+      "rejected_count": 0,
+      "rejected_body_ids": []
+    },
+    {
+      "inverse_valid": true,
+      "response_valid": true,
+      "contact_valid": true,
+      "maximum_physical": 0.0011637487247906204,
+      "maximum_update": 0.0009309999108314762,
+      "rejected_count": 0,
+      "rejected_body_ids": []
+    },
+    {
+      "inverse_valid": true,
+      "response_valid": true,
+      "contact_valid": true,
+      "maximum_physical": 0.0006982492348743833,
+      "maximum_update": 0.0005585999464988945,
+      "rejected_count": 964,
+      "rejected_body_ids": [
+        1,
+        3
+      ]
+    },
+    {
+      "inverse_valid": true,
+      "response_valid": true,
+      "contact_valid": true,
+      "maximum_physical": 0.0006982492348743831,
+      "maximum_update": 0.0005585999464988945,
+      "rejected_count": 964,
+      "rejected_body_ids": [
+        1,
+        3
+      ]
+    }
+  ],
+  "training_coverage_unchanged": 21,
+  "scope": "Preserved autonomous failure, distinct from the passed supervised snapshots, original prior-native tasks and first GL frame. No full mixed demo quality pass."
+}

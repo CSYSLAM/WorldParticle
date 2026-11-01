@@ -84,13 +84,14 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
+    allow_stall=scene.metadata.get('contract')=='elastic_shape_contact_v33' and bool(model.config.get('allow_internal_stall',False))
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[]
     for _ in range(model.config.get('unroll',4)):
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
         tangent=None if physics is None else physics.tangent(scene,current)
         if tangent is not None:residual=tangent.dual(residual);valid=valid&tangent.valid
-        scene.update_graph(context.contacts.owners,contact['active'][0])
+        scene.update_graph(context.contacts.owners,contact.get('topology_active',contact['active'])[0])
         blocks=metric.diagonal;white=w@blocks.detach()@w+torch.diag_embed((~scene.dof).to(w.dtype))[None]+1e-6*eye
         inverse=torch.linalg.inv_ex(white,check_errors=False);baseline=inverse.inverse.detach()
         physical=-(w@baseline@w@residual[...,None])[...,0];last_physical=physical
@@ -134,7 +135,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
                 dual_only[:,ids]|=stationary&~dual_fixed
                 selected[:,ids]|=stationary
                 roots[:,ids]|=stationary&dual_fixed
-        valid=valid&selected.all(-1)
+        if not allow_stall:valid=valid&selected.all(-1)
         iterations.append({'inverse_valid':bool((inverse.info==0).all()),'response_valid':bool(ok.all()),'contact_valid':bool(contact['valid'].all()),'selected':selected.detach().cpu().tolist(),'maximum_physical':float(physical.abs().max()),'maximum_update':float(update.abs().max())})
         current=chosen
         updated=evaluate_rows(scene,current,start,context)
@@ -142,6 +143,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         feedback=torch.where(selected,torch.where(used>0,used,1.),0.)
         minimum=torch.minimum(minimum,feedback[:,scene.movable].amin(-1))
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
+    if allow_stall:valid=valid&selected.all(-1)
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
     if physics is not None:valid=valid&physics.valid_state(scene,result)
@@ -153,6 +155,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         particle_shape=context.contacts.source_kind==1
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())
         diagnostic['active_particle_shape_rows']=int((updated['active']&particle_shape[None]).sum())
+    if hasattr(context,'anticipated_contacts'):diagnostic['anticipated_contact_metric_rows']=context.anticipated_contacts
+    if allow_stall:diagnostic['internal_stalls_allowed_with_final_selection_required']=True
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its
         # tangent multiplier is advanced. Re-evaluation would add a dual step.

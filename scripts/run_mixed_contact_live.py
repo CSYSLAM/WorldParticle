@@ -23,6 +23,8 @@ def main():
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--disable-learning', action='store_true')
     parser.add_argument('--component-batch',action='store_true',help='Experimental equivalent component operator; does not change neural weights or training counts')
+    parser.add_argument('--predictive-contact-metric',action='store_true',help='Experimental inverse-secant metric for newly activating contacts; no new physical force or iterations')
+    parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
@@ -45,6 +47,8 @@ def main():
     raw = args.checkpoint.read_bytes(); stored = torch.load(io.BytesIO(raw), weights_only=True, map_location=args.device)
     model_config=copy.deepcopy(stored['config']['model'])
     if args.component_batch:model_config['mixed_component_batch']=True
+    if args.predictive_contact_metric:model_config['predictive_contact_metric']=True
+    if args.allow_internal_stall:model_config['allow_internal_stall']=True
     network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -108,6 +112,8 @@ def main():
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
     result['scope'] = 'One shared checkpoint and native asset/control/render. Actual selected training, complete mixed task behavior and physical realtime are separate checks.'
     result['runtime_model_config_overrides']={'mixed_component_batch':True} if args.component_batch else {}
+    if args.predictive_contact_metric:result['runtime_model_config_overrides']['predictive_contact_metric']=True
+    if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
     args.report.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]))
     args.report.write_text(json.dumps(result, indent=2) + '\n')

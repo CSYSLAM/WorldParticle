@@ -40,7 +40,7 @@ def rows(scene,state,start,context):
     damping=c.damping[None]*(approach<0)*active
     normal_weight=(c.material[None]+damping/context.dt)*active
     normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
-    eigen,frame=torch.linalg.eigh(result['tangent_solve_metric'].detach())
+    eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
     tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
     terms=[MetricTerm(c.owners,normal_j.detach(),normal_weight[...,None].detach()),MetricTerm(c.owners,tangent_j.detach(),eigen.clamp_min(0).detach())]
     residual=state.x.new_zeros(len(state.x),scene.n,6)

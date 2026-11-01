@@ -1,0 +1,29 @@
+{
+  "status": "INITIAL_SHORT_VARIANT_EXECUTED_NOT_FULL_TASK_ACCEPTANCE",
+  "checkpoint_sha256": "af5288c9a7db15c15af9ea1c7731617f537272cb9ebf62ab24084877e6978816",
+  "physical_substeps": 150,
+  "physical_seconds": 0.5,
+  "body_COM_position_RMS_difference_m": 0.008380735903255098,
+  "final_body_origin_heights_m": [
+    0.31475046277046204,
+    0.31999996304512024,
+    0.31999921798706055,
+    0.31999650597572327,
+    0.3283996880054474,
+    0.3139999508857727
+  ],
+  "reference_final_body_COM_heights_m": [
+    0.30695419820739084,
+    0.3071418899149142,
+    0.3115796446800232,
+    0.31404468417167664,
+    0.3195132613182068,
+    0.30713754892349243
+  ],
+  "original_test_final": "NOT_RUN",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "offline_reference_reads": 1,
+  "teacher_trajectory_reads_during_prediction": 0,
+  "scope": "Initial inertial-predictor variant before the final material-drive and doubled soft gap. Observed short autonomous motion only, not current final-source full behavior. Trajectory difference is diagnostic, not an exact gate."
+}

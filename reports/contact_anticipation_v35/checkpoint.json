@@ -1,0 +1,20 @@
+{
+  "status": "ZERO_UPDATE_NUMERICAL_RESPONSE_PROBE",
+  "checkpoint": "checkpoints/shared_contact_transport_v35/architecture_probe.pt",
+  "checkpoint_sha256": "e54ee79ef0bbb0ef087ddf9a60f7206ba668ea258e72a7e0a694d558eb0fe6cb",
+  "parent_checkpoint_sha256": "af5288c9a7db15c15af9ea1c7731617f537272cb9ebf62ab24084877e6978816",
+  "new_optimizer_updates": 0,
+  "new_neural_parameters": 0,
+  "model_tensors_bitexact_parent": true,
+  "trained_official_demo_count": 21,
+  "selected_ancestor_samples": 720,
+  "current_trial_optimizer_samples": {},
+  "active_weight_mixed_training_samples": 8,
+  "numerical_config_changes": {
+    "mixed_component_batch": true,
+    "predictive_contact_metric": true,
+    "allow_internal_stall": true
+  },
+  "source_scope": "Experimental positive inverse-secant metric, directed material predictor, final-iteration selection and two-endpoint geometry detection. No complete mixed task or realtime pass.",
+  "training_scope": "Training coverage is inherited from actual selected v33 weights. This numerical probe adds no optimizer samples and has no claim of newly trained constitutive response."
+}

@@ -3,6 +3,20 @@
 import torch
 
 
+def eigh_zero_safe(value):
+    """Exact decomposition of zero blocks without a zero-scale GPU solve.
+
+    Some CUDA library paths return NaN eigenvalues for an exactly zero 3x3
+    block after other small solves. Decompose an identity placeholder, then
+    restore the mathematically exact zero spectrum and canonical basis.
+    This adds no physical ridge or nonzero metric to an inactive contact.
+    """
+    zero=(value==0).all(-1).all(-1)
+    eye=torch.eye(value.shape[-1],device=value.device,dtype=value.dtype)
+    eigen,frame=torch.linalg.eigh(torch.where(zero[...,None,None],eye,value))
+    return torch.where(zero[...,None],0.,eigen),torch.where(zero[...,None,None],eye,frame)
+
+
 def normalize(x):
     return x / x.square().sum(-1, keepdim=True).clamp_min(1e-20).sqrt()
 

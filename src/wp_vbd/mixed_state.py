@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from .adapters import export_static, np_rotate
 from .data import State
 from .response_operator import RelationLayout
+from .math3d import eigh_zero_safe
 
 
 class MixedScene:
@@ -37,7 +38,7 @@ class MixedScene:
         from .mixed_physics import rod_measure
         identity=self.rest_x.new_tensor([0,0,0,1]).expand_as(self.joint_rest_q)
         self.rod_rest=rod_measure(identity,self.joint_rest_q)
-        eigenvalue,eigenvector=torch.linalg.eigh(self.inertia)
+        eigenvalue,eigenvector=eigh_zero_safe(self.inertia)
         self.inverse_inertia_sqrt=eigenvector@torch.diag_embed(eigenvalue.clamp_min(1e-10).rsqrt())@eigenvector.transpose(-1,-2)
         self.dof = self.movable[:,None] & torch.cat((torch.ones(self.n,3,device=self.device,dtype=torch.bool),self.body[:,None].expand(-1,3)),1)
         self.objects = torch.unique(self.object_id,sorted=True).tolist()

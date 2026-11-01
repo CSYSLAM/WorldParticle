@@ -19,7 +19,9 @@ class MixedCollisionOracle:
         self.query_model = copy.copy(model)
         padding = self.motion_budget / .85
         self.query_model.shape_gap = wp.array(model.shape_gap.numpy() + padding, dtype=wp.float32, device=model.device)
-        self.pipeline = newton.CollisionPipeline(self.query_model, deterministic=True, rigid_contact_max=max(1024, model.rigid_contact_max or 0), soft_contact_gap=padding, enable_rigid_soft_full_surface_contact=False, publish_capacity=False)
+        # Soft narrow-phase uses its scalar gap directly; unlike rigid pairs
+        # it does not sum two shape gaps. Cover BOTH endpoints' travel.
+        self.pipeline = newton.CollisionPipeline(self.query_model, deterministic=True, rigid_contact_max=max(1024, model.rigid_contact_max or 0), soft_contact_gap=2*padding, enable_rigid_soft_full_surface_contact=False, publish_capacity=False)
         self.contacts = self.pipeline.contacts(); self.query_state = self.query_model.state(); self.queries = 0
 
     def query(self, state):
@@ -96,7 +98,12 @@ class MixedContactExampleSolver(SolverBase):
         self.scene.candidates = candidates; self.scene.candidate_kind = candidates.relation_kind; self.scene.geometry_oracle = self.oracle
         result, diagnostic = self.network(self.scene, start, dt, learned=self.learned, force=force, torque=torque)
         self.last_diagnostic = diagnostic
-        if not bool(diagnostic['accepted'].all()): raise RuntimeError(f'Mixed contact proposal rejected at substep {self.steps}: {diagnostic["iterations"]}')
+        if not bool(diagnostic['accepted'].all()):
+            summary=[]
+            for row in diagnostic['iterations']:
+                selected=torch.as_tensor(row['selected'],device=self.scene.device)
+                summary.append({**{k:v for k,v in row.items() if k!='selected'},'rejected_mobile_entities':int((~selected&self.scene.movable[None]).sum())})
+            raise RuntimeError(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
         if n:
             self.wp.to_torch(state_out.particle_q).copy_(result.x[0, :n]); self.wp.to_torch(state_out.particle_qd).copy_(result.v[0, :n])
         if b:

@@ -177,6 +177,7 @@ class MixedSolver(nn.Module):
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
         if scene.metadata.get('contract')=='elastic_shape_contact_v33':
+            scene.predictive_contact_metric=bool(self.config.get('predictive_contact_metric',False))
             from .rigid_contact_solver import step
             from . import mixed_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)

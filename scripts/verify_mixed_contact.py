@@ -1,5 +1,6 @@
 """Physical mixed rows, elastic merit, native pin history and rollback checks."""
 import argparse
+import copy
 import hashlib
 import inspect
 import json
@@ -15,6 +16,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', default='cpu'); parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--experimental-contact-response',action='store_true')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import numpy as np
@@ -54,7 +56,9 @@ def main():
     dt = .002
     checkpoint = ROOT / 'checkpoints/shared_urdf_contact_v32/shared_coverage.pt'
     stored = torch.load(checkpoint, weights_only=True, map_location=args.device)
-    network = MixedSolver(stored['config']['model']).to(args.device).eval(); network.load_state_dict(stored['model'])
+    model_config=copy.deepcopy(stored['config']['model'])
+    if args.experimental_contact_response:model_config.update(mixed_component_batch=True,predictive_contact_metric=True,allow_internal_stall=True)
+    network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     def runtime():
         scene = export_model(asset, config, 'research.elastic_contact_fixture', newton, dt, args.device)
         return MixedContactExampleSolver(network, scene, dt, wp, newton, asset)
@@ -206,6 +210,7 @@ def main():
         for name, value in saved_shape.items(): getattr(asset, name).assign(value)
     report = {'status': 'PASS', 'device': args.device, 'finite_normal_material_force_max_error_N': normal_error, 'reciprocal_pair_forces_exact': True, 'off_center_COM_torque_max_error_Nm': torque_error, 'particle_rotation_DOFs_and_inverse_inertia_zero': True, 'static_world_owner_and_contact_kind8_correct': True, 'owned_snapshot_immutable': True, 'overflow_edge_face_and_invalid_geometry_rejected': True, 'complete_material_contact_merit_gradient_error': gradient_error, 'pinned_first_vertex_energy_is_in_mobile_acceptance': True, 'sparse_metric_symmetry_relative_error': symmetry_error, 'positive_energy_probe': float((u * hu).sum()), 'interior_tet_and_triangle_collapse_rejected_with_valid_endpoints': True, 'imposed_pin_friction_traction_N': traction, 'Coulomb_cone_bound_respected': True, 'native_pins_exact': True, 'restart_6_plus_6_steps_bitexact': True, 'oversized_pin_jump_static_radius_and_nonfinite_force_reject_before_query_with_full_rollback': True, 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'source_sha256_at_start': source, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'scope': 'Controlled tet/cloth/rigid fixture with finite particle/shape laws, one shared network and explicit accepted pin history. No full-surface mesh, self-contact, mixed general-joint, selected mixed training, full demo quality or realtime claim.'}
     report.update(physical_rejection_after_query_rolls_back_output_history_and_steps=True,friction_contact_stiffness_and_elasticity_change_native_model_outputs=parameter_differences,particle_radius_is_physical_geometry_in_separation_diagnostic=True,imposed_pin_path_checks_interior_and_orientation=True)
+    report['experimental_contact_response']=args.experimental_contact_response
     args.report.parent.mkdir(parents=True, exist_ok=True); args.report.write_text(json.dumps(report, indent=2) + '\n'); print(json.dumps(report, indent=2))
 
 

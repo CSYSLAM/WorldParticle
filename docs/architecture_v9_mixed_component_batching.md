@@ -25,3 +25,5 @@ v33原生一帧的画像显示，通用 protected topology 重建约占一半时
 同一21项权重实际原生GL窗口一帧/五步：未批处理29.37秒，批处理3.44秒；所有刚体pose完全一致，粒子位置最大差2.8e-17。记录 `native_first_frame_comparison.json`，截图 `live_mixed_batched_1.png`。该短观察含查询和渲染，但不说明完整长轨迹表现。0.0167物理秒耗时3.44秒，仍远未达到物理实时。
 
 接下来用固定源码快照执行完整300帧/1500步，检查6个物体落袋及随后随袋提升的行为，与同时间源记录比较。当前原始终态检查NOT_RUN，尚未宣称完整混合demo通过。v32的100机器人6秒任务继续在独立旧快照运行；不是新21项的直接URDF长测。
+
+后续完整v34自主滚动在第18步拒绝，见`native_mixed_300_failure_summary.json`，不是长测通过。v35的接触预条件和固定预算停滞策略另记于[architecture_v10_contact_transport.md](architecture_v10_contact_transport.md)。上述v32完整URDF长测已通过，直接权重仍为20项。

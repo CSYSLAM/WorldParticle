@@ -39,7 +39,7 @@ class RigidContactScene:
         self.movable=torch.cat((self.values['inverse_mass']>0,torch.tensor([False],device=device)))
         self.body=torch.ones(self.n,device=device,dtype=torch.bool);self.kind=torch.full((self.n,),2,device=device,dtype=torch.long)
         self.dof=self.movable[:,None].expand(-1,6);self.object_id=torch.arange(self.n,device=device);self.origins=self.rest_x.clone();self.gravity=self.values['gravity']
-        eig,frame=torch.linalg.eigh(self.inertia);self.inverse_inertia_sqrt=frame@torch.diag_embed(eig.clamp_min(1e-30).rsqrt())@frame.transpose(-1,-2)
+        eig,frame=so3.eigh_zero_safe(self.inertia);self.inverse_inertia_sqrt=frame@torch.diag_embed(eig.clamp_min(1e-30).rsqrt())@frame.transpose(-1,-2)
         self.generalized_scale=self.mass.new_tensor([1/self.length]*3+[1.]*3)
         self.topology_generation=0;self._graph_signature=None
         self.update_graph(torch.empty(0,2,device=device,dtype=torch.long),torch.empty(0,device=device,dtype=torch.bool))
