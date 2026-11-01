@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "baseline_commit": "8752e45",
+  "cases": [
+    {
+      "dataset": ".local/rigid_contact_v21/rigid_contact_128.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/rigid_contact_v21/balance_bird_authored.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/rigid_contact_v21/domino_spiral_authored.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/rigid_contact_v21/basic_shapes_authored.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/general_joint_v26/basic_joints_authored.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/mimic_v27/default_authored.npz",
+      "index": 90,
+      "native_pose_velocity_history_bitexact": true
+    },
+    {
+      "dataset": ".local/general_joint_v28/newton_cradle_authored.npz",
+      "index": 160,
+      "native_pose_velocity_history_bitexact": true
+    }
+  ],
+  "same_17_demo_weights": true,
+  "full_vbd_calls": 0,
+  "new_training_admissions": 0,
+  "scope": "One actual snapshot of every affected native backend before/after SolverBase and optional contact readout. Old physics paths and NN weights unchanged; native observables mode is tested separately."
+}

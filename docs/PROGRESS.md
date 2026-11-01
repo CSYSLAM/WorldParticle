@@ -2,7 +2,19 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**最新冻结候选实际训练17/51，剩余34项。** 文件 `checkpoints/shared_joint_contacts_v28/shared_strict.pt`，SHA256 `4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9`。新增Newton cradle以同一个共享模型处理五球关节与接触传递；没有增加神经参数或按demo换网络。
+**最新冻结候选实际训练18/51，剩余33项。** `checkpoints/shared_contact_observables_v29/shared_strict.pt`，SHA256 `c10c405a00742fad463f50a1cb9755ed12b85ed60636bf8eb0606ad9f6760aa6`。新增basic_conveyor_forces：13个动态body（含铰链）由原控制器读取新模型接触力并驱动搬运，不调用完整VBD预测或读取教师轨迹。
+
+本轮8条受影响数据真实训练96次、选96次，每条选中12次且均有非零梯度。只改变33参数共享head，旧十项材料/杆实际预测逐比特继承；累计432条真实选中谱系样本，全部51项保留在清单中。均衡分数0.999969864，改善仍很小，不声称显著学习收益。审计位于 `reports/shared_contact_observables_v29/`。
+
+同一18项权重完成九项完整native复测，原断言全PASS。新增搬运场景3秒/360物理步，360次实际force导出，最小最大位移3.10m、末态平均速度2.06m/s。与源前2秒同时间比较，整体位置RMS差0.279m；轨迹和同相机图 `conveyor_behavior.png`、`conveyor_same_camera_2s.png` 显示整体搬运接近，个别箱子路径/时序不同。比较图明确为离线读取已记录参考/模型的可视化，不冒充实时推理或新增验收。
+
+真实原生窗口执行120帧/2秒/240步并通过任务检查，截图 `live_conveyor_120.png`。命令 `./run-constitutive-official.sh --demo basic.example_basic_conveyor_forces --device cpu`，默认权重已升级18项；面板支持joint Ke/Kd、shape摩擦与阻尼，以及新的接触Ke、电机牵引系数、belt速度倍率。CLI参数为`--contact-stiffness`、`--motor-friction`、`--belt-speed-scale`；牵引系数与shape摩擦分别控制。联合参数覆盖已执行并改变真实运动；速度仍远低于物理实时。
+
+接触力与实际求解的独立扩展接触几何在接受后共同提交，保证slot一致；只读出最后已求的材料行，不增加对偶迭代、不把神经修正冒充接触冲量。CPU/CUDA接口、空/省略输出、容量错误、完整回滚、私有buffer别名拒绝均通过。七种旧native后端重构前后实际snapshot逐比特一致。控制器一般重启、运动学旋转belt、历史接触/自接触与外部交换仍待完成，不能因该接口存在而计入其余33项。
+
+以下17项及更早记录均为历史阶段，以顶部18项为准。训练覆盖仍与全部demo的完整行为验收分开。
+
+**17项阶段候选实际训练17/51，剩余34项。** 文件 `checkpoints/shared_joint_contacts_v28/shared_strict.pt`，SHA256 `4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9`。新增Newton cradle以同一个共享模型处理五球关节与接触传递；没有增加神经参数或按demo换网络。
 
 本轮旧6条数据加cradle共同训练96次，选48次；cradle选中6次，其他各7次，每条均有非零梯度。只有33参数共享head改变，其他权重及旧十项材料/杆预测逐比特继承。累计真实选中谱系样本336条，清单保留全部51项。均衡分数0.999999273，改善很小，不能据此声称显著学习收益。审计和清单在 `reports/shared_joint_contacts_v28/`。
 
@@ -72,7 +84,7 @@ v20基线结果见[统一层次主干](architecture_v5_unified.md)及 `reports/s
 | P1 | RUNNING | 五类混合场景的有限弹性/平面摩擦契约、参数数据、64/128 教师对照已完成；默认 ALM/历史/完整清单未完成 |
 | P2 | RUNNING | 惯性/材料/joint/rod/接触/跨类型附件残差、耦合 6×6 块与新学习响应已接通；完整关节和历史未覆盖 |
 | P3 | RUNNING | tet 前缀防反转、节点和旋转 BOX/CAPSULE 平面路径通过受限检查；一般接触/自接触 DAT 未完成 |
-| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖17/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
+| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖18/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
 | P5 | NOT_STARTED | 已有新结构设计与算子探针；未满足正式结构定型入口 |
 | P6 | NOT_STARTED | 独立长期推进 |
 | P7 | NOT_STARTED | 固定范围内刚体/关节完整行为 |

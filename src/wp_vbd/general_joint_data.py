@@ -21,7 +21,7 @@ def load_reference(path,wp,newton,device='cuda:0'):
             if float(np.abs(current_value-recorded).max())>1e-6:raise ValueError('FK rest-pose difference exceeds float32 bound')
             example.model.body_q.assign(recorded)
         elif not np.array_equal(current_value,recorded):raise ValueError('Authored joint asset changed: '+name)
-    current=export_model(example.model,solvers[0][1],metadata['official_demo'],newton,example.sim_dt,device)
+    current=export_model(example.model,solvers[0][1],metadata['official_demo'],newton,example.sim_dt,device,native_contact_export=bool(metadata.get('native_contact_export')))
     if current.metadata['solver_configuration']!=metadata['solver_configuration']:raise ValueError('Joint reference configuration changed')
     roundoff={}
     for key,value in current.values.items():

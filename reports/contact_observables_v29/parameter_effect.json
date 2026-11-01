@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "compared_physical_seconds": 0.5,
+  "maximum_native_pose_component_change": 0.06265339255332947,
+  "parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null,
+    "contact_damping_override": null,
+    "contact_stiffness_override": 1000.0,
+    "motor_friction_override": 0.4,
+    "belt_speed_scale": 0.5,
+    "joint_linear_ke": 100.0,
+    "joint_angular_ke": 100.0,
+    "joint_linear_kd": 0.0,
+    "joint_angular_kd": 0.0
+  },
+  "scope": "Joint effect of three requested overrides, not an isolated sensitivity or held-out generalization claim."
+}

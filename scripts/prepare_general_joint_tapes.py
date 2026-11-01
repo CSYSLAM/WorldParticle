@@ -16,11 +16,11 @@ def main():
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import read_tape
     from wp_vbd.general_joint_scene import export_model
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--demo',choices=('basic.example_basic_joints','contacts.example_newton_cradle'),default='basic.example_basic_joints');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--demo',choices=('basic.example_basic_joints','contacts.example_newton_cradle','basic.example_basic_conveyor_forces'),default='basic.example_basic_joints');args=parser.parse_args()
     identifier=args.demo;tape=ROOT/'.local/official_substeps_v1'/identifier
-    cradle=identifier=='contacts.example_newton_cradle'
-    out=ROOT/('.local/general_joint_v28/newton_cradle_authored.npz' if cradle else '.local/general_joint_v26/basic_joints_authored.npz')
-    reports=ROOT/('reports/joint_contact_v28' if cradle else 'reports/general_joint_rows_v24');reports.mkdir(parents=True,exist_ok=True);report=reports/'tape_admission.json'
+    cradle=identifier=='contacts.example_newton_cradle';conveyor=identifier=='basic.example_basic_conveyor_forces'
+    out=ROOT/('.local/contact_observables_v29/conveyor_forces_authored.npz' if conveyor else '.local/general_joint_v28/newton_cradle_authored.npz' if cradle else '.local/general_joint_v26/basic_joints_authored.npz')
+    reports=ROOT/('reports/contact_observables_v29' if conveyor else 'reports/joint_contact_v28' if cradle else 'reports/general_joint_rows_v24');reports.mkdir(parents=True,exist_ok=True);report=reports/'tape_admission.json'
     if out.exists() or report.exists():raise FileExistsError('Keep joint tape admission immutable')
     manifest_path=tape/'manifest.json';manifest=json.loads(manifest_path.read_text());assert manifest['status']=='PHYSICAL_SUBSTEP_TRACE_READY' and manifest['vbd_instances']==1 and manifest['source_sha']=='25298aea1691e060c86f95e8d2b773c898c006d3'
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu');torch.set_num_threads(1)
@@ -32,8 +32,8 @@ def main():
             current=getattr(example.model,name).numpy()
             if name=='joint_target_q_start':
                 # This older tape schema omitted the derived target offset.
-                # Basic joints has no FREE/ROD coordinate-size distinction,
-                # so the captured q-start array proves every target offset.
+                # These admitted scalar/FREE assets have matching q/target
+                # coordinate layouts; verify against the captured q offsets.
                 recorded=original['solver0__model__joint_q_start']
                 assert np.array_equal(current,recorded)
                 source_fields['source__'+name]=recorded.copy()
@@ -47,7 +47,7 @@ def main():
             else:
                 assert np.array_equal(current,recorded),name
                 checked.append(name)
-    scene=export_model(example.model,config,identifier,newton,example.sim_dt,'cpu');spec=scene.joint_spec
+    scene=export_model(example.model,config,identifier,newton,example.sim_dt,'cpu',native_contact_export=conveyor);spec=scene.joint_spec
     body_com=scene.values['body_com'].numpy();single=spec.angular_mode.numpy()==1;dof=spec.dof_index.numpy();safe=np.maximum(dof,0);valid=dof>=0;target=spec.target_index.numpy()
     def controls(value,index):
         result=np.zeros(index.shape,np.float64);mask=index>=0;result[mask]=value[index[mask]];return result
@@ -58,7 +58,8 @@ def main():
         return {'x':pose[:,:3].astype(np.float64)+rotated,'q':q,'v':velocity[:,:3].astype(np.float64),'omega':velocity[:,3:].astype(np.float64)}
     trajectory=[];histories=[];force=[];targets=[];rates=[];efforts=[];previous=None
     for index,(values,timing) in enumerate(read_tape(tape)):
-        assert timing['sequence']==index and timing['solver_slot']==0 and timing['dt']==example.sim_dt and not timing['observables_requested']
+        assert timing['sequence']==index and timing['solver_slot']==0 and timing['dt']==example.sim_dt
+        assert set(timing['observables_requested'])==({'contact_f'} if conveyor else set())
         pose=values['input__body_q'];velocity=values['input__body_qd']
         if previous is None:trajectory.append(state(pose,velocity));histories.append(history(values,'aux_before'))
         else:assert np.array_equal(previous[0],pose) and np.array_equal(previous[1],velocity),'Out-of-solver body control needs an explicit kinematic channel'
@@ -68,6 +69,8 @@ def main():
                 if hasattr(current,'numpy'):assert np.array_equal(value,current.numpy()),'Mutable model property needs a time-dependent training channel: '+key
         previous=(values['output__body_q'],values['output__body_qd']);trajectory.append(state(*previous));histories.append(history(values,'aux_after'))
         force.append(values['input__body_f']);targets.append(controls(values['control__joint_target_q'],target));rates.append(controls(values['control__joint_target_qd'],dof));efforts.append(controls(values['control__joint_f'],dof))
+        if conveyor and (index+1)%example.sim_substeps==0:
+            example.state_0.body_q.assign(previous[0]);example.state_0.body_qd.assign(previous[1]);example.test_post_step()
     assert len(force)==manifest['physical_vbd_calls']
     example.state_0.body_q.assign(previous[0]);example.state_0.body_qd.assign(previous[1]);example.sim_time=len(force)*example.sim_dt;example.test_final()
     arrays={key:np.stack([s[key] for s in trajectory]) for key in trajectory[0]}
@@ -77,6 +80,11 @@ def main():
     out.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(out,**{key:value.numpy() for key,value in scene.values.items()},**{'joint__'+key:value.numpy() for key,value in vars(spec).items() if torch.is_tensor(value)},**source_fields,**arrays,metadata=np.asarray(json.dumps(metadata)))
     result={'status':'JOINT_TEACHER_DATA_ADMITTED','demo':identifier,'path':str(out.relative_to(ROOT)),'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'teacher_iterations':config['iterations'],'teacher_substeps':len(force),'original_final_check':'PASS','static_fields_bitexact':checked,'derived_target_q_start':'Matches captured joint_q_start exactly for this basic-joints asset, which has no FREE/ROD coordinate-size distinction. Older tape schema omitted joint_target_q_start.','derived_fk_rest_roundoff':derived_rest_roundoff,'recorded_physical_rest_preserved_exactly':True,'chunk_hashes_checked':True,'body_state_continuity_bitexact':True,'winding_history_and_controls_explicit':True,'full_vbd_constructor_calls':0,'full_vbd_step_calls':0,'new_shared_optimizer_updates':0,'scope':'Data eligibility only; actual optimizer gradients and selected shared weights remain separate.'}
+    if conveyor:
+        result['task_post_step_replayed_from_recorded_native_outputs']=True
+        result['derived_target_q_start']='Matches captured q_start exactly, including all FREE seven-coordinate target blocks; current target array size also matches the source static model. No claim for general ROD targets.'
+        result['controller_force_inputs_explicit']=True
+        result['teacher_transport']={'minimum_maximum_travel_m':float(example.max_travel.min()),'mean_final_speed_m_per_s':float(np.linalg.norm(example.state_0.body_qd.numpy()[example.tracked_bodies,:3],axis=1).mean())}
     report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

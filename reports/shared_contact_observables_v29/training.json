@@ -1,0 +1,1146 @@
+{
+  "status": "TRAINING_COMPLETED",
+  "reference_validation": {
+    "rigid_contact_train_default/0": 2.3166926052775332e-08,
+    "rigid_contact_train_default/1": 5.2562090806786334e-11,
+    "rigid_contact_train_default/2": 1.0637543288755286e-12,
+    "rigid_contact_train_default/3": 1.5458051829386546e-12,
+    "rigid_contact_train_default/4": 1.2113087859194904e-12,
+    "rigid_contact_train_default/5": 2.0215968168530736e-11,
+    "balance_bird_train_default/0": 1.3683739947092762e-08,
+    "domino_spiral_train_default/0": 3.074207382856203e-07,
+    "domino_spiral_train_default/1": 2.386500517643365e-07,
+    "domino_spiral_train_default/2": 2.0784961666591706e-07,
+    "domino_spiral_train_default/3": 4.088683420079534e-07,
+    "domino_spiral_train_default/4": 4.3415487285802383e-07,
+    "domino_spiral_train_default/5": 4.6982047175689887e-07,
+    "domino_spiral_train_default/6": 4.004950994703525e-07,
+    "domino_spiral_train_default/7": 7.009322757572433e-07,
+    "domino_spiral_train_default/8": 5.121118118492887e-07,
+    "domino_spiral_train_default/9": 7.010771637242787e-07,
+    "domino_spiral_train_default/10": 8.775995033176775e-07,
+    "domino_spiral_train_default/11": 2.2529386520193565e-06,
+    "domino_spiral_train_default/12": 4.516753482844783e-06,
+    "domino_spiral_train_default/13": 2.7201560032793358e-06,
+    "domino_spiral_train_default/14": 1.0914868601919614e-06,
+    "domino_spiral_train_default/15": 6.361688040202032e-07,
+    "domino_spiral_train_default/16": 8.676834799932096e-06,
+    "domino_spiral_train_default/17": 3.8460351896585536e-07,
+    "domino_spiral_train_default/18": 1.1551164973859449e-07,
+    "domino_spiral_train_default/19": 6.836271714543264e-08,
+    "domino_spiral_train_default/20": 4.801985414596158e-08,
+    "domino_spiral_train_default/21": 6.50340744354394e-11,
+    "domino_spiral_train_default/22": 2.2438448379490036e-11,
+    "domino_spiral_train_default/23": 4.0001506111965786e-11,
+    "domino_spiral_train_default/24": 3.0520237635120366e-11,
+    "domino_spiral_train_default/25": 3.257951762712701e-11,
+    "domino_spiral_train_default/26": 4.43184931637298e-12,
+    "domino_spiral_train_default/27": 6.826878142567611e-11,
+    "domino_spiral_train_default/28": 2.3717695243174567e-11,
+    "domino_spiral_train_default/29": 1.7199482965971943e-11,
+    "basic_shapes_train_default/0": 4.338610508319262e-12,
+    "basic_shapes_train_default/1": 6.560507949567223e-11,
+    "basic_shapes_train_default/2": 4.996600948008633e-12,
+    "basic_shapes_train_default/3": 1.733763078768734e-11,
+    "basic_shapes_train_default/4": 1.3198187728567954e-09,
+    "basic_shapes_train_default/5": 1.5850546246146201e-09,
+    "basic_shapes_train_default/6": 3.6815820798331285e-09,
+    "basic_joints_train_default/1": 6.441637603994975e-12,
+    "basic_joints_train_default/3": 1.243235351533765e-12,
+    "basic_joints_train_default/5": 5.51696800295703e-12,
+    "mimic_default.npz_train_default/0": 3.16742145055689e-05,
+    "mimic_default.npz_train_default/1": 1.5972561753476373e-05,
+    "newton_cradle_train_default/0": 1.5350848763427944e-11,
+    "newton_cradle_train_default/1": 1.160928432488049e-11,
+    "newton_cradle_train_default/2": 3.135754273512268e-12,
+    "newton_cradle_train_default/3": 6.219782486786508e-12,
+    "newton_cradle_train_default/4": 2.4701256035185763e-12,
+    "conveyor_forces_train_default/0": 4.654891282941924e-10,
+    "conveyor_forces_train_default/1": 1.4955081280787594e-06,
+    "conveyor_forces_train_default/2": 2.160859175782735e-10,
+    "conveyor_forces_train_default/3": 1.7005125905586223e-09,
+    "conveyor_forces_train_default/4": 7.176653684114047e-09,
+    "conveyor_forces_train_default/5": 2.071697261177741e-09,
+    "conveyor_forces_train_default/6": 4.717575576574667e-06,
+    "conveyor_forces_train_default/7": 3.648299145830281e-07,
+    "conveyor_forces_train_default/8": 7.854386152819563e-13,
+    "conveyor_forces_train_default/9": 2.7736147735256688e-08,
+    "conveyor_forces_train_default/10": 3.9217807909837015e-09,
+    "conveyor_forces_train_default/11": 0.007336924097741072,
+    "conveyor_forces_train_default/12": 0.005807634782090538
+  },
+  "optimization_samples": [
+    {
+      "update": 1,
+      "dataset": "rigid_contact_train_default",
+      "index": 854,
+      "loss": 7.10781589715283e-07,
+      "gradient_norm": 1.8906748077571546e-06
+    },
+    {
+      "update": 2,
+      "dataset": "balance_bird_train_default",
+      "index": 193,
+      "loss": 5.205087684242838e-05,
+      "gradient_norm": 0.010139640349545826
+    },
+    {
+      "update": 3,
+      "dataset": "domino_spiral_train_default",
+      "index": 218,
+      "loss": 8.314630394201177e-07,
+      "gradient_norm": 1.9320368426536378e-05
+    },
+    {
+      "update": 4,
+      "dataset": "basic_shapes_train_default",
+      "index": 301,
+      "loss": 1.856415558611338e-07,
+      "gradient_norm": 4.559370287351769e-06
+    },
+    {
+      "update": 5,
+      "dataset": "basic_joints_train_default",
+      "index": 161,
+      "loss": 3.7368077585368726e-09,
+      "gradient_norm": 8.395253783243066e-07
+    },
+    {
+      "update": 6,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 188,
+      "loss": 2.0942335088020338e-10,
+      "gradient_norm": 7.967438058793234e-11
+    },
+    {
+      "update": 7,
+      "dataset": "newton_cradle_train_default",
+      "index": 144,
+      "loss": 2.2341907929416461e-10,
+      "gradient_norm": 1.1919319698387708e-06
+    },
+    {
+      "update": 8,
+      "dataset": "conveyor_forces_train_default",
+      "index": 103,
+      "loss": 8.227470411511373e-05,
+      "gradient_norm": 0.0005606956666354389
+    },
+    {
+      "update": 9,
+      "dataset": "rigid_contact_train_default",
+      "index": 766,
+      "loss": 4.802850422054555e-07,
+      "gradient_norm": 6.644398267978881e-07
+    },
+    {
+      "update": 10,
+      "dataset": "balance_bird_train_default",
+      "index": 324,
+      "loss": 0.0001184223119612231,
+      "gradient_norm": 0.000730170831428558
+    },
+    {
+      "update": 11,
+      "dataset": "domino_spiral_train_default",
+      "index": 381,
+      "loss": 3.8478729004472226e-05,
+      "gradient_norm": 0.00024292320530250132
+    },
+    {
+      "update": 12,
+      "dataset": "basic_shapes_train_default",
+      "index": 268,
+      "loss": 1.559633772497261e-05,
+      "gradient_norm": 0.0010161341350042557
+    },
+    {
+      "update": 13,
+      "dataset": "basic_joints_train_default",
+      "index": 228,
+      "loss": 7.501203742509736e-09,
+      "gradient_norm": 4.893831071586314e-06
+    },
+    {
+      "update": 14,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 118,
+      "loss": 8.908235942835291e-07,
+      "gradient_norm": 3.9377458994602366e-07
+    },
+    {
+      "update": 15,
+      "dataset": "newton_cradle_train_default",
+      "index": 557,
+      "loss": 4.476386989442587e-09,
+      "gradient_norm": 3.8999286171508434e-07
+    },
+    {
+      "update": 16,
+      "dataset": "conveyor_forces_train_default",
+      "index": 135,
+      "loss": 2.99936302838583e-05,
+      "gradient_norm": 0.001646420808118472
+    },
+    {
+      "update": 17,
+      "dataset": "rigid_contact_train_default",
+      "index": 600,
+      "loss": 5.871081007607851e-07,
+      "gradient_norm": 1.9462579515978794e-06
+    },
+    {
+      "update": 18,
+      "dataset": "balance_bird_train_default",
+      "index": 193,
+      "loss": 5.2012991355566596e-05,
+      "gradient_norm": 0.010146353776717071
+    },
+    {
+      "update": 19,
+      "dataset": "domino_spiral_train_default",
+      "index": 239,
+      "loss": 4.831134595721924e-06,
+      "gradient_norm": 3.8361342596575594e-05
+    },
+    {
+      "update": 20,
+      "dataset": "basic_shapes_train_default",
+      "index": 100,
+      "loss": 9.492307927404966e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 21,
+      "dataset": "basic_joints_train_default",
+      "index": 462,
+      "loss": 4.015066786667547e-09,
+      "gradient_norm": 5.892395516327336e-06
+    },
+    {
+      "update": 22,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 103,
+      "loss": 1.0102291442663903e-06,
+      "gradient_norm": 4.465897704522507e-07
+    },
+    {
+      "update": 23,
+      "dataset": "newton_cradle_train_default",
+      "index": 603,
+      "loss": 4.37447313365375e-09,
+      "gradient_norm": 9.253452527081538e-06
+    },
+    {
+      "update": 24,
+      "dataset": "conveyor_forces_train_default",
+      "index": 124,
+      "loss": 3.662104569279898e-06,
+      "gradient_norm": 1.6530867079773947e-05
+    },
+    {
+      "update": 25,
+      "dataset": "rigid_contact_train_default",
+      "index": 205,
+      "loss": 6.282293953137401e-07,
+      "gradient_norm": 5.25115023731951e-06
+    },
+    {
+      "update": 26,
+      "dataset": "balance_bird_train_default",
+      "index": 607,
+      "loss": 1.5344065849132182e-06,
+      "gradient_norm": 0.0006567363837648913
+    },
+    {
+      "update": 27,
+      "dataset": "domino_spiral_train_default",
+      "index": 106,
+      "loss": 2.0463951896866666e-06,
+      "gradient_norm": 1.7233548527396304e-05
+    },
+    {
+      "update": 28,
+      "dataset": "basic_shapes_train_default",
+      "index": 195,
+      "loss": 1.1980978368946004e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 29,
+      "dataset": "basic_joints_train_default",
+      "index": 211,
+      "loss": 5.984845990515261e-09,
+      "gradient_norm": 3.1899381550000167e-06
+    },
+    {
+      "update": 30,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 180,
+      "loss": 1.6000652626312685e-08,
+      "gradient_norm": 7.176137582635717e-09
+    },
+    {
+      "update": 31,
+      "dataset": "newton_cradle_train_default",
+      "index": 437,
+      "loss": 2.263965867634482e-09,
+      "gradient_norm": 3.7631836969403687e-06
+    },
+    {
+      "update": 32,
+      "dataset": "conveyor_forces_train_default",
+      "index": 115,
+      "loss": 0.004896723316028561,
+      "gradient_norm": 0.06606536350851532
+    },
+    {
+      "update": 33,
+      "dataset": "rigid_contact_train_default",
+      "index": 287,
+      "loss": 5.506303035566253e-07,
+      "gradient_norm": 5.783281310779769e-06
+    },
+    {
+      "update": 34,
+      "dataset": "balance_bird_train_default",
+      "index": 414,
+      "loss": 3.546438140098048e-05,
+      "gradient_norm": 0.005552536868770092
+    },
+    {
+      "update": 35,
+      "dataset": "domino_spiral_train_default",
+      "index": 433,
+      "loss": 2.9664590416706972e-05,
+      "gradient_norm": 0.00012282438348316105
+    },
+    {
+      "update": 36,
+      "dataset": "basic_shapes_train_default",
+      "index": 114,
+      "loss": 9.530097877111656e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 37,
+      "dataset": "basic_joints_train_default",
+      "index": 260,
+      "loss": 4.893975705071749e-09,
+      "gradient_norm": 1.6730019653901378e-06
+    },
+    {
+      "update": 38,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 197,
+      "loss": 2.9569717160888702e-08,
+      "gradient_norm": 1.2940637018672987e-08
+    },
+    {
+      "update": 39,
+      "dataset": "newton_cradle_train_default",
+      "index": 344,
+      "loss": 4.988332092061246e-09,
+      "gradient_norm": 8.045886151389623e-06
+    },
+    {
+      "update": 40,
+      "dataset": "conveyor_forces_train_default",
+      "index": 126,
+      "loss": 0.00018997898054669537,
+      "gradient_norm": 0.0013092340364502593
+    },
+    {
+      "update": 41,
+      "dataset": "rigid_contact_train_default",
+      "index": 404,
+      "loss": 6.314675639121986e-07,
+      "gradient_norm": 1.7974991790369027e-06
+    },
+    {
+      "update": 42,
+      "dataset": "balance_bird_train_default",
+      "index": 449,
+      "loss": 2.634975133859641e-05,
+      "gradient_norm": 2.082422119745983e-05
+    },
+    {
+      "update": 43,
+      "dataset": "domino_spiral_train_default",
+      "index": 354,
+      "loss": 5.887986691256557e-06,
+      "gradient_norm": 7.535688074117719e-05
+    },
+    {
+      "update": 44,
+      "dataset": "basic_shapes_train_default",
+      "index": 335,
+      "loss": 2.660796342847202e-07,
+      "gradient_norm": 5.8018287036536745e-06
+    },
+    {
+      "update": 45,
+      "dataset": "basic_joints_train_default",
+      "index": 518,
+      "loss": 1.5558406398618714e-09,
+      "gradient_norm": 3.9482271969322535e-06
+    },
+    {
+      "update": 46,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 166,
+      "loss": 1.3343190253021313e-07,
+      "gradient_norm": 5.928372134905225e-08
+    },
+    {
+      "update": 47,
+      "dataset": "newton_cradle_train_default",
+      "index": 149,
+      "loss": 1.4255407072452643e-09,
+      "gradient_norm": 7.1425395221556565e-06
+    },
+    {
+      "update": 48,
+      "dataset": "conveyor_forces_train_default",
+      "index": 138,
+      "loss": 7.80983139297769e-06,
+      "gradient_norm": 9.800777211205703e-05
+    },
+    {
+      "update": 49,
+      "dataset": "rigid_contact_train_default",
+      "index": 162,
+      "loss": 8.242049563027304e-05,
+      "gradient_norm": 0.003643738794210959
+    },
+    {
+      "update": 50,
+      "dataset": "balance_bird_train_default",
+      "index": 557,
+      "loss": 2.8024222936217725e-06,
+      "gradient_norm": 0.0014345022649072381
+    },
+    {
+      "update": 51,
+      "dataset": "domino_spiral_train_default",
+      "index": 554,
+      "loss": 1.042378907325917e-05,
+      "gradient_norm": 5.0975606693452284e-05
+    },
+    {
+      "update": 52,
+      "dataset": "basic_shapes_train_default",
+      "index": 181,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 53,
+      "dataset": "basic_joints_train_default",
+      "index": 442,
+      "loss": 2.5759629943834734e-09,
+      "gradient_norm": 4.795369267323803e-06
+    },
+    {
+      "update": 54,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 183,
+      "loss": 5.40066961048938e-09,
+      "gradient_norm": 2.4651812096925065e-09
+    },
+    {
+      "update": 55,
+      "dataset": "newton_cradle_train_default",
+      "index": 598,
+      "loss": 2.095826254979825e-09,
+      "gradient_norm": 1.0317630932148874e-05
+    },
+    {
+      "update": 56,
+      "dataset": "conveyor_forces_train_default",
+      "index": 111,
+      "loss": 0.0002727984147542529,
+      "gradient_norm": 0.003585329119947744
+    },
+    {
+      "update": 57,
+      "dataset": "rigid_contact_train_default",
+      "index": 608,
+      "loss": 7.217762733029779e-07,
+      "gradient_norm": 1.896034359544831e-06
+    },
+    {
+      "update": 58,
+      "dataset": "balance_bird_train_default",
+      "index": 568,
+      "loss": 2.9261442624160584e-08,
+      "gradient_norm": 0.00020064997640981648
+    },
+    {
+      "update": 59,
+      "dataset": "domino_spiral_train_default",
+      "index": 210,
+      "loss": 9.432581506779933e-07,
+      "gradient_norm": 1.826460029906131e-05
+    },
+    {
+      "update": 60,
+      "dataset": "basic_shapes_train_default",
+      "index": 292,
+      "loss": 3.04053574348587e-07,
+      "gradient_norm": 1.3861367424427558e-05
+    },
+    {
+      "update": 61,
+      "dataset": "basic_joints_train_default",
+      "index": 246,
+      "loss": 2.448150449756039e-09,
+      "gradient_norm": 1.0722700590457538e-06
+    },
+    {
+      "update": 62,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 185,
+      "loss": 1.4613538576424146e-09,
+      "gradient_norm": 6.856477855721849e-10
+    },
+    {
+      "update": 63,
+      "dataset": "newton_cradle_train_default",
+      "index": 666,
+      "loss": 2.8329840935444297e-09,
+      "gradient_norm": 1.4213509409534088e-06
+    },
+    {
+      "update": 64,
+      "dataset": "conveyor_forces_train_default",
+      "index": 131,
+      "loss": 0.00014726143302827753,
+      "gradient_norm": 0.0024708167949865235
+    },
+    {
+      "update": 65,
+      "dataset": "rigid_contact_train_default",
+      "index": 603,
+      "loss": 7.208585763366166e-07,
+      "gradient_norm": 7.614000388243991e-06
+    },
+    {
+      "update": 66,
+      "dataset": "balance_bird_train_default",
+      "index": 699,
+      "loss": 1.329749813824598e-06,
+      "gradient_norm": 0.00029585683042329886
+    },
+    {
+      "update": 67,
+      "dataset": "domino_spiral_train_default",
+      "index": 104,
+      "loss": 1.7007429521931009e-06,
+      "gradient_norm": 1.7378829865280137e-05
+    },
+    {
+      "update": 68,
+      "dataset": "basic_shapes_train_default",
+      "index": 158,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 69,
+      "dataset": "basic_joints_train_default",
+      "index": 253,
+      "loss": 7.3025552931623255e-09,
+      "gradient_norm": 5.764268602415073e-06
+    },
+    {
+      "update": 70,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 205,
+      "loss": 9.566938074099841e-08,
+      "gradient_norm": 4.205372582304336e-08
+    },
+    {
+      "update": 71,
+      "dataset": "newton_cradle_train_default",
+      "index": 649,
+      "loss": 4.919593020223964e-09,
+      "gradient_norm": 2.2088728921838714e-06
+    },
+    {
+      "update": 72,
+      "dataset": "conveyor_forces_train_default",
+      "index": 109,
+      "loss": 9.871640978103484e-05,
+      "gradient_norm": 0.000438561131552202
+    },
+    {
+      "update": 73,
+      "dataset": "rigid_contact_train_default",
+      "index": 705,
+      "loss": 7.570390870228351e-07,
+      "gradient_norm": 6.835643870107508e-06
+    },
+    {
+      "update": 74,
+      "dataset": "balance_bird_train_default",
+      "index": 581,
+      "loss": 1.1002073400271985e-06,
+      "gradient_norm": 0.0008139135003816662
+    },
+    {
+      "update": 75,
+      "dataset": "domino_spiral_train_default",
+      "index": 314,
+      "loss": 0.00030031864510781856,
+      "gradient_norm": 0.0010536472385621885
+    },
+    {
+      "update": 76,
+      "dataset": "basic_shapes_train_default",
+      "index": 347,
+      "loss": 1.9591354294611134e-07,
+      "gradient_norm": 3.412708253942791e-06
+    },
+    {
+      "update": 77,
+      "dataset": "basic_joints_train_default",
+      "index": 575,
+      "loss": 5.485887875910181e-09,
+      "gradient_norm": 5.365374348653527e-06
+    },
+    {
+      "update": 78,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 122,
+      "loss": 8.400452014668642e-07,
+      "gradient_norm": 3.7209314513486953e-07
+    },
+    {
+      "update": 79,
+      "dataset": "newton_cradle_train_default",
+      "index": 320,
+      "loss": 3.927267923022723e-06,
+      "gradient_norm": 9.930888454313201e-06
+    },
+    {
+      "update": 80,
+      "dataset": "conveyor_forces_train_default",
+      "index": 133,
+      "loss": 0.00040049249693377377,
+      "gradient_norm": 0.0025506264543774947
+    },
+    {
+      "update": 81,
+      "dataset": "rigid_contact_train_default",
+      "index": 137,
+      "loss": 6.030890232944696e-07,
+      "gradient_norm": 0.00015450397034996556
+    },
+    {
+      "update": 82,
+      "dataset": "balance_bird_train_default",
+      "index": 270,
+      "loss": 2.858641392702759e-08,
+      "gradient_norm": 0.00018928702791389676
+    },
+    {
+      "update": 83,
+      "dataset": "domino_spiral_train_default",
+      "index": 395,
+      "loss": 2.145836286578785e-05,
+      "gradient_norm": 0.00012264583199115262
+    },
+    {
+      "update": 84,
+      "dataset": "basic_shapes_train_default",
+      "index": 301,
+      "loss": 2.297312091799762e-07,
+      "gradient_norm": 5.196040206105348e-06
+    },
+    {
+      "update": 85,
+      "dataset": "basic_joints_train_default",
+      "index": 637,
+      "loss": 4.55689873277426e-09,
+      "gradient_norm": 3.6312684903117845e-06
+    },
+    {
+      "update": 86,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 191,
+      "loss": 4.537801624896624e-09,
+      "gradient_norm": 1.9413859585284517e-09
+    },
+    {
+      "update": 87,
+      "dataset": "newton_cradle_train_default",
+      "index": 527,
+      "loss": 7.933949515004517e-10,
+      "gradient_norm": 6.130030696182162e-06
+    },
+    {
+      "update": 88,
+      "dataset": "conveyor_forces_train_default",
+      "index": 141,
+      "loss": 9.584398324553449e-07,
+      "gradient_norm": 3.977633530872975e-06
+    },
+    {
+      "update": 89,
+      "dataset": "rigid_contact_train_default",
+      "index": 448,
+      "loss": 6.195254905898256e-07,
+      "gradient_norm": 2.076134366413285e-06
+    },
+    {
+      "update": 90,
+      "dataset": "balance_bird_train_default",
+      "index": 160,
+      "loss": 8.61728796283703e-06,
+      "gradient_norm": 0.0036780140825787193
+    },
+    {
+      "update": 91,
+      "dataset": "domino_spiral_train_default",
+      "index": 225,
+      "loss": 3.3759304247021255e-06,
+      "gradient_norm": 9.564051196566283e-05
+    },
+    {
+      "update": 92,
+      "dataset": "basic_shapes_train_default",
+      "index": 193,
+      "loss": 1.1980978368946004e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 93,
+      "dataset": "basic_joints_train_default",
+      "index": 358,
+      "loss": 2.5158550563872535e-09,
+      "gradient_norm": 1.2207232315616272e-06
+    },
+    {
+      "update": 94,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 138,
+      "loss": 5.845243450750969e-07,
+      "gradient_norm": 2.5893576816316916e-07
+    },
+    {
+      "update": 95,
+      "dataset": "newton_cradle_train_default",
+      "index": 431,
+      "loss": 2.73928464436237e-09,
+      "gradient_norm": 3.908322079308686e-06
+    },
+    {
+      "update": 96,
+      "dataset": "conveyor_forces_train_default",
+      "index": 100,
+      "loss": 3.759746123875111e-07,
+      "gradient_norm": 5.182686116414459e-05
+    }
+  ],
+  "history": [
+    {
+      "update": 48,
+      "score": 0.9999711044340124,
+      "eligible": true,
+      "metrics": {
+        "rigid_contact_train_default/0": 2.3163998944832186e-08,
+        "rigid_contact_train_default/1": 5.256945974000394e-11,
+        "rigid_contact_train_default/2": 1.0635874432165223e-12,
+        "rigid_contact_train_default/3": 1.5471207279082745e-12,
+        "rigid_contact_train_default/4": 1.2114296614296267e-12,
+        "rigid_contact_train_default/5": 2.0216762427491374e-11,
+        "balance_bird_train_default/0": 1.377270721806641e-08,
+        "domino_spiral_train_default/0": 3.0738960026016244e-07,
+        "domino_spiral_train_default/1": 2.3850328999131907e-07,
+        "domino_spiral_train_default/2": 2.0723699711860527e-07,
+        "domino_spiral_train_default/3": 4.089136653831619e-07,
+        "domino_spiral_train_default/4": 4.339201315766509e-07,
+        "domino_spiral_train_default/5": 4.6991586882494827e-07,
+        "domino_spiral_train_default/6": 4.001113315560742e-07,
+        "domino_spiral_train_default/7": 7.00343335036114e-07,
+        "domino_spiral_train_default/8": 5.117568100652093e-07,
+        "domino_spiral_train_default/9": 7.020085241633512e-07,
+        "domino_spiral_train_default/10": 8.773531029487829e-07,
+        "domino_spiral_train_default/11": 2.2533975585732153e-06,
+        "domino_spiral_train_default/12": 4.521632973617484e-06,
+        "domino_spiral_train_default/13": 2.7212872218281613e-06,
+        "domino_spiral_train_default/14": 1.0923340987601391e-06,
+        "domino_spiral_train_default/15": 6.356731100687655e-07,
+        "domino_spiral_train_default/16": 8.676768734807593e-06,
+        "domino_spiral_train_default/17": 3.8478176953030186e-07,
+        "domino_spiral_train_default/18": 1.1616010177692051e-07,
+        "domino_spiral_train_default/19": 6.841657363197913e-08,
+        "domino_spiral_train_default/20": 4.798891043309847e-08,
+        "domino_spiral_train_default/21": 6.503675196167272e-11,
+        "domino_spiral_train_default/22": 2.2438793485229876e-11,
+        "domino_spiral_train_default/23": 3.9995782840609294e-11,
+        "domino_spiral_train_default/24": 3.0521519114840444e-11,
+        "domino_spiral_train_default/25": 3.257834132259114e-11,
+        "domino_spiral_train_default/26": 4.439442401940159e-12,
+        "domino_spiral_train_default/27": 6.862440904678597e-11,
+        "domino_spiral_train_default/28": 2.371992140368024e-11,
+        "domino_spiral_train_default/29": 1.720493525865524e-11,
+        "basic_shapes_train_default/0": 4.338000609279973e-12,
+        "basic_shapes_train_default/1": 6.559745637200851e-11,
+        "basic_shapes_train_default/2": 4.9959012242241705e-12,
+        "basic_shapes_train_default/3": 1.7335691469915657e-11,
+        "basic_shapes_train_default/4": 1.3197208023520706e-09,
+        "basic_shapes_train_default/5": 1.5839120300323853e-09,
+        "basic_shapes_train_default/6": 2.9368699036646707e-09,
+        "basic_joints_train_default/1": 6.47944014453687e-12,
+        "basic_joints_train_default/3": 1.2402148038877749e-12,
+        "basic_joints_train_default/5": 5.570076866016024e-12,
+        "mimic_default.npz_train_default/0": 3.167421847878954e-05,
+        "mimic_default.npz_train_default/1": 1.5972563756868935e-05,
+        "newton_cradle_train_default/0": 1.5451556673484134e-11,
+        "newton_cradle_train_default/1": 1.1636727864880216e-11,
+        "newton_cradle_train_default/2": 3.4112380133744103e-12,
+        "newton_cradle_train_default/3": 6.5923833566490645e-12,
+        "newton_cradle_train_default/4": 2.4792770055300063e-12,
+        "conveyor_forces_train_default/0": 5.253481340753774e-10,
+        "conveyor_forces_train_default/1": 1.5390477154101763e-06,
+        "conveyor_forces_train_default/2": 2.4190796828269255e-10,
+        "conveyor_forces_train_default/3": 2.2022417015720242e-09,
+        "conveyor_forces_train_default/4": 6.782055787114591e-09,
+        "conveyor_forces_train_default/5": 2.237486318915163e-09,
+        "conveyor_forces_train_default/6": 4.71685832513471e-06,
+        "conveyor_forces_train_default/7": 3.9441427580784544e-07,
+        "conveyor_forces_train_default/8": 7.854386152819563e-13,
+        "conveyor_forces_train_default/9": 3.34433836285079e-08,
+        "conveyor_forces_train_default/10": 4.495044445618522e-09,
+        "conveyor_forces_train_default/11": 0.007327397795415374,
+        "conveyor_forces_train_default/12": 0.005799026109473627
+      }
+    },
+    {
+      "update": 96,
+      "score": 0.9999698642588223,
+      "eligible": true,
+      "metrics": {
+        "rigid_contact_train_default/0": 2.3165220466206504e-08,
+        "rigid_contact_train_default/1": 5.256983781708803e-11,
+        "rigid_contact_train_default/2": 1.0635798463690543e-12,
+        "rigid_contact_train_default/3": 1.5471244304990104e-12,
+        "rigid_contact_train_default/4": 1.2114346423830144e-12,
+        "rigid_contact_train_default/5": 2.0216811060240336e-11,
+        "balance_bird_train_default/0": 1.3777011872433163e-08,
+        "domino_spiral_train_default/0": 3.074545935320925e-07,
+        "domino_spiral_train_default/1": 2.3865347829167955e-07,
+        "domino_spiral_train_default/2": 2.0749019155095077e-07,
+        "domino_spiral_train_default/3": 4.0883519298653147e-07,
+        "domino_spiral_train_default/4": 4.338935847409602e-07,
+        "domino_spiral_train_default/5": 4.6986549981929997e-07,
+        "domino_spiral_train_default/6": 3.995931471718735e-07,
+        "domino_spiral_train_default/7": 7.00350256393959e-07,
+        "domino_spiral_train_default/8": 5.1178702715724e-07,
+        "domino_spiral_train_default/9": 7.020241051769238e-07,
+        "domino_spiral_train_default/10": 8.773681370230473e-07,
+        "domino_spiral_train_default/11": 2.2534016176011665e-06,
+        "domino_spiral_train_default/12": 4.5209684013286035e-06,
+        "domino_spiral_train_default/13": 2.722139926712308e-06,
+        "domino_spiral_train_default/14": 1.0921826692970132e-06,
+        "domino_spiral_train_default/15": 6.358564742118155e-07,
+        "domino_spiral_train_default/16": 8.67649979643445e-06,
+        "domino_spiral_train_default/17": 3.848169848373016e-07,
+        "domino_spiral_train_default/18": 1.1616706863939764e-07,
+        "domino_spiral_train_default/19": 6.841700220308247e-08,
+        "domino_spiral_train_default/20": 4.7988978374233516e-08,
+        "domino_spiral_train_default/21": 6.503687946931704e-11,
+        "domino_spiral_train_default/22": 2.243880921301785e-11,
+        "domino_spiral_train_default/23": 3.999549932888093e-11,
+        "domino_spiral_train_default/24": 3.052158084735478e-11,
+        "domino_spiral_train_default/25": 3.257828098387602e-11,
+        "domino_spiral_train_default/26": 4.439533942966565e-12,
+        "domino_spiral_train_default/27": 6.862398972021312e-11,
+        "domino_spiral_train_default/28": 2.3720029430259192e-11,
+        "domino_spiral_train_default/29": 1.7205201256689104e-11,
+        "basic_shapes_train_default/0": 4.337973291058885e-12,
+        "basic_shapes_train_default/1": 6.559711674432746e-11,
+        "basic_shapes_train_default/2": 4.995869843276511e-12,
+        "basic_shapes_train_default/3": 1.7335598016571762e-11,
+        "basic_shapes_train_default/4": 1.3197159908345028e-09,
+        "basic_shapes_train_default/5": 1.5842857622350313e-09,
+        "basic_shapes_train_default/6": 2.9368495071187255e-09,
+        "basic_joints_train_default/1": 6.481251751365577e-12,
+        "basic_joints_train_default/3": 1.2400633618061346e-12,
+        "basic_joints_train_default/5": 5.5726861675843666e-12,
+        "mimic_default.npz_train_default/0": 3.167421864235308e-05,
+        "mimic_default.npz_train_default/1": 1.5972563839343913e-05,
+        "newton_cradle_train_default/0": 1.5456527027251523e-11,
+        "newton_cradle_train_default/1": 1.1638709743659327e-11,
+        "newton_cradle_train_default/2": 3.4241214055004697e-12,
+        "newton_cradle_train_default/3": 6.609551794383675e-12,
+        "newton_cradle_train_default/4": 2.480376699342327e-12,
+        "conveyor_forces_train_default/0": 5.28651245762172e-10,
+        "conveyor_forces_train_default/1": 1.542839587910159e-06,
+        "conveyor_forces_train_default/2": 2.424535797320669e-10,
+        "conveyor_forces_train_default/3": 2.257949417554028e-09,
+        "conveyor_forces_train_default/4": 6.783895787205803e-09,
+        "conveyor_forces_train_default/5": 2.246554698288401e-09,
+        "conveyor_forces_train_default/6": 4.716860800226939e-06,
+        "conveyor_forces_train_default/7": 3.9573852027616715e-07,
+        "conveyor_forces_train_default/8": 7.854386152819563e-13,
+        "conveyor_forces_train_default/9": 3.3497961855482767e-08,
+        "conveyor_forces_train_default/10": 4.532260732006505e-09,
+        "conveyor_forces_train_default/11": 0.007326947956767397,
+        "conveyor_forces_train_default/12": 0.005798600674068647
+      }
+    }
+  ],
+  "config": {
+    "name": "shared_contact_observables_v29",
+    "seed": 20261101,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "/home/oem/code/worldparticle/reports/shared_contact_observables_v29",
+    "checkpoint_dir": "/home/oem/code/worldparticle/checkpoints/shared_contact_observables_v29",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true,
+      "protected_learning": true,
+      "protected_width": 32,
+      "protected_factor_bound": 0.4,
+      "protected_inverse_replacement": true,
+      "protected_inverse_ridge": 1e-08,
+      "protected_vector_ports": true,
+      "shared_hierarchy": true,
+      "maximum_super_tokens": 128,
+      "shared_constitutive_coarse": true,
+      "constitutive_coarse_scope": "active_contact_or_finite_joint",
+      "rigid_contact_singleton_fast_path": true
+    },
+    "training": {
+      "steps": 96,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 1e-05,
+      "validation_interval": 48,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 3600,
+      "batch_seed": 20261108,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "protected_response.coarse_response."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false,
+      "validation_windows_by_demo": {
+        "vbd.example_cable_twist_transfer": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        },
+        "vbd.example_cable_bend_twist_analytic": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        }
+      },
+      "validation_selection": {
+        "maximum_relative_increase": 0.05,
+        "absolute_floor": 0.0001
+      },
+      "record_sample_history": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Derived from this run and selected-checkpoint sampling counts. All 51 demos are integration targets; unsupported operators are never silently removed.",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Qualified same-h multi-type and analytic rod reference pairs listed in data_manifest.json, plus prior transfer and finite mixed replay. Preliminary trajectory admission, not full P1 certification.",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Frozen physical H and physical coarse Q; scalar encoder and factor gradients are retained. Not an exact full-physics derivative.",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Development follow-up to the 64-update full-response validation regression: preserve every inherited v19 parameter and train only the new hierarchy and carrier transport. Same data, 128 updates, seed, window selection and frozen per-object 5% caps. Start again from the untrained zero augmentation; no blind test observed.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "Four predeclared 0.2s transfer windows cover startup, ramp end, hold and terminal phases; 12 single-step checks span the full validation episode. Full autoregressive tasks and held-out material are separate.",
+      "protected_response": "Six directional proposal/propagation/velocity columns, per-column inverse-metric scaling, rank mask and shared projected inverse gate.",
+      "factor_budget": "At most 6x6 projected inverse solves and local factors; physical Q has at most 12 columns. No global dynamics matrix or convergence loop.",
+      "experimental_comparison": "Sequential architecture/curriculum development; prior full-response attempt must be archived and total optimizer usage reported separately. No matched-total-budget architecture claim.",
+      "acceptance": "Architecture expansion experiment. Reserved dynamic relation kinds do not admit missing physics/history/geometry or external solver operators.",
+      "input_normalization": "Material energy divided by local mobile mass times L^2/dt^2; inverse conditioning already dimensionless because W=h M^-1/2. Inactive numerical padding excluded. Encoding covariance is separate from whole-solver covariance.",
+      "validation_selection": "Per-object mixed/new-official endpoint or mean of the four rod-window endpoints, with predeclared 5% regression caps. No individual-window or full-trajectory guarantee.",
+      "physical_vector_control": "Same six vector columns with unit shapes and prescribed near-unit metric gate, no NN calls. Compare separately from zero-gate physical baseline.",
+      "test_isolation": "Old material1.33 and mixed09 are development. Newly frozen held-out materials are separate from optimizer and selection.",
+      "default_promoted": false,
+      "shared_hierarchy": "Four type tokenizers, material/relation FiLM, three shared coarse attention blocks and two full-resolution cross decoders with hyperedge bypass. Only latent features merge; inherited physical/vector response budgets remain unchanged.",
+      "vector_transport": "Invariant tiled full-resolution carrier attention adds remote directions into existing nonzero port columns, with zero-initialized bounded polar/axial gains. Same root-preserving inverse and <=6x6 solve budget. Quadratic pair arithmetic is reported, not claimed linear.",
+      "completed_updates": 128,
+      "selected_update": 64
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_joint_contacts_v28/shared_strict.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "current_stage_trainable_parameters": 33,
+  "inherited_active_training_demos": 17,
+  "parent_checkpoint_sha256": "4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9",
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": {
+    "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "heterogeneous_backbone.py": "1c14279b8ca723da22f430d12a4b46dca873dca5e6a7967f3694d896611df3a7",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+    "general_joint_rows.py": "389c60b6bf2ba212f916e1b683fd2869ff33e76ee34dfc2c9ec47809273885f9",
+    "reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "official.py": "ba88d1684ca69d23a979823bb166ff7a56e1c19a1eec41cb4a415e344b0907ec",
+    "hierarchical_response.py": "9c3498ffef95d3f8e89371711d4e98baf42ae97e882eb3a4e5b46971706b45ed",
+    "general_joint_system.py": "74a865b50e9ac4441b8807ddad52343d2378d0ca184125981fd6e7cffbbba352",
+    "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "official_inference.py": "d262d6c72cfdc6109547389d944619b00ece5ea9f35f109d40f3cb50bc447e9e",
+    "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "vector_response.py": "a4c7d4985dc9bf3afbf9d4c67702c59a666e4ccc3a823cbcbff370db4499da10",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "mixed_metric.py": "612cae862a647b6dee1d86b3071b04617d8b6ec9963a4398b42ea7f226b30c16",
+    "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "mixed_state.py": "5add57f653476bb387ae95bb70a8dfc769d7cfed7f09c528de0df1c15cbc7939",
+    "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "rigid_contact_runtime.py": "0ce8542f65a06247a0fbdeb804b6f5ba1c3145ec51555279a7e1f2c5761ede8e",
+    "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+    "rod_adapter.py": "f80c6782a0f5c3aff6ad3568985f690cf01639d4f89170ac6104979256e25550",
+    "rigid_contact_system.py": "c6c6e82a5c860ab62ae967baa0fe230e125efb55f75372995da86a23b295e16d",
+    "general_joint_runtime.py": "5c9967f22be760699398624f2a03d0d5a1a238556c4c99489e4b27876d028c29",
+    "constitutive_coarse.py": "4172874026a25eaff547d6aefea9fc61154ec0902fbe251f4ec6dc636042a34a",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "mixed_solver.py": "66ad7e1b4d2a53f830f68e49cfd4b55e9baafb1734a3f02ee60dd369f6e22e3e",
+    "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "rigid_contact_scene.py": "e794ebb5627684fdec9cdacbf347ad97c7178d0f8b64cafb5bc06af449724a8b",
+    "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+    "general_joint_data.py": "389474486bfcbd4351538b29b0108049432bc29286f07f495611532351c5645b",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "material_damping.py": "0085c123f875fc51682e49a777489ab4c03552c51bf5875ef8e141c6021b3a15",
+    "general_joint_scene.py": "65fb331eccade4317b43e9c171d0b7d43e7bb5a1eb4260e7a5c06bd9bfa337d7",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "joint_coordinates.py": "3318bacb7d0f29a6e8315825389294bc6d15f0812aa5c12169c1678f823b2ba4",
+    "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "adapters.py": "45d0f50529d43eae5f2d8477611dd5a715be272852c8b35c5a170dd725ade462",
+    "mimic_constraint.py": "05b86ad4e2123722e9b016d0efaa0287e4cbf9bc42cd43248ad419965531da1e",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+    "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_collision.py": "8c09420703f70a987597f27ab66904d370621046f837521671f0e732acfefcf1",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+    "general_joint_export.py": "23edefec12ce8ab17b16a834cdb5036608be228091e1a17f418942b1c9556bc0",
+    "rigid_contact_solver.py": "d84b5886df40b365e6f938077d749c75f1f7accbef7f72f77b406bd7c30e7005",
+    "math3d.py": "3c51bf6b357723e1897927514cb52250050fd302494e66ae268b681a817d99a6",
+    "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "protected_response.py": "302765b9a2626ead40ba2ccc559ab424ce790cc6a0159adbe1b7ad41383d89eb",
+    "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "contact_observables.py": "04aca72d9b325f08a48a15e3dec41885c021d67545692d54f849b53504a2cede",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "mixed_physics.py": "38eae86f2b27d4c48a4fb4faf18c0687a184eb381212e319eed2662a3f74510e"
+  },
+  "completed_updates": 96,
+  "selected_step": 96,
+  "sampled_updates": {
+    "rigid_contact_train_default": 12,
+    "balance_bird_train_default": 12,
+    "domino_spiral_train_default": 12,
+    "basic_shapes_train_default": 12,
+    "basic_joints_train_default": 12,
+    "mimic_default.npz_train_default": 12,
+    "newton_cradle_train_default": 12,
+    "conveyor_forces_train_default": 12
+  },
+  "selected_checkpoint_sampled_updates": {
+    "rigid_contact_train_default": 12,
+    "balance_bird_train_default": 12,
+    "domino_spiral_train_default": 12,
+    "basic_shapes_train_default": 12,
+    "basic_joints_train_default": 12,
+    "mimic_default.npz_train_default": 12,
+    "newton_cradle_train_default": 12,
+    "conveyor_forces_train_default": 12
+  },
+  "seconds": 64.58011330710724,
+  "best_relative_validation_score": 0.9999698642588223,
+  "frozen_active_parameters_bitexact": true
+}

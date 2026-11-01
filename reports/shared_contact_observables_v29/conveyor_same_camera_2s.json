@@ -1,0 +1,11 @@
+{
+  "status": "OFFLINE_SAME_CAMERA_RENDERED",
+  "role": "Offline pose visualization only, not a model execution or live inference claim",
+  "physical_seconds": 2.0,
+  "original_asset_and_camera": true,
+  "reference_sha256": "5691b7192a5dfbd466176fbc718720c5eb9f16199fe7383580da7d2144615d74",
+  "model_trajectory_sha256": "4b67b2ca09fe723c2f6139e8da851735a98f4db4a3111c81a576590e529e9882",
+  "full_vbd_calls_during_render": 0,
+  "teacher_reads_during_offline_render": 1,
+  "scope": "Actual live inference evidence remains in conveyor_forces_180.json and live_conveyor_120.json, both with zero teacher reads. This offline comparison displays the already recorded model/reference poses."
+}

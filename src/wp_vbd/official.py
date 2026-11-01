@@ -16,10 +16,11 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
     original=newton.solvers.SolverVBD
     configurations=[]
 
-    class InferenceOnly:
+    class InferenceOnly(newton.solvers.SolverBase):
         register_custom_attributes=original.register_custom_attributes
+        SUPPORTED_OBSERVABLES=frozenset({newton.solvers.SolverBase.ObservableKind.CONTACT_F})
         def __init__(self,model,*args,**kwargs):
-            self.model=model;self.device=model.device;self.iterations=kwargs.get('iterations',10)
+            super().__init__(model);self.iterations=kwargs.get('iterations',10)
             self.contacts=None
         def step(self,*args,**kwargs):raise RuntimeError('Full VBD is forbidden in inference construction')
 

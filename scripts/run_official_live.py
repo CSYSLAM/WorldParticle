@@ -11,7 +11,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact','contacts.example_balance_bird','contacts.example_domino_spiral','basic.example_basic_shapes')
-GENERAL_JOINT_DEMOS=('basic.example_basic_joints','basic.example_basic_mimic_joint','contacts.example_newton_cradle')
+GENERAL_JOINT_DEMOS=('basic.example_basic_joints','basic.example_basic_mimic_joint','contacts.example_newton_cradle','basic.example_basic_conveyor_forces')
 RIGID_BACKENDS=(*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS)
 
 
@@ -20,6 +20,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     for name,unit in [('joint-linear-ke','N/m'),('joint-angular-ke','Nm/rad'),('joint-linear-kd','Ns/m'),('joint-angular-kd','Nms/rad')]:p.add_argument('--'+name,type=float,help='Absolute finite joint material override in '+unit)
     p.add_argument('--contact-damping',type=float,help='Absolute shape kd override for the rigid-contact research backend')
+    p.add_argument('--contact-stiffness',type=float,help='Absolute shape contact ke override [N/m]')
+    p.add_argument('--motor-friction',type=float,help='Conveyor motor traction coefficient, separate from shape friction')
+    p.add_argument('--belt-speed-scale',type=float,default=1.,help='Scale authored conveyor velocity fields while preserving the startup ramp')
     p.add_argument('--pitch',type=float,help='Lead-screw pitch in m/revolution for basic_mimic_joint')
     p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference supports the rigid contact/joint research backends')
@@ -28,6 +31,9 @@ def main():
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
     if a.pitch is not None and a.demo!='basic.example_basic_mimic_joint':p.error('--pitch requires the lead-screw mimic demo')
+    if (a.motor_friction is not None or a.belt_speed_scale!=1.) and a.demo!='basic.example_basic_conveyor_forces':p.error('Motor traction and belt speed require the conveyor-force demo')
+    if a.contact_stiffness is not None and (a.demo not in RIGID_BACKENDS or not 0<=a.contact_stiffness<float('inf')):p.error('Contact stiffness requires a rigid backend and a finite nonnegative value')
+    if a.motor_friction is not None and not 0<=a.motor_friction<float('inf') or not 0<=a.belt_speed_scale<float('inf'):p.error('Motor coefficients must be finite and nonnegative')
     if a.trajectory_output and not a.headless:p.error('--trajectory-output currently requires headless inference without parameter resets')
     if a.trajectory_output and a.trajectory_output.exists():raise FileExistsError('Diagnostic trajectories are immutable')
     if a.device=='cpu' and a.demo not in RIGID_BACKENDS:p.error('--device cpu currently requires a rigid contact/joint research backend')
@@ -41,6 +47,7 @@ def main():
     if a.demo in RIGID_BACKENDS:
         implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('rigid_contact*.py')})
         implementation['rigid_collision.py']=hashlib.sha256((ROOT/'src/wp_vbd/rigid_collision.py').read_bytes()).hexdigest()
+        for name in ('official.py','contact_observables.py'):implementation[name]=hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest()
     if a.demo in GENERAL_JOINT_DEMOS:
         implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('general_joint*.py')})
         implementation['mimic_constraint.py']=hashlib.sha256((ROOT/'src/wp_vbd/mimic_constraint.py').read_bytes()).hexdigest()
@@ -80,6 +87,7 @@ def main():
     def build_live(scale,friction,lambda_scale=1.,damping_scale=1.):
         if not all(np.isfinite(v) for v in (scale,lambda_scale,damping_scale)) or scale<=0 or min(lambda_scale,damping_scale)<0 or friction is not None and (not np.isfinite(friction) or friction<0):raise ValueError('Invalid material/friction parameter')
         if a.contact_damping is not None and (not np.isfinite(a.contact_damping) or a.contact_damping<0):raise ValueError('Contact damping must be finite and nonnegative')
+        if any(value is not None and (not np.isfinite(value) or value<0) for value in (a.contact_stiffness,a.motor_friction)) or not np.isfinite(a.belt_speed_scale) or a.belt_speed_scale<0:raise ValueError('Contact stiffness, motor traction and belt speed must be finite and nonnegative')
         # Restore signatures for constructor argument introspection. The
         # helper substitutes InferenceOnly before constructing the Example.
         newton.solvers.SolverVBD.__init__=original_init;newton.solvers.SolverVBD.step=original_step
@@ -100,6 +108,10 @@ def main():
         if friction is not None:
             fresh.model.soft_contact_mu=friction
             value=fresh.model.shape_material_mu.numpy();value[:]=friction;fresh.model.shape_material_mu.assign(value)
+        if a.motor_friction is not None:fresh.conveyor.conv_friction.assign(np.full_like(fresh.conveyor.conv_friction.numpy(),a.motor_friction))
+        if a.demo=='basic.example_basic_conveyor_forces':
+            for field in ('conv_const_vel','conv_pivot_angvel'):
+                array=getattr(fresh.conveyor,field);array.assign(array.numpy()*a.belt_speed_scale)
         if a.demo in GENERAL_JOINT_DEMOS:
             from wp_vbd.general_joint_scene import export_model as export_joint_model
             from wp_vbd.general_joint_runtime import JointExampleSolver
@@ -115,14 +127,18 @@ def main():
             fresh.model.joint_target_ke.assign(fresh.model.joint_target_ke.numpy()*scale)
             fresh.model.joint_target_kd.assign(fresh.model.joint_target_kd.numpy()*damping_scale)
             if a.contact_damping is not None:fresh.model.shape_material_kd.assign(np.full_like(fresh.model.shape_material_kd.numpy(),a.contact_damping))
-            scene=export_joint_model(fresh.model,configuration,a.demo,newton,fresh.sim_dt,a.device);metadata=scene.metadata
+            if a.contact_stiffness is not None:fresh.model.shape_material_ke.assign(np.full_like(fresh.model.shape_material_ke.numpy(),a.contact_stiffness))
+            native_observables=getattr(fresh,'solver_observables',None)
+            scene=export_joint_model(fresh.model,configuration,a.demo,newton,fresh.sim_dt,a.device,native_contact_export=native_observables is not None);metadata=scene.metadata
             scene.site_mu=wp.to_torch(fresh.model.shape_material_mu).double()
             state=scene.initial_state(fresh.model,wp);learned=JointExampleSolver(model,scene,state,fresh.sim_dt,wp,newton,fresh.model,learned=not a.disable_learning)
+            if native_observables is not None:fresh.solver_observables=learned.observables(contacts=fresh.contacts,kinds=native_observables.kinds)
         elif a.demo in RIGID_CONTACT_DEMOS:
             from wp_vbd.rigid_contact_scene import export_model,RigidContactScene
             from wp_vbd.rigid_contact_runtime import ContactExampleSolver
             if lambda_scale!=1.:raise ValueError('Lamé lambda is not a rigid contact parameter; use material scale for shape contact ke')
             fresh.model.shape_material_ke.assign(fresh.model.shape_material_ke.numpy()*scale)
+            if a.contact_stiffness is not None:fresh.model.shape_material_ke.assign(np.full_like(fresh.model.shape_material_ke.numpy(),a.contact_stiffness))
             kd=fresh.model.shape_material_kd.numpy()*damping_scale
             if a.contact_damping is not None:kd[:]=a.contact_damping
             fresh.model.shape_material_kd.assign(kd)
@@ -139,6 +155,8 @@ def main():
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         fresh.solver=learned
         fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction,'contact_damping_override':a.contact_damping if a.demo in RIGID_CONTACT_DEMOS else None}
+        if a.demo in RIGID_BACKENDS:fresh.applied_material_parameters['contact_stiffness_override']=a.contact_stiffness
+        if a.demo=='basic.example_basic_conveyor_forces':fresh.applied_material_parameters.update(motor_friction_override=a.motor_friction,belt_speed_scale=a.belt_speed_scale)
         if a.demo in GENERAL_JOINT_DEMOS:
             fresh.applied_material_parameters.update({name:configuration['rigid_'+name] for name in joint_overrides})
             fresh.applied_material_parameters['contact_damping_override']=a.contact_damping
@@ -172,15 +190,28 @@ def main():
     friction_override_requested=a.friction is not None;contact_damping_override_requested=a.contact_damping is not None
     pending_joint={name:solver.scene.metadata['solver_configuration']['rigid_'+name] for name in joint_overrides} if a.demo in GENERAL_JOINT_DEMOS else {}
     pending_pitch=getattr(example,'pitch',0.)
+    pending_contact_ke=a.contact_stiffness if a.contact_stiffness is not None else float(example.model.shape_material_ke.numpy()[0]) if a.demo in RIGID_BACKENDS else 0.
+    contact_ke_requested=a.contact_stiffness is not None
+    pending_motor_mu=float(example.conveyor.conv_friction.numpy()[0]) if a.demo=='basic.example_basic_conveyor_forces' else 0.
+    pending_belt_speed=a.belt_speed_scale;motor_mu_requested=a.motor_friction is not None
     joint_override_requested={name:value is not None for name,value in joint_overrides.items()}
     if not a.headless:
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
         def ui(imgui):
             nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,pending_contact_damping,pending_pitch,friction_override_requested,contact_damping_override_requested,needs_reset
+            nonlocal pending_contact_ke,contact_ke_requested,pending_motor_mu,pending_belt_speed,motor_mu_requested
             imgui.text('Physical vector subspace' if a.physical_vector else 'Physical ablation: neural response disabled' if a.disable_learning else 'Shared learned inference')
             imgui.text_wrapped(a.demo)
             imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
             imgui.text(f'Authored h: {example.sim_dt:g}')
+            if a.demo=='basic.example_basic_conveyor_forces':
+                imgui.set_next_item_width(260)
+                changed,pending_motor_mu=imgui.input_float('Motor traction mu',pending_motor_mu,.1,0.,'%.3f');motor_mu_requested|=changed
+                imgui.set_next_item_width(260)
+                _,pending_belt_speed=imgui.input_float('Belt speed scale',pending_belt_speed,.1,0.,'%.3f')
+            if a.demo in RIGID_BACKENDS:
+                imgui.set_next_item_width(260)
+                changed,pending_contact_ke=imgui.input_float('Contact ke override [N/m]',pending_contact_ke,100.,0.,'%.3g');contact_ke_requested|=changed
             if a.demo=='basic.example_basic_mimic_joint':
                 imgui.set_next_item_width(260)
                 _,pending_pitch=imgui.input_float('Screw pitch [m/rev]',pending_pitch,.1,0.,'%.3f')
@@ -215,6 +246,9 @@ def main():
             if needs_reset:
                 try:
                     if contact_damping_override_requested:a.contact_damping=pending_contact_damping
+                    if contact_ke_requested:a.contact_stiffness=pending_contact_ke
+                    if motor_mu_requested:a.motor_friction=pending_motor_mu
+                    a.belt_speed_scale=pending_belt_speed
                     if a.demo=='basic.example_basic_mimic_joint':a.pitch=pending_pitch
                     for name,requested in joint_override_requested.items():
                         if requested:setattr(a,name,pending_joint[name])
@@ -224,7 +258,9 @@ def main():
                 needs_reset=False
             if viewer.should_step() and not failure:
                 try:
-                    with scope():example.step()
+                    with scope():
+                        example.step()
+                        if (a.test_final or a.demo=='basic.example_basic_conveyor_forces') and hasattr(example,'test_post_step'):example.test_post_step()
                     frames+=1
                     record_frame()
                     if a.headless and frames%60==0:print(f'progress {a.demo}: {frames} frames, {solver.steps} physical substeps, t={example.sim_time:.3f}s',flush=True)
@@ -271,10 +307,13 @@ def main():
         report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
     if a.demo in GENERAL_JOINT_DEMOS:
-        label='newton_cradle_train_default' if a.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
+        label='conveyor_forces_train_default' if a.demo=='basic.example_basic_conveyor_forces' else 'newton_cradle_train_default' if a.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
         report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get(label,0)
         report['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if report['joint_training_samples_in_selected_trial'] else 'UNTRAINED_JOINT_TRANSFER'
         report['joint_history_contract']=solver.scene.metadata['joint_history_contract'];report['joint_angle_prev']=solver.history['joint_angle_prev'].cpu().tolist();report['collision_queries']=solver.oracle.queries
+        if solver.scene.metadata.get('native_contact_export'):
+            report['native_contact_export_contract']=solver.scene.metadata['native_contact_export'];report['contact_exports']=solver.contact_exports
+            report['conveyor_task']={'minimum_maximum_travel_m':float(np.min(example.max_travel)),'maximum_travel_by_body_m':example.max_travel.tolist(),'mean_final_speed_m_per_s':float(np.linalg.norm(example.state_0.body_qd.numpy()[example.tracked_bodies,:3],axis=1).mean()),'final_contact_force_norm':float(np.linalg.norm(example.solver_observables.contact_f.numpy()))}
         if a.demo=='basic.example_basic_mimic_joint':
             report['ideal_mimic_contract']=solver.scene.metadata['ideal_mimic_contract']
             report['mimic_task']={name:getattr(example,name) for name in ('pitch','coupling_ratio','max_abs_screw_angle','max_abs_coupling_error','screw_angle','nut_travel')}

@@ -45,8 +45,10 @@ def main():
         values=example.model.shape_material_mu.numpy();values[:]=args.friction;example.model.shape_material_mu.assign(values)
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD forbidden in joint inference')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
-    scene=export_model(example.model,configuration,args.demo,newton,example.sim_dt,args.device)
+    native_observables=getattr(example,'solver_observables',None)
+    scene=export_model(example.model,configuration,args.demo,newton,example.sim_dt,args.device,native_contact_export=native_observables is not None)
     solver=JointExampleSolver(model,scene,scene.initial_state(example.model,wp),example.sim_dt,wp,newton,example.model,learned=not args.disable_learning);example.solver=solver
+    if native_observables is not None:example.solver_observables=solver.observables(contacts=example.contacts,kinds=native_observables.kinds)
     stream=wp.stream_from_torch(torch.cuda.current_stream()) if args.device.startswith('cuda') else None
     def scope():return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
     begin=time.perf_counter();frames=0;failure=None;final='NOT_RUN';trajectory=[]
@@ -61,7 +63,9 @@ def main():
         while viewer.is_running() and frames<args.frames:
             try:
                 with scope():
-                    if viewer.should_step():example.step();frames+=1
+                    if viewer.should_step():
+                        example.step();frames+=1
+                        if (args.test_final or args.demo=='basic.example_basic_conveyor_forces') and hasattr(example,'test_post_step'):example.test_post_step()
                     example.render()
                 if frames%30==0:print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}',flush=True)
             except (RuntimeError,ValueError) as error:failure=str(error);break
@@ -73,12 +77,15 @@ def main():
             args.screenshot.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     finally:viewer.close()
     result={'status':'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED','demo':args.demo,'frames':frames,'requested_frames':args.frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'seconds':time.perf_counter()-begin,'checkpoint_sha256':hashlib.sha256(raw).hexdigest(),'failure':failure,'original_test_final':final,'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'learning_enabled':not args.disable_learning,'new_training_updates':0,'single_axis_history':solver.history['joint_angle_prev'].cpu().tolist(),'collision_queries':solver.oracle.queries,'source_controls_and_render_preserved':True,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')},'scope':'Untrained joint-contract transfer unless separately documented. Finite objective joint law differs from the source linear projection approximation; no all-demo or realtime claim.'}
-    label='newton_cradle_train_default' if args.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if scene.mimic_spec is not None else 'basic_joints_train_default'
+    label='conveyor_forces_train_default' if args.demo=='basic.example_basic_conveyor_forces' else 'newton_cradle_train_default' if args.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if scene.mimic_spec is not None else 'basic_joints_train_default'
     result['current_trial_joint_training_samples']=stored.get('sampled_updates',{}).get(label,0)
     result['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if result['current_trial_joint_training_samples'] else 'UNTRAINED_JOINT_TRANSFER'
     result.pop('new_training_updates');result['optimizer_updates_during_inference']=0;result['checkpoint_selected_trial_updates']=stored.get('step',0) if stored.get('new_optimizer_updates')!=0 else 0
     result['applied_parameters']={name:configuration['rigid_'+name] for name in ('joint_linear_ke','joint_angular_ke','joint_linear_kd','joint_angular_kd')};result['applied_parameters']['friction_override']=args.friction
     result['scope']='One shared checkpoint, objective finite joint/contact law and original native asset/control/render. Current training samples and actual native quality are separate; no all-demo or realtime claim.'
+    if native_observables is not None:
+        result['native_contact_export_contract']=scene.metadata['native_contact_export'];result['contact_exports']=solver.contact_exports
+        result['conveyor_task']={'minimum_maximum_travel_m':float(np.min(example.max_travel)),'maximum_travel_by_body_m':example.max_travel.tolist(),'mean_final_speed_m_per_s':float(np.linalg.norm(example.state_0.body_qd.numpy()[example.tracked_bodies,:3],axis=1).mean()),'final_contact_force_norm':float(np.linalg.norm(example.solver_observables.contact_f.numpy()))}
     if scene.mimic_spec is not None:
         result['mimic_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if result['current_trial_joint_training_samples'] else 'UNTRAINED_MIMIC_TRANSFER'
         result['ideal_mimic_contract']=scene.metadata['ideal_mimic_contract']

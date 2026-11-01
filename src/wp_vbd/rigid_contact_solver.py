@@ -137,4 +137,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
-    return output,{'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    if getattr(scene,'request_contact_wrench',False):
+        # This is the already evaluated last physical row, before its
+        # tangent multiplier is advanced. Re-evaluation would add a dual step.
+        empty=current.x.new_zeros(len(start.x),0,2,3)
+        diagnostic['contact_wrench']=torch.cat((updated.get('force',empty),updated.get('torque',empty)),-1).detach()
+    return output,diagnostic

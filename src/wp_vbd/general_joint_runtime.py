@@ -41,18 +41,21 @@ class JointExampleSolver(ContactExampleSolver):
 
     @torch.no_grad()
     def step(self,state_in,state_out,control,contacts,dt,*,observables=None):
-        if observables is not None:raise ValueError('Joint/contact impulse observables are not implemented')
+        from . import contact_observables as readout
+        readout.validate(self,observables,contacts)
         if dt!=self.dt:raise ValueError('Authored joint timestep changed')
         self.refresh(control)
         start=self.read(state_in);self.last_input=start.detach()
         self.scene.candidates=self.oracle.query(start);self.scene.geometry_oracle=self.oracle
         wrench=self.wp.to_torch(state_in.body_f).double();zero=start.x.new_zeros(1,1,3)
         force=torch.cat((wrench[:,:3][None],zero),1);torque=torch.cat((wrench[:,3:][None],zero),1)
-        output,diagnostic=self.model(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
+        output,diagnostic=self.network(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
         self.last_diagnostic=diagnostic;self.last_output=output.detach()
         if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Joint proposal rejected at substep {self.steps}: {diagnostic["iterations"]}')
+        prepared=readout.prepare(self,diagnostic,contacts,observables)
         n=self.scene.world;pose=self.wp.to_torch(state_out.body_q);velocity=self.wp.to_torch(state_out.body_qd)
         pose[:,:3].copy_(output.x[0,:n]-so3.rotate(output.q[0,:n],self.scene.body_com[:n]));pose[:,3:].copy_(output.q[0,:n])
         velocity[:,:3].copy_(output.v[0,:n]);velocity[:,3:].copy_(output.omega[0,:n])
+        readout.commit(self,prepared,contacts,observables)
         self.history={key:value.clone() for key,value in output.history.items()};self.steps+=1
         if self.on_substep is not None:self.on_substep(state_out)

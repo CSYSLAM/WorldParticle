@@ -1,6 +1,7 @@
 """Independent expanded collision query and bounded pose-motion envelope."""
 import copy
 import torch
+from newton.solvers import SolverBase
 from . import math3d as so3
 from .data import State
 from .rigid_collision import RigidContacts
@@ -37,12 +38,18 @@ class CollisionOracle:
         return valid,travel
 
 
-class ContactExampleSolver:
+class ContactExampleSolver(SolverBase):
     """Native State I/O with geometry queries, never a VBD constructor/step."""
     def __init__(self,model,scene,initial,dt,wp,newton,source_model,*,learned=True):
-        self.model=model;self.scene=scene;self.dt=dt;self.wp=wp;self.learned=learned
+        super().__init__(source_model)
+        self.network=model;self.source_model=source_model;self.scene=scene;self.dt=dt;self.wp=wp;self.learned=learned
         self.oracle=CollisionOracle(source_model,scene,wp,newton)
-        self.steps=0;self.on_substep=None;self.last_diagnostic=None
+        self.steps=0;self.on_substep=None;self.last_diagnostic=None;self.contact_exports=0
+
+    @property
+    def supported_observables(self):
+        from .contact_observables import enabled
+        return frozenset({self.ObservableKind.CONTACT_F}) if enabled(self.scene) else frozenset()
 
     def read(self,state):
         pose=self.wp.to_torch(state.body_q).double();q=so3.normalize(pose[:,3:]);n=len(pose)
@@ -51,16 +58,19 @@ class ContactExampleSolver:
 
     @torch.no_grad()
     def step(self,state_in,state_out,control,contacts,dt,*,observables=None):
-        if observables is not None:raise ValueError('Contact observables require explicit constitutive and neural impulse accounting')
+        from . import contact_observables as readout
+        readout.validate(self,observables,contacts)
         if dt!=self.dt:raise ValueError('Authored contact timestep changed')
         start=self.read(state_in);candidates=self.oracle.query(start)
         self.scene.candidates=candidates;self.scene.geometry_oracle=self.oracle
         wrench=self.wp.to_torch(state_in.body_f).double();zero=start.x.new_zeros(1,1,3)
         force=torch.cat((wrench[:,:3][None],zero),1);torque=torch.cat((wrench[:,3:][None],zero),1)
-        result,diagnostic=self.model(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
+        result,diagnostic=self.network(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
         self.last_diagnostic=diagnostic
         if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Contact proposal rejected at substep {self.steps}: {diagnostic["iterations"]}; finite={diagnostic["finite"]}')
+        prepared=readout.prepare(self,diagnostic,contacts,observables)
         n=self.scene.world;pose=self.wp.to_torch(state_out.body_q);velocity=self.wp.to_torch(state_out.body_qd)
         pose[:,:3].copy_(result.x[0,:n]-so3.rotate(result.q[0,:n],self.scene.body_com[:n]));pose[:,3:].copy_(result.q[0,:n])
-        velocity[:,:3].copy_(result.v[0,:n]);velocity[:,3:].copy_(result.omega[0,:n]);self.steps+=1
+        velocity[:,:3].copy_(result.v[0,:n]);velocity[:,3:].copy_(result.omega[0,:n])
+        readout.commit(self,prepared,contacts,observables);self.steps+=1
         if self.on_substep is not None:self.on_substep(state_out)

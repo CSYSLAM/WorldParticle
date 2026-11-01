@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "native_conveyor_constructed_without_vbd": true,
+  "actual_final_row_wrenches_match_native_slots_bitexact": true,
+  "requested_padding_and_empty_rows_zero": true,
+  "omitted_fields_unchanged": true,
+  "readout_does_not_change_pose_velocity_or_solver_budget": true,
+  "failure_rolls_back_pose_velocity_winding_steps_geometry_and_forces": true,
+  "native_capacity_overflow_rejected_before_commit": true,
+  "vbd_calls": {
+    "constructor": 0,
+    "step": 0,
+    "export": 0
+  },
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "official.py": "ba88d1684ca69d23a979823bb166ff7a56e1c19a1eec41cb4a415e344b0907ec",
+    "contact_observables.py": "501c8e677fb76d7e1d680b7ab7ca5245eaf08a49125544f8f6b0ef6eb18a2f9a",
+    "rigid_contact_runtime.py": "0ce8542f65a06247a0fbdeb804b6f5ba1c3145ec51555279a7e1f2c5761ede8e",
+    "general_joint_runtime.py": "5c9967f22be760699398624f2a03d0d5a1a238556c4c99489e4b27876d028c29",
+    "rigid_contact_solver.py": "d84b5886df40b365e6f938077d749c75f1f7accbef7f72f77b406bd7c30e7005"
+  },
+  "scope": "Native interface and actual small physical step. Full conveyor behavior, controller history/restart, selected shared training and realtime remain separate gates.",
+  "device": "cpu",
+  "private_staging_alias_rejected_before_query": true
+}

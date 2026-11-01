@@ -16,6 +16,7 @@ def main():
     assert hashlib.sha256(checkpoint.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
     cases=[('rigid_300','run_rigid_contact_live.py','vbd.example_vbd_rigid_rigid_contact',300,[]),('basic_shapes_300','run_rigid_contact_live.py','basic.example_basic_shapes',300,[]),('bird_120','run_rigid_contact_live.py','contacts.example_balance_bird',120,[]),('domino_120','run_rigid_contact_live.py','contacts.example_domino_spiral',120,[]),('basic_joints_120','run_general_joint_live.py','basic.example_basic_joints',120,[]),('mimic_default_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,[]),('mimic_negative_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,['--pitch','-1.2'])]
     if 'contacts.example_newton_cradle' in frozen['trained_official_demos']:cases.append(('cradle_120','run_general_joint_live.py','contacts.example_newton_cradle',120,[]))
+    if 'basic.example_basic_conveyor_forces' in frozen['trained_official_demos']:cases.append(('conveyor_forces_180','run_general_joint_live.py','basic.example_basic_conveyor_forces',180,[]))
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
     for name,script,demo,frames,extra in cases:
         path=directory/(name+'.json')
@@ -38,7 +39,7 @@ def main():
             print('completed '+name+' '+str(passed),flush=True)
         running=pending
         if running:time.sleep(5)
-    result={'status':'ALL_AFFECTED_NATIVE_TASKS_PASS' if all(r['passed'] for r in results) else 'NATIVE_TASK_FAILURE','checkpoint_sha256':frozen['checkpoint_sha256'],'actual_trained_official_demos':frozen['trained_official_demo_count'],'cases':results,'seconds':time.monotonic()-begin,'full_vbd_prediction_calls':0,'teacher_trajectory_reads_during_prediction':0,'timing_conditions':'Concurrent single-thread CPU native tasks alongside serial GPU material task. No isolated performance benchmark.','scope':'Requested native tasks on the same trained weights; negative pitch is an additional parameter probe. Does not certify all 51, general D6 mimic or realtime.'}
+    result={'status':'ALL_AFFECTED_NATIVE_TASKS_PASS' if all(r['passed'] for r in results) else 'NATIVE_TASK_FAILURE','checkpoint_sha256':frozen['checkpoint_sha256'],'actual_trained_official_demos':frozen['trained_official_demo_count'],'cases':results,'seconds':time.monotonic()-begin,'full_vbd_prediction_calls':0,'teacher_trajectory_reads_during_prediction':0,'timing_conditions':'Concurrent single-thread CPU native tasks; other desktop/graphics activity is not isolated. No matched-baseline performance claim.','scope':'Requested native tasks on the same trained weights; negative pitch is an additional parameter probe. Does not certify all 51, general D6 mimic or realtime.'}
     (directory/'affected_native_summary.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2),flush=True)
     if result['status']!='ALL_AFFECTED_NATIVE_TASKS_PASS':sys.exit(1)
 

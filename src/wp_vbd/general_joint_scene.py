@@ -13,7 +13,7 @@ from .rigid_contact_scene import RigidContactScene
 from .unified_graph import build_topology
 
 
-def export_model(model,configuration,identifier,newton,dt,device='cpu'):
+def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_contact_export=False):
     if model.particle_count or model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):raise ValueError('General joint prototype currently requires rigid-only assets without tendons')
     if configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:raise ValueError('Persistent contact and external ownership have separate admission gates')
     if np.any(model.body_flags.numpy()!=int(newton.BodyFlags.DYNAMIC)):raise ValueError('Prescribed/disabled body motion needs a separate kinematic path; inverse mass alone does not define ownership')
@@ -32,6 +32,7 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu'):
     if alpha is None:alpha=configuration.get('rigid_avbd_alpha') or 0.
     metadata={'contract':'rigid_joint_contact_finite_v26','family':'mixed','official_demo':identifier,'dt':dt,'particle_count':0,'body_count':model.body_count,'contact_alpha':alpha,'friction_epsilon':configuration['friction_epsilon'],'solver_configuration':configuration,'contacts':'rigid_shape','body_position_representation':'com','cross_step_contact_history':False,'joint_history_contract':'single_axis_winding_v26','scope':'Experimental objective finite joint constitutive fixed point, stateless Coulomb contacts; source linear projection/damping approximation differs.'}
     if len(mimic.pairs):metadata['ideal_mimic_contract']='scalar_mass_tangent_v27'
+    if native_contact_export:metadata['native_contact_export']='expanded_rigid_stateless_v29'
     return JointContactScene(values,metadata,spec,device,mimic_spec=mimic if len(mimic.pairs) else None)
 
 
