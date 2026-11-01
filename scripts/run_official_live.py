@@ -11,27 +11,35 @@ import time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact','contacts.example_balance_bird','contacts.example_domino_spiral','basic.example_basic_shapes')
+GENERAL_JOINT_DEMOS=('basic.example_basic_joints',)
+RIGID_BACKENDS=(*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS)
 
 
 def main():
     from wp_vbd.official_adapter import ADMITTED
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
+    for name,unit in [('joint-linear-ke','N/m'),('joint-angular-ke','Nm/rad'),('joint-linear-kd','Ns/m'),('joint-angular-kd','Nms/rad')]:p.add_argument('--'+name,type=float,help='Absolute finite joint material override in '+unit)
     p.add_argument('--contact-damping',type=float,help='Absolute shape kd override for the rigid-contact research backend')
     p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
-    p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference currently supports the rigid-contact research backend')
+    p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference supports the rigid contact/joint research backends')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
     if a.trajectory_output and not a.headless:p.error('--trajectory-output currently requires headless inference without parameter resets')
     if a.trajectory_output and a.trajectory_output.exists():raise FileExistsError('Diagnostic trajectories are immutable')
-    if a.device=='cpu' and a.demo not in RIGID_CONTACT_DEMOS:p.error('--device cpu currently requires the rigid-contact research backend')
-    if a.contact_damping is not None and (a.demo not in RIGID_CONTACT_DEMOS or not 0<=a.contact_damping<float('inf')):p.error('--contact-damping requires a rigid-contact demo and a finite nonnegative value')
+    if a.device=='cpu' and a.demo not in RIGID_BACKENDS:p.error('--device cpu currently requires a rigid contact/joint research backend')
+    if a.contact_damping is not None and (a.demo not in RIGID_BACKENDS or not 0<=a.contact_damping<float('inf')):p.error('--contact-damping requires a rigid contact/joint demo and a finite nonnegative value')
+    joint_overrides={name:getattr(a,name) for name in ('joint_linear_ke','joint_angular_ke','joint_linear_kd','joint_angular_kd')}
+    if any(value is not None for value in joint_overrides.values()) and a.demo not in GENERAL_JOINT_DEMOS:p.error('Joint material overrides require a general-joint demo')
+    if any(value is not None and not 0<=value<float('inf') for value in joint_overrides.values()):p.error('Joint material coefficients must be finite and nonnegative')
     if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
-    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py')}
-    if a.demo in RIGID_CONTACT_DEMOS:
+    runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py','constitutive_coarse.py')}
+    if a.demo in RIGID_BACKENDS:
         implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('rigid_contact*.py')})
         implementation['rigid_collision.py']=hashlib.sha256((ROOT/'src/wp_vbd/rigid_collision.py').read_bytes()).hexdigest()
+    if a.demo in GENERAL_JOINT_DEMOS:implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('general_joint*.py')})
     import numpy as np
     import torch
     import warp as wp
@@ -45,7 +53,7 @@ def main():
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
     checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True,map_location=a.device);model=MixedSolver(stored['config']['model']).to(a.device).eval();model.load_state_dict(stored['model'])
-    if a.demo in RIGID_CONTACT_DEMOS and not model.config.get('shared_hierarchy'):p.error('The rigid-contact research backend requires a shared hierarchy checkpoint (v20 or newer)')
+    if a.demo in RIGID_BACKENDS and not model.config.get('shared_hierarchy'):p.error('The rigid contact/joint research backend requires a shared hierarchy checkpoint (v20 or newer)')
     if a.disable_hierarchy:
         if not stored['config']['model'].get('shared_hierarchy'):p.error('Hierarchical checkpoint required')
         if a.disable_learning or a.physical_vector:p.error('Hierarchy ablation retains the remaining neural response')
@@ -80,7 +88,25 @@ def main():
         if friction is not None:
             fresh.model.soft_contact_mu=friction
             value=fresh.model.shape_material_mu.numpy();value[:]=friction;fresh.model.shape_material_mu.assign(value)
-        if a.demo in RIGID_CONTACT_DEMOS:
+        if a.demo in GENERAL_JOINT_DEMOS:
+            from wp_vbd.general_joint_scene import export_model as export_joint_model
+            from wp_vbd.general_joint_runtime import JointExampleSolver
+            if lambda_scale!=1.:raise ValueError('Lamé lambda is not a rigid-joint parameter')
+            configuration=solvers[0][1].copy()
+            for key in ('rigid_joint_linear_ke','rigid_joint_angular_ke'):configuration[key]*=scale
+            for key in ('rigid_joint_linear_kd','rigid_joint_angular_kd'):configuration[key]*=damping_scale
+            for name in joint_overrides:
+                value=getattr(a,name)
+                if value is not None:
+                    if not np.isfinite(value) or value<0:raise ValueError('Invalid joint material override')
+                    configuration['rigid_'+name]=value
+            fresh.model.joint_target_ke.assign(fresh.model.joint_target_ke.numpy()*scale)
+            fresh.model.joint_target_kd.assign(fresh.model.joint_target_kd.numpy()*damping_scale)
+            if a.contact_damping is not None:fresh.model.shape_material_kd.assign(np.full_like(fresh.model.shape_material_kd.numpy(),a.contact_damping))
+            scene=export_joint_model(fresh.model,configuration,a.demo,newton,fresh.sim_dt,a.device);metadata=scene.metadata
+            scene.site_mu=wp.to_torch(fresh.model.shape_material_mu).double()
+            state=scene.initial_state(fresh.model,wp);learned=JointExampleSolver(model,scene,state,fresh.sim_dt,wp,newton,fresh.model,learned=not a.disable_learning)
+        elif a.demo in RIGID_CONTACT_DEMOS:
             from wp_vbd.rigid_contact_scene import export_model,RigidContactScene
             from wp_vbd.rigid_contact_runtime import ContactExampleSolver
             if lambda_scale!=1.:raise ValueError('Lamé lambda is not a rigid contact parameter; use material scale for shape contact ke')
@@ -101,6 +127,9 @@ def main():
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         fresh.solver=learned
         fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction,'contact_damping_override':a.contact_damping if a.demo in RIGID_CONTACT_DEMOS else None}
+        if a.demo in GENERAL_JOINT_DEMOS:
+            fresh.applied_material_parameters.update({name:configuration['rigid_'+name] for name in joint_overrides})
+            fresh.applied_material_parameters['contact_damping_override']=a.contact_damping
         if not a.headless:
             # Draw each accepted physical substep while preserving the
             # original frame/controller clock and original render method.
@@ -113,7 +142,7 @@ def main():
             learned.on_substep=show_substep
         return fresh,learned
     example,solver=build_live(a.material_scale,a.friction,a.lambda_scale,a.damping_scale)
-    if not a.headless and a.demo not in RIGID_CONTACT_DEMOS:
+    if not a.headless and a.demo not in RIGID_BACKENDS:
         positions=solver.scene.rest_x;center=positions.mean(0).cpu().numpy()
         distance=max(.85,1.1*float((positions.amax(0)-positions.amin(0)).norm()))
         viewer.set_camera(wp.vec3(*(center+np.array([distance,-distance,.8*distance]))));viewer.camera.look_at(center)
@@ -129,6 +158,8 @@ def main():
     pending_lambda=a.lambda_scale;pending_damping=a.damping_scale
     pending_contact_damping=a.contact_damping if a.contact_damping is not None else 0.
     friction_override_requested=a.friction is not None;contact_damping_override_requested=a.contact_damping is not None
+    pending_joint={name:solver.scene.metadata['solver_configuration']['rigid_'+name] for name in joint_overrides} if a.demo in GENERAL_JOINT_DEMOS else {}
+    joint_override_requested={name:value is not None for name,value in joint_overrides.items()}
     if not a.headless:
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
         def ui(imgui):
@@ -138,7 +169,11 @@ def main():
             imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
             imgui.text(f'Authored h: {example.sim_dt:g}')
             imgui.set_next_item_width(260)
-            _,pending_scale=imgui.input_float('Contact stiffness scale' if a.demo in RIGID_CONTACT_DEMOS else 'Material scale',pending_scale,.05,0.,'%.3f')
+            _,pending_scale=imgui.input_float('Contact stiffness scale' if a.demo in RIGID_CONTACT_DEMOS else 'Joint stiffness scale' if a.demo in GENERAL_JOINT_DEMOS else 'Material scale',pending_scale,.05,0.,'%.3f')
+            if a.demo in GENERAL_JOINT_DEMOS:
+                for name,label in [('joint_linear_ke','Linear ke [N/m]'),('joint_angular_ke','Angular ke [Nm/rad]'),('joint_linear_kd','Linear kd [Ns/m]'),('joint_angular_kd','Angular kd [Nms/rad]')]:
+                    imgui.set_next_item_width(260)
+                    changed,pending_joint[name]=imgui.input_float(label,pending_joint[name],.05,0.,'%.3g');joint_override_requested[name]|=changed
             if solver.scene.metadata.get('particle_count',0)>0:
                 imgui.set_next_item_width(260)
                 _,pending_lambda=imgui.input_float('Lambda scale',pending_lambda,.05,0.,'%.3f')
@@ -162,7 +197,10 @@ def main():
             if needs_reset:
                 try:
                     if contact_damping_override_requested:a.contact_damping=pending_contact_damping
+                    for name,requested in joint_override_requested.items():
+                        if requested:setattr(a,name,pending_joint[name])
                     example,solver=build_live(pending_scale,pending_friction if friction_override_requested and len(solver.scene.site_mu) else None,pending_lambda,pending_damping);failure=None;resets+=1
+                    if a.demo in GENERAL_JOINT_DEMOS:pending_joint.update({name:solver.scene.metadata['solver_configuration']['rigid_'+name] for name in pending_joint})
                 except (ValueError,RuntimeError) as error:failure=str(error)
                 needs_reset=False
             if viewer.should_step() and not failure:
@@ -189,6 +227,9 @@ def main():
                 task_metrics={'tip_dz_dx_dy':example._measured_tip_state()}
             elif hasattr(example,'_metrics'):
                 task_metrics={case['label']:example._metrics(case) for case in example.cases}
+            elif hasattr(example,'measure_area_ratios'):
+                source_module=sys.modules[type(example).__module__]
+                task_metrics={'poisson_ratios':example.POISSON_RATIOS,'measured_area_ratios':example.measure_area_ratios(),'theoretical_area_ratios':[source_module._theoretical_area_ratio(example.STRETCH,nu) for nu in example.POISSON_RATIOS],'authored_stretch':example.STRETCH,'ramp_frames':example.RAMP_FRAMES,'ramp_completed':frames>=example.RAMP_FRAMES}
             if task_metrics is not None:task_metrics=json.loads(json.dumps(task_metrics,default=lambda value:value.tolist()))
         if a.screenshot and not a.headless and viewer.is_running():
             from PIL import Image
@@ -201,6 +242,7 @@ def main():
         np.savez_compressed(a.trajectory_output,physical_substep=np.asarray([r[0] for r in trajectory]),particle_x=np.stack([r[1] for r in trajectory]),body_pose=np.stack([r[2] for r in trajectory]),metadata=np.asarray(json.dumps({'demo':a.demo,'checkpoint_sha256':report['checkpoint_sha256'],'dt':example.sim_dt,'body_position_representation':'native_body_origin','purpose':'Offline behavior diagnostics; poses only, no complete restart history'})))
         report['trajectory_output']={'path':str(a.trajectory_output.resolve()),'sha256':hashlib.sha256(a.trajectory_output.read_bytes()).hexdigest(),'samples':len(trajectory),'purpose':'Offline pose comparison, no teacher input or restart claim','timing':'Per-frame observation copies included in seconds; final archive compression excluded'}
     report['applied_parameters']=example.applied_material_parameters
+    report['runner_source_sha256_at_start']=runner_sha256
     report['learning_enabled']=not (a.disable_learning or a.physical_vector)
     report['device']=a.device
     if a.demo in RIGID_CONTACT_DEMOS:
@@ -209,6 +251,10 @@ def main():
         report['collision_queries']=solver.oracle.queries
         report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
+    if a.demo in GENERAL_JOINT_DEMOS:
+        report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get('basic_joints_train_default',0)
+        report['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if report['joint_training_samples_in_selected_trial'] else 'UNTRAINED_JOINT_TRANSFER'
+        report['joint_history_contract']=solver.scene.metadata['joint_history_contract'];report['joint_angle_prev']=solver.history['joint_angle_prev'].cpu().tolist();report['collision_queries']=solver.oracle.queries
     report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned_without_hierarchy' if a.disable_hierarchy else 'learned'
     active_model=model.protected_response if model.config.get('protected_learning') else model
     report['active_neural_parameters']=sum(parameter.numel() for parameter in active_model.parameters()) if not (a.disable_learning or a.physical_vector) else 0

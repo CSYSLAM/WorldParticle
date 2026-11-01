@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "live_control_pose_changes": {
+    "drive_stiffness": 4.649162292480469e-06,
+    "pure_drive_damper": 5.245208740234375e-06,
+    "joint_effort": 6.67572021484375e-06
+  },
+  "native_pose_velocity_history_and_step_rollback_bitexact": true,
+  "full_turn_physical_steps": 90,
+  "full_turn_final_unwrapped_angle_radians": 7.033261990369383,
+  "winding_strictly_increasing": true,
+  "restart_after_40_steps_then_50_steps_bitexact": true,
+  "live_gravity_updates_physics": true,
+  "changed_mass_rejected_before_stale_physics": true,
+  "full_vbd_prediction_calls": 0,
+  "new_training_admissions": 0,
+  "runtime_sha256": "8934105579f696de3028e682dd1efb8603eae15534f8f3aa4dd3676e23ccf8bd",
+  "scope": "Complete native I/O/control/history lifecycle on basic-joints and a custom one-axis spin. Does not certify mimic, closed chains, all D6 singular paths, all demos or realtime."
+}

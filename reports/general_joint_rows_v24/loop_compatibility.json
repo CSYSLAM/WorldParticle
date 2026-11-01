@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "dataset": "rigid_contact_128.npz",
+      "index": 0,
+      "state_bitexact": true,
+      "accepted": true
+    },
+    {
+      "dataset": "rigid_contact_128.npz",
+      "index": 160,
+      "state_bitexact": true,
+      "accepted": true
+    },
+    {
+      "dataset": "domino_spiral_authored.npz",
+      "index": 600,
+      "state_bitexact": true,
+      "accepted": true
+    }
+  ],
+  "old_loop_sha256": "c6624e2dffb813f131ace5f8509459b32b14a6cf5458a321558f463fa39ad14c",
+  "new_loop_sha256": "8ebc2eff1cb064b236be47d0c3bcd346374d57dfa1de9ed427f82ad247c20fa0",
+  "full_vbd_prediction_calls": 0,
+  "scope": "Default contact path before/after adding the optional joint physics hook. Same physical input, collision snapshot, NN weights and budgets. No new training admission or speed claim."
+}

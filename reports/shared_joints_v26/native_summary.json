@@ -1,0 +1,59 @@
+{
+  "status": "FOUR_NATIVE_TASK_CHECKS_PASS",
+  "checkpoint_sha256": "ff3a009f568ee5093631a8df0737cbcc1dbec52e7be3dfdf95394e278b19e320",
+  "actual_trained_official_demos": 15,
+  "all_same_checkpoint": true,
+  "full_vbd_prediction_calls": 0,
+  "trajectory_files_read_during_prediction": 0,
+  "native_tasks": [
+    {
+      "demo": "vbd.example_vbd_rigid_rigid_contact",
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 5.0,
+      "test_final": "PASS",
+      "seconds": 89.85078243818134,
+      "simulation_to_wall_ratio": 0.05564781813046618
+    },
+    {
+      "demo": "basic.example_basic_shapes",
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 3.0,
+      "test_final": "PASS",
+      "seconds": 87.3607709039934,
+      "simulation_to_wall_ratio": 0.03434035630588586
+    },
+    {
+      "demo": "contacts.example_balance_bird",
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "test_final": "PASS",
+      "seconds": 48.31164728291333,
+      "simulation_to_wall_ratio": 0.04139788461958224
+    },
+    {
+      "demo": "contacts.example_domino_spiral",
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "test_final": "PASS",
+      "seconds": 103.00172351603396,
+      "simulation_to_wall_ratio": 0.019417150817759528
+    }
+  ],
+  "domino_at_two_physical_seconds": {
+    "model": {
+      "final_toppled": 18,
+      "ever_toppled": 18
+    },
+    "finite_budget_vbd": {
+      "final_toppled": 17,
+      "ever_toppled": 17
+    }
+  },
+  "teacher_sha256": "a56158014e4c844698c18544c2fa3f68414b7738516e442c4712177ab464c59d",
+  "scope": "Native final assertions and coarse propagation diagnostic at equal physical time. Reference is read only by this offline report. Does not certify all 51 demos, exact trajectory equality, contact-free interpenetration, held-out parameter generalization or physical realtime.",
+  "timing_conditions": "Concurrent CPU native scenarios alongside serial GPU material scenarios; observational times only, no isolated or matched-baseline performance claim."
+}

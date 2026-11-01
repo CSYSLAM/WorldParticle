@@ -22,20 +22,22 @@ def acceptance_groups(scene,c,depth,travel,*,labels=False):
     return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
 
 
-def choose(scene,current,start,update,tx,tq,context,frozen,alphas):
+def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None):
     c=context.contacts;oracle=scene.geometry_oracle
-    with torch.no_grad():before=merit(scene,current,start,tx,tq,context,frozen)
+    energy=merit if physics is None else physics.merit
+    grouping=acceptance_groups if physics is None else physics.acceptance_groups
+    with torch.no_grad():before=energy(scene,current,start,tx,tq,context,frozen)
     full=move(scene,current,update,torch.ones_like(current.x[...,0]))
     _,travel=oracle.motion(current,full)
     fast=bool(getattr(scene,'fast_rigid_contact',False))
-    groups=acceptance_groups(scene,c,frozen['raw_depth'],travel,labels=fast)
+    groups=grouping(scene,c,frozen['raw_depth'],travel,labels=fast)
     if fast:old_group=before.new_zeros(before.shape).index_add(1,groups,before)
     selected=torch.zeros_like(current.x[...,0],dtype=torch.bool);chosen=current
     used=torch.zeros_like(current.x[...,0])
     for alpha in alphas:
         candidate=move(scene,current,update,torch.full_like(used,alpha))
         motion_ok,_=oracle.motion(start,candidate)
-        with torch.no_grad():value=merit(scene,candidate,start,tx,tq,context,frozen)
+        with torch.no_grad():value=energy(scene,candidate,start,tx,tq,context,frozen)
         if fast:
             new_group=value.new_zeros(value.shape).index_add(1,groups,value)
             good=(new_group<=old_group+1e-12+old_group.abs()*1e-7)&motion_ok[:,None]&torch.isfinite(new_group)
@@ -52,32 +54,38 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas):
     return chosen,selected,used
 
 
-def step(model,scene,start,dt,learned,force,torque):
-    if len(start.x)!=1 or start.history is not None:raise ValueError('Initial rigid-contact contract requires batch1 and no cross-step contact warm start')
+def step(model,scene,start,dt,learned,force,torque,*,physics=None):
+    if len(start.x)!=1 or physics is None and start.history is not None:raise ValueError('Initial rigid-contact contract requires batch1 and no cross-step contact warm start')
+    begin_rows=begin if physics is None else physics.begin
+    evaluate_rows=rows if physics is None else physics.rows
+    evaluate_system=system if physics is None else physics.system
+    make_coarse=coarse if physics is None else physics.coarse
+    encode_relations=relation_features if physics is None else physics.relation_features
     if not hasattr(scene,'geometry_oracle') or not hasattr(scene,'candidates'):raise ValueError('Fresh collision snapshot and motion envelope are required')
     scene.use_exact_inertia=True
-    scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False))
+    scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) and physics is None
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
-    context=begin(scene,start,scene.candidates,dt)
+    if physics is not None:valid=valid&physics.predictor_domain(scene,start,forecast,model.config)
+    context=begin_rows(scene,start,scene.candidates,dt)
     current=start;feedback=torch.ones_like(start.x[...,0]);roots=torch.zeros_like(feedback,dtype=torch.bool)
-    frozen=rows(scene,current,start,context)
+    frozen=evaluate_rows(scene,current,start,context)
     warm=torch.cat((tx-start.x,so3.log(so3.multiply(tq,so3.conjugate(start.q)))),-1)
-    current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]))
+    current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[]
     for _ in range(model.config.get('unroll',4)):
-        residual,metric,contact=system(scene,current,start,tx,tq,context)
+        residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
         scene.update_graph(context.contacts.owners,contact['active'][0])
         blocks=metric.diagonal;white=w@blocks.detach()@w+torch.diag_embed((~scene.dof).to(w.dtype))[None]+1e-6*eye
         inverse=torch.linalg.inv_ex(white,check_errors=False);baseline=inverse.inverse.detach()
         physical=-(w@baseline@w@residual[...,None])[...,0];last_physical=physical
-        relation=relation_features(scene,current,start,context,contact,feedback)
+        relation=encode_relations(scene,current,start,context,contact,feedback)
         response_residual=residual.detach() if model.config.get('frozen_residual_backward') and torch.is_grad_enabled() else residual
-        update,coarse_r,ok=protected_update(model,scene,current,metric,coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+        update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
         valid=valid&ok&(inverse.info==0).all(-1)&contact['valid'].all(-1)
         extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1)
         radius=model.config.get('trust_radius',.1)
@@ -85,7 +93,7 @@ def step(model,scene,start,dt,learned,force,torque):
             scale=(radius/extent[:,ids].amax(-1,keepdim=True).clamp_min(radius)).clamp_max(1)
             update=update.index_copy(1,ids,update[:,ids]*scale[...,None])
         update=update*model.config.get('relaxation',.8)
-        chosen,selected,used=choose(scene,current,start,update,tx,tq,context,contact,model.config.get('line_search',[1.,.5,.25,.125,.0625]))
+        chosen,selected,used=choose(scene,current,start,update,tx,tq,context,contact,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
         small=(physical[...,:3].abs().amax(-1)<=scene.length*5e-7)&(physical[...,3:].abs().amax(-1)<=2e-6)
         small=small&(coarse_r[...,:3].abs().amax(-1)<=scene.length*5e-7)&(coarse_r[...,3:].abs().amax(-1)<=2e-6)
         dual_change=(contact['tangent_force']-context.dual_t).norm(dim=-1)/context.rho_t.clamp_min(1e-30)
@@ -111,7 +119,7 @@ def step(model,scene,start,dt,learned,force,torque):
         valid=valid&selected.all(-1)
         iterations.append({'inverse_valid':bool((inverse.info==0).all()),'response_valid':bool(ok.all()),'contact_valid':bool(contact['valid'].all()),'selected':selected.detach().cpu().tolist(),'maximum_physical':float(physical.abs().max()),'maximum_update':float(update.abs().max())})
         current=chosen
-        updated=rows(scene,current,start,context)
+        updated=evaluate_rows(scene,current,start,context)
         context.dual_t=updated['tangent_force']
         feedback=torch.where(selected,torch.where(used>0,used,1.),0.)
         minimum=torch.minimum(minimum,feedback[:,scene.movable].amin(-1))
@@ -119,5 +127,6 @@ def step(model,scene,start,dt,learned,force,torque):
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
+    if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
     return output,{'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}

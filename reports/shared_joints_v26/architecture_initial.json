@@ -1,0 +1,31 @@
+{
+  "status": "ARCHITECTURE_AND_REPLAY_PROBE_PASS",
+  "checkpoint": "checkpoints/shared_joints_v26/architecture_probe.pt",
+  "checkpoint_sha256": "564f4b72f61f7c560faa878b6760f8df25d2d17360bc661c759d6e8916827dc2",
+  "parent_checkpoint_sha256": "66e93127e8043379f3e6101b249daa5920491155df12805de96be3a0b07d33d8",
+  "new_neural_parameters": 0,
+  "new_optimizer_updates": 0,
+  "inherited_actual_training_demos": 14,
+  "new_joint_training_admissions": 0,
+  "old_replay_cases": [
+    {
+      "case": "five_type_mixed",
+      "state_and_history_bitexact": true
+    },
+    {
+      "case": "rod_history",
+      "state_and_history_bitexact": true
+    },
+    {
+      "case": "rigid_coupled_contact",
+      "state_and_history_bitexact": true
+    }
+  ],
+  "real_teacher_two_step_joint_head_gradient_norm": {
+    "contact_only_scope": 0.0,
+    "finite_joint_scope": 2.129888469646119e-09
+  },
+  "full_state_and_winding_rejection_rollback_bitexact": true,
+  "full_vbd_calls": 0,
+  "scope": "Contract-gated extension of the same 33-parameter shared coarse head; old physical contracts use identical activation. New joint has a real teacher-loss gradient but has not yet entered an optimizer or frozen trained checkpoint."
+}

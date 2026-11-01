@@ -1,0 +1,78 @@
+{
+  "demo": "vbd.example_cable_bend_stiffness",
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "frames": 480,
+  "physical_substeps": 4800,
+  "physical_seconds": 7.999999999999999,
+  "authored_frame_time": 7.999999999999977,
+  "seconds": 474.04803891084157,
+  "dt": 0.0016666666666666666,
+  "checkpoint_sha256": "66e93127e8043379f3e6101b249daa5920491155df12805de96be3a0b07d33d8",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "original_example_step_controls_and_render": true,
+  "test_final": "PASS",
+  "parameter_resets": 0,
+  "trajectory_output": {
+    "path": "/home/oem/code/worldparticle/reports/shared_legacy_suite_v25/native/bend.npz",
+    "sha256": "4f6c860938f2b84d6b2c0cdd3b2490958eb2e32aecec7e04fa159c29faf73a59",
+    "samples": 481,
+    "purpose": "Offline pose comparison, no teacher input or restart claim",
+    "timing": "Per-frame observation copies included in seconds; final archive compression excluded"
+  },
+  "applied_parameters": {
+    "material_scale": 1.0,
+    "lambda_scale": 1.0,
+    "damping_scale": 1.0,
+    "friction_override": null,
+    "contact_damping_override": null
+  },
+  "learning_enabled": true,
+  "device": "cuda:0",
+  "response_mode": "learned",
+  "active_neural_parameters": 84139,
+  "hierarchy_enabled": true,
+  "stored_legacy_parameters_unused": 109332,
+  "implementation_sha256": {
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "mixed_solver.py": "9fdaf53d12d558ba27c99d156156a4e281cb5ad454883aa6811de4df9a4a9efa",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "official_inference.py": "d262d6c72cfdc6109547389d944619b00ece5ea9f35f109d40f3cb50bc447e9e",
+    "protected_response.py": "302765b9a2626ead40ba2ccc559ab424ce790cc6a0159adbe1b7ad41383d89eb",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "vector_response.py": "a4c7d4985dc9bf3afbf9d4c67702c59a666e4ccc3a823cbcbff370db4499da10",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "heterogeneous_backbone.py": "1c14279b8ca723da22f430d12a4b46dca873dca5e6a7967f3694d896611df3a7",
+    "hierarchical_response.py": "9c3498ffef95d3f8e89371711d4e98baf42ae97e882eb3a4e5b46971706b45ed",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e"
+  },
+  "checkpoint_selected_update": 192,
+  "original_task_metrics": {
+    "tip_dz_dx_dy": [
+      [
+        0.05323720996444514,
+        -0.001180717343042481,
+        0.0
+      ],
+      [
+        0.017740206064526733,
+        -0.00013085054430961307,
+        0.0
+      ],
+      [
+        0.005887264765815199,
+        -1.4300950421208825e-05,
+        0.0
+      ]
+    ]
+  },
+  "architecture": "shared_constitutive_v21",
+  "learned_parameters": 193471,
+  "simulation_to_wall_ratio": 0.01687592679083866,
+  "authored_frames_per_second": 1.0125556074503197,
+  "history_contract": "rod_compliant_alm_v1"
+}

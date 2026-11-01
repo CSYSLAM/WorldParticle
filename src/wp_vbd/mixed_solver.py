@@ -176,6 +176,10 @@ class MixedSolver(nn.Module):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if scene.metadata.get('contract')=='rigid_joint_contact_finite_v26':
+            from .rigid_contact_solver import step
+            from . import general_joint_system as physics
+            return step(self,scene,start,dt,learned,force,torque,physics=physics)
         if scene.metadata.get('contract')=='rigid_contact_primal_dual_v21':
             from .rigid_contact_solver import step
             return step(self,scene,start,dt,learned,force,torque)

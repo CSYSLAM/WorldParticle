@@ -16,7 +16,7 @@ class CollisionOracle:
         # larger than the sum of both endpoints' allowed surface travel.
         self.query_model=copy.copy(model)
         self.query_model.shape_gap=wp.array(model.shape_gap.numpy()+self.motion_budget/.85,dtype=wp.float32,device=model.device)
-        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=max(1024,model.rigid_contact_max))
+        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=max(1024,model.rigid_contact_max or 0))
         self.contacts=self.pipeline.contacts();self.query_state=self.query_model.state();self.queries=0
 
     def query(self,state):

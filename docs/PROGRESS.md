@@ -2,6 +2,18 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
+**最新冻结候选累计实际训练15/51，剩余36项。** 文件 `checkpoints/shared_joints_v26/shared_strict.pt`，SHA256 `ff3a009f568ee5093631a8df0737cbcc1dbec52e7be3dfdf95394e278b19e320`。同一84139活跃参数模型的共享粗响应扩展到有限关节契约，新增0个神经参数；96次校准选48次，当前5条关节/接触数据均实际采样并有非零梯度，所有对象5%回归上限通过，均衡分数0.999999052，改善很小。
+
+本轮只改33参数共享粗读出，旧十项材料/rod契约的增益对任意该head权重恒为1，其他模型参数逐比特继承，并逐demo执行当前状态/历史预测确认完全一致。所有受影响的旧4个刚体接触场景都重新参与训练与验证；累计15项来自已冻结且仍活跃的父权重训练谱系和本轮真实样本，不来自trace准备状态。本轮选中48次、加父选中192次合计240条样本，明确区别于本轮全部96次；审计在 `reports/shared_joints_v26/weight_ancestry_audit.json`，逐项51清单在该目录 `registry.json`。
+
+该15项候选直接重新完成四个刚体任务和新增basic_joints：容器5秒、basic_shapes 3秒、鸟/多米诺各2秒、六关节场景1.2秒，全部原断言PASS。原生窗口实际执行，截图 `reports/shared_joints_v26/unified_live_5.png`。全程0次完整VBD预测和教师轨迹读取。多圈转角跨越7.03 rad，保存第40步后续跑50步与不中断完全一致；拒绝时原生pose/速度、角历史、步数均不提交。真实驱动Ke、纯Kd、joint_f和重力变化均已验证影响运动；质量/惯量/几何变化要求重建，避免使用旧度量。此证据不涵盖mimic、一般闭链、D6所有奇异路径或实时性能。
+
+同一窗口入口现可运行 `./run-constitutive-official.sh --demo basic.example_basic_joints --device cpu`，面板包含有单位的线性/角向ke、kd、摩擦和参数重置。CLI也支持 `--joint-linear-ke`、`--joint-angular-ke`、`--joint-linear-kd`、`--joint-angular-kd`。最新窗口默认为上述15项候选；旧混合/循环入口未替换，当前速度仍远低于物理实时。
+
+此前14项候选的新增材料任务已执行：mapping 8.5秒、Michell 6秒、bend stiffness 8秒原断言PASS；Dahl完整14秒但原挠度阈值FAIL，保持原结论。与同参数1024预算参考的弯曲轨迹RMS为1.08mm/0.482mm（约各自峰值5.0%/6.3%），Dahl扭转反力RMS约0.026%峰值，滞回可见；`reports/shared_legacy_suite_v25/dahl_behavior.png`同时显示低预算参考，不能把该开发比较写成原测试PASS。cloth stretch先前120帧只有2秒，未完成200帧加载，面积断言FAIL；已延长至360帧/6秒，当前在15项候选上执行，不降低原10%面积上限。
+
+以下保留14项阶段的训练和行为记录，最新状态以上述15项为准。
+
 **当前冻结训练候选实际覆盖14/51，剩余37项。** 文件为 `checkpoints/shared_legacy_suite_v25/shared_strict.pt`，SHA256 `66e93127e8043379f3e6101b249daa5920491155df12805de96be3a0b07d33d8`。同一个84139活跃参数的共享模型实际采样全部38条训练数据，新增cloth stretch、cable bend stiffness、Dahl hysteresis、Michell threshold、torsion material mapping五个demo均有非零梯度。这次只开放原共享逆响应倍率33参数及接触粗响应33参数，其他参数逐比特冻结。192次更新选192次，均衡开发验证改善约0.0330%，全部对象5%上限通过；不声称显著学习收益或全51项完成。
 
 Dahl改用已有1024预算完整参考、Michell用256预算参考，二者按时间前缀/后缀划分开发训练与验证，不冒充留出材料。其余新增场景沿用明确标注的有限作者预算数据，测试场景不进入训练。首轮多拓扑CUDA图捕获显存不足，在优化前失败、更新计数0；保留失败，改成相同数据/物理预算/回归上限下逐场景执行训练。审计见 `reports/shared_legacy_suite_v25/` 和 `reports/legacy_demo_expansion_v25/`。
@@ -12,7 +24,7 @@ Dahl改用已有1024预算完整参考、Michell用256预算参考，二者按�
 
 此前9项候选独立完成四个刚体原版任务：六形状容器300帧/5秒，basic_shapes 300帧/3秒，平衡鸟120帧/2秒，多米诺120帧/2秒；原版终态检查均PASS。完整VBD推理调用、教师轨迹读取均为0。多米诺相同2秒内新模型推倒18块，有限预算VBD参考17块，符合粗传播量级。前5个训练demo的继承参数及行为在该9项候选保持不变；14项候选更新了共享倍率，须独立回归。原版自带检查、初版行为质量和训练覆盖分别统计，不把任务终态断言当作全轨迹精度证明。
 
-窗口入口 `./run-constitutive-official.sh --device cpu`，现默认指向14项训练候选；可加 `--demo contacts.example_domino_spiral`、`--demo contacts.example_balance_bird` 或 `--demo basic.example_basic_shapes`。材料映射可运行 `./run-constitutive-official.sh --demo vbd.example_cable_torsion_material_mapping`（该杆后端使用CUDA）。刚体窗口保留官方相机、控制器和渲染，支持接触刚度比例、阻尼及摩擦编辑后重置。完整运行仍远低于1×物理实时；旧混合/循环入口与默认checkpoint未替换。
+14项阶段的窗口入口为 `./run-constitutive-official.sh --device cpu`，该入口现已升级到上述15项训练候选；可加 `--demo contacts.example_domino_spiral`、`--demo contacts.example_balance_bird` 或 `--demo basic.example_basic_shapes`。材料映射可运行 `./run-constitutive-official.sh --demo vbd.example_cable_torsion_material_mapping`（该杆后端使用CUDA）。刚体窗口保留官方相机、控制器和渲染，支持接触刚度比例、阻尼及摩擦编辑后重置。完整运行仍远低于1×物理实时；旧混合/循环入口与默认checkpoint未替换。
 
 新增接触后端包含COM双端接触、惯量支撑、摩擦能量导数、动态图加入/移除、共享反向和拒绝回滚。有限刚度允许压入；没有一般无穿透或CCD证明。记录在 `reports/rigid_contact_integration_v21/`。
 
@@ -32,7 +44,7 @@ v20基线结果见[统一层次主干](architecture_v5_unified.md)及 `reports/s
 | P1 | RUNNING | 五类混合场景的有限弹性/平面摩擦契约、参数数据、64/128 教师对照已完成；默认 ALM/历史/完整清单未完成 |
 | P2 | RUNNING | 惯性/材料/joint/rod/接触/跨类型附件残差、耦合 6×6 块与新学习响应已接通；完整关节和历史未覆盖 |
 | P3 | RUNNING | tet 前缀防反转、节点和旋转 BOX/CAPSULE 平面路径通过受限检查；一般接触/自接触 DAT 未完成 |
-| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触粗响应已接入统一网络；冻结训练候选覆盖14/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
+| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖15/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
 | P5 | NOT_STARTED | 已有新结构设计与算子探针；未满足正式结构定型入口 |
 | P6 | NOT_STARTED | 独立长期推进 |
 | P7 | NOT_STARTED | 固定范围内刚体/关节完整行为 |

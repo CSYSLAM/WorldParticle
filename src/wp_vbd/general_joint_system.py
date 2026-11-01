@@ -1,6 +1,9 @@
 """Finite joint rows combined with the independent rigid contact residual."""
 import math
 import torch
+from . import math3d as so3
+from .data import State
+from .unified_graph import build_topology
 from .mixed_metric import MetricTerm
 from . import rigid_contact_system as contact
 from .general_joint_rows import evaluate
@@ -9,7 +12,9 @@ from .general_joint_rows import evaluate
 def begin(scene,start,candidates,dt):
     context=contact.begin(scene,start,candidates,dt)
     if start.history is None or set(start.history)!={'joint_angle_prev'}:raise ValueError('Joint winding history is required and must be restored on restart')
-    context.previous_angle=start.history['joint_angle_prev'];context.joint_start=scene.joint_coordinates(start,context.previous_angle)
+    context.previous_angle=start.history['joint_angle_prev']
+    if context.previous_angle.shape!=(len(start.x),len(scene.joint_spec.owners)) or not bool(torch.isfinite(context.previous_angle).all()):raise ValueError('Invalid committed joint winding history')
+    context.joint_start=scene.joint_coordinates(start,context.previous_angle)
     context.targets,context.target_rates,context.efforts=scene.joint_controls
     return context
 
@@ -74,3 +79,33 @@ def relation_features(scene,state,start,context,result,feedback):
 
 
 coarse=contact.coarse
+
+
+def acceptance_groups(scene,c,depth,travel,*,labels=False):
+    possible=(depth[0]+travel[0,c.owners].sum(-1)>=0)&(c.material>0)
+    owners,kinds,active=scene.all_relations(c.owners,possible)
+    graph=build_topology(scene.kind,scene.movable,scene.object_id,owners,kinds,potential_active=active)
+    if labels:return graph.interaction_id
+    return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
+
+
+def predictor_domain(scene,start,forecast,config):
+    """Reserve enough single-axis angular travel for every bounded correction.
+
+    Each body correction has angle <= trust_radius * relaxation. Summing
+    endpoint lengths bounds relative joint travel along the actual warm
+    geodesic plus all K corrections, so nearest-turn unwrapping is unique.
+    """
+    ids=scene.joint_spec.owners;single=scene.joint_spec.angular_mode==1
+    angle=so3.log(so3.multiply(forecast.q,so3.conjugate(start.q))).norm(dim=-1)
+    bound=angle[:,ids].sum(-1)+scene.movable[ids].sum(-1)*config.get('unroll',4)*config.get('trust_radius',.1)*config.get('relaxation',.8)
+    return ((bound<torch.pi-1e-6)|~single).all(-1)&torch.isfinite(bound).all(-1)
+
+
+def finish(scene,start,output,context,accepted):
+    value=scene.joint_coordinates(output,context.previous_angle).axis[...,3]
+    committed=torch.where(scene.joint_spec.angular_mode==1,value,0.)
+    history={'joint_angle_prev':torch.where(accepted[:,None],committed,context.previous_angle)}
+    velocity=torch.where(scene.movable[None,:,None],output.v,start.v)
+    omega=torch.where(scene.movable[None,:,None],output.omega,start.omega)
+    return State(output.x,output.q,velocity,omega,history)
