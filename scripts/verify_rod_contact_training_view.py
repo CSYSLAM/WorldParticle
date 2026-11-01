@@ -15,6 +15,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, required=True);parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--device', default='cpu');parser.add_argument('--indices', type=int, nargs='+', default=[100,400,900,1500])
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
+    parser.add_argument('--force-shaped-material-ports',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -30,9 +32,11 @@ def main():
     scene,states=load_reference(args.data,wp,newton,args.device)
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden in rod/contact predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
-    checkpoint=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt'
+    checkpoint=args.checkpoint
     stored=torch.load(checkpoint,weights_only=True,map_location=args.device)
-    model=MixedSolver(stored['config']['model']).to(args.device).eval();model.load_state_dict(stored['model'])
+    configuration=dict(stored['config']['model'])
+    if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
+    model=MixedSolver(configuration).to(args.device).eval();model.load_state_dict(stored['model'])
     for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
     results=[];failure=None
     try:
@@ -53,6 +57,7 @@ def main():
             if not finite or float(gradient.norm())<=0:raise RuntimeError('Finite nonzero shared-head gradient required')
     except Exception as error:failure=repr(error)
     report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
+            'runtime_model_config_overrides':{'rod_contact_force_ports':True} if args.force_shaped_material_ports else {},
             'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
