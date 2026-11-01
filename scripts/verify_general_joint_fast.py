@@ -16,6 +16,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', default='cpu')
+    parser.add_argument('--component-batch', action='store_true')
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
@@ -32,13 +33,15 @@ def main():
     from wp_vbd.mixed_physics import predictor, mass_whitening
     from wp_vbd.mixed_metric import MetricTerm
     from wp_vbd.protected_response import ProtectedCoarse
+    from wp_vbd.component_batch import BatchedRigidCoarse
     torch.set_num_threads(1); torch.manual_seed(3101); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     source = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT / 'src/wp_vbd').glob('*.py')}
-    checkpoint = ROOT / 'checkpoints/shared_prescribed_v30/shared_strict.pt'
+    checkpoint = ROOT / 'checkpoints' / ('shared_joint_batch_v31' if args.component_batch else 'shared_prescribed_v30') / 'shared_strict.pt'
     stored = torch.load(checkpoint, weights_only=True, map_location=args.device)
     slow = MixedSolver(stored['config']['model']).to(args.device).eval(); slow.load_state_dict(stored['model'])
     config = copy.deepcopy(stored['config']['model']); config['general_joint_singleton_fast_path'] = True
+    if args.component_batch: config['rigid_component_batch'] = True
     fast = MixedSolver(config).to(args.device).eval(); fast.load_state_dict(stored['model'])
     for model in (slow, fast):
         for name, parameter in model.named_parameters(): parameter.requires_grad_(name.startswith('protected_response.coarse_response.'))
@@ -67,7 +70,7 @@ def main():
             residual, metric, rows = physics.system(scene, state, state, tx, tq, context)
             scene.update_graph(context.contacts.owners, rows['active'][0])
             reference = ProtectedCoarse(scene, metric, physics.coarse(scene, state).blocks)
-            optimized = ProtectedCoarse(scene, metric, physics.coarse(scene, state).blocks, exact_rigid_singletons=True)
+            optimized = BatchedRigidCoarse(scene, metric, physics.coarse(scene, state).blocks) if args.component_batch else ProtectedCoarse(scene, metric, physics.coarse(scene, state).blocks, exact_rigid_singletons=True)
             probe = torch.randn(1, scene.n, 6, 3, device=args.device, dtype=torch.float64)
             operator_error = float((reference(probe) - optimized(probe)).norm() / reference(probe).norm().clamp_min(1e-30))
             assert bool(reference.valid.all() & optimized.valid.all()) and operator_error < 1e-9, (path, index, operator_error)
@@ -77,8 +80,8 @@ def main():
             physical = -(w @ inverse @ w @ residual[..., None])[..., 0]
             relation = physics.relation_features(scene, state, state, context, rows, torch.ones_like(state.x[..., 0]))
             with torch.no_grad():
-                scene.fast_rigid_contact = False; latent, _ = slow.protected_response.encode(scene, state, physical, inverse, relation, dt)
-                scene.fast_rigid_contact = True; batched, _ = fast.protected_response.encode(scene, state, physical, inverse, relation, dt)
+                scene.fast_rigid_contact = False; scene.component_batch = False; latent, _ = slow.protected_response.encode(scene, state, physical, inverse, relation, dt)
+                scene.fast_rigid_contact = True; scene.component_batch = args.component_batch; batched, _ = fast.protected_response.encode(scene, state, physical, inverse, relation, dt)
                 latent_error = float((latent - batched).abs().max()); assert latent_error < 3e-6, (path, index, latent_error)
                 before, bd = slow(scene, state, dt, **inputs); after, ad = fast(scene, state, dt, **inputs)
             assert bool(bd['accepted'].all() & ad['accepted'].all()), (path, index)
@@ -115,7 +118,8 @@ def main():
                         if args.device.startswith('cuda'): torch.cuda.synchronize()
                         assert bool(diagnostic['accepted'].all()); samples[name].append(time.perf_counter() - begin)
                 timing = {name: float(np.median(values)) for name, values in samples.items()}
-            result = {'dataset': path, 'index': index, 'coarse_relative_error': operator_error, 'latent_max_difference': latent_error, 'scaled_state_max_differences': differences, 'history_max_difference': history_error, 'shared_head_gradient_max_difference': gradient_error, 'singleton_count': 0 if optimized.singleton_ids is None else len(optimized.singleton_ids), 'component_body_counts': [int(scene.movable[ids].sum()) for ids in scene.interaction_entities], 'fixed_snapshot_operator_seconds_p50': timing}
+            singleton_count = int((optimized.layout.mobile_count == 1).sum()) if getattr(optimized, 'packed', False) else 0 if optimized.singleton_ids is None else len(optimized.singleton_ids)
+            result = {'dataset': path, 'index': index, 'coarse_relative_error': operator_error, 'latent_max_difference': latent_error, 'scaled_state_max_differences': differences, 'history_max_difference': history_error, 'shared_head_gradient_max_difference': gradient_error, 'singleton_count': singleton_count, 'component_body_counts': [int(scene.movable[ids].sum()) for ids in scene.interaction_entities], 'fixed_snapshot_operator_seconds_p50': timing}
             results.append(result); print(json.dumps(result), flush=True)
     # Compare a real two-step training objective at known sampled starts.
     # A stationary one-step probe can legitimately have a zero gradient;
@@ -157,12 +161,34 @@ def main():
     scene._protected_topology = None
     blocks = contact.coarse(scene, state).blocks
     reference = ProtectedCoarse(scene, metric, blocks)
-    optimized = ProtectedCoarse(scene, metric, blocks, exact_rigid_singletons=True)
-    assert optimized.singleton_ids is not None and body not in optimized.singleton_ids.tolist() and not optimized.all_mobile_singletons
+    optimized = BatchedRigidCoarse(scene, metric, blocks) if args.component_batch else ProtectedCoarse(scene, metric, blocks, exact_rigid_singletons=True)
+    if args.component_batch: assert optimized.packed and bool(optimized.valid.all())
+    else: assert optimized.singleton_ids is not None and body not in optimized.singleton_ids.tolist() and not optimized.all_mobile_singletons
     probe = torch.randn(1, n, 6, 2, device=args.device, dtype=torch.float64)
     diagonal_error = float((metric(probe) - metric.diagonal @ probe).abs().max()); assert diagonal_error > .01
     repeated_error = float((reference(probe) - optimized(probe)).norm() / reference(probe).norm())
     assert repeated_error < 1e-9
+    additional = {}
+    if args.component_batch:
+        old_labels = scene.interaction_id
+        scene.interaction_id = 7 + 3 * (old_labels.max() - old_labels)
+        renamed = BatchedRigidCoarse(scene, metric, blocks)
+        assert bool(renamed.valid.all())
+        torch.testing.assert_close(renamed(probe), optimized(probe), atol=1e-12, rtol=1e-12)
+        scene.interaction_id = old_labels
+        deficient_blocks = list(blocks); plan, columns, *tail = deficient_blocks[0]
+        deficient = columns.clone(); deficient[..., 0] = 0
+        deficient_blocks[0] = (plan, deficient, *tail)
+        rank_fallback = BatchedRigidCoarse(scene, metric, deficient_blocks)
+        rank_reference = ProtectedCoarse(scene, metric, deficient_blocks)
+        assert not rank_fallback.packed and bool(rank_fallback.valid.all())
+        torch.testing.assert_close(rank_fallback(probe), rank_reference(probe), atol=1e-12, rtol=1e-12)
+        cross_ids = torch.tensor([[int(ids[0]), int(ids[1])]], device=args.device)
+        cross_metric = contact.ContactMetric(local, [MetricTerm(cross_ids, jacobian, local.new_ones(1, 1, 2))], scene.dof)
+        scene._protected_topology = None
+        invalid_graph = BatchedRigidCoarse(scene, cross_metric, blocks)
+        assert not bool(invalid_graph.valid.any()), 'Rank fallback cannot erase a graph ownership rejection'
+        additional = {'component_label_renaming_preserves_operator': True, 'rank_deficient_space_uses_original_mgs_without_ridge': True, 'cross_component_metric_with_stale_graph_rejected': True}
     # The new flag is inactive on the ten inherited material/rod contracts.
     manifest = json.loads((ROOT / 'reports/shared_legacy_suite_v25/data_manifest.json').read_text())
     parent = json.loads((ROOT / 'reports/shared_prescribed_v30/checkpoint.json').read_text())
@@ -182,7 +208,7 @@ def main():
         assert all(torch.equal(value, after.history[key]) for key, value in (before.history or {}).items())
         inherited.append({'demo': demo, 'state_and_history_bitexact': True})
     assert len(inherited) == 10
-    result = {'status': 'PASS', 'device': args.device, 'parent_checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'results': results, 'two_step_training_probes': training_probes, 'repeated_owner_probe': {'diagonal_omitted_cross_term_max_error': diagonal_error, 'coarse_operator_relative_error_with_guard': repeated_error, 'unsafe_singleton_uses_sparse_embedding': True}, 'inherited_legacy': inherited, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'implementation_sha256_at_start': source, 'verification_script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'scope': 'Same weights, six-DOF span, singleton attention, state/history and head gradients. Multibody components retain sparse modes and mimic projection. Operator timing excludes fresh collision queries and rendering; full native task quality and realtime remain separate.'}
+    result = {'status': 'PASS', 'device': args.device, 'component_batch': args.component_batch, 'parent_checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'results': results, 'two_step_training_probes': training_probes, 'repeated_owner_probe': {'diagonal_omitted_cross_term_max_error': diagonal_error, 'coarse_operator_relative_error_with_guard': repeated_error, 'unsafe_singleton_uses_sparse_embedding': not args.component_batch, 'component_gram_includes_repeated_owner_cross_terms': args.component_batch}, 'additional_component_probes': additional, 'inherited_legacy': inherited, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'implementation_sha256_at_start': source, 'verification_script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'scope': 'Same weights, rigid component operators, attention, state/history and head gradients. Mimic projection and fixed physical budget remain. Operator timing excludes fresh collision queries and rendering; full native task quality and realtime remain separate.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2) + '\n')
 

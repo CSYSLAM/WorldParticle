@@ -24,7 +24,7 @@ def load_reference(path,wp,newton,device='cuda:0'):
             from .asset_roundoff import restore_free_quaternions
             restore_free_quaternions(example.model,recorded,newton)
         elif not np.array_equal(current_value,recorded):raise ValueError('Authored joint asset changed: '+name)
-    current=export_model(example.model,solvers[0][1],metadata['official_demo'],newton,example.sim_dt,device,native_contact_export=bool(metadata.get('native_contact_export')),prescribed_motion=bool(metadata.get('prescribed_pose_history')))
+    current=export_model(example.model,solvers[0][1],metadata['official_demo'],newton,example.sim_dt,device,native_contact_export=bool(metadata.get('native_contact_export')),prescribed_motion=bool(metadata.get('prescribed_pose_history')),packed_worlds=bool(metadata.get('world_gravity_contract')))
     if current.metadata['solver_configuration']!=metadata['solver_configuration']:raise ValueError('Joint reference configuration changed')
     roundoff={}
     for key,value in current.values.items():
@@ -59,7 +59,13 @@ def load_reference(path,wp,newton,device='cuda:0'):
         world=value.new_zeros(len(value),1,value.shape[-1])
         if key=='q':world[...,3]=1
         states[key]=torch.cat((value,world),1)
-    for key in ('history__joint_angle_prev','input_joint_target','input_joint_target_rate','input_joint_effort'):states[key]=torch.as_tensor(values[key],device=device).double()
+    constants=set(metadata.get('constant_time_inputs',()))
+    for key in ('history__joint_angle_prev','input_joint_target','input_joint_target_rate','input_joint_effort'):
+        value=torch.as_tensor(values[key],device=device).double()
+        if key in constants:
+            if len(value)!=1:raise ValueError('Constant input must have exactly one stored time sample')
+            value=value.expand(metadata['teacher_substeps'],*value.shape[1:])
+        states[key]=value
     if metadata.get('prescribed_pose_history'):
         for key in ('history__prescribed_x_prev','history__prescribed_q_prev','input_prescribed_x','input_prescribed_q','input_prescribed_v','input_prescribed_omega'):
             value=torch.as_tensor(values[key],device=device).double()
@@ -67,6 +73,9 @@ def load_reference(path,wp,newton,device='cuda:0'):
             states[key]=value
         states['history__prescribed_initialized']=torch.as_tensor(values['history__prescribed_initialized'],device=device,dtype=torch.bool)
     wrench=torch.as_tensor(values['force'],device=device).double();wrench=torch.cat((wrench,wrench.new_zeros(len(wrench),1,6)),1)
+    if 'force' in constants:
+        if len(wrench)!=1:raise ValueError('Constant force must have exactly one stored time sample')
+        wrench=wrench.expand(metadata['teacher_substeps'],*wrench.shape[1:])
     states['input_force']=wrench[...,:3];states['input_torque']=wrench[...,3:]
     if not all(bool(torch.isfinite(value).all()) for value in states.values()):raise ValueError('Nonfinite joint reference state or controls')
     return scene,states

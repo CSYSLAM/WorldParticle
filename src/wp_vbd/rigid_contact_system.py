@@ -67,11 +67,18 @@ def system(scene,state,start,tx,tq,context):
 
 def coarse(scene,state):
     blocks=[]
+    batched=bool(getattr(scene,'component_batch',False))
+    if batched:
+        from .component_batch import layout
+        groups=layout(scene);center=groups.centers(state.x)
+        packed_modes=rigid_component_modes(state.x,center[:,groups.labels],scene.dof).double()
     for ids in scene.interaction_entities:
         ids=ids[scene.movable[ids]]
         if not len(ids):continue
-        center=(state.x[:,ids]*scene.mass[ids][None,:,None]).sum(1,keepdim=True)/scene.mass[ids].sum()
-        modes=rigid_component_modes(state.x[:,ids],center,scene.dof[ids]).double()
+        if batched:modes=packed_modes[:,ids]
+        else:
+            center=(state.x[:,ids]*scene.mass[ids][None,:,None]).sum(1,keepdim=True)/scene.mass[ids].sum()
+            modes=rigid_component_modes(state.x[:,ids],center,scene.dof[ids]).double()
         blocks.append((SimpleNamespace(ids=ids),modes,None,None,None))
     return SimpleNamespace(blocks=blocks)
 

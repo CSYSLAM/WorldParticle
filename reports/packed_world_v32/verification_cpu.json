@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "coincident_distinct_worlds_have_no_contacts": true,
+  "global_minus_one_gravity_slot_correct": true,
+  "independent_gravity_changes_native_motion": true,
+  "body_and_shape_world_mutation_rejects_before_query": true,
+  "nonfinite_and_changed_layout_gravity_rejects_before_query": true,
+  "rejection_preserves_output_velocity_history_and_steps": true,
+  "explicit_contract_required": true,
+  "checkpoint_sha256": "226a187545263f2ec2d7782d2d867fd7a576741f2db732c0eead5d829ca3cc48",
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "packed_world.py": "074b8ea116b7f567481a4608f34849d365e5e6d885460294f6275c5d82c66a57",
+    "general_joint_scene.py": "55dcff2db813f28dfec19666eedd02ff03639a0370bd59d6743238944b6d5243",
+    "general_joint_runtime.py": "0c369d0ca593f6a77975daa0f9cbc6b688dc6c670c1f4ce058906029c3ed86fe"
+  },
+  "scope": "Controlled native worlds and free bodies; no full URDF behavior, selected URDF training or realtime claim."
+}

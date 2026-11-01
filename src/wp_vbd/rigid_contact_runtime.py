@@ -46,6 +46,14 @@ class ContactExampleSolver(SolverBase):
         self.oracle=CollisionOracle(source_model,scene,wp,newton)
         self.steps=0;self.on_substep=None;self.last_diagnostic=None;self.contact_exports=0
 
+    def set_rigid_history_update(self,update):
+        """Accept a fresh-snapshot request; retained contact caches are separate.
+
+        This backend performs its own fresh collision query on every step.
+        It cannot silently honor a request to reuse source solver history.
+        """
+        if not bool(update):raise ValueError('Retained rigid contact cache requires a separate history contract')
+
     @property
     def supported_observables(self):
         from .contact_observables import enabled

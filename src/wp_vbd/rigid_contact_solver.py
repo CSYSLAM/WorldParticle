@@ -66,7 +66,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     encode_relations=relation_features if physics is None else physics.relation_features
     if not hasattr(scene,'geometry_oracle') or not hasattr(scene,'candidates'):raise ValueError('Fresh collision snapshot and motion envelope are required')
     scene.use_exact_inertia=True
+    scene.component_batch=bool(model.config.get('rigid_component_batch',False))
     scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) if physics is None else bool(model.config.get('general_joint_singleton_fast_path',False))
+    scene.fast_rigid_contact=scene.fast_rigid_contact or scene.component_batch
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
@@ -96,7 +98,12 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         valid=valid&ok&(inverse.info==0).all(-1)&contact['valid'].all(-1)
         extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1)
         radius=model.config.get('trust_radius',.1)
-        for ids in scene.interaction_entities:
+        if scene.component_batch:
+            from .component_batch import layout
+            groups=layout(scene);maximum=extent.new_zeros(len(extent),groups.count).scatter_reduce(1,groups.labels[None].expand_as(extent),extent,reduce='amax',include_self=True)
+            scale=(radius/maximum.clamp_min(radius)).clamp_max(1)
+            update=update*scale[:,groups.labels,None]
+        for ids in (() if scene.component_batch else scene.interaction_entities):
             scale=(radius/extent[:,ids].amax(-1,keepdim=True).clamp_min(radius)).clamp_max(1)
             update=update.index_copy(1,ids,update[:,ids]*scale[...,None])
         update=update*model.config.get('relaxation',.8)

@@ -1,0 +1,38 @@
+{
+  "status": "SELECTED_CONTACT_PREFIX_AND_ACTIVE_WEIGHT_ANCESTRY_VERIFIED",
+  "checkpoint_sha256": "1519d89b2d9f894789637814f73ec27437f01bef1aa509d7b4726363cba0cc48",
+  "selected_ancestor_and_current_samples": 624,
+  "cumulative_active_trained_official_demos": 20,
+  "current_selected_optimizer_updates": 96,
+  "shared_head_parameter_change_norm": 0.00025259598321585285,
+  "all_other_model_tensors_bitexact": true,
+  "inherited_legacy_actual_prediction_count": 10,
+  "selected_source_contact_samples": [
+    {
+      "update": 60,
+      "dataset": "urdf_train_default",
+      "index": 246,
+      "loss": 0.07085156326741168,
+      "gradient_norm": 0.01096764003475605,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 70,
+      "dataset": "urdf_train_default",
+      "index": 871,
+      "loss": 0.01590119329420937,
+      "gradient_norm": 0.0016341596732478258,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 80,
+      "dataset": "urdf_train_default",
+      "index": 639,
+      "loss": 0.0006946042849953084,
+      "gradient_norm": 0.001759934394350792,
+      "source_contact_count": 1600
+    }
+  ],
+  "source_trial_report_sha256": "919f08d3411551575d848db81114bd09f141a5050d75a94f6e90a8b2c57ad734",
+  "full_vbd_prediction_calls": 0
+}

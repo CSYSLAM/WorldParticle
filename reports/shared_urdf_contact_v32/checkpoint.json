@@ -1,0 +1,464 @@
+{
+  "status": "CONTACT_COVERED_CANDIDATE_FROZEN_FOR_NATIVE_TASKS",
+  "checkpoint": "checkpoints/shared_urdf_contact_v32/shared_coverage.pt",
+  "checkpoint_sha256": "1519d89b2d9f894789637814f73ec27437f01bef1aa509d7b4726363cba0cc48",
+  "parent_checkpoint_sha256": "7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e",
+  "selected_new_updates": 96,
+  "completed_current_trial_updates": 96,
+  "selection_freeze_additional_optimizer_updates": 0,
+  "source_trial": "reports/shared_urdf_v32",
+  "source_trial_report_sha256": "919f08d3411551575d848db81114bd09f141a5050d75a94f6e90a8b2c57ad734",
+  "source_data_manifest_sha256": "1dab8d026a41c975562c75dbff36ff32cedf625f9f5cf1fafc1c75d704073170",
+  "original_trial_selected_step": 48,
+  "selection": "Separate initial-demo selection: require source contact input and selected URDF gradient above Adam epsilon, then minimize development score among prefixes within unchanged per-object 5% caps and 1e-4 loss floor. Original minimum-score selection remains untouched. Source contact count records candidates, not a force on every row.",
+  "gradient_floor_for_phase_coverage": 1e-08,
+  "selected_contact_samples": [
+    {
+      "update": 60,
+      "dataset": "urdf_train_default",
+      "index": 246,
+      "loss": 0.07085156326741168,
+      "gradient_norm": 0.01096764003475605,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 70,
+      "dataset": "urdf_train_default",
+      "index": 871,
+      "loss": 0.01590119329420937,
+      "gradient_norm": 0.0016341596732478258,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 80,
+      "dataset": "urdf_train_default",
+      "index": 639,
+      "loss": 0.0006946042849953084,
+      "gradient_norm": 0.001759934394350792,
+      "source_contact_count": 1600
+    }
+  ],
+  "all_urdf_trial_samples": [
+    {
+      "update": 10,
+      "dataset": "urdf_train_default",
+      "index": 381,
+      "loss": 2.541261451354082e-06,
+      "gradient_norm": 2.5590067637633906e-13,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 20,
+      "dataset": "urdf_train_default",
+      "index": 739,
+      "loss": 2.6484361939511433e-06,
+      "gradient_norm": 1.1486123563654707e-10,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 30,
+      "dataset": "urdf_train_default",
+      "index": 800,
+      "loss": 8.028321405500958e-07,
+      "gradient_norm": 8.371050437414242e-12,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 40,
+      "dataset": "urdf_train_default",
+      "index": 522,
+      "loss": 5.54985976450723e-08,
+      "gradient_norm": 6.9320474387396495e-15,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 50,
+      "dataset": "urdf_train_default",
+      "index": 557,
+      "loss": 9.85707789750878e-08,
+      "gradient_norm": 3.127493291875706e-14,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 60,
+      "dataset": "urdf_train_default",
+      "index": 246,
+      "loss": 0.07085156326741168,
+      "gradient_norm": 0.01096764003475605,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 70,
+      "dataset": "urdf_train_default",
+      "index": 871,
+      "loss": 0.01590119329420937,
+      "gradient_norm": 0.0016341596732478258,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 80,
+      "dataset": "urdf_train_default",
+      "index": 639,
+      "loss": 0.0006946042849953084,
+      "gradient_norm": 0.001759934394350792,
+      "source_contact_count": 1600
+    },
+    {
+      "update": 90,
+      "dataset": "urdf_train_default",
+      "index": 160,
+      "loss": 6.649113856673848e-08,
+      "gradient_norm": 1.7188277888683614e-17,
+      "source_contact_count": 1600
+    }
+  ],
+  "candidate_relative_validation_score": 1.000039140213394,
+  "all_object_validation_caps_passed": true,
+  "trained_official_demo_count": 20,
+  "trained_official_demos": [
+    "basic.example_basic_conveyor",
+    "basic.example_basic_conveyor_forces",
+    "basic.example_basic_dzhanibekov",
+    "basic.example_basic_joints",
+    "basic.example_basic_mimic_joint",
+    "basic.example_basic_shapes",
+    "basic.example_basic_urdf",
+    "contacts.example_balance_bird",
+    "contacts.example_domino_spiral",
+    "contacts.example_newton_cradle",
+    "softbody.example_softbody_hanging",
+    "vbd.example_cable_bend_stiffness",
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_michell_threshold",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cable_twist_transfer",
+    "vbd.example_cloth_stiff_material_hanging",
+    "vbd.example_cloth_stiff_material_stretch",
+    "vbd.example_vbd_rigid_rigid_contact"
+  ],
+  "current_stage_optimizer_datasets": {
+    "rigid_contact_train_default": 10,
+    "balance_bird_train_default": 10,
+    "domino_spiral_train_default": 10,
+    "basic_shapes_train_default": 10,
+    "basic_joints_train_default": 10,
+    "mimic_default.npz_train_default": 10,
+    "newton_cradle_train_default": 9,
+    "conveyor_forces_train_default": 9,
+    "conveyor_train_default": 9,
+    "urdf_train_default": 9
+  },
+  "current_stage_nonzero_gradient_updates": {
+    "rigid_contact_train_default": 10,
+    "balance_bird_train_default": 10,
+    "domino_spiral_train_default": 10,
+    "basic_shapes_train_default": 9,
+    "basic_joints_train_default": 10,
+    "mimic_default.npz_train_default": 10,
+    "newton_cradle_train_default": 9,
+    "conveyor_forces_train_default": 9,
+    "conveyor_train_default": 9,
+    "urdf_train_default": 9
+  },
+  "selected_checkpoint_datasets": [
+    {
+      "dataset": "replay_coupled/0",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/1",
+      "updates": 5,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/2",
+      "updates": 9,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/3",
+      "updates": 5,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/4",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/5",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/6",
+      "updates": 5,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/7",
+      "updates": 6,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/0",
+      "updates": 2,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/1",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/2",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/3",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/4",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/5",
+      "updates": 5,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/6",
+      "updates": 2,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/7",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "updates": 2,
+      "official_demo": "vbd.example_cable_twist_transfer"
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "updates": 3,
+      "official_demo": "vbd.example_cable_twist_transfer"
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "updates": 4,
+      "official_demo": "softbody.example_softbody_hanging"
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "updates": 5,
+      "official_demo": "softbody.example_softbody_hanging"
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "updates": 3,
+      "official_demo": "vbd.example_cloth_stiff_material_hanging"
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "updates": 4,
+      "official_demo": "vbd.example_cloth_stiff_material_hanging"
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "updates": 4,
+      "official_demo": "basic.example_basic_dzhanibekov"
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "updates": 1,
+      "official_demo": "basic.example_basic_dzhanibekov"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "updates": 3,
+      "official_demo": "vbd.example_cable_bend_twist_analytic"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "updates": 2,
+      "official_demo": "vbd.example_cable_bend_twist_analytic"
+    },
+    {
+      "dataset": "stretch_train",
+      "updates": 6,
+      "official_demo": "vbd.example_cloth_stiff_material_stretch"
+    },
+    {
+      "dataset": "stretch_train_extra",
+      "updates": 3,
+      "official_demo": "vbd.example_cloth_stiff_material_stretch"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train",
+      "updates": 4,
+      "official_demo": "vbd.example_cable_bend_stiffness"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train_extra",
+      "updates": 4,
+      "official_demo": "vbd.example_cable_bend_stiffness"
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train",
+      "updates": 5,
+      "official_demo": "vbd.example_cable_torsion_material_mapping"
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train_extra",
+      "updates": 10,
+      "official_demo": "vbd.example_cable_torsion_material_mapping"
+    },
+    {
+      "dataset": "vbd.example_cable_dahl_hysteresis/refined_temporal",
+      "updates": 3,
+      "official_demo": "vbd.example_cable_dahl_hysteresis"
+    },
+    {
+      "dataset": "vbd.example_cable_michell_threshold/refined_temporal",
+      "updates": 5,
+      "official_demo": "vbd.example_cable_michell_threshold"
+    },
+    {
+      "dataset": "rigid_contact_train_default",
+      "updates": 71,
+      "official_demo": "vbd.example_vbd_rigid_rigid_contact",
+      "ancestor_selected_updates": 61,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "balance_bird_train_default",
+      "updates": 72,
+      "official_demo": "contacts.example_balance_bird",
+      "ancestor_selected_updates": 62,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "domino_spiral_train_default",
+      "updates": 69,
+      "official_demo": "contacts.example_domino_spiral",
+      "ancestor_selected_updates": 59,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "basic_shapes_train_default",
+      "updates": 75,
+      "official_demo": "basic.example_basic_shapes",
+      "ancestor_selected_updates": 65,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "basic_joints_train_default",
+      "updates": 57,
+      "official_demo": "basic.example_basic_joints",
+      "ancestor_selected_updates": 47,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "mimic_default.npz_train_default",
+      "updates": 48,
+      "official_demo": "basic.example_basic_mimic_joint",
+      "ancestor_selected_updates": 38,
+      "current_selected_updates": 10
+    },
+    {
+      "dataset": "newton_cradle_train_default",
+      "updates": 37,
+      "official_demo": "contacts.example_newton_cradle",
+      "ancestor_selected_updates": 28,
+      "current_selected_updates": 9
+    },
+    {
+      "dataset": "conveyor_forces_train_default",
+      "updates": 31,
+      "official_demo": "basic.example_basic_conveyor_forces",
+      "ancestor_selected_updates": 22,
+      "current_selected_updates": 9
+    },
+    {
+      "dataset": "conveyor_train_default",
+      "updates": 19,
+      "official_demo": "basic.example_basic_conveyor",
+      "ancestor_selected_updates": 10,
+      "current_selected_updates": 9
+    },
+    {
+      "dataset": "urdf_train_default",
+      "official_demo": "basic.example_basic_urdf",
+      "updates": 9,
+      "ancestor_selected_updates": 0,
+      "current_selected_updates": 9
+    }
+  ],
+  "count_scope": "528 actual selected ancestor samples plus 96 actual samples from this selected source-trial prefix. Selection/copy adds zero optimization. Training coverage and full native acceptance remain independent.",
+  "inherited_legacy_behavior_audit": [
+    {
+      "demo": "basic.example_basic_dzhanibekov",
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "softbody.example_softbody_hanging",
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_stiffness",
+      "dataset": "vbd.example_cable_bend_stiffness/train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_dahl_hysteresis",
+      "dataset": "vbd.example_cable_dahl_hysteresis/refined_temporal",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_michell_threshold",
+      "dataset": "vbd.example_cable_michell_threshold/refined_temporal",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_torsion_material_mapping",
+      "dataset": "vbd.example_cable_torsion_material_mapping/train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cable_twist_transfer",
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "state_and_history_bitexact": true
+    },
+    {
+      "demo": "vbd.example_cloth_stiff_material_stretch",
+      "dataset": "stretch_train",
+      "state_and_history_bitexact": true
+    }
+  ],
+  "frozen_active_parameters_bitexact": true,
+  "active_neural_parameters": 84139,
+  "shared_head_parameter_change_norm": 0.00025259598321585285,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Real selected training coverage is 20/51. Full original 100-world native task, all remaining 31 demos and realtime are not established by this candidate freeze."
+}

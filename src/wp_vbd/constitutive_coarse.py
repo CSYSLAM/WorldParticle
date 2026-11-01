@@ -27,6 +27,11 @@ class ConstitutiveCoarseGain(nn.Module):
                 contacts=contacts|(kinds==3)|(kinds==11)|(kinds==12)|(kinds==13)
             for rows,ids in scene.layout.slots:
                 active=active.index_add(1,ids,(relation[:,rows,27]*contacts[rows]).to(active.dtype))
+        if getattr(scene,'component_batch',False):
+            from .component_batch import layout
+            groups=layout(scene);scalar=1+.5*self.readout(groups.pool(latent)).tanh()
+            if self.scope!='all':scalar=torch.where(groups.sum(active[...,None])>0,scalar,1.)
+            return scalar[:,groups.labels,0]
         for ids in scene.interaction_entities:
             mobile=scene.movable[ids]
             pooled=(latent[:,ids]*mobile[None,:,None]).sum(1)/mobile.sum().clamp_min(1)

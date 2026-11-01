@@ -239,7 +239,14 @@ class InvariantPortResponse(nn.Module):
                 square = square.index_add(1, ids, arm.square().sum(-1, keepdim=True) * active[:, rows, None])
             geometry.extend((average.norm(dim=-1, keepdim=True) / degree.clamp_min(1)[..., None], square / degree.clamp_min(1)[..., None]))
         radius, mass_ratio = position.new_zeros(batch, scene.n, 1), position.new_zeros(batch, scene.n, 1)
-        for ids in scene.interaction_entities:
+        batched=bool(getattr(scene,'component_batch',False))
+        if batched:
+            from .component_batch import layout as component_layout
+            groups=component_layout(scene);center=groups.centers(position)
+            radius=(position-center[:,groups.labels]).norm(dim=-1,keepdim=True)/scene.length
+            reference=groups.mass_total/groups.mobile_count.clamp_min(1)
+            mass_ratio=torch.log1p(scene.mass/reference[groups.labels].clamp_min(1e-30))[None,:,None].expand(batch,-1,-1)
+        for ids in (() if batched else scene.interaction_entities):
             mass = scene.mass[ids] * mobile[ids]
             center = (position[:, ids] * mass[None, :, None]).sum(1, keepdim=True) / mass.sum().clamp_min(1e-30)
             radius[:, ids] = (position[:, ids] - center).norm(dim=-1, keepdim=True) / scene.length
@@ -320,7 +327,10 @@ class InvariantPortResponse(nn.Module):
 
 
 def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned):
-    coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks,exact_rigid_singletons=bool(getattr(scene,'fast_rigid_contact',False)))
+    if getattr(scene,'component_batch',False):
+        from .component_batch import BatchedRigidCoarse
+        coarse=BatchedRigidCoarse(scene,metric,raw_coarse.blocks)
+    else:coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks,exact_rigid_singletons=bool(getattr(scene,'fast_rigid_contact',False)))
     source = residual.double()
     coarse_r = coarse(source)
     complement = source - metric_action(metric, coarse_r)

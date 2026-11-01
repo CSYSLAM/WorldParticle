@@ -1,0 +1,28 @@
+{
+  "status": "NUMERIC_CORE_MATCHES_SNAPSHOT_AUDIT",
+  "numeric_source_files_unchanged_since_cpu_cuda_snapshot_tests": [
+    "component_batch.py",
+    "constitutive_coarse.py",
+    "protected_response.py",
+    "heterogeneous_backbone.py",
+    "inverse_response.py",
+    "rigid_contact_solver.py",
+    "rigid_contact_system.py",
+    "vector_response.py",
+    "vector_transport.py",
+    "packed_world.py",
+    "general_joint_scene.py",
+    "general_joint_runtime.py"
+  ],
+  "post_snapshot_changes": {
+    "rigid_contact_runtime.py": "Added public fresh-history True compatibility hook; False explicitly rejects. Actual CPU/CUDA 100-world inference exercised True after this change.",
+    "general_joint_data.py": "Added validated constant-time input expansion only; the full-world supervised CUDA probe subsequently loaded/used it with nonzero gradients."
+  },
+  "followup_evidence": [
+    "reports/packed_world_v32/native_100_worlds_1.json",
+    "reports/packed_world_v32/native_100_worlds_cuda_1.json",
+    "reports/packed_world_v32/native_100_worlds_60.json",
+    "reports/packed_world_v32/training_view_cuda.json"
+  ],
+  "scope": "Source provenance for post-snapshot interface/data additions, not a full native task or realtime claim."
+}

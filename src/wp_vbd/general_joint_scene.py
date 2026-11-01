@@ -13,7 +13,7 @@ from .rigid_contact_scene import RigidContactScene
 from .unified_graph import build_topology
 
 
-def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_contact_export=False,prescribed_motion=False):
+def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_contact_export=False,prescribed_motion=False,packed_worlds=False):
     if model.particle_count or model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):raise ValueError('General joint prototype currently requires rigid-only assets without tendons')
     if configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:raise ValueError('Persistent contact and external ownership have separate admission gates')
     flags=model.body_flags.numpy()
@@ -24,7 +24,7 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_
     mimic=export_mimic(model,spec,newton,device)
     values={name:getattr(model,source).numpy().copy() for name,source in [('mass','body_mass'),('inertia','body_inertia'),('inverse_inertia','body_inv_inertia'),('body_com','body_com'),('rest_pose','body_q'),('inverse_mass','body_inv_mass'),('gravity','gravity')]}
     gravity=values['gravity'].reshape(-1,3)
-    if len(gravity)!=1:raise ValueError('Packed multi-world state is not implemented')
+    if not packed_worlds and len(gravity)!=1:raise ValueError('Packed multi-world state is not implemented')
     values['gravity']=gravity[0]
     bodies=model.shape_body.numpy();radius=model.shape_collision_radius.numpy();offset=model.shape_transform.numpy()[:,:3];margin=model.shape_margin.numpy();bounds=np.zeros(model.body_count,np.float64)
     for shape,body in enumerate(bodies):
@@ -33,6 +33,9 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_
     alpha=configuration.get('rigid_avbd_contact_alpha')
     if alpha is None:alpha=configuration.get('rigid_avbd_alpha') or 0.
     metadata={'contract':'rigid_joint_contact_finite_v26','family':'mixed','official_demo':identifier,'dt':dt,'particle_count':0,'body_count':model.body_count,'contact_alpha':alpha,'friction_epsilon':configuration['friction_epsilon'],'solver_configuration':configuration,'contacts':'rigid_shape','body_position_representation':'com','cross_step_contact_history':False,'joint_history_contract':'single_axis_winding_v26','scope':'Experimental objective finite joint constitutive fixed point, stateless Coulomb contacts; source linear projection/damping approximation differs.'}
+    if packed_worlds:
+        from .packed_world import export
+        world_values,world_metadata=export(model);values.update(world_values);metadata.update(world_metadata)
     if len(mimic.pairs):metadata['ideal_mimic_contract']='scalar_mass_tangent_v27'
     if native_contact_export:metadata['native_contact_export']='expanded_rigid_stateless_v29'
     if prescribed_motion and np.any(flags==int(newton.BodyFlags.KINEMATIC)):

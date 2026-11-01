@@ -35,7 +35,22 @@ class InvariantVectorTransport(nn.Module):
         values=proposal.to(latent.dtype)
         out=torch.zeros_like(values)
         bandwidth=.25+.75*self.log_bandwidth.sigmoid()
-        for ids in scene._transport_plans[key]:
+        batched=bool(getattr(scene,'component_batch',False))
+        if batched:
+            bucket_key=(*key,'component_buckets')
+            if bucket_key not in scene._transport_plans:
+                buckets={}
+                for ids in scene._transport_plans[key]:buckets.setdefault(len(ids),[]).append(ids)
+                scene._transport_plans[bucket_key]=tuple(torch.stack(ids) for ids in buckets.values())
+            for ids in scene._transport_plans[bucket_key]:
+                context=k[:,ids];source=values[:,ids];pos=position[:,ids]
+                for start in range(0,ids.shape[1],self.tile):
+                    selected=ids[:,start:start+self.tile]
+                    distance=(position[:,selected][:,:,:,None]-pos[:,:,None]).square().sum(-1)
+                    scores=q[:,selected]@context.transpose(-1,-2)/math.sqrt(self.key_width)-distance/(2*bandwidth.square())
+                    transported=scores.softmax(-1)@source
+                    out=out.index_copy(1,selected.flatten(),transported.flatten(1,2))
+        for ids in (() if batched else scene._transport_plans[key]):
             context=k[:,ids];source=values[:,ids];pos=position[:,ids]
             for start in range(0,len(ids),self.tile):
                 selected=ids[start:start+self.tile]

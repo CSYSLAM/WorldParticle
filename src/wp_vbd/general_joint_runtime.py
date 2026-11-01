@@ -15,6 +15,8 @@ class JointExampleSolver(ContactExampleSolver):
         self.configuration=scene.metadata['solver_configuration']
         self.last_input=None;self.last_output=None
         self.asset_snapshot={name:getattr(source_model,name).numpy().copy() for name in ('body_mass','body_inertia','body_inv_inertia','body_inv_mass','body_com','body_flags','body_q','shape_type','shape_body','shape_transform','shape_scale','shape_margin','shape_collision_radius','shape_flags')}
+        if scene.metadata.get('world_gravity_contract'):
+            for name in ('body_world','shape_world'):self.asset_snapshot[name]=getattr(source_model,name).numpy().copy()
 
     def read(self,state):
         current=super().read(state)
@@ -23,9 +25,13 @@ class JointExampleSolver(ContactExampleSolver):
     def refresh(self,control):
         for name,value in self.asset_snapshot.items():
             if not np.array_equal(getattr(self.source_model,name).numpy(),value):raise ValueError(f'Asset property {name} changed; rebuild the physical scene and collision oracle')
-        gravity=self.wp.to_torch(self.source_model.gravity).reshape(-1,3)
-        if len(gravity)!=1 or not bool(torch.isfinite(gravity).all()):raise ValueError('Invalid single-world gravity')
-        self.scene.gravity=gravity[0].double();self.scene.values['gravity']=self.scene.gravity
+        if self.scene.metadata.get('world_gravity_contract'):
+            from .packed_world import refresh
+            refresh(self.scene,self.source_model,self.wp)
+        else:
+            gravity=self.wp.to_torch(self.source_model.gravity).reshape(-1,3)
+            if len(gravity)!=1 or not bool(torch.isfinite(gravity).all()):raise ValueError('Invalid single-world gravity')
+            self.scene.gravity=gravity[0].double();self.scene.values['gravity']=self.scene.gravity
         spec=export_spec(self.source_model,self.configuration,self.newton,str(self.scene.device),allow_mimic=self.scene.mimic_spec is not None)
         # A topology/frame/axis mutation needs a new asset initialization;
         # retaining an angle measured in another coordinate would be wrong.

@@ -132,11 +132,12 @@ class HierarchyPlan:
     generation: int
     maximum_super_tokens: int
     topology_owner: int
+    buckets: tuple[tuple[int, ...], ...] = ()
 
 
 def build_plan(graph, maximum_super_tokens=128):
     if maximum_super_tokens < 1:raise ValueError('Positive token budget required')
-    components=[]
+    components=[];buckets={}
     # Component labels are only partition identifiers, never numeric features.
     for label in torch.unique(graph.interaction_id, sorted=True).tolist():
         ids=torch.where((graph.interaction_id==label)&graph.movable)[0]
@@ -152,7 +153,9 @@ def build_plan(graph, maximum_super_tokens=128):
         # Many single-DOF objects can exceed the soft budget. Retain every
         # object and report the actual count rather than silently dropping it.
         components.append(HierarchyComponent(ids,groups,rounds,sum(counts)))
-    return HierarchyPlan(tuple(components),tuple(torch.where((graph.kind==kind)&graph.movable)[0] for kind in range(4)),int(getattr(graph,'topology_generation',0)),maximum_super_tokens,id(graph))
+        signature=(len(ids),tuple(tuple(value) for _,value in sorted(keys.items())),rounds)
+        buckets.setdefault(signature,[]).append(len(components)-1)
+    return HierarchyPlan(tuple(components),tuple(torch.where((graph.kind==kind)&graph.movable)[0] for kind in range(4)),int(getattr(graph,'topology_generation',0)),maximum_super_tokens,id(graph),tuple(tuple(indices) for indices in buckets.values()))
 
 
 def merge_group(value, sizes, rounds):
@@ -239,7 +242,22 @@ class HeterogeneousBackbone(nn.Module):
         h=self.material(h,condition/degree.clamp_min(1))+self.local(torch.cat((h,bypass),-1))
         h=torch.where(graph.movable[None,:,None],h,0.)
         decoded=torch.zeros_like(h)
-        fast_singletons=bool(getattr(graph,'fast_rigid_contact',False))
+        bucketed=bool(getattr(graph,'component_batch',False)) and bool(plan.buckets)
+        if bucketed:
+            for bucket in plan.buckets:
+                components=[plan.components[index] for index in bucket]
+                ids=torch.stack([component.ids for component in components]);batch=len(h);count=len(ids);length=ids.shape[1]
+                local=h[:,ids].reshape(batch*count,length,self.width);features=[];counts=[]
+                for group in components[0].groups:
+                    value=local[:,group];size=value.new_ones(len(value),len(group),1)
+                    value,size=merge_group(value,size,components[0].merge_rounds)
+                    features.append(value);counts.append(size)
+                coarse=torch.cat(features,1);sizes=torch.cat(counts,1)
+                for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
+                value=local;bucket_bypass=bypass[:,ids].reshape_as(local)
+                for layer in self.decoder:value=layer(value+bucket_bypass,coarse,sizes)
+                decoded=decoded.index_copy(1,ids.flatten(),value.reshape(batch,count*length,self.width))
+        fast_singletons=not bucketed and bool(getattr(graph,'fast_rigid_contact',False))
         single_ids=[component.ids for component in plan.components if len(component.ids)==1] if fast_singletons else []
         if single_ids:
             ids=torch.cat(single_ids);batch=len(h);count=len(ids)
@@ -250,6 +268,7 @@ class HeterogeneousBackbone(nn.Module):
             for layer in self.decoder:value=layer(value+single_bypass,coarse,sizes)
             decoded=decoded.index_copy(1,ids,value.reshape(batch,count,self.width))
         for component in plan.components:
+            if bucketed:continue
             if fast_singletons and len(component.ids)==1:continue
             local=h[:,component.ids];features=[];counts=[]
             for group in component.groups:

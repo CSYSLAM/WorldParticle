@@ -76,7 +76,11 @@ class InversePortResponse(InvariantPortResponse):
         h,features=super().encode(scene,state,physical,baseline,relation,dt)
         position=centers(scene,state)
         extra=position.new_zeros(len(position),scene.n,4)
-        for ids in scene.interaction_entities:
+        batched=bool(getattr(scene,'component_batch',False))
+        if batched:
+            from .component_batch import context_features
+            extra=context_features(scene,state,physical,position,dt)
+        for ids in (() if batched else scene.interaction_entities):
             mobile=scene.movable[ids]
             mass=scene.mass[ids]*mobile
             center=(position[:,ids]*mass[None,:,None]).sum(1,keepdim=True)/mass.sum().clamp_min(1e-30)

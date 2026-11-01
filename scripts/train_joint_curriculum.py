@@ -20,7 +20,8 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');p.add_argument('--include-cradle',action='store_true');p.add_argument('--include-conveyor',action='store_true');p.add_argument('--include-prescribed',action='store_true');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');p.add_argument('--include-cradle',action='store_true');p.add_argument('--include-conveyor',action='store_true');p.add_argument('--include-prescribed',action='store_true');p.add_argument('--include-urdf',action='store_true');args=p.parse_args()
+    if args.include_urdf:args.include_prescribed=True
     if args.include_prescribed:args.include_conveyor=True
     if args.include_conveyor:args.include_cradle=True
     if args.include_cradle:args.include_mimic=True
@@ -36,9 +37,9 @@ def main():
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
-    stage='shared_prescribed_v30' if args.include_prescribed else 'shared_contact_observables_v29' if args.include_conveyor else 'shared_joint_contacts_v28' if args.include_cradle else 'shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
-    parent_stage='shared_contact_observables_v29' if args.include_prescribed else 'shared_joint_contacts_v28' if args.include_conveyor else 'shared_mimic_v27' if args.include_cradle else 'shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
-    inherited_count=18 if args.include_prescribed else 17 if args.include_conveyor else 16 if args.include_cradle else 15 if args.include_mimic else 14
+    stage='shared_urdf_v32' if args.include_urdf else 'shared_prescribed_v30' if args.include_prescribed else 'shared_contact_observables_v29' if args.include_conveyor else 'shared_joint_contacts_v28' if args.include_cradle else 'shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
+    parent_stage='shared_prescribed_v30' if args.include_urdf else 'shared_contact_observables_v29' if args.include_prescribed else 'shared_joint_contacts_v28' if args.include_conveyor else 'shared_mimic_v27' if args.include_cradle else 'shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
+    inherited_count=19 if args.include_urdf else 18 if args.include_prescribed else 17 if args.include_conveyor else 16 if args.include_cradle else 15 if args.include_mimic else 14
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -49,6 +50,7 @@ def main():
     initial=parent if args.include_mimic else checkpoints/'architecture_probe.pt';initial_raw=initial.read_bytes();stored=torch.load(initial,weights_only=True,map_location='cpu')
     if not args.include_mimic:assert stored['new_optimizer_updates']==0 and stored['parent_checkpoint_sha256']==parent_sha
     config=copy.deepcopy(stored['config']);config.update(name=stage,report_dir=str(directory),checkpoint_dir=str(checkpoints),initialize_from=str(initial))
+    if args.include_urdf:config['model'].update(rigid_component_batch=True,general_joint_singleton_fast_path=True)
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
@@ -61,12 +63,14 @@ def main():
     if args.include_cradle:filenames.append('newton_cradle_authored.npz')
     if args.include_conveyor:filenames.append('conveyor_forces_authored.npz')
     if args.include_prescribed:filenames.append('conveyor_authored.npz')
+    if args.include_urdf:filenames.append('urdf_authored.npz')
     for filename in filenames:
-        joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
+        joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
         if filename=='newton_cradle_authored.npz':path=ROOT/'.local/general_joint_v28/newton_cradle_authored.npz'
         if filename=='conveyor_forces_authored.npz':path=ROOT/'.local/contact_observables_v29/conveyor_forces_authored.npz'
         if filename=='conveyor_authored.npz':path=ROOT/'.local/prescribed_motion_v30/conveyor_authored.npz'
+        if filename=='urdf_authored.npz':path=ROOT/'.local/packed_world_v32/urdf_authored.npz'
         scene,states=(load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
@@ -99,6 +103,10 @@ def main():
                 for obj,values in by_object.items():metrics[label+'/'+obj]=sum(values)/len(values)
         model.train();return metrics
     protocol={'status':'PASS','config':config,'current_optimization_scenes':rows,'parent_checkpoint_sha256':parent_sha,'initial_checkpoint_sha256':hashlib.sha256(initial_raw).hexdigest(),'parent_selected_training_report_sha256':hashlib.sha256((ROOT/'reports'/parent_stage/'training.json').read_bytes()).hexdigest(),'inherited_training_evidence':parent_frozen['selected_checkpoint_datasets'],'inherited_demo_count':inherited_count,'trainable_parameters':33,'inheritance_rule':'Only coarse readout parameters change. Legacy kinds 0..6 outside finite-joint contract have gain one for every readout weight; all their other active parameters remain bitexact. All affected old rigid-contact and joint datasets are replayed. Audit one actual step per inherited legacy demo after selecting weights.','selection':'First fully sampled trained candidate within unchanged per-object 5% caps and loss floor 1e-4, then minimize mean relative loss among eligible trained candidates. No exact-trajectory acceptance gate.','validation_scope':'Temporal suffix of default authored episodes, development only; no held-out material claim.','training_script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'command_line':sys.argv}
+    if args.include_urdf:
+        protocol['selection_score']='Mean relative score within each dataset, then equal mean across datasets, so the 100 replicated robots cannot dominate selection. Every object retains the original 5% cap and 1e-4 loss floor.'
+        protocol['operator_provenance']='Direct parent is the real trained v30 artifact. v31 has bitexact identical NN tensors and zero optimization; v32 enables the independently verified component operator. No samples are inherited from the zero-update operator trial.'
+        protocol['operator_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [ROOT/'reports/component_batch_v32/verification_cpu_final.json',ROOT/'reports/component_batch_v32/verification_cuda_final.json',ROOT/'reports/packed_world_v32/training_view_cuda.json',ROOT/'reports/packed_world_v32/transfer_0p6s.json']}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -127,6 +135,10 @@ def main():
             if update%args.validation_interval==0 or update==args.updates:
                 metrics=validate();eligible=all(metrics[k]<=reference[k]+.05*max(reference[k],1e-4) for k in metrics)
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],1e-4) for k in metrics)/len(metrics)
+                if args.include_urdf:
+                    by_dataset={}
+                    for key,value in metrics.items():by_dataset.setdefault(key.rsplit('/',1)[0],[]).append(1+(value-reference[key])/max(reference[key],1e-4))
+                    score=sum(sum(values)/len(values) for values in by_dataset.values())/len(by_dataset)
                 history.append({'update':update,'score':score,'eligible':eligible,'metrics':metrics})
                 if eligible and all(v>0 for v in counts.values()) and score<best:
                     best=score;selected=update;selected_counts=counts.copy();save(update,'shared.pt')

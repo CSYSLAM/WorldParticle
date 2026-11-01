@@ -53,6 +53,9 @@ class VectorInverseResponse(InversePortResponse):
     def forward(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt,*,return_coarse_gain=False):
         if self.mode not in ('learned','physical_vector'):raise ValueError(self.mode)
         w=whitening.double();source=residual.double()
+        if getattr(coarse,'packed',False) and not coarse.all_mobile_singletons:
+            from .component_batch import vector_response
+            return vector_response(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt,return_coarse_gain)
         if getattr(coarse,'all_mobile_singletons',False):
             # A complete six-DOF coarse inverse has no complementary ports.
             # Keep the shared latent/coarse head, rather than constructing
