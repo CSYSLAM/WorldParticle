@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "results": [
+    {
+      "demo": "vbd.example_vbd_gripper_soft_triangle",
+      "closed_jaw_geometry_only": true,
+      "detected_feature_counts": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "maximum_positive_contact_depth_m": 0.0040000006556510925,
+      "all_native_weighted_points_match": true,
+      "snapshot_survives_native_buffer_reuse": true,
+      "separate_metadata_countercase_keeps_max_radius_of_zero_weight_corner": true
+    },
+    {
+      "demo": "vbd.example_vbd_gripper_soft_grid",
+      "closed_jaw_geometry_only": true,
+      "detected_feature_counts": {
+        "1": 0,
+        "2": 4,
+        "3": 4
+      },
+      "maximum_positive_contact_depth_m": 0.03792397366283989,
+      "all_native_weighted_points_match": true,
+      "snapshot_survives_native_buffer_reuse": true,
+      "separate_metadata_countercase_keeps_max_radius_of_zero_weight_corner": true
+    }
+  ],
+  "native_dynamics_steps": 0,
+  "zero_native_bodies_with_static_world_contact_verified": true,
+  "full_vbd_constructor_calls": 0,
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "scripts/verify_native_surface_ports.py": "0f97290276da85970fadc2af642d71ccf628d0ead48015b3198ee2062013ec61",
+    "src/wp_vbd/contact_ports.py": "69ba02220ec81bb9c983fa5242e39e9fe631e87bf87113ba8adeedd2e80b71e3",
+    "src/wp_vbd/soft_surface_ports.py": "07afe0cb3371a00cfb59082aaa6d4f717ee634213a145c78d6dc78d2b590049b"
+  },
+  "scope": "Authored closed-jaw collision geometry only. No soft force law, force-eligibility filter, motion-path guarantee, mixed finite joint route or complete gripper inference is claimed."
+}

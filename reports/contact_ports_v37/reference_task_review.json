@@ -1,0 +1,50 @@
+{
+  "status": "FULL_REFERENCE_GRIPPER_TASKS_PASS",
+  "results": [
+    {
+      "demo": "vbd.example_vbd_gripper_soft_triangle",
+      "teacher_device": "cpu",
+      "frames": 360,
+      "offline_vbd_calls": 7200,
+      "physical_seconds": 6.0,
+      "original_test_final": "PASS",
+      "failure": null,
+      "initial_mean_particle_height_m": 0.23000000417232513,
+      "final_mean_particle_height_m": 0.40112900733947754,
+      "native_target_changes": 59,
+      "recorded_soft_feature_occurrences": {
+        "1": 0,
+        "2": 0,
+        "3": 14400
+      },
+      "chunk_hashes_verified": true,
+      "native_state_continuity_exact": true,
+      "manifest_sha256": "24779e87a6fb68ebfa5f9c646be9e5fc73e0ca9e909bcb07ff7a0c2c2b9c9ecd"
+    },
+    {
+      "demo": "vbd.example_vbd_gripper_soft_grid",
+      "teacher_device": "cpu",
+      "frames": 360,
+      "offline_vbd_calls": 7200,
+      "physical_seconds": 6.0,
+      "original_test_final": "PASS",
+      "failure": null,
+      "initial_mean_particle_height_m": 0.23000000417232513,
+      "final_mean_particle_height_m": 0.5106292963027954,
+      "native_target_changes": 67,
+      "recorded_soft_feature_occurrences": {
+        "1": 0,
+        "2": 28196,
+        "3": 27684
+      },
+      "chunk_hashes_verified": true,
+      "native_state_continuity_exact": true,
+      "manifest_sha256": "bfa0c4c2e35dc69500809cb3a39cf02b0469505ea3fe52ea48e06c5aa11c654a"
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_calls_during_review": 0,
+  "scope": "Complete authored CPU teacher tasks only; geometry, history and force-law integration still precede selected shared-model training. No gripper model inference or realtime claim.",
+  "script_sha256": "f1a5405e028759da4e7c11a044b7c739f652689e78e397c490fd5c76c4a58c2b"
+}

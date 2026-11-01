@@ -1,0 +1,13 @@
+{
+  "status": "TEN_PRIOR_NATIVE_TASKS_PASS_ON_ONE_IMMUTABLE_SOURCE",
+  "source_commit": "98fa3d49abce3ef25071044c6392ff8aa6742c4c",
+  "checkpoint_sha256": "c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d",
+  "case_count": 10,
+  "all_reported_module_hashes_match": true,
+  "separately_pending_tasks": [
+    "basic.example_basic_urdf",
+    "vbd.example_vbd_soft_rigid_contact",
+    "vbd.example_vbd_soft_rigid_mix_contact"
+  ],
+  "scope": "Actual complete prior tasks on the 22-demo weights. The three long tasks and physical realtime remain separate."
+}

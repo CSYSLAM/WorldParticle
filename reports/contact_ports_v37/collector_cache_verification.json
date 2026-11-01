@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "same_cpu_tape_reused_without_worker": true,
+  "cuda_request_rejected_against_cpu_tape": true,
+  "manifest_hashes_unchanged_in_both_checks": true,
+  "collector_current_sha256": "2bfe152bdf7dc9ba559065164f9c543e619b0b68047a03edc85d1a77612f433f",
+  "collection_time_script_sha256": "d635a97ae10d7bb8ea8589ac5154e2fb5102ca33051dc24d07f7978c92e14e30",
+  "reference_tape_source_commit": "98fa3d49abce3ef25071044c6392ff8aa6742c4c",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

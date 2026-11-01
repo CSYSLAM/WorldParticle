@@ -31,11 +31,11 @@ def worker(args):
     from wp_vbd.reference_tape import MUTABLE_MODEL_FIELDS, TRACE_FEATURE_SET, TapeWriter, arrays, auxiliary, contact_arrays, matcher_arrays, self_contact_arrays
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
     wp.init()
-    wp.set_device('cuda:0')
+    wp.set_device(args.device)
     directory = args.output / args.worker
     writer = TapeWriter(directory, chunk_steps=args.chunk_steps, max_bytes=args.max_gb * 1024**3)
     report = {'id': args.worker, 'status': 'RUNNING', 'frames_requested': args.frames, 'frames_completed': 0, 'training_admission': False, 'capture_preserved': False, 'authored_physics_preserved': True, 'trace_feature_set': TRACE_FEATURE_SET, 'collector_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'tape_module_sha256': hashlib.sha256((ROOT / 'src/wp_vbd/reference_tape.py').read_bytes()).hexdigest()}
-    report['environment'] = {'python': sys.executable, 'warp': wp.__version__, 'numpy': np.__version__, 'mujoco': version('mujoco'), 'mujoco_warp': version('mujoco-warp'), 'overrides': os.environ.get('WP_OFFICIAL_REFERENCE_OVERRIDE')}
+    report['environment'] = {'python': sys.executable, 'warp': wp.__version__, 'numpy': np.__version__, 'mujoco': version('mujoco'), 'mujoco_warp': version('mujoco-warp'), 'overrides': os.environ.get('WP_OFFICIAL_REFERENCE_OVERRIDE'), 'device': args.device}
     begin = time.perf_counter()
     try:
         example, solvers, arguments = make_example(args.worker, reference=True, allow_capture=False, preserve_defaults=True)
@@ -126,6 +126,7 @@ def worker(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--worker')
+    parser.add_argument('--device', default='cuda:0', choices=('cpu', 'cuda:0'))
     parser.add_argument('--only', nargs='+')
     parser.add_argument('--frames', type=int, default=120)
     parser.add_argument('--chunk-steps', type=int, default=16)
@@ -168,7 +169,10 @@ def main():
         if path.exists():
             row = json.loads(path.read_text())
             current_format = row.get('trace_feature_set') == TRACE_FEATURE_SET
-            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format:
+            # Earlier collectors always used cuda:0 and did not store the
+            # device. A ready CPU tape must not satisfy a later CUDA request.
+            requested_device = row.get('environment', {}).get('device', 'cuda:0') == args.device
+            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device:
                 results.append(row)
                 persist_summary()
                 continue
@@ -186,7 +190,7 @@ def main():
                     shutil.move(str(partial), str(retained))
         if (args.output / identifier).exists():
             raise ValueError(f'Existing partial/short tape retained; use a fresh output path or archive it explicitly: {identifier}')
-        command = ['uv', 'run', '--no-sync', '--offline', '--project', str(NEWTON), 'python', str(Path(__file__).resolve()), '--worker', identifier, '--frames', str(args.frames), '--chunk-steps', str(args.chunk_steps), '--max-gb', str(args.max_gb), '--output', str(args.output), '--reports', str(args.reports)]
+        command = ['uv', 'run', '--no-sync', '--offline', '--project', str(NEWTON), 'python', str(Path(__file__).resolve()), '--worker', identifier, '--device', args.device, '--frames', str(args.frames), '--chunk-steps', str(args.chunk_steps), '--max-gb', str(args.max_gb), '--output', str(args.output), '--reports', str(args.reports)]
         with (args.reports / (identifier + '.log')).open('w') as log:
             process = subprocess.Popen(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             active_worker = process
