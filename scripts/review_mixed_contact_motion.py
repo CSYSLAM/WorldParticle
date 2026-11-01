@@ -40,6 +40,7 @@ def main():
         object_id = teacher['object_id'][:n]
         movable = teacher['movable'][:n]
         rest = teacher['rest_x'][:n]
+        triangles = teacher['triangles']
     assert particles.shape == (len(steps), n, 3) and pose.shape == (len(steps), b, 7)
     assert np.isfinite(particles).all() and np.isfinite(pose).all()
     q = pose[..., 3:]
@@ -88,6 +89,12 @@ def main():
         'bag_bottom_moves_up': bool(all(bag['bottom_lift_m'] > .2*bag['pin_lift_m'] for bag in bags)),
     }
     passed = all(checks.values())
+    edges = triangles[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2)
+    rest_edge = np.linalg.norm(rest[edges[:, 1]]-rest[edges[:, 0]], axis=-1)
+    shape_diagnostics = {}
+    for name, positions in (('model', particles[-1]), ('reference', reference_x[-1, :n])):
+        ratio = np.linalg.norm(positions[edges[:, 1]]-positions[edges[:, 0]], axis=-1)/rest_edge
+        shape_diagnostics[name+'_final_triangle_edge_length_ratio_quantiles'] = np.quantile(ratio, [.01, .5, .99, 1.]).tolist()
     result = {
         'status': 'FULL_MIXED_MOTION_REVIEW_PASS' if passed else 'MIXED_MOTION_REVIEW_REQUIRED',
         'demo': report['demo'], 'checkpoint_sha256': report['checkpoint_sha256'],
@@ -98,6 +105,7 @@ def main():
         'body_lift_relative_to_pin_lift': np.divide(body_lift, pin_lift[bag_for_body], out=np.zeros_like(body_lift), where=pin_lift[bag_for_body] != 0).tolist(),
         'lifted_body_count': int(lifted.sum()), 'required_body_count': required,
         'bodies_within_final_bag_bounds_plus_shape_radius': contained, 'bags': bags,
+        'cloth_shape_diagnostics_only': shape_diagnostics,
         'body_com_position_rms_difference_m': float(np.sqrt(np.square(body_com-reference_x[:, n:n+b]).sum(-1).mean())),
         'offline_reference_reads': 1, 'teacher_trajectory_reads_during_native_prediction': 0,
         'new_optimizer_updates': 0, 'new_training_admissions': 0,
