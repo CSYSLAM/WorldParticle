@@ -56,23 +56,49 @@ class RodContactScene(RigidContactScene):
         self._prepare_forest()
 
     def _prepare_forest(self):
-        parents = list(range(self.n)); incoming = set()
-        for parent, child in self.rod.joints.cpu().tolist():
+        source_parents = list(range(self.n)); incoming = set(); edges=self.rod.joints.cpu().tolist()
+        adjacency=[[] for _ in range(self.n)]
+        for row,(parent, child) in enumerate(edges):
             if child in incoming or parent == child:
                 raise ValueError('ROD material prefix requires a directed forest')
-            incoming.add(child); parents[child] = parent
+            incoming.add(child); source_parents[child] = parent
+            adjacency[parent].append((child,row));adjacency[child].append((parent,row))
         for node in range(self.n):
             seen = set(); current = node
-            while parents[current] != current:
+            while source_parents[current] != current:
                 if current in seen: raise ValueError('Cyclic rod material modes require a separate cyclic basis')
-                seen.add(current); current = parents[current]
+                seen.add(current); current = source_parents[current]
+        # Only basis integration is re-rooted. Constitutive owners, material
+        # frames, force pullbacks and graph rows retain their authored order.
+        parents=list(range(self.n));integration_parent=[0]*len(edges);integration_child=[0]*len(edges)
+        child_role=[1]*len(edges);order=[];visited=set();mobile=self.movable.cpu().tolist()
+        for seed in range(self.n):
+            if seed in visited:continue
+            component=[];stack=[seed];discovered={seed}
+            while stack:
+                node=stack.pop();component.append(node)
+                for other,_ in adjacency[node]:
+                    if other not in discovered:discovered.add(other);stack.append(other)
+            pins=[node for node in component if not mobile[node]]
+            if len(pins)>1:raise ValueError('Multiple prescribed bodies in one rod tree need a multi-boundary material basis')
+            root=pins[0] if pins else next(node for node in component if source_parents[node]==node)
+            queue=[root];visited.add(root)
+            for node in queue:
+                for other,row in adjacency[node]:
+                    if other in visited:continue
+                    visited.add(other);queue.append(other);parents[other]=node
+                    integration_parent[row]=node;integration_child[row]=other
+                    child_role[row]=int(edges[row][1]==other);order.append(row)
         self.rod_parent = torch.tensor(parents, device=self.device)
+        self.rod_integration_parent=torch.tensor(integration_parent,device=self.device)
+        self.rod_integration_child=torch.tensor(integration_child,device=self.device)
+        self.rod_integration_child_role=torch.tensor(child_role,device=self.device)
+        self.rod_integration_order=order
+        self.rod_original_direction=all(role==1 for role in child_role)
         ancestors = self.rod_parent; self.rod_prefix_ancestors = []
         for _ in range(max(1, (self.n-1).bit_length())):
             self.rod_prefix_ancestors.append(ancestors)
             ancestors = ancestors[ancestors]
-        if bool((~self.movable[self.rod.joints[:, 1]]).any()):
-            raise ValueError('A prescribed interior/terminal rod body needs a two-boundary material basis')
 
     def all_relations(self, owners, active):
         kinds = torch.cat((torch.full((len(owners),), 7, device=self.device, dtype=torch.long),
@@ -81,7 +107,7 @@ class RodContactScene(RigidContactScene):
         return torch.cat((owners, self.rod.joints)), kinds, torch.cat((active, material))
 
     def update_graph(self, owners, active):
-        self.kind = torch.full_like(self.kind, 3); self.kind[-1] = 2
+        self.kind = torch.full_like(self.kind, 2);self.kind[self.rod.joints.flatten()]=3
         self.object_id = torch.cat((self.rod.object_id, self.rod.object_id.new_tensor([int(self.rod.object_id.max())+1])))
         owners, kinds, enabled = self.all_relations(owners, active)
         signature = (tuple(map(tuple, owners.tolist())), tuple(enabled.tolist()))

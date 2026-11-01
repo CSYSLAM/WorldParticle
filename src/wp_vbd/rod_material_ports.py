@@ -1,4 +1,4 @@
-"""Six constant material-strain fields from batched local affine prefixes."""
+"""Six material-strain fields from batched local affine forest prefixes."""
 import torch
 
 
@@ -6,12 +6,20 @@ def fields(scene, jacobian, profile=None):
     """Solve each child 6x6 block, then compose its affine parent map.
 
     A child tangent satisfies Jc*z_child = strain-Jp*z_parent. Parallel
-    doubling integrates these local equations over the authored rod forest.
+    doubling integrates these local equations from the component's prescribed
+    body, or its original root when every body is movable. Authored material
+    row orientation remains unchanged when integration reverses an edge.
     The result has six material columns per interaction component, independent
     of rod length. It is a basis construction, not a global dynamics solve.
     """
     ids = scene.rod.joints; batch = len(jacobian)
-    parent, child = ids.unbind(-1)
+    parent, child = scene.rod_integration_parent,scene.rod_integration_child
+    if scene.rod_original_direction:
+        jp,jc=jacobian[...,0,:],jacobian[...,1,:]
+    else:
+        role=scene.rod_integration_child_role[None,:,None,None]==1
+        jp=torch.where(role,jacobian[...,0,:],jacobian[...,1,:])
+        jc=torch.where(role,jacobian[...,1,:],jacobian[...,0,:])
     # Per-row material frames own the six coefficients. Segment scaling keeps
     # long chains numerically comparable before H normalization.
     length = (scene.rest_x[child]-scene.rest_x[parent]).norm(dim=-1).clamp_min(1e-12)
@@ -21,8 +29,8 @@ def fields(scene, jacobian, profile=None):
     else:
         if profile.shape != jacobian.shape[:3]:raise ValueError('Six per-row material strain profiles required')
         desired = torch.diag_embed(profile.detach())
-    rhs = torch.cat((-jacobian[..., 0, :], desired), -1)
-    solved = torch.linalg.solve_ex(jacobian[..., 1, :], rhs, check_errors=False)
+    rhs = torch.cat((-jp, desired), -1)
+    solved = torch.linalg.solve_ex(jc, rhs, check_errors=False)
     a = torch.eye(6, device=scene.device, dtype=jacobian.dtype)[None, None].expand(batch, scene.n, -1, -1).clone()
     b = jacobian.new_zeros(batch, scene.n, 6, 6)
     a = a.index_copy(1, child, solved.result[..., :6]); b = b.index_copy(1, child, solved.result[..., 6:])

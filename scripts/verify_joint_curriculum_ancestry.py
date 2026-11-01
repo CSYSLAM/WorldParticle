@@ -11,10 +11,11 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39','shared_rod_contact_v41'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36','shared_rod_contact_v41':'shared_surface_joint_v39'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33','shared_mixed_bag_v36','shared_surface_joint_v39','shared_rod_contact_v41','shared_rod_branch_v43'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32','shared_mixed_bag_v36':'shared_mixed_contact_v33','shared_surface_joint_v39':'shared_mixed_bag_v36','shared_rod_contact_v41':'shared_surface_joint_v39','shared_rod_branch_v43':'shared_rod_contact_v41'}[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
-    rod_contact=args.stage=='shared_rod_contact_v41'
+    rod_branch=args.stage=='shared_rod_branch_v43'
+    rod_contact=args.stage=='shared_rod_contact_v41' or rod_branch
     mixed=args.stage=='shared_mixed_contact_v33'
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());training=json.loads((directory/'training.json').read_text());manifest=json.loads((directory/'data_manifest.json').read_text())
     path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/('shared_coverage.pt' if mixed else 'shared_strict.pt')
@@ -81,6 +82,10 @@ def main():
         assert loaded
         result['selected_loaded_rod_contact_samples']=loaded
         result['rod_material_and_contact_head_share_the_existing_33_parameters']=True
+    if rod_branch:
+        loaded=[s for s in samples if s['dataset']=='cable_y_junction_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('reversed_material_integration_rows',0)>0 and s.get('actual_branch_nodes',0)>0 and s.get('stationary_prescribed_bodies',0)>0 and s['gradient_norm']>1e-8]
+        assert loaded
+        result['selected_loaded_pinned_rod_branch_samples']=loaded
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

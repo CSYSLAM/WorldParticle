@@ -1,9 +1,9 @@
 {
-  "status": "FOURTEEN_NATIVE_CASES_PASS_URDF_PENDING",
+  "status": "FIFTEEN_NATIVE_CASES_PASS",
   "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
   "actual_trained_official_demos": 24,
-  "actual_complete_native_cases": 14,
-  "unique_official_demos_in_these_cases": 13,
+  "actual_complete_native_cases": 15,
+  "unique_official_demos_in_these_cases": 14,
   "cases": [
     {
       "name": "conveyor_forces_180",
@@ -152,15 +152,24 @@
       "original_test_final": "PASS",
       "additional_motion_review": "PASS",
       "failure": null
+    },
+    {
+      "name": "urdf_600",
+      "demo": "basic.example_basic_urdf",
+      "passed": true,
+      "frames": 600,
+      "physical_substeps": 6000,
+      "physical_seconds": 6.0,
+      "original_test_final": "PASS",
+      "additional_motion_review": "PASS",
+      "failure": null
     }
   ],
-  "separately_pending_native_tasks": [
-    "basic.example_basic_urdf"
-  ],
+  "separately_pending_native_tasks": [],
   "source_commit": "864c9924519fba7cecc5f6b97c56988003142a42",
   "all_reported_module_hashes_match": true,
   "current_operator_development_caps": "PASS",
   "full_vbd_prediction_calls": 0,
   "teacher_trajectory_reads_during_prediction": 0,
-  "scope": "Ten direct complete cases on the new 24-demo weights; includes an extra negative-pitch case. Gripper, mixed, 100-world URDF long tasks and physical realtime remain separate. Parent-22 full results are not copied into this acceptance count."
+  "scope": "Fifteen actual complete native cases on the named 24-demo checkpoint, including the negative-pitch extra case, both grippers, both mixed tasks, and the full 100-world URDF. Gripper orientation differences remain documented. No later checkpoint, all-51, or physical realtime certification."
 }

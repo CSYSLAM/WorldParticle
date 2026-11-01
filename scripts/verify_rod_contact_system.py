@@ -43,9 +43,16 @@ def main():
                                    length=.3, segment_count=4, radius=.02)
     builder.add_rod(rod=rod, stretch_stiffness=1000., bend_stiffness=10., bend_damping=.1, body_frame_origin='start')
     builder.add_ground_plane(); builder.color(); fixture = builder.finalize()
+    tail_builder=newton.ModelBuilder(gravity=(0.,0.,-9.8))
+    tail_bodies,_=tail_builder.add_rod(rod=rod,stretch_stiffness=1000.,bend_stiffness=10.,bend_damping=.1,body_frame_origin='start')
+    tail_builder.body_mass[tail_bodies[-1]]=0.;tail_builder.body_inertia[tail_bodies[-1]]=wp.mat33(0.)
+    loose=tail_builder.add_body(xform=wp.transform((1.,0.,.1),wp.quat_identity()))
+    tail_builder.add_shape_sphere(loose,radius=.02)
+    tail_builder.add_ground_plane();tail_builder.color();tail_fixture=tail_builder.finalize()
     results = []
     for name, model, native, dt in (('authored_120_body', example.model, example.state_0, example.sim_dt),
-                                     ('nonzero_COM_fixture', fixture, fixture.state(), .001)):
+                                     ('nonzero_COM_fixture', fixture, fixture.state(), .001),
+                                     ('nonzero_COM_pinned_tail_and_free_body',tail_fixture,tail_fixture.state(),.001)):
         scene = export_model(model, solvers[0][1], name, newton, dt, args.device)
         runtime = RodContactExampleSolver(network, scene, native, dt, wp, newton, model)
         start = runtime.read(native); scene.geometry_oracle = runtime.oracle; scene.use_exact_inertia = True
@@ -66,14 +73,20 @@ def main():
         assert bool(valid.all())
         # Independent linear-depth recurrence checks the logarithmic prefix.
         sequential = torch.zeros_like(modes)
-        for row, (parent, child) in enumerate(scene.rod.joints.cpu().tolist()):
+        for row in scene.rod_integration_order:
+            parent=int(scene.rod_integration_parent[row]);child=int(scene.rod_integration_child[row])
+            role=int(scene.rod_integration_child_role[row])
             length = float((scene.rest_x[child]-scene.rest_x[parent]).norm())
             target = torch.diag(jac.new_tensor([length]*3+[length/scene.length]*3)) if profile is None else torch.diag_embed(profile[:,row])
-            rhs = target-jac[:, row, :, 0]@sequential[:, parent]
-            sequential[:, child] = torch.linalg.solve(jac[:, row, :, 1], rhs)
+            rhs = target-jac[:, row, :, 1-role]@sequential[:, parent]
+            sequential[:, child] = torch.linalg.solve(jac[:, row, :, role], rhs)
         sequential *= scene.dof[None, :, :, None]
         prefix_error = float((modes-sequential).abs().max())
         assert prefix_error < 1e-10*max(1., float(sequential.abs().max())), prefix_error
+        assert not bool(modes[:,~scene.movable].any())
+        if name=='nonzero_COM_pinned_tail_and_free_body':
+            assert not scene.rod_original_direction and int(scene.rod_parent[tail_bodies[-1]])==tail_bodies[-1]
+            assert int(scene.kind[loose])==2 and bool((scene.kind[scene.rod.joints.flatten()]==3).all())
         coarse = ProtectedCoarse(scene, metric, physics.coarse(scene, current).blocks)
         assert bool(coarse.valid.all())
         gram_error = 0.; ranks = []
@@ -96,6 +109,8 @@ def main():
                         'protected_H_orthonormality_max_error': gram_error, 'protected_component_ranks':ranks,
                         'matrix_free_H_symmetry_relative_error':symmetry, 'positive_H_probe':float((a*ha).sum()),
                         'actual_loaded_contact_rows':int(frozen['active'].sum())})
+        results[-1].update(reversed_integration_rows=int((scene.rod_integration_child_role==0).sum()),
+                            fixed_material_columns_zero=True,free_nonrod_bodies_use_rigid_tokenizer=True)
         print(json.dumps(results[-1]), flush=True)
     report = {'status':'PASS', 'device':args.device, 'force_shaped_material_ports':args.force_shaped_material_ports,'results':results,
               'new_optimizer_updates':0, 'new_training_admissions':0, 'full_vbd_prediction_calls':0,

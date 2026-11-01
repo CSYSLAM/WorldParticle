@@ -25,7 +25,9 @@ def main():
     p.add_argument('--include-mixed-bag',action='store_true')
     p.add_argument('--include-surface-joints',action='store_true')
     p.add_argument('--include-rod-contact',action='store_true')
+    p.add_argument('--include-rod-branch',action='store_true')
     args=p.parse_args()
+    if args.include_rod_branch:args.include_rod_contact=True
     if args.include_rod_contact:args.include_surface_joints=True
     if args.include_surface_joints:args.include_mixed_bag=True
     if args.include_mixed_bag:args.include_mixed=True
@@ -55,6 +57,7 @@ def main():
     if args.include_mixed_bag:stage,parent_stage,inherited_count='shared_mixed_bag_v36','shared_mixed_contact_v33',21
     if args.include_surface_joints:stage,parent_stage,inherited_count='shared_surface_joint_v39','shared_mixed_bag_v36',22
     if args.include_rod_contact:stage,parent_stage,inherited_count='shared_rod_contact_v41','shared_surface_joint_v39',24
+    if args.include_rod_branch:stage,parent_stage,inherited_count='shared_rod_branch_v43','shared_rod_contact_v41',25
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -95,6 +98,7 @@ def main():
     if args.include_mixed_bag:filenames.append('soft_rigid_mix_authored.npz')
     if args.include_surface_joints:filenames.extend(('gripper_triangle_authored.npz','gripper_grid_authored.npz'))
     if args.include_rod_contact:filenames.append('cable_initial_rest_pose_authored.npz')
+    if args.include_rod_branch:filenames.append('cable_y_junction_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -106,8 +110,9 @@ def main():
         if filename=='soft_rigid_mix_authored.npz':path=ROOT/'.local/mixed_bag_v36/soft_rigid_mix_authored.npz'
         surface=filename in ('gripper_triangle_authored.npz','gripper_grid_authored.npz')
         if surface:path=ROOT/'.local/surface_joint_v38'/filename.removeprefix('gripper_')
-        rod_contact=filename=='cable_initial_rest_pose_authored.npz'
-        if rod_contact:path=ROOT/'.local/rod_shape_contact_v40/initial_rest_pose_authored.npz'
+        rod_contact=filename in ('cable_initial_rest_pose_authored.npz','cable_y_junction_authored.npz')
+        if filename=='cable_initial_rest_pose_authored.npz':path=ROOT/'.local/rod_shape_contact_v40/initial_rest_pose_authored.npz'
+        if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         scene,states=(load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
@@ -175,6 +180,12 @@ def main():
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['rod_operator_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
         protocol['rod_operator_device_scope']='CPU integration and real backward verified; CUDA numerical/native checks remain separate. Current training device is recorded explicitly.'
+    if args.include_rod_branch:
+        protocol['operator_provenance']='Direct parent is the actual selected 25-demo v41 artifact. Material basis integration is re-rooted at the single stationary prescribed body without changing authored constitutive row orientation. All fifteen affected older datasets and the Y-junction are replayed; zero-update probes add no training samples.'
+        protocol['rod_branch_selection']='Y-junction samples require nonzero evaluated rod wrenches, finite shared-head gradient above Adam epsilon, reversed integration rows, an actual branch node and a stationary prescribed body. Ground contact is not required for an authored suspended tree. Existing initial-rest-pose samples still require actual loaded contacts.'
+        paths=[ROOT/'reports/rod_branch_v43'/name for name in ('reroot_system_cpu.json','training_view_cpu.json','inherited_compatibility.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['rod_branch_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -230,6 +241,10 @@ def main():
                 samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
+                if scene.metadata['official_demo']=='cable.example_cable_y_junction':
+                    degree=torch.bincount(scene.rod.joints.flatten(),minlength=scene.n)
+                    samples[-1].update(reversed_material_integration_rows=int((scene.rod_integration_child_role==0).sum()),
+                                      actual_branch_nodes=int((degree>2).sum()),stationary_prescribed_bodies=int((~scene.movable[:-1]).sum()))
             if update%10==0:progress('RUNNING',update);print(f'update={update} dataset={label} loss={float(objective):.6g} grad={float(gradient):.6g}',flush=True)
             if update%args.validation_interval==0 or update==args.updates:
                 metrics=validate();eligible=all(metrics[k]<=reference[k]+.05*max(reference[k],1e-4) for k in metrics)
@@ -245,6 +260,9 @@ def main():
                         eligible=eligible and any(s['joint_target_input_change']>0 for s in loaded) and any(s['joint_target_input_change']==0 for s in loaded)
                 if args.include_rod_contact:
                     loaded=[s for s in samples if s['dataset']=='cable_initial_rest_pose_train_default' and s.get('active_rigid_contact_rows',0)>0 and s.get('rod_rows_with_nonzero_wrench',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                    eligible=eligible and bool(loaded)
+                if args.include_rod_branch:
+                    loaded=[s for s in samples if s['dataset']=='cable_y_junction_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('reversed_material_integration_rows',0)>0 and s.get('actual_branch_nodes',0)>0 and s.get('stationary_prescribed_bodies',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and bool(loaded)
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],1e-4) for k in metrics)/len(metrics)
                 if args.include_urdf:

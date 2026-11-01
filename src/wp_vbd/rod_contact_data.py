@@ -24,7 +24,7 @@ def load_reference(path, wp, newton, device='cpu'):
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
     if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Complete qualified rod/contact data required')
-    if not metadata.get('zero_Dahl_unprescribed_training_schema'):
+    if not (metadata.get('zero_Dahl_unprescribed_training_schema') or metadata.get('zero_Dahl_stationary_training_schema')):
         raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
@@ -36,6 +36,10 @@ def load_reference(path, wp, newton, device='cpu'):
         if name not in source or not np.array_equal(source[name], values['source__'+name]):
             raise ValueError('Authored rod/contact source changed: '+name)
     scene = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device)
+    if metadata.get('zero_Dahl_stationary_training_schema'):
+        fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
+        if fixed != metadata['stationary_body_indices']:
+            raise ValueError('Stationary prescribed body ownership changed')
     for name, value in scene.values.items():
         recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
         if not torch.equal(recorded, value): raise ValueError('Derived rod/contact asset changed: '+name)

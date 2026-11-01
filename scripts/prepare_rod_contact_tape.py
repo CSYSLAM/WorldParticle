@@ -12,7 +12,9 @@ sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tape', type=Path, required=True); parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--report', type=Path, required=True); args = parser.parse_args()
+    parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--expected-frames', type=int, default=360); args = parser.parse_args()
+    if args.expected_frames <= 0: parser.error('--expected-frames must be positive')
     if args.output.exists() or args.report.exists(): raise FileExistsError('Preserve data qualifications')
     import numpy as np
     import torch
@@ -35,7 +37,8 @@ def main():
     configuration = solvers[0][1]; assert configuration == manifest['solvers'][0]['configuration']
     model = example.model; n = model.body_count; dt = example.sim_dt
     scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu')
-    assert bool(scene.movable[:-1].all()), 'Prescribed poses need their explicit causal input preparation'
+    fixed = np.flatnonzero(~scene.movable[:-1].numpy())
+    fixed_pose = model.body_q.numpy()[fixed].copy()
     assert not bool(scene.rod.rod_dahl_eps.any()), 'Nonzero Dahl requires explicit physical-memory import'
     static_path = args.tape/manifest['static']['path']
     assert hashlib.sha256(static_path.read_bytes()).hexdigest() == manifest['static']['sha256']
@@ -56,6 +59,9 @@ def main():
         assert bool(data['aux_before___update_rigid_history']), 'Retained collision history is a separate contract'
         incoming = (data['input__body_q'],data['input__body_qd']); output = (data['output__body_q'],data['output__body_qd'])
         assert all(np.isfinite(value).all() for value in (*incoming,*output))
+        for pose, velocity in (incoming, output):
+            assert np.array_equal(pose[fixed], fixed_pose), 'Moving prescribed bodies need their explicit causal input preparation'
+            assert not velocity[fixed].any(), 'Stationary prescribed bodies must have zero velocity'
         if previous is None: states.append(convert(*incoming));duals.append(dual(data,'aux_before'))
         else:
             assert all(np.array_equal(a,b) for a,b in zip(previous,incoming))
@@ -71,7 +77,7 @@ def main():
         torques.append(np.concatenate((wrench[:,3:],np.zeros((1,3)))))
         candidates.append(int(data['contacts_before__rigid_contact_count'][0]))
         states.append(convert(*output));duals.append(dual(data,'aux_after'));previous=output;calls+=1
-    assert calls == manifest['physical_vbd_calls'] == 360*example.sim_substeps
+    assert calls == manifest['physical_vbd_calls'] == args.expected_frames*example.sim_substeps
     example.state_0.body_q.assign(previous[0]);example.state_0.body_qd.assign(previous[1]);example.sim_time=calls*dt;example.test_final()
     values={key:np.stack([state[key] for state in states]) for key in states[0]}
     with torch.no_grad():
@@ -86,8 +92,9 @@ def main():
                   history__rod_previous_x=values['x'].copy(),history__rod_previous_q=values['q'].copy(),
                   history__rod_initialized=np.arange(calls+1)>0,input_force=np.asarray(forces),input_torque=np.asarray(torques),
                   source_rigid_contact_candidate_count=np.asarray(candidates,np.int64))
-    metadata={**scene.metadata,'teacher_frames':360,'teacher_substeps':calls,'teacher_iterations':configuration['iterations'],
-              'reference_final_check':'PASS','newton_sha':manifest['source_sha'],'zero_Dahl_unprescribed_training_schema':True,
+    metadata={**scene.metadata,'teacher_frames':args.expected_frames,'teacher_substeps':calls,'teacher_iterations':configuration['iterations'],
+              'reference_final_check':'PASS','newton_sha':manifest['source_sha'],'zero_Dahl_unprescribed_training_schema':not len(fixed),
+              'zero_Dahl_stationary_training_schema':True,'stationary_body_indices':fixed.tolist(),
               'source_trace_manifest_sha256':hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
               'history_provenance':'COM previous pose is last accepted native output; zero-Dahl kappa/increment derived causally from accepted current/past poses. Numeric duals are the source accepted past auxiliary state, not future labels.',
               'teacher_target':'Original five-iteration authored source; no converged-teacher or private-pose-history equivalence claim.'}
@@ -97,13 +104,14 @@ def main():
                         **{'source__'+key:source[key] for key in SOURCE_FIELDS if key in source},
                         **values,metadata=np.asarray(json.dumps(metadata)))
     report={'status':'ROD_CONTACT_TEACHER_DATA_QUALIFIED','demo':manifest['id'],'path':str(args.output),
-            'sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),'teacher_frames':360,'teacher_substeps':calls,
+            'sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),'teacher_frames':args.expected_frames,'teacher_substeps':calls,
             'body_count':n,'rod_count':len(ids),'original_source_final_check':'PASS',
             'native_state_and_past_dual_continuity_exact':True,'chunk_hashes_verified':True,
+            'stationary_body_indices':fixed.tolist(),'stationary_prescribed_pose_and_zero_velocity_exact':True,
             'source_contact_candidates_not_loads':sum(candidates),'causal_history_provenance':metadata['history_provenance'],
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-            'scope':'Complete source qualification for zero-Dahl, unprescribed, fresh-contact rods only. Actual queried losses, selected optimization and native model task behavior are independent gates.'}
+            'scope':'Complete source qualification for zero-Dahl, stationary or unprescribed, fresh-contact rods only. Actual queried losses, selected optimization and native model task behavior are independent gates.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
