@@ -34,6 +34,7 @@ class ComponentTopology:
     ids: torch.Tensor
     blocks: list
     terms: list
+    diagonal_exact: bool = True
 
 
 def topology(scene, metric, blocks):
@@ -46,6 +47,17 @@ def topology(scene, metric, blocks):
         return cache[1]
     groups = []
     term_ids = [t.ids.cpu().tolist() for t in terms]
+    # A repeated owner contributes cross terms within J^T W J. The generic
+    # block-diagonal preconditioner omits those terms, so it cannot serve as
+    # the exact six-DOF inverse for such an entity. Keep its sparse energy
+    # embedding instead, including both roles of the owner.
+    repeated = set()
+    for rows in term_ids:
+        for row in rows:
+            seen = set()
+            for entity in row:
+                if entity in seen: repeated.add(entity)
+                seen.add(entity)
     block_ids = [p.ids.cpu().tolist() for p, *_ in blocks]
     for entities in scene.interaction_entities:
         ids = entities.cpu().tolist()
@@ -62,7 +74,7 @@ def topology(scene, metric, blocks):
             slots = [[lookup.get(entity, -1) for entity in rows[i]] for i in retained]
             slots = torch.tensor(slots, device=scene.device)
             mapped.append((index, torch.tensor(retained, device=scene.device), slots.clamp_min(0), slots >= 0))
-        groups.append(ComponentTopology(entities, selected, mapped))
+        groups.append(ComponentTopology(entities, selected, mapped, not bool(set(ids) & repeated)))
     scene._protected_topology = signature, groups
     return groups
 
@@ -85,7 +97,7 @@ class ProtectedCoarse:
         self.valid = torch.ones(batch, device=scene.device, dtype=torch.bool)
         terms = metric_terms(scene, metric)
         self.singleton_group_mask=[];self.singleton_ids=None;self.all_mobile_singletons=False
-        if exact_rigid_singletons and scene.metadata.get('contract')!='rigid_contact_primal_dual_v21':raise ValueError('Exact singleton factorization requires the six-DOF rigid-contact contract')
+        if exact_rigid_singletons and scene.metadata.get('contract') not in ('rigid_contact_primal_dual_v21','rigid_joint_contact_finite_v26'):raise ValueError('Exact singleton factorization requires a six-DOF rigid contract')
         with torch.no_grad():
             local = metric.local.double()
             ghost = torch.diag_embed((~scene.dof).double())[None]
@@ -101,7 +113,7 @@ class ProtectedCoarse:
                 self.valid&=(diagonal_info==0).all(-1)&torch.isfinite(singleton_q).flatten(1).all(-1)
             singleton_ids=[]
             for group in self.topology:
-                exact=exact_rigid_singletons and len(group.ids)==1 and len(group.blocks)==1 and blocks[group.blocks[0][0]][1].shape[-1]==6
+                exact=exact_rigid_singletons and group.diagonal_exact and len(group.ids)==1 and len(group.blocks)==1 and blocks[group.blocks[0][0]][1].shape[-1]==6
                 self.singleton_group_mask.append(exact)
                 if not group.blocks:
                     self.groups.append((group.ids, local.new_zeros(batch, len(group.ids), 6, 0)))

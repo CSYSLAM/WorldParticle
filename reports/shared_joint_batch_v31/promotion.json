@@ -1,0 +1,22 @@
+{
+  "status": "PROMOTED_UNCHANGED_WEIGHT_OPERATOR_BATCHING",
+  "checkpoint": "checkpoints/shared_joint_batch_v31/shared_strict.pt",
+  "checkpoint_sha256": "226a187545263f2ec2d7782d2d867fd7a576741f2db732c0eead5d829ca3cc48",
+  "parent_checkpoint_sha256": "7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e",
+  "actual_active_trained_official_demos": 19,
+  "target_official_demos": 51,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "all_nn_tensors_bitexact": true,
+  "native_cpu_tasks_pass": 10,
+  "live_native_cpu_substeps": 300,
+  "cpu_and_cuda_snapshot_and_training_gradient_audits": "PASS",
+  "recorded_native_trajectory_equivalence": "PASS",
+  "source_report_sha256": {
+    "checkpoint.json": "41ce01474d59148415a9f60c0b178253f4e13dd26eddb80281f322f37e8742c3",
+    "affected_native_summary.json": "948c782ccbe16370ff53fe47712858440f3578aae8c12df7e60337e4159f90e9",
+    "native_parent_equivalence.json": "16208a081fd5b4c6a64bdb925e9a7e077aa5ab4977ea0b908261eb77b06045e0",
+    "live_conveyor_30.json": "1feda8c875c01e52c5ad3e38b945a91d0234d327126df4a0ce8843043def6aee"
+  },
+  "scope": "Promote the same active trained weights with explicit singleton batching. Current trial has no optimization. GPU evidence is fixed-snapshot validation, not full native CUDA task coverage; no all-demo, generic self-contact, external exchange or physical realtime claim."
+}

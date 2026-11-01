@@ -1,0 +1,450 @@
+{
+  "status": "ALL_RECORDED_NATIVE_TRAJECTORIES_EQUIVALENT",
+  "checkpoint_sha256": "226a187545263f2ec2d7782d2d867fd7a576741f2db732c0eead5d829ca3cc48",
+  "tasks": [
+    {
+      "native_task": "mimic_default_360",
+      "physical_seconds": 6.0,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            361
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            361,
+            2,
+            7
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            361,
+            1,
+            2
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "2670cd9b39c85bde4d32775d02b3015235d27cf2765e51449bb38791965a52cb",
+        "batched": "2670cd9b39c85bde4d32775d02b3015235d27cf2765e51449bb38791965a52cb"
+      }
+    },
+    {
+      "native_task": "conveyor_forces_180",
+      "physical_seconds": 3.0,
+      "all_recorded_numeric_fields_bitexact": false,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            361
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            361,
+            13,
+            7
+          ],
+          "bitexact": false,
+          "maximum_absolute_difference": 1.180800324419447e-20
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            361,
+            1,
+            1
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "3f58fb626ad362ef06a78ff33297fe192e563d6c33be55ec69d38ca587e3680e",
+        "batched": "434dbac212fa871cc0c43ad8fc72f4a05a6c94329e196168dd1ce6366f9669e7"
+      }
+    },
+    {
+      "native_task": "mimic_negative_360",
+      "physical_seconds": 6.0,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            361
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            361,
+            2,
+            7
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            361,
+            1,
+            2
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "d7d10067e7fa2d38fbad1a50dd8ebb0d38d201d0a59ebd6efcba0300f86a9b9e",
+        "batched": "d7d10067e7fa2d38fbad1a50dd8ebb0d38d201d0a59ebd6efcba0300f86a9b9e"
+      }
+    },
+    {
+      "native_task": "bird_120",
+      "physical_seconds": 1.9999999999999998,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "x",
+          "shape": [
+            1201,
+            1,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "q",
+          "shape": [
+            1201,
+            1,
+            4
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "v",
+          "shape": [
+            1201,
+            1,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "omega",
+          "shape": [
+            1201,
+            1,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "bf2e24fd133da9747d917902f2fd759b9f9d2fdcc9c588164fb2ee76ebcaa751",
+        "batched": "bf2e24fd133da9747d917902f2fd759b9f9d2fdcc9c588164fb2ee76ebcaa751"
+      }
+    },
+    {
+      "native_task": "basic_shapes_300",
+      "physical_seconds": 3.0,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "x",
+          "shape": [
+            1501,
+            7,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "q",
+          "shape": [
+            1501,
+            7,
+            4
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "v",
+          "shape": [
+            1501,
+            7,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "omega",
+          "shape": [
+            1501,
+            7,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "e2d78fa4ef95a8e949976b9f88ca60846aac43327e6b8a477014be1663e6ff98",
+        "batched": "e2d78fa4ef95a8e949976b9f88ca60846aac43327e6b8a477014be1663e6ff98"
+      }
+    },
+    {
+      "native_task": "rigid_300",
+      "physical_seconds": 5.0,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "x",
+          "shape": [
+            1501,
+            6,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "q",
+          "shape": [
+            1501,
+            6,
+            4
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "v",
+          "shape": [
+            1501,
+            6,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "omega",
+          "shape": [
+            1501,
+            6,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "a23af88af6b675a33aed20ec525000c4bd1e482726c4afebf9f48813b4c36993",
+        "batched": "a23af88af6b675a33aed20ec525000c4bd1e482726c4afebf9f48813b4c36993"
+      }
+    },
+    {
+      "native_task": "basic_joints_120",
+      "physical_seconds": 1.2,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            1201
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            1201,
+            6,
+            7
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            1201,
+            1,
+            6
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "0a5e7a07664297baffee397c367dfcaa2451fcb239a4e88506a4b456f04d5efc",
+        "batched": "0a5e7a07664297baffee397c367dfcaa2451fcb239a4e88506a4b456f04d5efc"
+      }
+    },
+    {
+      "native_task": "cradle_120",
+      "physical_seconds": 1.9999999999999998,
+      "all_recorded_numeric_fields_bitexact": false,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            1201
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            1201,
+            5,
+            7
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            1201,
+            1,
+            5
+          ],
+          "bitexact": false,
+          "maximum_absolute_difference": 5.293955920339377e-23
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "77c383575c873e28cf3177630a32ccc3479753625dcc46c3ca2233840ab4779c",
+        "batched": "6e8d6d0f34f42fd764cdcd50162aeb830026fa5402952e92fe69bacad9d737d1"
+      }
+    },
+    {
+      "native_task": "domino_120",
+      "physical_seconds": 1.9999999999999998,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "x",
+          "shape": [
+            1201,
+            30,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "q",
+          "shape": [
+            1201,
+            30,
+            4
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "v",
+          "shape": [
+            1201,
+            30,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "omega",
+          "shape": [
+            1201,
+            30,
+            3
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "fc0d6360c0096002cad0d7c5d57bdbfd481f5a28cfdb99564063499e2eda1c3f",
+        "batched": "fc0d6360c0096002cad0d7c5d57bdbfd481f5a28cfdb99564063499e2eda1c3f"
+      }
+    },
+    {
+      "native_task": "conveyor_120",
+      "physical_seconds": 1.2,
+      "all_recorded_numeric_fields_bitexact": true,
+      "fields": [
+        {
+          "name": "physical_substep",
+          "shape": [
+            1201
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "body_pose",
+          "shape": [
+            1201,
+            19,
+            7
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        },
+        {
+          "name": "joint_angle_prev",
+          "shape": [
+            1201,
+            1,
+            1
+          ],
+          "bitexact": true,
+          "maximum_absolute_difference": 0.0
+        }
+      ],
+      "trajectory_sha256": {
+        "parent": "ef4696e9bf64b915937ddb7ed7066b839f14ef6d23c0f5b40e62983335fc0f47",
+        "batched": "ef4696e9bf64b915937ddb7ed7066b839f14ef6d23c0f5b40e62983335fc0f47"
+      }
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "offline_parent_trajectory_reads": 10,
+  "teacher_trajectory_reads_during_native_prediction": 0,
+  "scope": "Full recorded native poses and available angle history at matched physical substeps. This tight numerical comparison audits an operator refactor; user task acceptance remains approximate physical behavior. Native archives do not contain all velocities or full restart state. CPU/CUDA fixed-snapshot tests separately cover velocities and complete history."
+}

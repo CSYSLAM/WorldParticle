@@ -66,7 +66,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     encode_relations=relation_features if physics is None else physics.relation_features
     if not hasattr(scene,'geometry_oracle') or not hasattr(scene,'candidates'):raise ValueError('Fresh collision snapshot and motion envelope are required')
     scene.use_exact_inertia=True
-    scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) and physics is None
+    scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) if physics is None else bool(model.config.get('general_joint_singleton_fast_path',False))
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)

@@ -307,14 +307,16 @@ def main():
     report['device']=a.device
     if a.demo in RIGID_CONTACT_DEMOS:
         contact_key='rigid_contact_train_default' if a.demo=='vbd.example_vbd_rigid_rigid_contact' else a.demo.split('.')[-1].removeprefix('example_')+'_train_default'
-        report['contact_training_status']='SAMPLED_IN_SHARED_HEAD_CALIBRATION' if stored.get('sampled_updates',{}).get(contact_key,0)>0 else 'UNTRAINED_CONTACT_TRANSFER'
+        report['active_weight_contact_training_samples']=stored.get('active_weight_optimizer_samples',stored.get('sampled_updates',{})).get(contact_key,0)
+        report['contact_training_status']='SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if report['active_weight_contact_training_samples']>0 else 'UNTRAINED_CONTACT_TRANSFER'
         report['collision_queries']=solver.oracle.queries
         report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
     if a.demo in GENERAL_JOINT_DEMOS:
         label='conveyor_train_default' if a.demo=='basic.example_basic_conveyor' else 'conveyor_forces_train_default' if a.demo=='basic.example_basic_conveyor_forces' else 'newton_cradle_train_default' if a.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
         report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get(label,0)
-        report['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if report['joint_training_samples_in_selected_trial'] else 'UNTRAINED_JOINT_TRANSFER'
+        report['active_weight_joint_training_samples']=stored.get('active_weight_optimizer_samples',stored.get('sampled_updates',{})).get(label,0)
+        report['joint_training_status']='SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if report['active_weight_joint_training_samples'] else 'UNTRAINED_JOINT_TRANSFER'
         report['joint_history_contract']=solver.scene.metadata['joint_history_contract'];report['joint_angle_prev']=solver.history['joint_angle_prev'].cpu().tolist();report['collision_queries']=solver.oracle.queries
         if solver.scene.metadata.get('prescribed_pose_history'):
             report['prescribed_pose_history_contract']=solver.scene.metadata['prescribed_pose_history'];report['complete_history_keys']=sorted(solver.history)

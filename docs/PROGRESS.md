@@ -2,7 +2,19 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**最新冻结候选实际训练19/51，剩余32项。** `checkpoints/shared_prescribed_v30/shared_strict.pt`，SHA256 `7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e`。新增basic_conveyor的正逆质量KINEMATIC旋转belt与18个动态物体；规定体不参与动态响应，上一接受位姿显式进入摩擦/阻尼，首次重基准和拒绝回滚均处理。原控制器和原生渲染保留，预测时0次完整VBD、0次教师轨迹读取。
+**最新入口为19项训练权重的批处理版本，训练覆盖仍为19/51，剩余32项。** `checkpoints/shared_joint_batch_v31/shared_strict.pt`，SHA256 `226a187545263f2ec2d7782d2d867fd7a576741f2db732c0eead5d829ca3cc48`。神经权重84139个活跃参数全部逐比特继承下述v30，只新增显式配置`general_joint_singleton_fast_path`；本轮0次优化、0个新增训练demo，528条选中谱系样本不重复计数。推理报告将本轮样本0与仍活跃的祖先训练样本分开。
+
+完整六DOF单体的物理粗空间改为批量6×6 Cholesky，并复用单体注意力batch与补空间严格消失时的端口旁路。多体关节/mimic仍保留原稀疏算子、双侧投影、固定K=4、五档接受和回滚。重复owner不能使用遗漏交叉项的预条件对角作为精确逆，已保守返回能量嵌入；实际反例对角误差约12.25，而受保护粗算子误差0。
+
+九条受影响数据CPU/CUDA的粗算子、潜变量、状态/完整历史通过对照；五条关节数据的真实两步训练损失与非零head梯度保持，旧十项材料/杆实际预测逐比特一致。新候选直接完成10项完整native CPU任务，原断言全PASS；八项全部已记录数值字段逐比特一致，另两项最大差约1.18e-20（姿态分量），不冒充全19项材料任务都直接重跑。报告在`reports/general_joint_batch_v31/`和`reports/shared_joint_batch_v31/`。
+
+同一传送带固定快照，CPU步进中位耗时约0.363→0.126秒、CUDA1.122→0.352秒，不含新碰撞查询和渲染。完整CPU1.2秒推理观测耗时437→171秒，实际窗口0.3秒105→42.6秒，并通过短测原断言；这些完整运行有并行主机活动，不作为隔离加速基准。**物理实时仍未达到，CUDA当前也慢于CPU。** 窗口命令不变：`./run-constitutive-official.sh --demo basic.example_basic_conveyor --device cpu`，默认已切到批处理候选。
+
+下一项basic_urdf原默认100个机器人/1300个body，gravity为101×3，要求明确按body_world映射及保留世界碰撞隔离，当前单世界入口仍明确拒绝。原1.2秒参考的速度检查FAIL（最大分量0.1976>0.15），已另生成相同原预算/默认100世界的6秒离线参考并通过原终态检查：根高度0.45838m，最大速度分量8.95e-5。数据尚未进入新模型训练，仍不计第20项。下一步通用分量批处理和多世界接入设计见[architecture_v7_component_batching.md](architecture_v7_component_batching.md)，证据在`reports/packed_world_v32/`；其余一般混合接触、自接触、外部交换和全部51项目标不变。
+
+以下v30及更早为历史阶段，训练计数仍以顶部19项为准。
+
+**v30冻结候选实际训练19/51，剩余32项。** `checkpoints/shared_prescribed_v30/shared_strict.pt`，SHA256 `7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e`。新增basic_conveyor的正逆质量KINEMATIC旋转belt与18个动态物体；规定体不参与动态响应，上一接受位姿显式进入摩擦/阻尼，首次重基准和拒绝回滚均处理。原控制器和原生渲染保留，预测时0次完整VBD、0次教师轨迹读取。
 
 本轮9条受影响数据共同真实训练96次、选中96次，每条均有非零梯度；只改变33参数共享head，旧十项材料/杆的实际状态/历史预测逐比特继承。累计528条选中谱系样本，均衡分数0.999534190，不将微小开发改善解释为显著学习收益。训练、逐项清单及祖先审计在`reports/shared_prescribed_v30/`，全部51项继续保留。
 
