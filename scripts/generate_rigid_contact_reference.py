@@ -1,0 +1,56 @@
+"""Offline original-example rigid contact refinement; never inference data."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--frames',type=int,default=300);p.add_argument('--budgets',type=int,nargs='+',default=[128,256]);p.add_argument('--output',type=Path,default=ROOT/'.local/rigid_contact_v21');p.add_argument('--report-dir',type=Path,default=ROOT/'reports/rigid_contact_integration_v21');args=p.parse_args()
+    import numpy as np
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    from wp_vbd.rigid_contact_scene import export_model
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cuda:0')
+    sha=subprocess.check_output(['git','-C','/home/oem/code/engine/newton','rev-parse','HEAD'],text=True).strip()
+    assert sha=='25298aea1691e060c86f95e8d2b773c898c006d3'
+    args.output.mkdir(parents=True,exist_ok=True);args.report_dir.mkdir(parents=True,exist_ok=True)
+    identifier='vbd.example_vbd_rigid_rigid_contact'
+    for budget in args.budgets:
+        path=args.output/f'rigid_contact_{budget}.npz'
+        report_path=args.report_dir/f'teacher_{budget}.json'
+        if path.exists() or report_path.exists():raise FileExistsError('Preserve previous reference evidence: '+str(path))
+        example,solvers,authored=make_example(identifier,reference=True,iterations=budget)
+        solver,configuration=solvers[0];static,metadata=export_model(example.model,configuration,identifier,newton,example.sim_dt)
+        model=example.model;trajectory=[];forces=[];contacts=[]
+        def snapshot(state):
+            pose=state.body_q.numpy().astype(np.float64);velocity=state.body_qd.numpy().astype(np.float64)
+            q=pose[:,3:];com=static['body_com'];rotated=com+2*np.cross(q[:,:3],np.cross(q[:,:3],com)+q[:,3:]*com)
+            return {'x':pose[:,:3]+rotated,'q':q,'v':velocity[:,:3],'omega':velocity[:,3:]}
+        trajectory.append(snapshot(example.state_0));original=solver.step
+        def observe(state_in,state_out,control,collision,dt):
+            forces.append(state_in.body_f.numpy().copy());contacts.append(int(collision.rigid_contact_count.numpy()[0]))
+            original(state_in,state_out,control,collision,dt);trajectory.append(snapshot(state_out))
+        solver.step=observe;begin=time.perf_counter();failure=None;frames=0;final='NOT_RUN'
+        try:
+            for frame in range(args.frames):
+                example.step();frames+=1
+                if frames%60==0:print(f'teacher {budget}: {frames}/{args.frames}',flush=True)
+            try:example.test_final();final='PASS'
+            except Exception as error:final='FAIL: '+str(error)
+        except Exception as error:failure=repr(error)
+        values={key:np.stack([v[key] for v in trajectory]) for key in trajectory[0]}
+        finite=all(np.isfinite(v).all() for v in values.values());metadata.update(teacher_iterations=budget,teacher_substeps=len(trajectory)-1,teacher_frames=frames,reference_final_check=final,newton_sha=sha,reference_contract='Original stateless rigid-only compliant ALM; original collision, control and physical substep sequence; explicit budget override offline only.')
+        np.savez_compressed(path,**static,**values,force=np.asarray(forces),source_contact_count=np.asarray(contacts),metadata=json.dumps(metadata))
+        report={'status':'RAW_REFERENCE_READY' if finite and failure is None else 'FAIL','demo':identifier,'iterations':budget,'frames':frames,'substeps':len(trajectory)-1,'seconds':time.perf_counter()-begin,'failure':failure,'finite':finite,'terminal_check':final,'teacher_path':str(path),'data_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'training_admission':False,'newton_sha':sha,'original_arguments':authored,'collector_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+        report_path.write_text(json.dumps(report,indent=2,default=str)+'\n');print(json.dumps(report,indent=2,default=str),flush=True)
+        if report['status']=='FAIL':raise RuntimeError(failure)
+
+
+if __name__=='__main__':main()

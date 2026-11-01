@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "support_dense_delassus_relative_tolerance": 1e-12,
+  "metric_symmetric_psd_and_diagonal": true,
+  "frozen_coulomb_merit_gradient_max_error": 4.2646441933413826e-14,
+  "active_graph_join_split_and_static_world_isolation": true,
+  "newton_full_solver_calls": 0,
+  "new_training_admissions": 0,
+  "scope": "Local COM assembly, inertial support and graph lifecycle. Full trajectory quality and trained neural effectiveness are separate gates.",
+  "implementation_sha256": {
+    "rigid_contact_runtime.py": "f8909188262f244a2385e45c310fab15354423523617c36928c2c020f6e1cf89",
+    "rigid_contact_system.py": "c6c6e82a5c860ab62ae967baa0fe230e125efb55f75372995da86a23b295e16d",
+    "rigid_contact_scene.py": "e794ebb5627684fdec9cdacbf347ad97c7178d0f8b64cafb5bc06af449724a8b",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_contact_solver.py": "bc4be8df4daeb28e4287ea8d69bbe210be253a040a09402ed3a850caa30af46f"
+  },
+  "shared_contact_forward_backward_finite": true,
+  "contact_fixture_gradient_norm": 2.7238627032712845e-07,
+  "whole_state_rejection_rollback": true,
+  "checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7"
+}

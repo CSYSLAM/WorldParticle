@@ -24,7 +24,7 @@ def relation_features(scene,state,relation):
     key=(id(scene),int(getattr(scene,'topology_generation',0)),value.dtype)
     if not hasattr(scene,'_hierarchy_material_masks'):scene._hierarchy_material_masks={}
     if key not in scene._hierarchy_material_masks:
-        sizes=relation.new_tensor([3,3,2,6,6,1,5])
+        sizes=relation.new_tensor([3,3,2,6,6,1,5,5,5,5,5,6,6,6,6,1])
         scene._hierarchy_material_masks[key]=(torch.arange(9,device=value.device)[None]<sizes[layout.relation_kind,None]).to(value.dtype)
     mask=scene._hierarchy_material_masks[key]
     return features,mask[None].expand(batch,-1,-1)

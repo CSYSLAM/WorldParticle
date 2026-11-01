@@ -1,0 +1,79 @@
+{
+  "status": "TASK_BEHAVIOR_PASS_WITH_LIMITS",
+  "checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
+  "complete_5_second_original_task": true,
+  "original_terminal_assertion": "PASS",
+  "finite_trajectory": true,
+  "bounded_final_translation_speed_check": true,
+  "minimum_recorded_contact_normal_physical_separation_m": -0.0029851443543315037,
+  "full_vbd_inference_calls": 0,
+  "trajectory_files_read_during_inference": 0,
+  "physical_seconds_per_wall_second": 0.02937740652927157,
+  "shape_diagnostics": [
+    {
+      "shape": "mesh",
+      "model_com_rms_over_L": 1.5114095916321673e-05,
+      "model_final_com_error_over_L": 1.6011187279111584e-05,
+      "model_max_com_error_over_L": 9.170933720207784e-05,
+      "teacher128_256_max_com_difference_over_L": 3.4788341247759474e-05,
+      "model_final_speed_m_per_s": 2.576725274760433e-05
+    },
+    {
+      "shape": "cone",
+      "model_com_rms_over_L": 0.0018991115751384124,
+      "model_final_com_error_over_L": 0.0019541667872802248,
+      "model_max_com_error_over_L": 0.001955249842271351,
+      "teacher128_256_max_com_difference_over_L": 0.00015373555473137483,
+      "model_final_speed_m_per_s": 5.281103775965038e-06
+    },
+    {
+      "shape": "sphere",
+      "model_com_rms_over_L": 1.0363473251285884e-05,
+      "model_final_com_error_over_L": 0.0,
+      "model_max_com_error_over_L": 8.235847422340595e-05,
+      "teacher128_256_max_com_difference_over_L": 2.8383161708238693e-07,
+      "model_final_speed_m_per_s": 7.804026722624258e-07
+    },
+    {
+      "shape": "box",
+      "model_com_rms_over_L": 0.0013893762032539873,
+      "model_final_com_error_over_L": 0.0026660273845873763,
+      "model_max_com_error_over_L": 0.0026660273845873763,
+      "teacher128_256_max_com_difference_over_L": 4.7205379496749114e-07,
+      "model_final_speed_m_per_s": 0.0003624754170734214
+    },
+    {
+      "shape": "capsule",
+      "model_com_rms_over_L": 0.058602302082327716,
+      "model_final_com_error_over_L": 0.08262815105605802,
+      "model_max_com_error_over_L": 0.08453774370350017,
+      "teacher128_256_max_com_difference_over_L": 0.16846315918651092,
+      "model_final_speed_m_per_s": 0.0012731996499491113
+    },
+    {
+      "shape": "cylinder",
+      "model_com_rms_over_L": 0.015242871823644847,
+      "model_final_com_error_over_L": 0.016059809004035697,
+      "model_max_com_error_over_L": 0.016683840619891924,
+      "teacher128_256_max_com_difference_over_L": 0.017644540393908906,
+      "model_final_speed_m_per_s": 4.126784085076103e-06
+    }
+  ],
+  "reference_terminal_checks": [
+    "PASS",
+    "PASS"
+  ],
+  "teacher_paths_sha256": {
+    ".local/rigid_contact_v21/rigid_contact_128.npz": "725e2bcf37c211390db3abf8f2e2fcd3a056b3c6c816fdec101f59518e163154",
+    ".local/rigid_contact_v21/rigid_contact_256.npz": "0830c23c5405dd052316cf5bb0f513e8f3daa1ea9435f73c03106575ebade8a4"
+  },
+  "source_run": "reports/rigid_contact_integration_v21/native_300_trajectory.json",
+  "training_admission_granted_by_this_report": false,
+  "limits": [
+    "The user requests comparable behavior, not identical VBD poses. COM errors and budget refinement are diagnostics, not exact-trajectory gates.",
+    "This report is default-parameter development evidence for one rigid-only stateless contact scene, not all 51 demos or parameter generalization.",
+    "The contact-normal separation uses the frozen collision manifold. Finite stiffness permits penetration; no exact mesh-distance, global nonpenetration or CCD certificate is claimed.",
+    "CPU throughput is below physical real time. A visible native window and GPU runtime require separate checks.",
+    "The baseline checkpoint has no new contact training. Shared head migration and training are reported separately."
+  ]
+}

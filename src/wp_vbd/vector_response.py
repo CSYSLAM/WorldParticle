@@ -21,7 +21,7 @@ def dimensionless_relations(scene,relation,dt):
     reference=mass/count.clamp_min(1)
     scale=dt**2/(reference.clamp_min(1e-30)*scene.length**2)
     old=relation[...,9:18].double()
-    contact=layout.relation_kind==6
+    contact=(layout.relation_kind>=6)&(layout.relation_kind<=10)
     keep=contact[:,None]&(torch.arange(9,device=relation.device)[None]>=2)
     energy=torch.expm1(torch.where(keep[None],0.,10*old))
     normalized=torch.log1p(energy*scale.double()[None,:,None])/10
@@ -50,7 +50,7 @@ class VectorInverseResponse(InversePortResponse):
     def make_ports(self,scene,state,proposal,latent,relation,dt,*,unit_shapes=False):
         return self.ports(scene,state,proposal,latent,relation,dt,unit_shapes=unit_shapes)
 
-    def forward(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt):
+    def forward(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt,*,return_coarse_gain=False):
         if self.mode not in ('learned','physical_vector'):raise ValueError(self.mode)
         w=whitening.double();source=residual.double()
         local=-(w@baseline.double()@(w@source[...,None]))[...,0]
@@ -87,4 +87,7 @@ class VectorInverseResponse(InversePortResponse):
             delta,ok,_=inverse_replacement(source[:,ids],full[:,ids],factor[:,ids],gh,logit,ridge=self.ridge)
             valid=valid&ok&(ib==0).all(-1)&(ia==0).all(-1)
             result=result.index_add(1,ids,-delta)
+        if return_coarse_gain:
+            gain=self.coarse_response(scene,h) if self.mode=='learned' else h.new_ones(*h.shape[:2])
+            return result*scene.dof,valid,gain.double()
         return result*scene.dof,valid

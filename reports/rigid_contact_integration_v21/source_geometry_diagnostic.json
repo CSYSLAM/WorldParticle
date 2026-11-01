@@ -1,0 +1,17 @@
+{
+  "status": "ORIGINAL_AUTHORED_BUDGET_GEOMETRY_MEASURED",
+  "contact_rows": 18302,
+  "minimum": {
+    "input": {
+      "physical_surface_separation": -0.0029747281223533976,
+      "sequence": 106,
+      "frame": 21
+    },
+    "output": {
+      "physical_surface_separation": -0.002974728122352041,
+      "sequence": 105,
+      "frame": 21
+    }
+  },
+  "scope": "Source contact-normal physical separation after subtracting geometric radii and excluding shape margins; fresh input and frozen-normal output shown separately. Source15-iteration trajectory only, not a high-budget reference or independent exact mesh distance certification."
+}

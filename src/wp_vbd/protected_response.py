@@ -220,7 +220,7 @@ class InvariantPortResponse(nn.Module):
         dtype = self.factor.weight.dtype
         h = self.encoder(features.to(dtype))
         initial = h
-        kind = torch.nn.functional.one_hot(layout.relation_kind, 7).to(dtype)[None].expand(batch, -1, -1)
+        kind = torch.nn.functional.one_hot(getattr(layout,'legacy_kind',layout.relation_kind), 7).to(dtype)[None].expand(batch, -1, -1)
         extent = row_center.new_zeros(batch, len(layout.incidence), 1)
         for rows, ids in layout.slots:
             extent = extent.index_add(1, rows, (position[:, ids] - row_center[:, rows]).norm(dim=-1, keepdim=True) / scene.length)
@@ -230,12 +230,12 @@ class InvariantPortResponse(nn.Module):
             pooled = h.new_zeros(batch, len(layout.incidence), h.shape[-1])
             for rows, ids in layout.slots:
                 pooled = pooled.index_add(1, rows, h[:, ids])
-            message = self.message(torch.cat((pooled / slots.clamp_min(1)[None, :, None], row_features), -1))
-            message = message * active[..., None]
+            message = self.message(torch.cat((pooled / slots.clamp_min(1).to(dtype)[None, :, None], row_features), -1))
+            message = message * active.to(dtype)[..., None]
             gathered = torch.zeros_like(h)
             for rows, ids in layout.slots:
                 gathered = gathered.index_add(1, ids, message[:, rows])
-            updated = h + self.update(torch.cat((h, gathered / degree.clamp_min(1)[..., None]), -1))
+            updated = h + self.update(torch.cat((h, gathered / degree.clamp_min(1).to(dtype)[..., None]), -1))
             h = torch.where(mobile[None, :, None], updated, initial)
         return h, features
 
@@ -287,10 +287,15 @@ def protected_update(model, scene, state, metric, raw_coarse, residual, whitenin
     coarse_r = coarse(source)
     complement = source - metric_action(metric, coarse_r)
     w = whitening.double()
+    gain=1.
     if learned:
-        local, valid = model.protected_response(scene, state, complement, w, baseline, relation, physical, coarse, metric, dt)
+        if model.config.get('shared_constitutive_coarse'):
+            local,valid,gain=model.protected_response(scene,state,complement,w,baseline,relation,physical,coarse,metric,dt,return_coarse_gain=True)
+            gain=gain[...,None]
+        else:
+            local, valid = model.protected_response(scene, state, complement, w, baseline, relation, physical, coarse, metric, dt)
     else:
         local = -(w @ baseline.double() @ (w @ complement[..., None]))[..., 0]
         valid = torch.ones(len(source), device=source.device, dtype=torch.bool)
-    update = -coarse_r + local - coarse(metric_action(metric, local))
+    update = -gain*coarse_r + local - coarse(metric_action(metric, local))
     return update.to(residual.dtype), coarse_r.to(residual.dtype), coarse.valid & valid

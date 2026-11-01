@@ -165,12 +165,20 @@ class MixedSolver(nn.Module):
                         from .hierarchical_response import HierarchicalVectorResponse
                         self.protected_response=HierarchicalVectorResponse(config.get('protected_width',32),maximum_super_tokens=config.get('maximum_super_tokens',128),ridge=config.get('protected_inverse_ridge',1e-8))
                         self.architecture_id='shared_hierarchy_v20'
+        if config.get('shared_constitutive_coarse'):
+            if not config.get('shared_hierarchy'):raise ValueError('Shared constitutive coarse response requires the typed hierarchy')
+            from .constitutive_coarse import ConstitutiveCoarseGain
+            self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32))
+            self.architecture_id='shared_constitutive_v21'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if scene.metadata.get('contract')=='rigid_contact_primal_dual_v21':
+            from .rigid_contact_solver import step
+            return step(self,scene,start,dt,learned,force,torque)
         if scene.metadata.get('history_contract') == 'rod_compliant_alm_v1':
             if not self.config.get('joint_history'):raise ValueError('Checkpoint does not support joint material history')
             from .rod_solver import step

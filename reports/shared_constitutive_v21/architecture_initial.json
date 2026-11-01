@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "70f6261e2a66827b29d9ba8af28101ea75d0465465c8dd0ed51eb819138ef3da",
+  "parent_checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
+  "new_parameters": 33,
+  "new_parameter_names": [
+    "protected_response.coarse_response.readout.weight",
+    "protected_response.coarse_response.readout.bias"
+  ],
+  "inherited_parameter_tensors_bitexact": true,
+  "single_body_world_contact_head_gradient_norm": 6.09850365918944e-06,
+  "five_actual_topology_zero_head_checks": [
+    {
+      "dataset": ".local/coupling_v3/data/mixed_08.npz",
+      "zero_head_bitexact_state_and_history": true
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "zero_head_bitexact_state_and_history": true
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/cloth_train_2048.npz",
+      "zero_head_bitexact_state_and_history": true
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/rigid_train_8.npz",
+      "zero_head_bitexact_state_and_history": true
+    },
+    {
+      "dataset": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "zero_head_bitexact_state_and_history": true
+    }
+  ],
+  "positive_coarse_gain_minimum_inverse_eigenvalues": [
+    1.4365337340330867e-06,
+    2.8724929694722783e-06,
+    4.308452204911469e-06
+  ],
+  "new_training_admissions": 0,
+  "scope": "Architecture migration and CPU admission; no new training, trajectory improvement or runtime speedup claimed."
+}

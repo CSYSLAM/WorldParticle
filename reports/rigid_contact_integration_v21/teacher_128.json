@@ -1,0 +1,33 @@
+{
+  "status": "RAW_REFERENCE_READY",
+  "demo": "vbd.example_vbd_rigid_rigid_contact",
+  "iterations": 128,
+  "frames": 300,
+  "substeps": 1500,
+  "seconds": 179.46093821083196,
+  "failure": null,
+  "finite": true,
+  "terminal_check": "PASS",
+  "teacher_path": "/home/oem/code/worldparticle/.local/rigid_contact_v21/rigid_contact_128.npz",
+  "data_sha256": "725e2bcf37c211390db3abf8f2e2fcd3a056b3c6c816fdec101f59518e163154",
+  "training_admission": false,
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "original_arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 120,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": true,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "seed": 20261030,
+    "solver": "vbd"
+  },
+  "collector_sha256": "42ffb0b15ae968e2db2c6e150bf0219b43619c5d7cd39f47e71bca122e21bace"
+}
