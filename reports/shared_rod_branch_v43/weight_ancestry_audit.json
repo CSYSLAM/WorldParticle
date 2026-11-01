@@ -1,0 +1,419 @@
+{
+  "status": "SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED",
+  "checkpoint_sha256": "59d6ee2bc0478ea36dd1ce923b48ee63429024939725281e20e31f3dd2a7fa49",
+  "parent_checkpoint_sha256": "f0b22eba8f4c26c0c9d05ce3e9996a48fec797082972c298ce9e61723416e55b",
+  "current_selected_optimizer_updates": 96,
+  "current_completed_optimizer_updates": 96,
+  "selected_ancestor_and_current_samples": 1008,
+  "current_trial_sampled_official_demos": 16,
+  "cumulative_active_trained_official_demos": 26,
+  "unchanged_non_head_model_tensors_bitexact": true,
+  "shared_head_parameter_change_norm": 0.0024110350880053376,
+  "new_neural_parameters": 0,
+  "active_neural_parameters": 84139,
+  "old_model_config_changes": [],
+  "inherited_legacy_demos_with_executed_exact_predictions": 10,
+  "all_current_datasets_have_real_nonzero_gradients": true,
+  "scope": "Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.",
+  "selected_loaded_mixed_phase_samples": [
+    {
+      "update": 11,
+      "dataset": "soft_rigid_train_default",
+      "index": 164,
+      "loss": 0.05965872084109964,
+      "gradient_norm": 0.5958461769500413,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 20
+    },
+    {
+      "update": 27,
+      "dataset": "soft_rigid_train_default",
+      "index": 725,
+      "loss": 0.6383546123782813,
+      "gradient_norm": 12.19751774632702,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 43,
+      "dataset": "soft_rigid_train_default",
+      "index": 271,
+      "loss": 0.05826560386012927,
+      "gradient_norm": 0.5817186256471181,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 59,
+      "dataset": "soft_rigid_train_default",
+      "index": 675,
+      "loss": 0.6395608309235856,
+      "gradient_norm": 12.25500656439886,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 75,
+      "dataset": "soft_rigid_train_default",
+      "index": 265,
+      "loss": 0.05847006264256445,
+      "gradient_norm": 0.5854069977539247,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 91,
+      "dataset": "soft_rigid_train_default",
+      "index": 655,
+      "loss": 0.6297341426135348,
+      "gradient_norm": 12.15524195243316,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 12,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 328,
+      "loss": 3.1598375247786556,
+      "gradient_norm": 29.095995930278914,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 17
+    },
+    {
+      "update": 28,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 755,
+      "loss": 9.848204096255653,
+      "gradient_norm": 141.85567245716808,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 44,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 349,
+      "loss": 2.863138068799066,
+      "gradient_norm": 27.697671665001298,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 42
+    },
+    {
+      "update": 60,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 840,
+      "loss": 9.740695490003134,
+      "gradient_norm": 140.974158653498,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 56
+    },
+    {
+      "update": 76,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 388,
+      "loss": 2.9515951258607727,
+      "gradient_norm": 29.74994382026536,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 56
+    },
+    {
+      "update": 92,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 865,
+      "loss": 9.20173185573956,
+      "gradient_norm": 135.0615492146283,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 44
+    }
+  ],
+  "selected_loaded_surface_joint_phase_samples": [
+    {
+      "update": 13,
+      "dataset": "gripper_triangle_train_default",
+      "index": 200,
+      "loss": 0.002399768387913003,
+      "gradient_norm": 0.000987290541998155,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 2.777576446533203e-05
+    },
+    {
+      "update": 29,
+      "dataset": "gripper_triangle_train_default",
+      "index": 1519,
+      "loss": 0.0013060551892361246,
+      "gradient_norm": 0.011023604055410991,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 45,
+      "dataset": "gripper_triangle_train_default",
+      "index": 720,
+      "loss": 0.04882742437802886,
+      "gradient_norm": 2.150761066973532,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.007499992847442627
+    },
+    {
+      "update": 61,
+      "dataset": "gripper_triangle_train_default",
+      "index": 3381,
+      "loss": 0.005601809327845287,
+      "gradient_norm": 0.09641916432852887,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 77,
+      "dataset": "gripper_triangle_train_default",
+      "index": 540,
+      "loss": 0.004012252835449872,
+      "gradient_norm": 0.03778344605493637,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 2.777576446533203e-05
+    },
+    {
+      "update": 93,
+      "dataset": "gripper_triangle_train_default",
+      "index": 3526,
+      "loss": 0.005783319793482289,
+      "gradient_norm": 0.04081281509172269,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 14,
+      "dataset": "gripper_grid_train_default",
+      "index": 880,
+      "loss": 3.9428466782400786,
+      "gradient_norm": 56.86229727529149,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.011666655540466309
+    },
+    {
+      "update": 30,
+      "dataset": "gripper_grid_train_default",
+      "index": 2378,
+      "loss": 2.511418039915407,
+      "gradient_norm": 11.607580169478524,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 46,
+      "dataset": "gripper_grid_train_default",
+      "index": 220,
+      "loss": 0.4701538432907269,
+      "gradient_norm": 4.59590206043996,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 2,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0010277777910232544
+    },
+    {
+      "update": 62,
+      "dataset": "gripper_grid_train_default",
+      "index": 2129,
+      "loss": 3.005951337175387,
+      "gradient_norm": 4.3694577578541445,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 78,
+      "dataset": "gripper_grid_train_default",
+      "index": 700,
+      "loss": 6.7855722043970665,
+      "gradient_norm": 2.394321829095796,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0010277777910232544
+    },
+    {
+      "update": 94,
+      "dataset": "gripper_grid_train_default",
+      "index": 2041,
+      "loss": 3.7391363719224535,
+      "gradient_norm": 7.840247083738637,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    }
+  ],
+  "zero_update_operator_probes_and_failed_backward_excluded": true,
+  "imported_model_sources_match_immutable_commit": "8046290c1fdea9802d08a00e808e57cc533443e0",
+  "selected_loaded_rod_contact_samples": [
+    {
+      "update": 15,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 101,
+      "loss": 0.05680908908391444,
+      "gradient_norm": 0.5772102891096413,
+      "active_rigid_contact_rows": 14,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 31,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 522,
+      "loss": 0.01427266751413546,
+      "gradient_norm": 0.13396233506456817,
+      "active_rigid_contact_rows": 132,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 47,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 485,
+      "loss": 0.015272819435092459,
+      "gradient_norm": 0.14765625528869453,
+      "active_rigid_contact_rows": 128,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 63,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 320,
+      "loss": 0.06436881549167922,
+      "gradient_norm": 0.4314352345795843,
+      "active_rigid_contact_rows": 128,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 79,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 1051,
+      "loss": 0.014250718817782481,
+      "gradient_norm": 0.14135109485230776,
+      "active_rigid_contact_rows": 129,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 95,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 635,
+      "loss": 0.01833275230766161,
+      "gradient_norm": 0.15212156165929935,
+      "active_rigid_contact_rows": 130,
+      "rod_rows_with_nonzero_wrench": 118
+    }
+  ],
+  "rod_material_and_contact_head_share_the_existing_33_parameters": true,
+  "selected_loaded_pinned_rod_branch_samples": [
+    {
+      "update": 16,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1548,
+      "loss": 7.432554417012773,
+      "gradient_norm": 64.66147768908816,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 32,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1319,
+      "loss": 9.039120896095623,
+      "gradient_norm": 78.65618256292004,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 48,
+      "dataset": "cable_y_junction_train_default",
+      "index": 684,
+      "loss": 24.396858696454355,
+      "gradient_norm": 82.58782348298432,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 64,
+      "dataset": "cable_y_junction_train_default",
+      "index": 250,
+      "loss": 6.032424679373548,
+      "gradient_norm": 52.59640965645442,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 80,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1876,
+      "loss": 7.888963428473618,
+      "gradient_norm": 65.9498873334983,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 96,
+      "dataset": "cable_y_junction_train_default",
+      "index": 431,
+      "loss": 18.429934382033967,
+      "gradient_norm": 50.73189462024641,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    }
+  ]
+}

@@ -44,6 +44,8 @@ def main():
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
+    if not args.headless:
+        viewer.renderer.set_title('WorldParticle | '+('physical ablation' if args.disable_learning else 'shared inference')+' | '+args.demo)
     example, solvers, _ = make_example(args.demo, reference=False, preserve_defaults=True, viewer=viewer)
     if len(solvers) != 1: raise ValueError('One owned rod/contact VBD subsystem required')
     model = example.model

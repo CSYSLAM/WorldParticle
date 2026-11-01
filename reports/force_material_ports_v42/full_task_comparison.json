@@ -45,5 +45,17 @@
   "training_coverage_unchanged": 25,
   "operator_change": "Only the six material strain profiles are shaped by current stress/positive frozen metric. Same residual, complete metric, shared NN weights, K=4 and five line-search scales.",
   "retained_failure": "reports/rod_shape_contact_v40/full_motion_transfer.json",
-  "scope": "Complete six-second authored initial-rest-pose task, two explicit checkpoints. Broad behavior rather than exact trajectory agreement. This does not validate Y branches, all 51 or physical realtime; live inference has a separate report."
+  "scope": "Complete six-second authored initial-rest-pose task, two explicit checkpoints. Broad behavior rather than exact trajectory agreement. This does not validate Y branches, all 51 or physical realtime; live inference has a separate report.",
+  "live_inference": {
+    "report": "reports/force_material_ports_v42/live_trained25_60.json",
+    "sha256": "95cd3e4fcef569e0dab6c4f754bc5b228a289335f889c87e6f8e2ca80a08ec38",
+    "screenshot": "reports/force_material_ports_v42/live_trained25_60.png",
+    "frames": 60,
+    "physical_seconds": 0.9999999999999999,
+    "wall_seconds": 122.30536266416311,
+    "window_inference_executed": true,
+    "teacher_reads_during_prediction": 0,
+    "full_vbd_prediction_calls": 0,
+    "scope": "Actual native-window short run, terminal check NOT_RUN. Complete six-second task evidence is the separate headless run above. Physical realtime remains unmet."
+  }
 }
