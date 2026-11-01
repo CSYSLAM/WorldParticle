@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "4bca874b2373779c7e8e121638d2b22cb2fc8465dd28ae045aea0d9f72c3acf6",
+  "checks": [
+    "operator_verification",
+    "runtime_initial",
+    "legacy_regression"
+  ],
+  "scope": "Admit fixed 128-update experiment with predeclared per-object regression caps. Material1.33 test excluded. No new official demo or source labels admitted."
+}

@@ -101,9 +101,9 @@ def shared_checks():
         'physical_resolved_space_error':resolved,'rotation_translation_covariance_error':covariance,'component_isolation_exact':True,
         'permutation_equivariance_error':permutation_error,'shared_static_boundary_does_not_relay_conditioning':True}
 
-def integration_checks():
-    directory=ROOT/'reports/shared_inverse_v18';cfg=json.loads((ROOT/'configs/shared_inverse_v18.json').read_text())
-    stored=torch.load(ROOT/'checkpoints/shared_inverse_v18/architecture_probe.pt',weights_only=True,map_location='cpu')
+def integration_checks(config_path=None,checkpoint_path=None,directory=None):
+    directory=directory or ROOT/'reports/shared_inverse_v18';cfg=json.loads((config_path or ROOT/'configs/shared_inverse_v18.json').read_text())
+    stored=torch.load(checkpoint_path or ROOT/'checkpoints/shared_inverse_v18/architecture_probe.pt',weights_only=True,map_location='cpu')
     model=MixedSolver(cfg['model']).eval();model.load_state_dict(stored['model']);rows=[]
     for row in json.loads((directory/'data_manifest.json').read_text())['scenes']:
         if row['split']!='validation':continue

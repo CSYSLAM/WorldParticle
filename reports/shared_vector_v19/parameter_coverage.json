@@ -1,0 +1,306 @@
+{
+  "status": "PARAMETER_RANGES_MEASURED",
+  "training_ranges": {
+    "friction": {
+      "minimum": 0.0,
+      "maximum": 0.800000011920929
+    },
+    "cloth_mu": {
+      "minimum": 44.0,
+      "maximum": 110.0
+    },
+    "cloth_lambda": {
+      "minimum": 66.0,
+      "maximum": 165.0
+    },
+    "cloth_bend": {
+      "minimum": 0.01600000075995922,
+      "maximum": 0.03999999910593033
+    }
+  },
+  "episodes": [
+    {
+      "dataset": "replay_coupled/0",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_00.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/1",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_01.npz",
+      "parameters": {
+        "friction": 0.0,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/2",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_02.npz",
+      "parameters": {
+        "friction": 0.800000011920929,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/3",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_03.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/4",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_04.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/5",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_05.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 44.0,
+        "cloth_lambda": 66.0,
+        "cloth_bend": 0.01600000075995922
+      }
+    },
+    {
+      "dataset": "replay_coupled/6",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_06.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/7",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_07.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_coupled/8",
+      "split": "validation",
+      "path": ".local/coupling_v3/data/mixed_08.npz",
+      "parameters": {
+        "friction": 0.30000001192092896,
+        "cloth_mu": 88.0,
+        "cloth_lambda": 132.0,
+        "cloth_bend": 0.03200000151991844
+      }
+    },
+    {
+      "dataset": "replay_coupled/9",
+      "split": "test",
+      "path": ".local/coupling_v3/data/mixed_09.npz",
+      "parameters": {
+        "friction": 0.550000011920929,
+        "cloth_mu": 126.5,
+        "cloth_lambda": 189.75,
+        "cloth_bend": 0.04600000008940697
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/0",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_00.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/1",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_01.npz",
+      "parameters": {
+        "friction": 0.0,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/2",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_02.npz",
+      "parameters": {
+        "friction": 0.800000011920929,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/3",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_03.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/4",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_04.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/5",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_05.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 44.0,
+        "cloth_lambda": 66.0,
+        "cloth_bend": 0.01600000075995922
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/6",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_06.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/7",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_07.npz",
+      "parameters": {
+        "friction": 0.4000000059604645,
+        "cloth_mu": 110.0,
+        "cloth_lambda": 165.0,
+        "cloth_bend": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/8",
+      "split": "validation",
+      "path": ".local/mixed_response_v1/data/mixed_08.npz",
+      "parameters": {
+        "friction": 0.30000001192092896,
+        "cloth_mu": 88.0,
+        "cloth_lambda": 132.0,
+        "cloth_bend": 0.03200000151991844
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/9",
+      "split": "test",
+      "path": ".local/mixed_response_v1/data/mixed_09.npz",
+      "parameters": {
+        "friction": 0.550000011920929,
+        "cloth_mu": 126.5,
+        "cloth_lambda": 189.75,
+        "cloth_bend": 0.04600000008940697
+      }
+    }
+  ],
+  "validation_and_development_outside_training_range": [
+    {
+      "dataset": "replay_coupled/9",
+      "split": "test",
+      "parameter": "cloth_mu",
+      "value": 126.5,
+      "training_bounds": {
+        "minimum": 44.0,
+        "maximum": 110.0
+      }
+    },
+    {
+      "dataset": "replay_coupled/9",
+      "split": "test",
+      "parameter": "cloth_lambda",
+      "value": 189.75,
+      "training_bounds": {
+        "minimum": 66.0,
+        "maximum": 165.0
+      }
+    },
+    {
+      "dataset": "replay_coupled/9",
+      "split": "test",
+      "parameter": "cloth_bend",
+      "value": 0.04600000008940697,
+      "training_bounds": {
+        "minimum": 0.01600000075995922,
+        "maximum": 0.03999999910593033
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/9",
+      "split": "test",
+      "parameter": "cloth_mu",
+      "value": 126.5,
+      "training_bounds": {
+        "minimum": 44.0,
+        "maximum": 110.0
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/9",
+      "split": "test",
+      "parameter": "cloth_lambda",
+      "value": 189.75,
+      "training_bounds": {
+        "minimum": 66.0,
+        "maximum": 165.0
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/9",
+      "split": "test",
+      "parameter": "cloth_bend",
+      "value": 0.04600000008940697,
+      "training_bounds": {
+        "minimum": 0.01600000075995922,
+        "maximum": 0.03999999910593033
+      }
+    }
+  ],
+  "scope": "Measured scalar material/friction ranges only. Does not prove the cause of any regression or certify coverage of combinations, geometry, state distributions or reference accuracy. This audit never changes weights or test splits."
+}

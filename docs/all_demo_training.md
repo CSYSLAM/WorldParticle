@@ -308,3 +308,11 @@ cd /home/oem/code/worldparticle
 ```
 
 下一项完整 demo 接入仍是刚体接触，同时必须解决学习分支对已解析空间的干扰并验证其净收益。训练覆盖仍为 10/51；局部接触模块和本轮重复校准都没有增加独立 demo 数量。
+
+## v19当前结构覆盖，优先于上文历史计数
+
+共享向量模型已完成128次优化、选择64次，18个训练episode全部有实际抽样：16个五类混合场景、2个同一官方曲杆demo的完整材料episode。当前活跃网络的官方训练覆盖为**1/51**；旧结构10/51是历史实验，不继承到新网络。全51项原始子步trace仍只是数据准备，不是全部合格教师或全部已训练。
+
+同一权重完整曲杆传播、材料映射、Michell原版终态断言均PASS。该三项结果只登记为`ORIGINAL_TERMINAL_PASS_ONLY`，不等于完整视觉/精度/性能验收；另外两项未因此计入已训练。一般物体接触与自接触尚未集成，接触局部核验和Michell八状态参考细化没有增加训练demo数。
+
+当前证据为`reports/shared_vector_v19/training_coverage.json`和`summary.json`，模型结构、正负对照及下一步限制见[architecture_v4_directional.md](architecture_v4_directional.md)。混合窗口可运行`./run-vector-live.sh`，约0.1104×物理实时；默认旧模型不变。

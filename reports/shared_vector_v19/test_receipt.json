@@ -1,0 +1,35 @@
+{
+  "status": "WEIGHTS_FROZEN_BEFORE_TEST",
+  "checkpoint_sha256": "f68d3ca36602c91c777cf81b65be4d61a906c0817cfcf84d99d0c9a48b7536b4",
+  "selected_update": 64,
+  "fresh_material": 1.33,
+  "frozen_before_first_optimizer_attempt": true,
+  "earlier_material117_is_development": true,
+  "reference_episode": {
+    "status": "REFINEMENT_CHECKED",
+    "demo": "vbd.example_cable_twist_transfer",
+    "episode": "fresh133",
+    "split": "test",
+    "parameter_factor": 1.33,
+    "sources": [
+      {
+        "path": ".local/vector_holdout_v19/fresh133_cpu128.npz",
+        "sha256": "59bd74774e28bef98a67e53240603423ad884d43f7fd7d56c3d1f8e6bf499969",
+        "iterations": 128,
+        "terminal_check": "PASS"
+      },
+      {
+        "path": ".local/vector_holdout_v19/fresh133_cpu256.npz",
+        "sha256": "0d4fdfdad635ad6b5f0d1ae0640b99c7d04abbcb8a62fe5677612e1eedf47dfa",
+        "iterations": 256,
+        "terminal_check": "PASS"
+      }
+    ],
+    "refinement_report": "reports/vector_holdout_v19/fresh133_refinement.json",
+    "within_refinement_limits": true,
+    "training_admission_granted": false,
+    "config_sha256": "5abdce352ff8d329810de0f32a554fb510ad4ffd99a61d364b4fa34fbb303ea9",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3"
+  },
+  "no_test_based_weight_selection": true
+}

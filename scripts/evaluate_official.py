@@ -69,22 +69,27 @@ def evaluate(model,path,*,steps=None,save=None,learned=True):
     minimum_det=None
     if len(scene.tets):
         p=trajectory['x'][:,scene.tets];f=(p[:,:,1:]-p[:,:,:1]).transpose(-1,-2)@scene.tet_Dm;minimum_det=float(torch.linalg.det(f).min())
-    report={'dataset':str(path),'demo':scene.metadata.get('official_demo','mixed_replay'),'accepted':failure is None,'completed_substeps':len(predicted)-1,'requested_substeps':count,'physical_seconds':dt*(len(predicted)-1),'dt':dt,'objects':objects,'failure':failure,'fixed_position_max_error':fixed,'minimum_detF':minimum_det,'maximum_linear_velocity':float(trajectory['v'].norm(dim=-1).max()),'step_median_ms':1000*float(np.median(times)),'future_teacher_poison_error':poison_error,'numerical_root_entity_count':root_entities,'entire_scene_stationary_steps':stationary_steps,'learning_enabled':learned}
+    report={'dataset':str(path),'demo':scene.metadata.get('official_demo','mixed_replay'),'accepted':failure is None,'completed_substeps':len(predicted)-1,'requested_substeps':count,'physical_seconds':dt*(len(predicted)-1),'dt':dt,'objects':objects,'failure':failure,'fixed_position_max_error':fixed,'minimum_detF':minimum_det,'maximum_linear_velocity':float(trajectory['v'].norm(dim=-1).max()),'step_median_ms':1000*float(np.median(times)),'future_teacher_poison_error':poison_error,'numerical_root_entity_count':root_entities,'entire_scene_stationary_steps':stationary_steps,'learning_enabled':learned and getattr(model.protected_response,'mode','learned')!='physical_vector'}
     if history_errors:report['history_errors']=history_errors
     if current.history is not None:report.update(steps_using_measured_roundoff_band=roundoff_steps,maximum_merit_arithmetic_uncertainty=precision_budget_max)
     del graph;return report
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');p.add_argument('--disable-learning',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');p.add_argument('--disable-learning',action='store_true');p.add_argument('--physical-vector',action='store_true');a=p.parse_args()
+    if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
     config=json.loads(a.config.read_text());configure(config);sys.modules['newton']=None
     checkpoint=a.checkpoint or ROOT/config['checkpoint_dir']/'shared.pt'
     checkpoint_bytes=checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(config['model']).cuda().eval();model.load_state_dict(stored['model'])
+    if a.physical_vector:
+        if not config['model'].get('protected_vector_ports'):raise ValueError('Directional checkpoint required')
+        model.protected_response.mode='physical_vector'
     results=[]
     report={'status':'RUNNING','architecture':model.architecture_id,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'same_checkpoint_all_scenes':True,'newton_import_blocked':True,'results':results,'all_official_demo_acceptance':False}
-    report['learning_enabled']=not a.disable_learning
+    report['learning_enabled']=not (a.disable_learning or a.physical_vector)
+    report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned'
     report['config_sha256']=hashlib.sha256(a.config.read_bytes()).hexdigest()
-    report['implementation_sha256']={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('mixed_solver.py','rod_solver.py','rod_rows.py','rod_chain.py','protected_response.py','inverse_response.py','runtime.py')}
+    report['implementation_sha256']={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('mixed_solver.py','rod_solver.py','rod_rows.py','rod_chain.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','runtime.py')}
     a.report.parent.mkdir(parents=True,exist_ok=True)
     def persist():
         temporary=a.report.with_suffix('.tmp');temporary.write_text(json.dumps(report,indent=2)+'\n');temporary.replace(a.report)

@@ -22,7 +22,7 @@ def audit(training_path=None,output_prefix=None):
     manifest = json.loads((training_path.parent/'data_manifest.json').read_text())
     updates = training['sampled_training_updates']
     architecture=training.get('architecture','legacy_shared')
-    needs_requalification=architecture in ('shared_protected_v17','shared_inverse_v18')
+    needs_requalification=architecture in ('shared_protected_v17','shared_inverse_v18','shared_vector_v19')
     checkpoint=ROOT/training.get('config',{}).get('checkpoint_dir','checkpoints/unavailable')/'shared_strict.pt'
     checkpoint_digest=hashlib.sha256(checkpoint.read_bytes()).hexdigest() if checkpoint.exists() else None
     sampled = {}

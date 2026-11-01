@@ -1,0 +1,35 @@
+{
+  "status": "PROTECTED_METRIC_MISMATCH_COUNTEREXAMPLE_CONFIRMED",
+  "physical_tangent_A_diagonal": [
+    0.1,
+    1.0,
+    2.0
+  ],
+  "positive_preconditioner_H_diagonal": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "protected_direction_response_for_five_arbitrary_spd_complements": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "exact_physical_response": [
+    10.0,
+    0.0,
+    0.0
+  ],
+  "relative_response_error": 0.9,
+  "four_unrelaxed_iterations_remaining_error_fraction": 0.6561,
+  "correct_physical_coarse_metric_response": [
+    10.0,
+    0.0,
+    0.0
+  ],
+  "finding": "If the true force tangent differs from H on protected Q, complementary learning cannot change that direction when its complementary residual is zero. P_theta H Q=Q does not imply P_theta A Q=Q.",
+  "next_check": "Measure actual coarse directional force/energy tangents before treating approximate soft modes as fully protected, or use a separately validated small physical coarse metric.",
+  "scope": "Exact SPD linear algebra counterexample. Not a diagnosis of any particular nonlinear demo or proof that this is the cause of the current mixed/rod regressions. No model/data changes or quality acceptance."
+}

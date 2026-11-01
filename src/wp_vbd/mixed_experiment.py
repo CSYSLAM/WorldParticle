@@ -161,7 +161,7 @@ def validation(model,scene,states,config):
             single+=float(loss(scene,graph.step(one,**external_inputs(states,slice(i,i+1)))[0],select(states,slice(i+1,i+2))))/len(indices)
         windows=config['training'].get('validation_windows_by_demo',{}).get(scene.metadata.get('official_demo'))
         if windows:
-            values=[];details=[]
+            values=[];details=[];object_values=[]
             for first in windows['starts']:
                 current=select(states,slice(first,first+1));ok=True
                 for step in range(first,min(first+windows['steps'],len(states['x'])-1)):
@@ -170,9 +170,16 @@ def validation(model,scene,states,config):
                     if not bool(diagnostic['accepted'].all()):ok=False;break
                 value=float(loss(scene,current,select(states,slice(step+1,step+2)))) if ok else 1e6
                 values.append(value);details.append({'start':first,'steps':step-first+1,'accepted':ok,'endpoint_loss':value})
+                if config['training'].get('validation_selection'):
+                    from .validation_policy import object_scores
+                    object_values.append(object_scores(scene,current,select(states,slice(step+1,step+2))) if ok else {})
             model.train()
             score=sum(values)/len(values)
-            return single+score,{'one_step_loss':single,'rollout_loss':score,'accepted':all(v['accepted'] for v in details),'validation_mode':'predeclared_teacher_initialized_windows','windows':details}
+            report={'one_step_loss':single,'rollout_loss':score,'accepted':all(v['accepted'] for v in details),'validation_mode':'predeclared_teacher_initialized_windows','windows':details}
+            if object_values:
+                names=sorted(g['name'] for i,g in enumerate(scene.metadata['groups']) if bool(((scene.object_id==i)&scene.movable).any()))
+                report['objects']={name:sum(row.get(name,1e6) for row in object_values)/len(object_values) for name in names}
+            return single+score,report
         current=select(states,slice(0,1));ok=True
         count=min(validation_steps,len(states['x'])-1)
         for step in range(count):
@@ -185,7 +192,12 @@ def validation(model,scene,states,config):
         if ok and config['training'].get('validation_cyclic_shape') and getattr(scene,'rod_cycle_plans',[]):
             error,shapes=cyclic_shape_loss(scene,current,target)
             extra={'rollout_pose_loss':pose_error,'rollout_metric':'free_ring_covariance_spectrum','ring_shapes':shapes}
-        model.train();return single+error,{'one_step_loss':single,'rollout_loss':error,'accepted':ok,'rollout_steps':step+1,**extra}
+        report={'one_step_loss':single,'rollout_loss':error,'accepted':ok,'rollout_steps':step+1,**extra}
+        if config['training'].get('validation_selection'):
+            from .validation_policy import object_scores
+            report['objects']=object_scores(scene,current,target)
+            if not ok:report['objects']={key:1e6 for key in report['objects']}
+        model.train();return single+error,report
     predicted,d=model(scene,select(states,indices),config['dt'],**external_inputs(states,indices))
     single=float(loss(scene,predicted,select(states,indices+1)))
     seq,ok=rollout(model,scene,states,config,steps=min(validation_steps,len(states['x'])-1))
@@ -324,7 +336,14 @@ def train(config):
             rows.append({'dataset':scene.dataset_label,'score':value,**detail})
         if len(rows)==1:return rows[0]['score'],{k:v for k,v in rows[0].items() if k not in ('dataset','score')}
         return sum(row['score'] for row in rows)/len(rows),{'aggregation':'mean_per_validation_scene','scenarios':rows,'accepted':all(row['accepted'] for row in rows)}
-    score,metrics=validate_all();best=score;save(0,'shared.pt')
+    score,metrics=validate_all()
+    selection=cfg.get('validation_selection');reference_metrics=metrics
+    if selection:
+        from .validation_policy import capped_selection
+        score,selection_detail=capped_selection(metrics,reference_metrics,**selection)
+        if not selection_detail['eligible']:raise RuntimeError('Initial validation must pass before capped model selection')
+        metrics={**metrics,'selection':selection_detail}
+    best=score;save(0,'shared.pt')
     history.append({'step':0,'validation_score':score,'validation':metrics});print('initial validation',score,metrics,flush=True)
     graphs={};gradient_pointers=None
     source_fingerprints={id(scene):static_scene_fingerprint(scene) for scene,_ in samples}
@@ -374,9 +393,13 @@ def train(config):
             print(f'{step}/{cfg["steps"]} loss={float(objective):.6g} grad={float(norm):.4g} seconds={time.perf_counter()-start:.1f}',flush=True)
         if step%cfg['validation_interval']==0 or step==cfg['steps']:
             score,metrics=validate_all()
+            eligible=True
+            if selection:
+                score,selection_detail=capped_selection(metrics,reference_metrics,**selection)
+                eligible=selection_detail['eligible'];metrics={**metrics,'selection':selection_detail}
             history.append({'step':step,'loss':float(objective),'validation_score':score,'validation':metrics,'seconds':time.perf_counter()-start})
             save(step,'last.pt')
-            if score<best:
+            if eligible and score<best:
                 best=score;save(step,'shared.pt');report['selected_checkpoint_step']=base_step+step
             write_progress('RUNNING',step);print('validation',step,score,metrics,flush=True)
         if time.perf_counter()-start>cfg['max_seconds']:break

@@ -1,0 +1,27 @@
+{
+  "status": "BOUNDED_ACTUAL_INPUT_DIAGNOSTIC",
+  "dataset": "mixed_00",
+  "teacher_state_index": 60,
+  "rows": [
+    {
+      "h_abs_max": 6.441209316253662,
+      "feature_abs_max": 6.439350605010986,
+      "inverse_trace_abs_max": 2.820007562637329
+    },
+    {
+      "h_abs_max": 6.440779209136963,
+      "feature_abs_max": 6.439350605010986,
+      "inverse_trace_abs_max": 2.819951057434082
+    },
+    {
+      "h_abs_max": 6.440852165222168,
+      "feature_abs_max": 6.439350605010986,
+      "inverse_trace_abs_max": 2.8199496269226074
+    },
+    {
+      "h_abs_max": 6.440893173217773,
+      "feature_abs_max": 6.439350605010986,
+      "inverse_trace_abs_max": 2.8199503421783447
+    }
+  ]
+}

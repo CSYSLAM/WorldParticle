@@ -157,6 +157,10 @@ class MixedSolver(nn.Module):
                 from .inverse_response import InversePortResponse
                 self.protected_response=InversePortResponse(config.get('protected_width',32),ridge=config.get('protected_inverse_ridge',1e-8))
                 self.architecture_id='shared_inverse_v18'
+                if config.get('protected_vector_ports'):
+                    from .vector_response import VectorInverseResponse
+                    self.protected_response=VectorInverseResponse(config.get('protected_width',32),ridge=config.get('protected_inverse_ridge',1e-8))
+                    self.architecture_id='shared_vector_v19'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):

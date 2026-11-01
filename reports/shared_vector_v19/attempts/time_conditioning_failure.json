@@ -1,0 +1,11 @@
+{
+  "status": "COMPLETED_EXPERIMENT_REINITIALIZED_AFTER_DIAGNOSIS",
+  "last_persisted_updates": 128,
+  "last_persisted_counter_is_not_exact_stop_counter": false,
+  "reason": "Source W=h M^-1/2 already makes the white inverse dimensionless. Dividing by h^2 again inflated even active DOF inputs and saturated gates. Fixed by keeping active white inverse unchanged. Unit test now independently constructs physical mass/inertia Hessians and invokes source mass_whitening in both unit systems.",
+  "regression_caps_changed": false,
+  "data_splits_changed": false,
+  "optimizer_settings_changed": false,
+  "archive": ".local/vector_v19_before_time_fix",
+  "prior_training_status": "COMPLETED"
+}

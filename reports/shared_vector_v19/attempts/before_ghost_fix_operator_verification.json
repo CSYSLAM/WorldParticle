@@ -1,0 +1,96 @@
+{
+  "status": "PASS",
+  "kernel": {
+    "zero_gate_exact": true,
+    "zero_gate_gradient": 1161.8790186909469,
+    "dense_oracles": [
+      {
+        "logit": -30.0,
+        "gate": -0.00034885054176911416,
+        "dense_oracle_error": 3.372302437298913e-15,
+        "minimum_eigenvalue": 1.3052510967920583
+      },
+      {
+        "logit": -0.2,
+        "gate": -0.00034885054176911416,
+        "dense_oracle_error": 3.372302437298913e-15,
+        "minimum_eigenvalue": 1.3052510967920583
+      },
+      {
+        "logit": 0.0,
+        "gate": 0.0,
+        "dense_oracle_error": 1.3526833424394972e-15,
+        "minimum_eigenvalue": 1.2490212439670416
+      },
+      {
+        "logit": 0.2,
+        "gate": 0.18126924692201815,
+        "dense_oracle_error": 3.1086244689504383e-15,
+        "minimum_eigenvalue": 0.04051853388027079
+      },
+      {
+        "logit": 30.0,
+        "gate": 0.9999999999999064,
+        "dense_oracle_error": 4.343747583845925e-15,
+        "minimum_eigenvalue": 0.007526198526619092
+      }
+    ],
+    "missing_slow_mode_amplification": 99900.09896712164,
+    "previous_factor_maximum": 1.96,
+    "scope": "Capacity at prescribed test gates, not a claim that training learned this gain."
+  },
+  "units": {
+    "material_parameter_error": 1.1858461261560205e-20,
+    "node_feature_error": 1.0913936421275139e-11,
+    "latent_error": 1.8189894035458565e-12,
+    "mass_length_time_scales": [
+      3.0,
+      100.0,
+      7.0
+    ],
+    "dimensionless_contact_coefficients_preserved": true,
+    "scope": "Neural encoding unit covariance only. Whole nonlinear solver units, numeric regularizers and feasibility thresholds are not certified."
+  },
+  "selection": {
+    "lower_raw_mean_with_hidden_regression_rejected": true,
+    "balanced_improvement_admitted": true,
+    "maximum_relative_increase": 0.05,
+    "absolute_floor": 0.0001
+  },
+  "response": {
+    "zero_gate_matches_physical_exactly": true,
+    "zero_gate_gradient": 2907.2666869251016,
+    "nonzero_gate_shape_gradient": 5.216155750169161e-11,
+    "zero_residual_exact": true,
+    "component_isolation_exact": true,
+    "rotation_translation_covariance_error": 8.326672684688674e-15,
+    "integrated_harmonic_physical_control_relative_error": 3.116875095739891e-08,
+    "scope": "Positive response for frozen directions; residual-dependent direction generation does not imply symmetry of the full nonlinear Jacobian."
+  },
+  "actual_integration": [
+    {
+      "dataset": "replay_coupled/8",
+      "zero_gate_state_and_history_bitexact": true,
+      "gate_gradient": 1.983285073947627e-06
+    },
+    {
+      "dataset": "replay_legacy_plane/8",
+      "zero_gate_state_and_history_bitexact": true,
+      "gate_gradient": 4.598721261572791e-07
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "zero_gate_state_and_history_bitexact": true,
+      "gate_gradient": 6.298833454820851e-07
+    }
+  ],
+  "implementation_sha256": {
+    "vector_response.py": "13a9f8abd3d21a15c04015e4ba932a5e56514beb5e4ebd31bbc1a8e42de67b1f",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "protected_response.py": "b5a36f7e62a50e8380617b51bfac782fa771919df85fade8cd7928eb66615d9c",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "mixed_solver.py": "4332c5bcbcd4cd0c08792070465fc1debf70674ec09a94f976822ed4958b9514",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5"
+  }
+}

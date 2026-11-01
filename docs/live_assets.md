@@ -4,7 +4,17 @@
 
 ## 当前可运行项
 
-首选运行新模型：
+2026-10-31 新增v19研究候选入口，五类混合资产、双向附件及材料/摩擦编辑沿用原界面：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-vector-live.sh
+./run-vector-live.sh --friction 0.65
+```
+
+该入口显式选择`checkpoints/shared_vector_v19/shared_strict.pt`（第64次权重），不更改旧默认。已实际开窗执行240帧，截图与报告在`reports/shared_vector_v19/mixed_live.*`；约0.1104×物理实时、71.73 ms/步。同一模型通过三个完整原版杆任务，但开发参数布料仍有退步，一般物体间碰撞/自接触尚未接通。设计和三方对照见[共享向量模型](architecture_v4_directional.md)。
+
+此前混合模型入口仍可运行：
 
 ```bash
 cd /home/oem/code/worldparticle

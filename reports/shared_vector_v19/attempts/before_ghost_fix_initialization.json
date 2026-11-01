@@ -1,0 +1,11 @@
+{
+  "status": "UNTRAINED_DIRECTIONAL_GATE",
+  "parent_checkpoint_sha256": "71a4e2eb00baa2764e4ebbd4816fb402b8a35e298cdda040fa8edcee3fa0ab2c",
+  "active_parameters": 8295,
+  "new_optimizer_updates": 0,
+  "zero_gate": true,
+  "unused_stored_legacy_parameters": 109332,
+  "new_official_demo_count": 0,
+  "active_official_training_demo_count": 1,
+  "checkpoint_sha256": "6cb2f44c9036e0f2828029592cfd0fdc0cdf688f1687940c1f68550dd2e2c962"
+}
