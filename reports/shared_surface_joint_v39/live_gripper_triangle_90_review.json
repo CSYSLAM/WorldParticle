@@ -1,0 +1,19 @@
+{
+  "status": "SHORT_NATIVE_WINDOW_LIFT_OBSERVED",
+  "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+  "frames": 90,
+  "physical_substeps": 1800,
+  "physical_seconds": 1.5,
+  "wall_seconds": 270.64233754295856,
+  "model_mesh_initial_final_mean_height_m": [
+    0.23000000417232513,
+    0.40764689445495605
+  ],
+  "reference_mesh_mean_height_at_same_time_m": 0.39673806726932526,
+  "full_vbd_prediction_calls": 0,
+  "teacher_reads_during_prediction": 0,
+  "offline_reference_reads": 1,
+  "original_test_final": "NOT_RUN",
+  "source_report_sha256": "8f5f9105bbf82e5e730df145afa8eed675f4f881e400d034f10385ad1e9d7f15",
+  "scope": "Actual CPU inference and GL rendering over a short closing/lifting interval, using the selected 24-demo artifact. Complete six-second holding is a separate running task; this is not physical realtime."
+}
