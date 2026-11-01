@@ -31,7 +31,9 @@ def main():
     p.add_argument('--retain-accepted-iterate',action='store_true')
     p.add_argument('--task-scale-selection',action='store_true')
     p.add_argument('--include-rod-memory',action='store_true')
+    p.add_argument('--include-particle-self',action='store_true')
     args=p.parse_args()
+    if args.include_particle_self:args.include_rod_memory=True
     if args.include_rod_memory:args.include_prescribed_rods=True;args.retain_accepted_iterate=True;args.task_scale_selection=True
     if args.retain_accepted_iterate and not args.include_prescribed_rods:p.error('Iterate retention currently requires the explicit prescribed-rod curriculum')
     if args.task_scale_selection and not args.retain_accepted_iterate:p.error('Task-scale selection requires the separately named retained-iterate curriculum')
@@ -58,6 +60,8 @@ def main():
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.surface_joint_data import load_reference as load_surface
     from wp_vbd.rod_contact_data import load_reference as load_rod_contact,query as query_rod_contact,apply_prescribed_input as apply_rod_input
+    if args.include_particle_self:
+        from wp_vbd.self_contact_data import load_reference as load_self_contact
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -72,6 +76,7 @@ def main():
     if args.retain_accepted_iterate:stage='shared_rod_driven_v47'
     if args.task_scale_selection:stage='shared_rod_driven_v50'
     if args.include_rod_memory:stage,parent_stage,inherited_count='shared_rod_memory_v54','shared_rod_driven_v50',27
+    if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v59','shared_rod_memory_v54',28
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -98,6 +103,7 @@ def main():
     if args.include_prescribed_rods:config['model'].update(rod_contact_force_ports=True,rod_prescribed_fresh_inputs=True)
     if args.retain_accepted_iterate:config['model']['retain_accepted_primal_iterate']=True
     if args.include_rod_memory:config['model'].update(rod_prescribed_removal_events=True,rod_dahl_history_features=True,rod_native_float64_state=True)
+    if args.include_particle_self:config['model']['particle_self_contact_v58']=True
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     config['training']['development_regression_floor']=regression_floor
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
@@ -119,6 +125,7 @@ def main():
     if args.include_rod_branch:filenames.append('cable_y_junction_authored.npz')
     if args.include_prescribed_rods:filenames.append('cable_twist_fresh_authored.npz')
     if args.include_rod_memory:filenames.append('cable_bundle_fresh_authored.npz')
+    if args.include_particle_self:filenames.append('cloth_bending_self_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -135,12 +142,15 @@ def main():
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
-        scene,states=(load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
+        self_contact=filename=='cloth_bending_self_authored.npz'
+        if self_contact:path=ROOT/'.local/cloth_self_contact_v58/bending_authored.npz'
+        scene,states=(load_self_contact if self_contact else load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
         if filename=='cable_bundle_fresh_authored.npz':label='cable_bundle_hysteresis_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
         if surface or rod_contact:train_range=(100,int(.6*size))
+        if self_contact:train_range=(880,int(.6*size))
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
         episodes.append((label,scene,states,joint,train_range,validation))
         rows.append({'dataset_id':label,'demo':scene.metadata['official_demo'],'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'teacher_iterations':scene.metadata['teacher_iterations'],'split':'train_temporal_prefix_and_validation_suffix','train_start_range':list(train_range),'validation_starts':validation})
@@ -151,8 +161,8 @@ def main():
             state=apply_rod_input(scene,state,states,index)
             query_rod_contact(scene,state,wp)
             return model(scene,state,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
-        if scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38'):
-            if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':set_controls(scene,states,index)
+        if scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58'):
+            if scene.metadata.get('contract') in ('elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58'):set_controls(scene,states,index)
             state=apply_pin_input(scene,state,states,index);query_mixed(scene,state,wp)
             return model(scene,state,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
         if joint:
@@ -251,6 +261,14 @@ def main():
         paths=[ROOT/'reports/rod_memory_v52'/name for name in ('removal_lifecycle_cpu.json','removal_lifecycle_cuda.json','training_view_cpu.json','training_view_cuda.json','inherited_compatibility.json','reference_policy_comparison.json')]
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['rod_memory_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if args.include_particle_self:
+        protocol['operator_provenance']='Direct parent is selected28 v54. All eighteen affected previous datasets plus authored cloth bending replay in one shared head. Explicit reciprocal VF/EE assembly adds no parameters or inherited optimization from v58 probes.'
+        protocol['model_config_overrides']={'particle_self_contact_v58':True}
+        protocol['particle_self_sampling']='Original full bending episode; real ground-loaded starts in [880,0.6*T), temporal suffix unchanged. Sampled VF/EE counts are recorded separately; source accepted-output audit found zero self loads. This stage trains bending/ground behavior, not a claim of learned nonzero self-contact.'
+        protocol['particle_self_selection']='Bending needs actual loaded particle-shape rows and shared-head gradient above Adam epsilon. Existing per-object, rod-memory phase, loaded mixed and surface gates remain unchanged. No exact trajectory acceptance requirement.'
+        paths=[ROOT/'reports/cloth_self_contact_v58'/name for name in ('system_final_cpu.json','default_compatibility.json','training_view_cpu.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['particle_self_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -292,7 +310,7 @@ def main():
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
             rod_pin_rotation=0.
-            retained_iterates=0;rod_memory_stress=0.;rod_geometry_removals=0
+            retained_iterates=0;rod_memory_stress=0.;rod_geometry_removals=0;self_active={str(kind):0 for kind in (9,10)}
             for offset in range(2):
                 if memory_phase:
                     rod_memory_stress=max(rod_memory_stress,float(current.history['rod_stress'].detach().abs().max()))
@@ -307,6 +325,7 @@ def main():
                 if 'retained_accepted_iterate_entities' in d:retained_iterates=max(retained_iterates,int(d['retained_accepted_iterate_entities'].sum()))
                 mixed_active=max(mixed_active,d.get('active_particle_shape_rows',0))
                 for key,value in d.get('active_soft_feature_rows',{}).items():surface_active[key]=max(surface_active[key],value)
+                for key,value in d.get('active_self_rows_by_kind',{}).items():self_active[key]=max(self_active[key],value)
                 rod_contacts=max(rod_contacts,d.get('active_rigid_contact_rows',0));rod_rows=max(rod_rows,d.get('rod_rows_with_nonzero_wrench',0))
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training rejected {label} {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))*scale/2
@@ -324,6 +343,8 @@ def main():
             if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
                 target_change=float((states['input_joint_target'][index]-states['input_joint_target'][max(index-1,0)]).abs().max())
                 samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
+            if scene.metadata.get('contract')=='elastic_surface_joint_self_contact_v58':
+                samples[-1].update(active_particle_shape_rows=mixed_active,active_self_rows_by_kind=self_active)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
                 if memory_phase:samples[-1].update(rod_memory_phase=memory_phase,causal_Dahl_stress_max=rod_memory_stress,explicit_geometry_removals=rod_geometry_removals)
@@ -358,6 +379,9 @@ def main():
                 if args.include_rod_memory:
                     loaded=[s for s in samples if s['dataset']=='cable_bundle_hysteresis_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('causal_Dahl_stress_max',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and all(any(s['rod_memory_phase']==phase and (s['active_rigid_contact_rows']>0 if phase in ('loading','holding') else s['explicit_geometry_removals']==4 if phase=='release' else True) for s in loaded) for phase in ('loading','holding','release','released'))
+                if args.include_particle_self:
+                    loaded=[s for s in samples if s['dataset']=='cloth_bending_self_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                    eligible=eligible and bool(loaded)
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}

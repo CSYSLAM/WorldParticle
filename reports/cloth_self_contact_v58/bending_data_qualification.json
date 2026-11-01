@@ -1,0 +1,23 @@
+{
+  "status": "SELF_CONTACT_TEACHER_DATA_QUALIFIED",
+  "demo": "cloth.example_cloth_bending",
+  "path": ".local/cloth_self_contact_v58/bending_authored.npz",
+  "sha256": "776bb2bb3b4efd17ae0fc9aabd26974f78107d0536421509a001e1519d0dda4a",
+  "teacher_frames": 360,
+  "teacher_substeps": 3600,
+  "teacher_iterations": 10,
+  "source_final_check": "PASS",
+  "particle_count": 14,
+  "body_count": 0,
+  "static_source_roundoff_restored": {},
+  "source_manifest_sha256": "156af1794a42e722d96bc838a7e22b342bdba437461088baffde68f6626da4e9",
+  "chunk_hashes_verified": true,
+  "native_mobile_continuity_bitexact": true,
+  "accepted_history_and_force_pin_inputs_explicit": true,
+  "initial_pin_history_initialized_before_first_command": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "8090d5acbd1b20e64a792db5298e07ff1053409cc4df6284852442190c9c9974",
+  "scope": "Original full trace, causal state/input schema and final check only. No candidate or neural convergence qualification and no selected optimizer admission. Accepted-output source self loads were audited separately and were zero."
+}

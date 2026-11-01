@@ -1,0 +1,57 @@
+"""Explicit accepted material/pin states for the experimental self assembly."""
+import json
+from types import SimpleNamespace
+
+import numpy as np
+import torch
+
+from .self_contact_runtime import SelfContactCollisionOracle
+from .self_contact_scene import CONTRACT, export_model
+from .surface_joint_data import restore_joint_source
+from .surface_joint_scene import SurfaceJointScene
+
+
+def load_reference(path, wp, newton, device='cpu'):
+    from .official import make_example
+    from .general_joint_data import set_controls
+    with np.load(path, allow_pickle=False) as archive:
+        metadata = json.loads(str(archive['metadata']))
+        values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
+    if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
+        raise ValueError('Qualified complete self-contact reference required')
+    example, configurations, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
+    if len(configurations) != 1:
+        raise ValueError('A single owned self-contact subsystem is required')
+    roundoff = restore_joint_source(example.model, values)
+    for name, value in metadata['source_soft_material'].items():
+        if getattr(example.model, name) != value:
+            raise ValueError('Self-contact source material changed: '+name)
+    current = export_model(example.model, configurations[0][1], metadata['official_demo'], newton,
+                           example.sim_dt, device, motion_budget=metadata['self_contact_motion_budget'])
+    if current.metadata['solver_configuration'] != metadata['solver_configuration']:
+        raise ValueError('Self-contact solver configuration changed')
+    static = {}
+    for name, value in current.values.items():
+        recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
+        if not torch.equal(value, recorded):
+            raise ValueError('Self-contact derived asset changed: '+name)
+        static[name] = recorded
+    spec = {}
+    for name, value in vars(current.joint_spec).items():
+        recorded = torch.as_tensor(values['joint__'+name], device=device, dtype=value.dtype)
+        if not torch.equal(value, recorded):
+            raise ValueError('Self-contact joint schema changed: '+name)
+        spec[name] = recorded
+    scene = SurfaceJointScene(static, metadata, SimpleNamespace(**spec))
+    scene.current_device_static_roundoff = roundoff
+    scene.geometry_oracle = SelfContactCollisionOracle(example.model, scene, wp, newton)
+    names = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized',
+             'history__joint_angle_prev', 'input_pin_x', 'input_joint_target',
+             'input_joint_target_rate', 'input_joint_effort', 'input_force', 'input_torque')
+    states = {name: torch.as_tensor(values[name], device=device) for name in names}
+    if any(not bool(torch.isfinite(value).all()) for value in states.values()):
+        raise ValueError('Nonfinite self-contact state or physical input')
+    if not bool(states['history__pin_initialized'].all()):
+        raise ValueError('Self-contact accepted pin history must be initialized before commands')
+    set_controls(scene, states, 0)
+    return scene, states
