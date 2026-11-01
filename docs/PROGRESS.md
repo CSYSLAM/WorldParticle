@@ -12,7 +12,7 @@
 
 父19项权重加显式新算子已在完整100世界分别完成CPU/CUDA首帧10步；CPU另执行600步/0.6秒，原生1300个刚体全部参与。模型根高度末态0.43955m、参考0.44502m，动态COM位置RMS差11.90mm，下落/着地/反弹趋势接近；图`reports/packed_world_v32/transfer_0p6s.png`。这是父权重短迁移，原终态NOT_RUN，不能作为新20项候选6秒通过的证据。完整6秒教师、常量输入零stride视图及全100世界监督反传已验证，URDF数据资格报告也在该目录。
 
-完整100世界/6秒新权重任务和旧native复测尚待完成，正式初版仍未完成。CPU0.6秒约290秒，首帧CUDA4.13秒/CPU4.95秒，尚未物理实时。下一步在隔离代码快照中运行长验收，并继续补齐其余31项的一般混合接触、自接触、外部交换；设计与边界见[architecture_v7_component_batching.md](architecture_v7_component_batching.md)。
+完整100世界/6秒新权重任务和旧native复测已在隔离的`fbad80e`代码快照启动，结果仍待完成，正式初版未完成。启动记录`reports/shared_urdf_contact_v32/native_launch.json`不能代替进程存活或终态证据。20项新权重另已实际开窗推进100世界/1300刚体/10步，截图`live_100_worlds_1.png`，不冒充全长通过。CPU0.6秒约290秒，首帧CUDA4.13秒/CPU4.95秒，尚未物理实时。继续补齐其余31项的一般混合接触、自接触、外部交换；设计与边界见[architecture_v7_component_batching.md](architecture_v7_component_batching.md)。
 
 以下v31及更早为历史阶段。当前训练计数以上述20项为准，稳定窗口入口仍指向已完整复测的v31。
 
