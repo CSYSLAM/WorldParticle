@@ -136,8 +136,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
             dual_only|=stationary&~dual_fixed;selected|=stationary;roots|=stationary&dual_fixed
         else:
             dual_small=internal_small.clone()
-            for side in (0,1):
+            for side in range(context.contacts.owners.shape[1]):
                 for row,owner in enumerate(context.contacts.owners[:,side].tolist()):
+                    if owner<0:continue
                     dual_small[:,owner]&=dual_change[:,row]<=scene.length*5e-7
             for ids in scene.interaction_entities:
                 stationary=small[:,ids].all(-1,keepdim=True)

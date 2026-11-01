@@ -1,0 +1,160 @@
+"""Shared finite elasticity, surface/joint and reciprocal particle self rows."""
+import math
+from types import SimpleNamespace
+
+import torch
+
+from . import self_contact_rows as self_rows, surface_joint_system as base
+from .data import State
+from .mixed_metric import FrozenMixedMetric
+from .mixed_physics import residual_system
+from .mixed_solver import relation_inputs
+
+supports_rigid_component_batch = False
+contact_safety = 'BOUNDED_COMPLETE_VF_EE_CANDIDATES_AND_LINEAR_PARTICLE_PATH_CERTIFICATES; ANALYTIC_SHAPE_CCD_NOT_CLAIMED'
+HISTORY_KEYS = base.HISTORY_KEYS
+coarse = base.coarse
+validate_history = base.validate_history
+acceptance_groups = base.acceptance_groups
+inverse_mass = base.inverse_mass
+tangent = base.tangent
+retract = base.retract
+finish = base.finish
+
+
+def begin(scene, start, candidates, dt):
+    context = base.begin(scene, start, candidates.base, dt)
+    n = scene.metadata['particle_count']
+    if not torch.equal(context.material_start.x[0, :n].detach(), candidates.self_snapshot.reference):
+        raise ValueError('Self query must originate at previous accepted material state, including prior pins')
+    context.contacts = candidates
+    context.self_contact = self_rows.begin(candidates.self_contacts, start, scene.body_com, dt,
+                                           *candidates.self_material, scene.metadata['friction_epsilon'],
+                                           material_start=context.material_start)
+    count = len(candidates.self_contacts.kind)
+    zero = start.x.new_zeros(len(start.x), count, 3)
+    context.dual_t = torch.cat((context.dual_t, zero), 1)
+    # Native self friction is direct regularized Coulomb; it owns no ALM
+    # multiplier. Unit dummy support only keeps the common zero-slot algebra.
+    context.rho_t = torch.cat((context.rho_t, zero[..., 0]+1.), 1)
+    return context
+
+
+def rows(scene, state, start, context):
+    c = context.contacts
+    proxy = SimpleNamespace(**{**vars(context), 'contacts': c.base,
+                               'dual_t': context.dual_t[:, :c.surface_count]})
+    result = base.rows(scene, state, start, proxy)
+    sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact)
+    result['residual'] = (result['residual']+sr['residual'])*scene.dof
+    result['terms'] = [*result['terms'], sr['metric_term']]
+    for key in ('active', 'raw_depth', 'tangent_force', 'valid'):
+        result[key] = torch.cat((result[key], sr[key]), 1)
+    result['self_rows'] = sr
+    return result
+
+
+def system(scene, state, start, tx, tq, context):
+    residual, _, extras, local = residual_system(scene, state, context.material_start, tx, tq, context.dt, return_metric_base=True)
+    jacobian, _ = relation_inputs(scene.elastic_scene, state, context.material_start, extras,
+                                  context.dt, torch.ones_like(state.x[..., 0]))
+    elastic = FrozenMixedMetric(scene, state, context.material_start, tx, tq, context.dt,
+                                extras, jacobian, base=local, elastic_mode='objective')
+    result = rows(scene, state, start, context)
+    result['elastic_extras'] = extras
+    result['topology_active'] = result['active']
+    anticipated = []
+    if getattr(scene, 'predictive_contact_metric', False):
+        from .surface_contact_anticipation import metric as prepare
+        # Keep the exact same joint-only baseline used by the surface path;
+        # do not count existing contact rows twice in secant compliance.
+        joint_term = result['terms'][-2]
+        material = base.rigid.ContactMetric(elastic.local, [*elastic.terms, joint_term], scene.dof)
+        joint_residual = state.x.new_zeros(*state.x.shape[:2], 6).index_add(
+            1, scene.joint_spec.owners.flatten(), result['joint_rows']['pair_residual'].flatten(1, 2))*scene.dof
+        anticipated, topology, valid = prepare(scene, state, State(tx, tq, start.v, start.omega),
+                                                material, context.contacts, result, residual+joint_residual)
+        result['topology_active'] = topology
+        result['valid'] = torch.cat((result['valid'], valid[:, None]), -1)
+        context.anticipated_contacts = int((topology & ~result['active']).sum())
+    metric = base.rigid.ContactMetric(elastic.local, [*elastic.terms, *result['terms'], *anticipated], scene.dof)
+    return (residual+result['residual'])*scene.dof, metric, result
+
+
+def merit(scene, state, start, tx, tq, context, frozen):
+    energy = base.merit(scene, state, start, tx, tq, context, frozen)
+    c = context.contacts.self_contacts
+    pair = self_rows.merit(c, state, scene.body_com, context.self_contact, frozen['self_rows'])
+    ids = c.ports.ids
+    mobile = scene.movable[ids] & (c.ports.owners >= 0) & (c.ports.weights > 0).any(1)
+    count = mobile.sum(-1).clamp_min(1)
+    for slot in range(ids.shape[1]):
+        energy = energy.index_add(1, ids[:, slot], pair*(mobile[:, slot].to(energy.dtype)/count)[None])
+    return energy
+
+
+def relation_features(scene, state, start, context, result, feedback):
+    previous = base.relation_features(scene, state, start, context, result, feedback)
+    c = context.contacts.self_contacts
+    r, ctx = result['self_rows'], context.self_contact
+    b, count, dt, length = len(state.x), len(c.kind), context.dt, scene.length
+    value = state.x.new_zeros(b, count, 9)
+    parameter, rate = torch.zeros_like(value), torch.zeros_like(value)
+    tangent = r['tangent_displacement']
+    mass = (scene.mass[c.ports.ids][:, None]*c.ports.weights).sum((-1, -2))
+    # Four prescribed particle owners can all have zero exported mass. Their
+    # geometry still needs a path certificate, but a zero mass cannot define a
+    # neural feature scale. Use the physical scene's positive particle mass.
+    particle_mass = scene.mass[:scene.metadata['particle_count']]
+    positive = particle_mass[particle_mass > 0]
+    reference_mass = positive.mean() if len(positive) else mass.new_tensor(1.)
+    mass = torch.where(mass > 0, mass, reference_mass)
+    value[..., 0] = r['raw_depth']/length
+    value[..., 1:4] = tangent/length
+    value[..., 4] = r['normal_load']*dt**2/(mass[None].clamp_min(1e-30)*length)
+    value[..., 5:8] = c.ports.weights[None, :, 0, :3]
+    value[..., 8] = (c.kind == 10).to(value.dtype)
+    parameter[..., 0] = torch.log1p(ctx.stiffness*length**2)/10
+    parameter[..., 1] = torch.log1p(ctx.damping*length**2/dt)/10
+    parameter[..., 2] = ctx.friction
+    parameter[..., 3] = c.margin/length
+    parameter[..., 4] = scene.metadata['friction_epsilon']*dt/length
+    parameter[..., 5] = c.ports.weights[:, 0].square().sum(-1)
+    parameter[..., 6] = c.ports.weights[:, 1].square().sum(-1)
+    parameter[..., 7] = c.ports.weights[:, 1, 2]
+    parameter[..., 8] = c.ports.weights[:, 1, 3]
+    velocity = torch.cat((state.v, state.omega), -1)
+    speed = torch.einsum('brpsci,brsi->brpc', r['jacobian'], velocity[:, c.ports.ids])
+    rate[..., 0] = ((speed[:, :, 1]-speed[:, :, 0])*c.normal).sum(-1)*dt/length
+    rate[..., 1:4] = tangent/length
+    weights = c.ports.weights.sum(1)/2
+    feed = (feedback[:, c.ports.ids]*weights[None]).sum(-1)
+    scalar = torch.stack((r['active'].to(value.dtype), value.new_full((b, count), math.log(dt)),
+                          torch.log1p(mass)[None].expand(b, -1), feed, torch.ones_like(feed)), -1)
+    encoded = torch.cat((value, parameter, rate, scalar), -1)
+    split = len(scene.structural_kind)+context.contacts.surface_count
+    return torch.cat((previous[:, :split], encoded, previous[:, split:]), 1)
+
+
+def path_feasible(scene, start, end):
+    n = scene.metadata['particle_count']
+    snapshot = scene.candidates.self_snapshot
+    return base.path_feasible(scene, start, end) & snapshot.path_feasible(end.x[0, :n])[None]
+
+
+def predictor_domain(scene, start, forecast, config, *, dt=None):
+    valid = base.predictor_domain(scene, start, forecast, config, dt=dt)
+    # The free inertial forecast is only a target. Requiring its path to pass
+    # self-contact would incorrectly reject collisions before correction.
+    return valid & path_feasible(scene, start, start)
+
+
+def valid_state(scene, state):
+    return base.valid_state(scene, state) & path_feasible(scene, state, state)
+
+
+def diagnostics(scene, result):
+    c = scene.candidates.self_contacts
+    return {'self_candidate_rows_by_kind': {str(kind): int((c.kind == kind).sum()) for kind in (9, 10)},
+            'active_self_rows_by_kind': {str(kind): int((result['self_rows']['active'] & (c.kind == kind)[None]).sum()) for kind in (9, 10)},
+            'self_EE_reciprocal_topology_rule': 'union_of_source_directional_exclusions'}

@@ -26,9 +26,13 @@ def main():
     parser.add_argument('--predictive-contact-metric',action='store_true',help='Experimental inverse-secant metric for newly activating contacts; no new physical force or iterations')
     parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
+    parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
+    parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
+    if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
+    if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
     if args.report.exists(): raise FileExistsError(args.report)
     for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale'):
         value = getattr(args, name)
@@ -46,6 +50,9 @@ def main():
     if args.surface_joints:
         from wp_vbd.surface_joint_scene import export_model
         from wp_vbd.surface_joint_runtime import SurfaceJointExampleSolver
+    if args.particle_self_contact:
+        from wp_vbd.self_contact_scene import export_model
+        from wp_vbd.self_contact_runtime import SelfContactExampleSolver
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     raw = args.checkpoint.read_bytes(); stored = torch.load(io.BytesIO(raw), weights_only=True, map_location=args.device)
@@ -53,6 +60,7 @@ def main():
     if args.component_batch:model_config['mixed_component_batch']=True
     if args.predictive_contact_metric:model_config['predictive_contact_metric']=True
     if args.allow_internal_stall:model_config['allow_internal_stall']=True
+    if args.particle_self_contact:model_config['particle_self_contact_v58']=True
     network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -60,8 +68,8 @@ def main():
         viewer.gui.ui.io.set_ini_filename(str(ROOT / '.local/mixed_contact_v33/viewer.ini'))
     example, configurations, _ = make_example(args.demo, reference=False, viewer=viewer, preserve_defaults=True)
     if len(configurations) != 1: raise ValueError('A single owned mixed subsystem is required')
-    full_surface = bool(getattr(example.contacts, '_enable_rigid_soft_full_surface_contact', False))
-    if full_surface and not args.surface_joints: raise ValueError('Source full-surface contact requires a barycentric operator; particle-only replacement is not admitted')
+    full_surface = bool(getattr(getattr(example,'contacts',None), '_enable_rigid_soft_full_surface_contact', False))
+    if full_surface and not (args.surface_joints or args.particle_self_contact): raise ValueError('Source full-surface contact requires a barycentric operator; particle-only replacement is not admitted')
     if args.surface_joints and not full_surface: raise ValueError('Keep the authored full-surface collision contract for this experimental route')
     model = example.model; configuration = configurations[0][1]
     for argument, soft_name, shape_name in (('friction', 'soft_contact_mu', 'shape_material_mu'), ('contact_stiffness', 'soft_contact_ke', 'shape_material_ke'), ('contact_damping', 'soft_contact_kd', 'shape_material_kd')):
@@ -78,21 +86,28 @@ def main():
             values = array.numpy(); values[:, 0] *= args.elastic_scale; array.assign(values)
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in mixed prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
-    scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device)
-    if args.surface_joints:
+    extra={'motion_budget':args.self_motion_budget} if args.particle_self_contact else {}
+    scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
+    if args.particle_self_contact:
+        solver = SelfContactExampleSolver(network, scene, example.sim_dt, wp, newton, model, example.state_0, learned=not args.disable_learning)
+    elif args.surface_joints:
         solver = SurfaceJointExampleSolver(network, scene, example.sim_dt, wp, newton, model, example.state_0, learned=not args.disable_learning)
     else:
         solver = MixedContactExampleSolver(network, scene, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
     example.solver = solver
     stream = wp.stream_from_torch(torch.cuda.current_stream()) if args.device.startswith('cuda') else None
     def scope(): return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
-    trajectory = []; contact_counts = []; feature_counts = []; diagnostic = None
+    trajectory = []; contact_counts = []; feature_counts = []; self_counts=[]; diagnostic = None
     def record(state):
-        trajectory.append((solver.steps, state.particle_q.numpy().copy(), state.body_q.numpy().copy(),
-                           state.particle_qd.numpy().copy(), state.body_qd.numpy().copy()))
+        body_pose=state.body_q.numpy().copy() if state.body_q is not None else np.empty((0,7),np.float32)
+        body_velocity=state.body_qd.numpy().copy() if state.body_qd is not None else np.empty((0,6),np.float32)
+        trajectory.append((solver.steps, state.particle_q.numpy().copy(), body_pose,
+                           state.particle_qd.numpy().copy(), body_velocity))
         if solver.last_diagnostic is not None: contact_counts.append(solver.last_diagnostic['contacts'])
         if solver.last_diagnostic is not None and 'active_soft_feature_rows' in solver.last_diagnostic:
             feature_counts.append(solver.last_diagnostic['active_soft_feature_rows'])
+        if solver.last_diagnostic is not None and 'active_self_rows_by_kind' in solver.last_diagnostic:
+            self_counts.append(solver.last_diagnostic['active_self_rows_by_kind'])
         if not args.headless and viewer.is_running():
             previous = example.state_0; clock = example.sim_time; example.state_0 = state; example.sim_time = solver.steps * example.sim_dt
             try: example.render()
@@ -133,6 +148,13 @@ def main():
     result['runtime_model_config_overrides']={'mixed_component_batch':True} if args.component_batch else {}
     if args.predictive_contact_metric:result['runtime_model_config_overrides']['predictive_contact_metric']=True
     if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
+    if args.particle_self_contact:
+        result['runtime_model_config_overrides']['particle_self_contact_v58']=True
+        result['self_motion_budget_m']=args.self_motion_budget
+        result['maximum_active_self_rows_by_kind']={str(kind):max((row[str(kind)] for row in self_counts),default=0) for kind in (9,10)}
+        result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
+        result['selected_official_training_admissions_added']=0
+        result['experimental_self_contact_transfer']=True
     args.report.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]), particle_velocity=np.stack([r[3] for r in trajectory]), body_velocity=np.stack([r[4] for r in trajectory]))
     result['native_recording_includes_velocities']=True

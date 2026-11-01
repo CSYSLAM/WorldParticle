@@ -9,8 +9,10 @@ from .mixed_state import MixedScene
 from .unified_graph import build_topology
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False):
-    if configuration['particle_enable_self_contact'] or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False, self_contact_export=False):
+    if self_contact_export and not finite_joint_export:
+        raise ValueError('Self-contact static export requires its complete finite-joint assembly')
+    if (configuration['particle_enable_self_contact'] and not self_contact_export) or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
         raise ValueError('Self-contact, retained contact history and external ownership need their own operators')
     if model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):
         raise ValueError('Additional spring/attachment operators are not admitted by this mixed contract')
@@ -65,6 +67,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
     values.update(site_owner=np.empty(0, np.int64), site_local=np.empty((0, 3)), site_radius=np.empty(0), site_margin=np.empty(0), site_mu=np.empty(0), plane_height=np.asarray(0.), contact_ke=np.asarray(0.), contact_kd=np.asarray(0.), friction_epsilon=np.asarray(configuration['friction_epsilon']))
     metadata = {'family': 'mixed', 'official_demo': identifier, 'contract': 'elastic_shape_contact_v33', 'box_sites': [], 'groups': descriptions, 'particle_count': n, 'body_count': b, 'dt': dt, 'solver_configuration': configuration, 'contacts': 'particle_shape_and_rigid_shape', 'contact_alpha': 0., 'friction_epsilon': configuration['friction_epsilon'], 'body_position_representation': 'com', 'tet_min_det': .01, 'cross_step_contact_history': False, 'prescribed_particle_history': 'accepted_pin_positions_v33'}
     if finite_joint_export:metadata['requires_finite_joint_assembly']=True
+    if self_contact_export:metadata['requires_self_contact_assembly']=True
     tensors = {key: torch.as_tensor(value, device=device, dtype=torch.bool if np.asarray(value).dtype.kind == 'b' else torch.long if np.asarray(value).dtype.kind in 'iu' else torch.float64) for key, value in values.items()}
     return MixedContactScene(tensors, metadata)
 

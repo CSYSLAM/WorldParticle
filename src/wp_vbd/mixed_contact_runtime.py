@@ -10,6 +10,12 @@ from .mixed_collision import MixedContacts
 from .mixed_contact_system import validate_history, imposed_path_feasible
 
 
+def native_tensor(wp, array):
+    # Warp's CPU __array_interface__ conversion fails for null pointers in
+    # valid empty arrays. Its explicit numpy() method preserves their shape.
+    return wp.to_torch(array) if array.size else torch.as_tensor(array.numpy(), device=str(array.device))
+
+
 class MixedCollisionOracle:
     def __init__(self, model, scene, wp, newton, *, motion_budget=None, full_surface=False):
         self.wp = wp; self.scene = scene; self.source_model = model
@@ -55,7 +61,7 @@ class MixedContactExampleSolver(SolverBase):
         self.oracle = oracle_type(source_model, scene, wp, newton)
         self.history = {'pin_x_prev': scene.rest_x[scene.fixed_particle_ids][None].clone(), 'pin_initialized': torch.zeros(1, device=scene.device, dtype=torch.bool)}
         names = ('particle_flags', 'particle_mass', 'particle_inv_mass', 'particle_radius', 'body_flags', 'body_mass', 'body_inv_mass', 'body_com', 'body_inertia', 'body_inv_inertia', 'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_world', 'particle_world', 'body_world', 'tri_indices', 'tri_poses', 'tri_materials', 'tet_indices', 'tet_poses', 'tet_materials', 'edge_indices', 'edge_bending_properties')
-        self.static_source = {name: wp.to_torch(getattr(source_model, name)).clone() for name in names if getattr(source_model, name, None) is not None}
+        self.static_source = {name: native_tensor(wp, getattr(source_model, name)).clone() for name in names if getattr(source_model, name, None) is not None}
 
     def set_rigid_history_update(self, update):
         if not bool(update): raise ValueError('Retained contact caches require a separate contract')
@@ -87,7 +93,7 @@ class MixedContactExampleSolver(SolverBase):
         if observables is not None: raise ValueError('Mixed contact wrench export needs an explicit native readout contract')
         if dt != self.dt: raise ValueError('Authored mixed timestep changed')
         for name, expected in self.static_source.items():
-            if not torch.equal(self.wp.to_torch(getattr(self.source_model, name)), expected): raise ValueError(f'Mixed static source changed; rebuild required: {name}')
+            if not torch.equal(native_tensor(self.wp, getattr(self.source_model, name)), expected): raise ValueError(f'Mixed static source changed; rebuild required: {name}')
         gravity = self.wp.to_torch(self.source_model.gravity).double()
         if gravity.shape != (1, 3) or not bool(torch.isfinite(gravity).all()): raise ValueError('Invalid mixed gravity layout')
         self.refresh_control(control)
