@@ -14,7 +14,8 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
     def __init__(self, model, scene, wp, newton):
         self.newton = newton
         super().__init__(model, scene, wp, newton,
-                         motion_budget=scene.metadata['self_contact_motion_budget'], full_surface=True)
+                         motion_budget=scene.metadata['self_contact_motion_budget'],
+                         full_surface=scene.metadata['self_shape_full_surface'])
         self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
                                            device=scene.device, motion_budget=self.motion_budget)
         self.self_snapshot = None

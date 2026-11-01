@@ -26,7 +26,7 @@ def main():
     import newton.viewer
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import read_tape
-    from wp_vbd.self_contact_scene import export_model
+    from wp_vbd.self_contact_scene import export_model, authored_full_surface
     from wp_vbd.surface_joint_data import STATIC_FIELDS, JOINT_FIELDS, restore_joint_source
 
     torch.set_num_threads(1)
@@ -53,7 +53,7 @@ def main():
                        for key in archive.files if key.startswith('solver0__geometry')})
     roundoff = restore_joint_source(asset, source)
     scene = export_model(asset, configuration, args.demo, newton, example.sim_dt,
-                          motion_budget=args.motion_budget)
+                          motion_budget=args.motion_budget, full_surface=authored_full_surface(example))
     def forbidden(*unused, **kwargs):
         raise AssertionError('Full VBD forbidden during data qualification')
     newton.solvers.SolverVBD.__init__ = forbidden
@@ -135,6 +135,7 @@ def main():
               'teacher_frames': manifest['frames_completed'], 'teacher_substeps': calls,
               'teacher_iterations': configuration['iterations'], 'source_final_check': 'PASS',
               'particle_count': n, 'body_count': 0, 'static_source_roundoff_restored': roundoff,
+              'authored_shape_full_surface': scene.metadata['self_shape_full_surface'],
               'source_manifest_sha256': metadata['source_trace_manifest_sha256'],
               'chunk_hashes_verified': True, 'native_mobile_continuity_bitexact': True,
               'accepted_history_and_force_pin_inputs_explicit': True,

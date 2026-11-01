@@ -1,0 +1,11 @@
+{
+  "status": "INTERRUPTED_UNSELECTED_SURFACE_ELIGIBILITY_TRIAL",
+  "source_commit": "05045f9",
+  "recorded_completed_updates": 10,
+  "recorded_selected_step": 0,
+  "exact_completed_count_after_last_progress_write": "UNKNOWN; no selected weights imported",
+  "optimizer_samples_imported": 0,
+  "reason": "Experimental self oracle enabled full edge/face shape contacts although authored cloth_bending pipeline enables particle-only shape contact. Preserve old report/log and restart from parent28 with explicit authored eligibility.",
+  "log": "/tmp/wp-v59-training.log",
+  "new_official_demo_admissions": 0
+}

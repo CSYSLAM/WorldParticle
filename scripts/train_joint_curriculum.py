@@ -76,7 +76,7 @@ def main():
     if args.retain_accepted_iterate:stage='shared_rod_driven_v47'
     if args.task_scale_selection:stage='shared_rod_driven_v50'
     if args.include_rod_memory:stage,parent_stage,inherited_count='shared_rod_memory_v54','shared_rod_driven_v50',27
-    if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v59','shared_rod_memory_v54',28
+    if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v60','shared_rod_memory_v54',28
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -143,7 +143,7 @@ def main():
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
         self_contact=filename=='cloth_bending_self_authored.npz'
-        if self_contact:path=ROOT/'.local/cloth_self_contact_v58/bending_authored.npz'
+        if self_contact:path=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz'
         scene,states=(load_self_contact if self_contact else load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
@@ -266,7 +266,7 @@ def main():
         protocol['model_config_overrides']={'particle_self_contact_v58':True}
         protocol['particle_self_sampling']='Original full bending episode; real ground-loaded starts in [880,0.6*T), temporal suffix unchanged. Sampled VF/EE counts are recorded separately; source accepted-output audit found zero self loads. This stage trains bending/ground behavior, not a claim of learned nonzero self-contact.'
         protocol['particle_self_selection']='Bending needs actual loaded particle-shape rows and shared-head gradient above Adam epsilon. Existing per-object, rod-memory phase, loaded mixed and surface gates remain unchanged. No exact trajectory acceptance requirement.'
-        paths=[ROOT/'reports/cloth_self_contact_v58'/name for name in ('system_final_cpu.json','default_compatibility.json','training_view_cpu.json')]
+        paths=[ROOT/'reports/cloth_self_contact_v60'/name for name in ('system_cpu.json','default_compatibility.json','training_view_cpu.json')]
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['particle_self_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')

@@ -12,6 +12,7 @@ sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--data', type=Path, default=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -28,7 +29,7 @@ def main():
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init()
     wp.set_device('cpu')
-    path = ROOT/'.local/cloth_self_contact_v58/bending_authored.npz'
+    path = args.data
     scene, states = load_reference(path, wp, newton)
     def forbidden(*unused, **kwargs):
         raise AssertionError('Full VBD forbidden during training view checks')

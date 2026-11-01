@@ -11,6 +11,7 @@ from wp_vbd.mixed_solver import MixedSolver
 
 PARENTS={
     'shared_particle_self_v59':'shared_rod_memory_v54',
+    'shared_particle_self_v60':'shared_rod_memory_v54',
     'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
@@ -33,7 +34,7 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    particle_self=args.stage=='shared_particle_self_v59'
+    particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60')
     rod_memory=args.stage=='shared_rod_memory_v54' or particle_self
     prescribed_rods=args.stage=='shared_rod_driven_v45' or retained or rod_memory
     rod_branch=args.stage=='shared_rod_branch_v43' or prescribed_rods

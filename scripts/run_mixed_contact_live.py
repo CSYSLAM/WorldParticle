@@ -86,7 +86,10 @@ def main():
             values = array.numpy(); values[:, 0] *= args.elastic_scale; array.assign(values)
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in mixed prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
-    extra={'motion_budget':args.self_motion_budget} if args.particle_self_contact else {}
+    extra={}
+    if args.particle_self_contact:
+        from wp_vbd.self_contact_scene import authored_full_surface
+        extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example)}
     scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
     if args.particle_self_contact:
         solver = SelfContactExampleSolver(network, scene, example.sim_dt, wp, newton, model, example.state_0, learned=not args.disable_learning)
@@ -153,6 +156,8 @@ def main():
         result['self_motion_budget_m']=args.self_motion_budget
         result['maximum_active_self_rows_by_kind']={str(kind):max((row[str(kind)] for row in self_counts),default=0) for kind in (9,10)}
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
+        result['self_shape_full_surface']=scene.metadata['self_shape_full_surface']
+        result['authored_shape_contact_feature_eligibility_preserved']=True
         result['selected_official_training_admissions_added']=0
         result['experimental_self_contact_transfer']=True
     args.report.parent.mkdir(parents=True, exist_ok=True)

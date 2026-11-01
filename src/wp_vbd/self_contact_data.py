@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from .self_contact_runtime import SelfContactCollisionOracle
-from .self_contact_scene import CONTRACT, export_model
+from .self_contact_scene import CONTRACT, export_model, authored_full_surface
 from .surface_joint_data import restore_joint_source
 from .surface_joint_scene import SurfaceJointScene
 
@@ -22,12 +22,15 @@ def load_reference(path, wp, newton, device='cpu'):
     example, configurations, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(configurations) != 1:
         raise ValueError('A single owned self-contact subsystem is required')
+    if 'self_shape_full_surface' not in metadata or authored_full_surface(example) != metadata['self_shape_full_surface']:
+        raise ValueError('Self-contact data must explicitly preserve authored shape-contact feature eligibility')
     roundoff = restore_joint_source(example.model, values)
     for name, value in metadata['source_soft_material'].items():
         if getattr(example.model, name) != value:
             raise ValueError('Self-contact source material changed: '+name)
     current = export_model(example.model, configurations[0][1], metadata['official_demo'], newton,
-                           example.sim_dt, device, motion_budget=metadata['self_contact_motion_budget'])
+                           example.sim_dt, device, motion_budget=metadata['self_contact_motion_budget'],
+                           full_surface=metadata['self_shape_full_surface'])
     if current.metadata['solver_configuration'] != metadata['solver_configuration']:
         raise ValueError('Self-contact solver configuration changed')
     static = {}

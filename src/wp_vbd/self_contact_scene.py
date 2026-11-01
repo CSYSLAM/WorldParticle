@@ -7,7 +7,22 @@ from .surface_joint_scene import SurfaceJointScene
 CONTRACT = 'elastic_surface_joint_self_contact_v58'
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None):
+def authored_full_surface(example):
+    flags = []
+    contacts = getattr(example, 'contacts', None)
+    if contacts is not None:
+        flags.append(bool(contacts._enable_rigid_soft_full_surface_contact))
+    pipeline = getattr(example, 'collision_pipeline', None)
+    if pipeline is not None:
+        flags.append(bool(pipeline.enable_rigid_soft_full_surface_contact))
+    if len(set(flags)) > 1:
+        raise ValueError('Conflicting source shape-contact feature eligibility')
+    # The pinned CollisionPipeline default is particle-only. Examples that
+    # explicitly enable full surface expose their pipeline or contacts.
+    return flags[0] if flags else False
+
+
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False):
     if not configuration['particle_enable_self_contact']:
         raise ValueError('An enabled original self-contact configuration is required')
     allowed = {int(getattr(newton.GeoType, name)) for name in
@@ -23,6 +38,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
                 'contacts': 'analytic_rigid_weighted_soft_and_reciprocal_particle_VF_EE',
                 'mixed_finite_joints': True, 'joint_history_contract': 'single_axis_winding_v26',
                 'self_contact_EE_topology_rule': 'union_of_source_directional_exclusions',
+                'self_shape_full_surface': bool(full_surface),
                 'self_contact_motion_budget': .05*base.length if motion_budget is None else float(motion_budget),
                 'scope': 'Experimental complete self-contact assembly; no training, large-scene, external ownership or realtime claim.'}
     scene = SurfaceJointScene(base.values, metadata, spec)
