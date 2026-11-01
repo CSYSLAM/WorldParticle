@@ -1,0 +1,49 @@
+{
+  "status": "TWO_FULL_ROD_REST_SHAPE_TASKS_PASS",
+  "source_commit": "0b383fa2aefefbd7f6943a2d305c001d5fbac9b5",
+  "runs": [
+    {
+      "checkpoint": "parent24",
+      "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+      "report": "reports/force_material_ports_v42/parent24_force_360_cpu.json",
+      "physical_seconds": 6,
+      "physical_substeps": 1800,
+      "wall_seconds": 736.2586197648197,
+      "source_check": "PASS",
+      "motion_review": "PASS",
+      "viewed_same_camera_comparison": "reports/force_material_ports_v42/parent24_force_visual.png",
+      "visual_assessment": "Both cables recover the intended straight/curved rest shapes. Global orientation, location and oscillation differ; task-level behavior is acceptable under the user criterion.",
+      "sha256": {
+        "reports/force_material_ports_v42/parent24_force_360_cpu.json": "ba70033bfb85348b3d3e32f6a8bacc89e8dcb7adef8428c2075cada6ca15d43f",
+        "reports/force_material_ports_v42/parent24_force_full_motion.json": "91dbb87c65b82923c7e6ce71a9c62219c85004f78afba2352697bef107c12e84",
+        "reports/force_material_ports_v42/parent24_force_visual.json": "135f401f7c72e402cecab4e4808934e894190f178c49633eb0f827736c15f982"
+      }
+    },
+    {
+      "checkpoint": "trained25",
+      "checkpoint_sha256": "f0b22eba8f4c26c0c9d05ce3e9996a48fec797082972c298ce9e61723416e55b",
+      "report": "reports/force_material_ports_v42/trained25_force_360_cpu.json",
+      "physical_seconds": 6,
+      "physical_substeps": 1800,
+      "wall_seconds": 832.2984110789839,
+      "source_check": "PASS",
+      "motion_review": "PASS",
+      "viewed_same_camera_comparison": "reports/force_material_ports_v42/trained25_force_visual.png",
+      "visual_assessment": "Both cables recover the intended straight/curved rest shapes. Global orientation, location and oscillation differ; task-level behavior is acceptable under the user criterion.",
+      "sha256": {
+        "reports/force_material_ports_v42/trained25_force_360_cpu.json": "b4f15173f1219e343e43cd71e69df8920f624f1b7eb2f016a8d6cefe92c273b6",
+        "reports/force_material_ports_v42/trained25_force_full_motion.json": "db9fcae4546ac3adea4952e3e77e2766e7200115964322f84d689a7968497e40",
+        "reports/force_material_ports_v42/trained25_force_visual.json": "8f33967899186b4f658059936c38005cf2e0695e31bfc5521f313f359e4003ff"
+      }
+    }
+  ],
+  "all_module_hashes_match_source": true,
+  "full_vbd_prediction_calls": 0,
+  "teacher_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "training_coverage_unchanged": 25,
+  "operator_change": "Only the six material strain profiles are shaped by current stress/positive frozen metric. Same residual, complete metric, shared NN weights, K=4 and five line-search scales.",
+  "retained_failure": "reports/rod_shape_contact_v40/full_motion_transfer.json",
+  "scope": "Complete six-second authored initial-rest-pose task, two explicit checkpoints. Broad behavior rather than exact trajectory agreement. This does not validate Y branches, all 51 or physical realtime; live inference has a separate report."
+}

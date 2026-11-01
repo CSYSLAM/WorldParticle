@@ -4,6 +4,16 @@
 
 ## 当前可运行项
 
+2026-11-01：cable 静止形状恢复任务已完成两个共享权重版本的完整 6 秒推理，官方检查与任务级形状检查均通过。最新已训练版本为 v41/25 项，使用显式的应力塑形材料方向；没有读取教师轨迹或调用完整 VBD。开窗入口：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-rod-contact-live.sh
+./run-rod-contact-live.sh --stiffness-scale 0.5 --damping-scale 1.5 --friction 0.65
+```
+
+默认场景是 `cable.example_cable_initial_rest_pose`，保留原资产与控制。窗口展示实际逐步推理；当前速度明显慢于物理实时。参数改变功能有独立验证，但上述任意组合不等于已通过完整任务。Y 形分支的完整任务仍在测试，尚不沿用这个通过结论。新的完整对比在 `reports/force_material_ports_v42/trained25_force_visual.png`；旧常方向失败结果独立保留。
+
 最新v20统一层次主干候选入口如下，混合资产及官方demo共用同一份冻结权重：
 
 ```bash

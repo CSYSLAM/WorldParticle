@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--stage',default='shared_mimic_v27');p.add_argument('--skip-urdf',action='store_true',help='Run prior tasks separately while the full 100-world URDF task runs in its own immutable checkout');p.add_argument('--skip-mixed',action='store_true',help='Record the complete mixed-contact task as separately pending');p.add_argument('--skip-surface',action='store_true',help='Run complete gripper tasks separately');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--stage',default='shared_mimic_v27');p.add_argument('--skip-urdf',action='store_true',help='Run prior tasks separately while the full 100-world URDF task runs in its own immutable checkout');p.add_argument('--skip-mixed',action='store_true',help='Record the complete mixed-contact task as separately pending');p.add_argument('--skip-surface',action='store_true',help='Run complete gripper tasks separately');p.add_argument('--skip-rod',action='store_true',help='Record complete rod tasks as separately pending');args=p.parse_args()
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());checkpoint=ROOT/frozen['checkpoint']
     assert hashlib.sha256(checkpoint.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
     cases=[('rigid_300','run_rigid_contact_live.py','vbd.example_vbd_rigid_rigid_contact',300,[]),('basic_shapes_300','run_rigid_contact_live.py','basic.example_basic_shapes',300,[]),('bird_120','run_rigid_contact_live.py','contacts.example_balance_bird',120,[]),('domino_120','run_rigid_contact_live.py','contacts.example_domino_spiral',120,[]),('basic_joints_120','run_general_joint_live.py','basic.example_basic_joints',120,[]),('mimic_default_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,[]),('mimic_negative_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,['--pitch','-1.2'])]
@@ -32,9 +32,11 @@ def main():
         if demo not in frozen['trained_official_demos']:continue
         if args.skip_surface:pending.append(demo)
         else:cases.append((name,'run_mixed_contact_live.py',demo,360,['--surface-joints']))
+    for name,demo,frames in (('rod_initial_rest_360','cable.example_cable_initial_rest_pose',360),('rod_y_junction_180','cable.example_cable_y_junction',180)):
+        if demo not in frozen['trained_official_demos']:continue
+        if args.skip_rod:pending.append(demo)
+        else:cases.append((name,'run_rod_contact_live.py',demo,frames,[]))
     separately_pending=pending.copy()
-    if 'cable.example_cable_initial_rest_pose' in frozen['trained_official_demos']:
-        cases.append(('rod_initial_rest_360','run_rod_contact_live.py','cable.example_cable_initial_rest_pose',360,[]))
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
     for name,script,demo,frames,extra in cases:
         path=directory/(name+'.json')
