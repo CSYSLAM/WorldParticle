@@ -1,0 +1,22 @@
+{
+  "status": "LAUNCH_RECORD_ONLY_FULL_EPISODE_RESULT_PENDING",
+  "source_commit": "47ef97e",
+  "source_worktree": ".local/validation_rod_retention_v57_47ef97e",
+  "checkpoint": "checkpoints/shared_rod_memory_v54/shared_strict.pt",
+  "checkpoint_sha256": "82ff198bfdb237aaeaeac661ee43ee7cdb49c262fb60b39f1912abfecc465a4d",
+  "demo": "cable.example_cable_bundle_hysteresis",
+  "pid_at_launch": 3104143,
+  "session_at_launch": 7533,
+  "device": "cuda:0",
+  "frames": 360,
+  "physical_substeps": 3600,
+  "physical_seconds": 6.0,
+  "explicit_motion_budget_m": 0.02,
+  "explicit_retain_rod_iterate": true,
+  "report": "reports/rod_memory_v57/bundle_retained_360_cuda.json",
+  "log": "/tmp/wp-v57-bundle-full.log",
+  "review": "scripts/review_bundle_native.py with .local/rod_memory_v52/bundle_fresh_authored.npz after terminal result",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Launch metadata is not evidence of current process liveness or full-episode behavior. First strict attempt failed at 602 steps and remains preserved."
+}

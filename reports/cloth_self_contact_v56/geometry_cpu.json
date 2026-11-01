@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "geometry_cases": [
+    {
+      "kind": 9,
+      "primitive_cases": 123,
+      "maximum_active_set_distance_error": 4.440892098500626e-16,
+      "positive_initial_certificates": 122,
+      "random_linear_paths_admitted": 122
+    },
+    {
+      "kind": 10,
+      "primitive_cases": 126,
+      "maximum_active_set_distance_error": 4.440892098500626e-16,
+      "positive_initial_certificates": 125,
+      "random_linear_paths_admitted": 121
+    }
+  ],
+  "maximum_active_set_distance_error": 4.440892098500626e-16,
+  "maximum_certificate_excess_over_independent_distance": 0.0,
+  "maximum_rigid_transformation_distance_error": 1.0547118733938987e-15,
+  "admitted_paths_independently_sampled_points": 4131,
+  "adversarial_paths": [
+    {
+      "kind": 9,
+      "crossing_time": 0.8538509376029435,
+      "frozen_contact_endpoint_signed_gap": 0.25,
+      "actual_interior_distance": 3.925231146709438e-17,
+      "whole_feature_path_rejected": true,
+      "large_separating_motion_admitted": true
+    },
+    {
+      "kind": 10,
+      "crossing_time": 0.6403882032022076,
+      "frozen_contact_endpoint_signed_gap": 0.19999999999999998,
+      "actual_interior_distance": 0.0,
+      "whole_feature_path_rejected": true,
+      "large_separating_motion_admitted": true
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": "9919d3d4396c3d59ce4eaf91ec95b884e5443010ffba184277dae3b5c105de77",
+  "script_sha256": "9196e4791a5b0eec04ea25b0305f355ad0e7d9946d53aef869eaf65798f9c546",
+  "scope": "F64 feature geometry versus independent NumPy active-set constrained least squares, nearly parallel/degenerate cases and conservative whole-feature linear-path certificates. Sampling supports the certificate implementation; it is not a proof of candidate completeness or a full solver CCD guarantee."
+}

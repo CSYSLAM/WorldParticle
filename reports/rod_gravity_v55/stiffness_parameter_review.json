@@ -1,0 +1,72 @@
+{
+  "status": "Y_STIFFNESS_PARAMETER_REVIEW_PASS",
+  "checkpoint_sha256": "82ff198bfdb237aaeaeac661ee43ee7cdb49c262fb60b39f1912abfecc465a4d",
+  "one_shared_checkpoint": true,
+  "monotonic_softening_increases_sag": true,
+  "checks": {
+    "y_half_stiffness_180_cpu": {
+      "complete_episode_and_source_final": true,
+      "fixed_pose_preserved": true,
+      "sag_within_five_percent_of_source_geometry_static_reference": true
+    },
+    "y_gravity_180_cpu": {
+      "complete_episode_and_source_final": true,
+      "fixed_pose_preserved": true,
+      "sag_within_five_percent_of_source_geometry_static_reference": true
+    },
+    "y_double_stiffness_180_cpu": {
+      "complete_episode_and_source_final": true,
+      "fixed_pose_preserved": true,
+      "sag_within_five_percent_of_source_geometry_static_reference": true
+    }
+  },
+  "results": [
+    {
+      "stiffness_scale": 0.5,
+      "mean_final_sag_m": 0.008294727273390385,
+      "source_geometry_linear_static_range_m": [
+        0.008296726315856484,
+        0.008297246331960632,
+        0.008304301215071377
+      ],
+      "maximum_fixed_position_drift_m": 0.0,
+      "runtime_seconds": 738.7425448279828
+    },
+    {
+      "stiffness_scale": 1.0,
+      "mean_final_sag_m": 0.004150342420600647,
+      "source_geometry_linear_static_range_m": [
+        0.004148363157928242,
+        0.004148623165980316,
+        0.004152150607535689
+      ],
+      "maximum_fixed_position_drift_m": 0.0,
+      "runtime_seconds": 777.0621816480998
+    },
+    {
+      "stiffness_scale": 2.0,
+      "mean_final_sag_m": 0.002075253739150132,
+      "source_geometry_linear_static_range_m": [
+        0.002074181578964121,
+        0.002074311582990158,
+        0.0020760753037678444
+      ],
+      "maximum_fixed_position_drift_m": 0.0,
+      "runtime_seconds": 743.6538308821619
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "reports/rod_gravity_v55/source_geometry_static_reference.json": "01d577b853b4d16b41bab957b255592c7edff28dc27cd39911115054fef1e94a",
+    "reports/rod_gravity_v55/y_half_stiffness_180_cpu.json": "ee31ef80afb76b73e36474013d420af1175b4c7ba0a3e2f7c1c0f4cca6012329",
+    "reports/rod_gravity_v55/y_half_stiffness_180_cpu.npz": "81e68ec606342d302a0cab65469cebf21f1bc8ae96803450bb7dab408a572bc0",
+    "reports/rod_gravity_v55/y_gravity_180_cpu.json": "7a8cc1db7333f3ea0b391d5893398159861c2d0940661c539eff1eef19ae11bd",
+    "reports/rod_gravity_v55/y_gravity_180_cpu.npz": "81b03af9e01c05cd4ec022d08685b729734cde91619a442eec7e7df945eb35d7",
+    "reports/rod_gravity_v55/y_double_stiffness_180_cpu.json": "bfa95d25dc87511ac6e510a5eb45ecfe711b3bb7caa3e7ec5f089e3fbd43c2a4",
+    "reports/rod_gravity_v55/y_double_stiffness_180_cpu.npz": "87d2bb0cf44d7cbca43aea905484169f03d5cbf28fba326a50ff1c7318272be4"
+  },
+  "script_sha256": "30715d7c12da0183fedf91ad6044b01f364ea0dacefc67c90d5ceb478afda8b2",
+  "scope": "Three explicit stiffness factors on the same full Y asset and shared weights; 5% static-response comparison was declared before reading the two new runs. This scene has no loaded ground contacts, so it does not verify friction or broad material/asset generalization and does not waive production-budget visual differences."
+}

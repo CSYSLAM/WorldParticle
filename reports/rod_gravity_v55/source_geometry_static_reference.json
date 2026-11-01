@@ -1,0 +1,54 @@
+{
+  "status": "OFFLINE_SOURCE_GEOMETRY_STATIC_REFERENCE_COMPLETED",
+  "dimension": 354,
+  "source_material_slots_equal_exported_physical_K": true,
+  "source_geometry_finite_difference_results": [
+    {
+      "source_rotation_fd_increment_rad": 0.02,
+      "source_translation_fd_increment_m": 0.01,
+      "linear_static_mean_vertical_displacement_m": -0.004148363157928242,
+      "linear_static_maximum_body_translation_m": 0.007167365146028478,
+      "linear_system_relative_residual": 4.8836217604063994e-11,
+      "maximum_linearized_rotation_rad": 0.010744740846974271
+    },
+    {
+      "source_rotation_fd_increment_rad": 0.01,
+      "source_translation_fd_increment_m": 0.01,
+      "linear_static_mean_vertical_displacement_m": -0.004148623165980316,
+      "linear_static_maximum_body_translation_m": 0.00716794901812773,
+      "linear_system_relative_residual": 5.065569867089898e-11,
+      "maximum_linearized_rotation_rad": 0.010745229339204007
+    },
+    {
+      "source_rotation_fd_increment_rad": 0.005,
+      "source_translation_fd_increment_m": 0.01,
+      "linear_static_mean_vertical_displacement_m": -0.004152150607535689,
+      "linear_static_maximum_body_translation_m": 0.007176170922540609,
+      "linear_system_relative_residual": 5.600661750874674e-11,
+      "maximum_linearized_rotation_rad": 0.010751142171233687
+    }
+  ],
+  "learned_native_final_poses": [
+    {
+      "native_report": "reports/rod_gravity_v55/y_baseline_180_cpu.json",
+      "mean_vertical_displacement_m": -0.004138927660824806
+    },
+    {
+      "native_report": "reports/rod_gravity_v55/y_gravity_180_cpu.json",
+      "mean_vertical_displacement_m": -0.004150342420600647
+    }
+  ],
+  "teacher_reference_scope": "Linearized static equilibrium, source FP32 joint geometry finite differences, source physical K and same COM masses/gravity. No damping, inertia, contact or ALM numerical warm start. Distinct algorithm and source geometry, not a fully independent material-law experiment or nonlinear dynamic truth.",
+  "full_vbd_calls": 0,
+  "learned_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "deployment_global_factorizations_added": 0,
+  "offline_dense_factorization_dimension": 354,
+  "input_sha256": {
+    ".local/rod_branch_v43/y_junction_authored.npz": "5b928ac9ae5f401e559f1c36a176d35adf4bff2633e0165c792448043d25429b",
+    ".local/official_substeps_v1/cable.example_cable_y_junction/static.npz": "ad09a234982f56997c5e3bce81dd16e74d5285f31b45768bc166b348621d961e"
+  },
+  "script_sha256": "dcec19c78258e69f48bacb1f63627b1f8836754f6ac5f11c497590c6b2a01a1d",
+  "scope": "Reference-only source-geometry linear statics and finite-difference increment sensitivity. Does not waive the original production-budget visual sag review or certify the complete goal."
+}
