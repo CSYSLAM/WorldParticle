@@ -23,12 +23,14 @@ def main():
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import arrays
     torch.set_num_threads(1);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
-    source=None;results=[];curves={}
+    source=None;results=[];curves={};source_hashes=None
     for iterations in a.iterations:
         example,solvers,_=make_example(a.demo,reference=True,preserve_defaults=True,iterations=iterations)
         assert len(solvers)==1 and solvers[0][0].iterations==iterations
         static=arrays(example.model)
-        if source is None:source=static
+        if source is None:
+            source=static
+            source_hashes={key:hashlib.sha256(value.tobytes()).hexdigest() for key,value in static.items()}
         else:
             assert source.keys()==static.keys()
             assert all(np.array_equal(value,static[key]) for key,value in source.items()), 'The reference asset changed'
@@ -46,6 +48,7 @@ def main():
         curves[str(iterations)+'_mean_dz']=np.asarray(dz);curves[str(iterations)+'_final_pose']=pose
         print(json.dumps(results[-1]),flush=True)
     r={'status':'OFFLINE_CONVERGENCE_PROBE_COMPLETED','demo':a.demo,'results':results,'all_source_asset_arrays_bitexact':True,
+       'source_asset_array_sha256':source_hashes,
        'new_optimizer_updates':0,'new_training_admissions':0,'teacher_calls':sum(x['physical_substeps'] for x in results),
        'learned_model_prediction_calls':0,'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
        'scope':'Offline numerical iteration convergence at fixed physical timestep, unchanged assets/material/control and original collision cadence. Not a model fallback, selected training, temporal convergence or complete model acceptance.'}

@@ -1,0 +1,9 @@
+{
+  "status": "VERIFICATION_HARNESS_IMPORT_FAILED",
+  "old_source": "33bafca",
+  "reason": "The driver unconditionally imported a helper introduced only in the newer source tree. No model prediction had executed.",
+  "stderr": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/verify_shared_contract_compatibility.py\", line 107, in <module>\n    if __name__ == '__main__': main()\n                               ^^^^^^\n  File \"/home/oem/code/worldparticle/scripts/verify_shared_contract_compatibility.py\", line 44, in main\n    from wp_vbd.rod_contact_data import load_reference as load_rod, query as query_rod, apply_prescribed_input as apply_rod_input\nImportError: cannot import name 'apply_prescribed_input' from 'wp_vbd.rod_contact_data' (/home/oem/code/worldparticle/.local/validation_rod_branch_final_33bafca/src/wp_vbd/rod_contact_data.py)\n",
+  "correction": "Import the prescribed-pose helper only for the new prescribed data schema; baseline26 has no such schema. Rerun the same before snapshot without changing model sources or checkpoint.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

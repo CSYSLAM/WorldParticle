@@ -1,0 +1,36 @@
+{
+  "status": "OFFLINE_MIXED_SAME_CAMERA_RENDERED",
+  "demo": "cable.example_cable_y_junction",
+  "checkpoint_sha256": "59d6ee2bc0478ea36dd1ce923b48ee63429024939725281e20e31f3dd2a7fa49",
+  "physical_seconds": [
+    0.0,
+    1.0,
+    3.0
+  ],
+  "original_asset": true,
+  "original_camera": false,
+  "shared_camera_at_all_selected_times": true,
+  "fitted_camera": {
+    "position": [
+      0.14625001419335604,
+      -1.5957255065441132,
+      1.5422532799860451
+    ],
+    "pitch_degrees": -20.0,
+    "yaw_degrees": 90.0,
+    "fov_degrees": 45.0
+  },
+  "full_vbd_calls_during_render": 0,
+  "model_execution_during_render": false,
+  "offline_teacher_reads": 1,
+  "teacher_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_rod_branch_v43/y_junction_180_cpu.json": "675000adaf86c6a76f6c7aebe559b117f58e29f05d3f068ecd7690c52ffa8b89",
+    "reports/shared_rod_branch_v43/y_junction_180_cpu.npz": "92cd3d550449f2a4eb8b2f280f270ed6b4897bc37663b521b35f1ef03771ad52",
+    ".local/rod_branch_v43/y_junction_authored.npz": "5b928ac9ae5f401e559f1c36a176d35adf4bff2633e0165c792448043d25429b",
+    "/home/oem/code/worldparticle/scripts/render_mixed_contact_comparison.py": "7f80383c8a771ee1031625adefe0d4f330bb266b0b9c7a4ac279838e9751df83"
+  },
+  "scope": "Offline same-camera visualization of recorded cloth and rigid poses; native execution is documented separately. This is not live inference or physical realtime."
+}

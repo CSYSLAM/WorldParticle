@@ -1,0 +1,43 @@
+{
+  "status": "OFFLINE_CONVERGENCE_PROBE_COMPLETED",
+  "demo": "cable.example_cable_y_junction",
+  "results": [
+    {
+      "actual_solver_iterations": 5,
+      "frames": 180,
+      "physical_substeps": 3600,
+      "physical_seconds": 3.0,
+      "source_final_check": "PASS",
+      "mean_final_origin_vertical_displacement_m": -0.2826842963695526,
+      "maximum_body_origin_displacement_m": 0.5062336325645447,
+      "seconds": 8.156782646896318
+    },
+    {
+      "actual_solver_iterations": 25,
+      "frames": 180,
+      "physical_substeps": 3600,
+      "physical_seconds": 3.0,
+      "source_final_check": "PASS",
+      "mean_final_origin_vertical_displacement_m": -0.07279305905103683,
+      "maximum_body_origin_displacement_m": 0.1258203238248825,
+      "seconds": 28.99139442597516
+    },
+    {
+      "actual_solver_iterations": 100,
+      "frames": 180,
+      "physical_substeps": 3600,
+      "physical_seconds": 3.0,
+      "source_final_check": "PASS",
+      "mean_final_origin_vertical_displacement_m": -0.0320841446518898,
+      "maximum_body_origin_displacement_m": 0.05527240410447121,
+      "seconds": 109.87987389182672
+    }
+  ],
+  "all_source_asset_arrays_bitexact": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "teacher_calls": 10800,
+  "learned_model_prediction_calls": 0,
+  "script_sha256": "cebb140f4f3cb4ee94765db6bed68dff9dc70f187d1dc6385243b35426e589f8",
+  "scope": "Offline numerical iteration convergence at fixed physical timestep, unchanged assets/material/control and original collision cadence. Not a model fallback, selected training, temporal convergence or complete model acceptance."
+}
