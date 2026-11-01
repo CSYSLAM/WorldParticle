@@ -127,11 +127,14 @@ def relation_features(scene, state, start, context, result, feedback):
     mass = (scene.mass[c.ports.ids][:, None]*c.ports.weights).sum((-1, -2))
     value[..., 0] = r['raw_depth']/length; value[..., 1:4] = tangent/length
     value[..., 4] = r['normal_load']*dt**2/(mass[None].clamp_min(1e-30)*length)
+    value[..., 5:8] = c.ports.weights[None, :, 1, 1:]
+    value[..., 8] = c.feature_size/3
     parameter[..., 0] = torch.log1p(ctx.material.stiffness*length**2)/10
     parameter[..., 1] = torch.log1p(ctx.material.damping*length**2/dt)/10
     parameter[..., 2] = ctx.material.friction
     parameter[..., 3] = (c.radius+c.shape_margin)/length
     parameter[..., 4] = scene.metadata['friction_epsilon']*dt/length
+    parameter[..., 5] = c.ports.weights[:, 1, 1:].square().sum(-1)
     velocity = torch.cat((state.v, state.omega), -1)
     speed = torch.einsum('brpsci,brsi->brpc', r['jacobian'], velocity[:, c.ports.ids])
     rate[..., 0] = ((speed[:, :, 1]-speed[:, :, 0])*c.normal).sum(-1)*dt/length

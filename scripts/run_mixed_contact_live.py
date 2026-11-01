@@ -86,11 +86,13 @@ def main():
     example.solver = solver
     stream = wp.stream_from_torch(torch.cuda.current_stream()) if args.device.startswith('cuda') else None
     def scope(): return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
-    trajectory = []; contact_counts = []; diagnostic = None
+    trajectory = []; contact_counts = []; feature_counts = []; diagnostic = None
     def record(state):
         trajectory.append((solver.steps, state.particle_q.numpy().copy(), state.body_q.numpy().copy(),
                            state.particle_qd.numpy().copy(), state.body_qd.numpy().copy()))
         if solver.last_diagnostic is not None: contact_counts.append(solver.last_diagnostic['contacts'])
+        if solver.last_diagnostic is not None and 'active_soft_feature_rows' in solver.last_diagnostic:
+            feature_counts.append(solver.last_diagnostic['active_soft_feature_rows'])
         if not args.headless and viewer.is_running():
             previous = example.state_0; clock = example.sim_time; example.state_0 = state; example.sim_time = solver.steps * example.sim_dt
             try: example.render()
@@ -126,6 +128,8 @@ def main():
     result['scope'] = 'One shared checkpoint and native asset/control/render. Actual selected training, complete mixed task behavior and physical realtime are separate checks.'
     result['physical_scene_contract']=scene.metadata['contract']
     result['weighted_surface_joint_path']=args.surface_joints
+    if args.surface_joints:
+        result['maximum_active_soft_feature_rows']={str(size):max((row[str(size)] for row in feature_counts), default=0) for size in (1,2,3)}
     result['runtime_model_config_overrides']={'mixed_component_batch':True} if args.component_batch else {}
     if args.predictive_contact_metric:result['runtime_model_config_overrides']['predictive_contact_metric']=True
     if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
