@@ -1,0 +1,102 @@
+"""Experimental native rod/contact inference with the single shared model."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--demo', default='cable.example_cable_initial_rest_pose')
+    parser.add_argument('--checkpoint', type=Path, default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
+    parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--frames', type=int, default=360); parser.add_argument('--test-final', action='store_true')
+    parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
+    parser.add_argument('--friction', type=float); parser.add_argument('--disable-learning', action='store_true')
+    args = parser.parse_args()
+    if args.report.exists(): raise FileExistsError(args.report)
+    import math
+    for value in (args.stiffness_scale, args.damping_scale, args.friction):
+        if value is not None and (not math.isfinite(value) or value < 0): parser.error('Finite nonnegative physical parameters required')
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.rod_contact_scene import export_model
+    from wp_vbd.rod_contact_runtime import RodContactExampleSolver
+    torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
+    wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
+    if args.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    raw = args.checkpoint.read_bytes(); stored = torch.load(args.checkpoint, weights_only=True, map_location=args.device)
+    network = MixedSolver(stored['config']['model']).to(args.device).eval(); network.load_state_dict(stored['model'])
+    viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
+    example, solvers, _ = make_example(args.demo, reference=False, preserve_defaults=True, viewer=viewer)
+    if len(solvers) != 1: raise ValueError('One owned rod/contact VBD subsystem required')
+    model = example.model
+    model.joint_target_ke.assign(model.joint_target_ke.numpy()*args.stiffness_scale)
+    model.joint_target_kd.assign(model.joint_target_kd.numpy()*args.damping_scale)
+    if args.friction is not None: model.shape_material_mu.assign(np.full(model.shape_material_mu.shape, args.friction, np.float32))
+    def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden during rod/contact prediction')
+    newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
+    scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device)
+    solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
+    example.solver = solver; trajectory = []
+    def record(state):
+        trajectory.append((solver.steps, state.body_q.numpy().copy(), state.body_qd.numpy().copy()))
+        if not args.headless and viewer.is_running():
+            original, clock = example.state_0, example.sim_time
+            example.state_0 = state; example.sim_time = solver.steps*example.sim_dt
+            try: example.render()
+            finally: example.state_0 = original; example.sim_time = clock
+    record(example.state_0); solver.on_substep = record
+    begin = time.perf_counter(); frames = 0; failure = None; final = 'NOT_RUN'
+    try:
+        while viewer.is_running() and frames < args.frames:
+            try:
+                if viewer.should_step(): example.step(); frames += 1
+                example.render()
+                if frames % 10 == 0: print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}', flush=True)
+            except (ValueError, RuntimeError) as error: failure = str(error); break
+        if args.test_final and failure is None:
+            try: example.test_final(); final = 'PASS'
+            except Exception as error: final = 'FAIL: '+str(error)
+        if args.screenshot and not args.headless:
+            from PIL import Image
+            args.screenshot.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
+    finally: viewer.close()
+    label = args.demo.split('.')[-1].removeprefix('example_')+'_train_default'
+    samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {})).get(label, 0)
+    result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'failure': failure,
+              'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps,
+              'physical_seconds': solver.steps*example.sim_dt, 'seconds': time.perf_counter()-begin,
+              'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(),
+              'body_count': model.body_count, 'rod_count': len(scene.rod.joints), 'learning_enabled': not args.disable_learning,
+              'active_weight_rod_contact_training_samples': samples, 'training_status': 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if samples else 'UNTRAINED_ROD_CONTACT_TRANSFER',
+              'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'new_optimizer_updates': 0,
+              'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,
+              'physical_scene_contract': scene.metadata['contract'],
+              'applied_parameters': {'stiffness_scale': args.stiffness_scale, 'damping_scale': args.damping_scale, 'friction': args.friction},
+              'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
+              'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]),
+                        body_pose=np.stack([r[1] for r in trajectory]), body_velocity=np.stack([r[2] for r in trajectory]))
+    args.report.write_text(json.dumps(result, indent=2)+'\n')
+    print(json.dumps({key: result[key] for key in ('status', 'failure', 'physical_substeps', 'original_test_final', 'seconds')}, indent=2), flush=True)
+    if failure is not None or final.startswith('FAIL'): raise SystemExit(1)
+
+
+if __name__ == '__main__': main()

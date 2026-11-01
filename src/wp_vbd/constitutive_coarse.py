@@ -25,6 +25,8 @@ class ConstitutiveCoarseGain(nn.Module):
             contacts=(kinds>=7)&(kinds<=10)
             if self.scope=='active_contact_or_finite_joint' and (scene.metadata.get('contract')=='rigid_joint_contact_finite_v26' or scene.metadata.get('mixed_finite_joints',False)):
                 contacts=contacts|(kinds==3)|(kinds==11)|(kinds==12)|(kinds==13)
+            if self.scope=='active_contact_or_finite_joint' and scene.metadata.get('contract')=='rod_shape_contact_com_v40':
+                contacts=contacts|(kinds==4)
             for rows,ids in scene.layout.slots:
                 active=active.index_add(1,ids,(relation[:,rows,27]*contacts[rows]).to(active.dtype))
         if getattr(scene,'component_batch',False):

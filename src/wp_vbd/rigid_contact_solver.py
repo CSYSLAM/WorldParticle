@@ -75,6 +75,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     scene.fast_rigid_contact=scene.fast_rigid_contact or scene.component_batch
     if physics is not None and not getattr(physics,'supports_rigid_component_batch',True):
         scene.component_batch=bool(model.config.get('mixed_component_batch',False));scene.fast_rigid_contact=scene.component_batch
+    if physics is not None and not getattr(physics,'supports_component_batch',True):
+        scene.component_batch=False;scene.fast_rigid_contact=False
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
@@ -118,18 +120,19 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         small=(physical[...,:3].abs().amax(-1)<=scene.length*5e-7)&(physical[...,3:].abs().amax(-1)<=2e-6)
         small=small&(coarse_r[...,:3].abs().amax(-1)<=scene.length*5e-7)&(coarse_r[...,3:].abs().amax(-1)<=2e-6)
         dual_change=(contact['tangent_force']-context.dual_t).norm(dim=-1)/context.rho_t.clamp_min(1e-30)
+        internal_small=physics.internal_dual_small(scene,current,context,contact) if physics is not None and hasattr(physics,'internal_dual_small') else torch.ones_like(small)
         if scene.fast_rigid_contact:
             bad=(dual_change>scene.length*5e-7).long()
             owners=context.contacts.owners
             values=bad[:,:,None].expand(-1,-1,owners.shape[1])*(owners>=0)[None]
-            counts=torch.zeros_like(small,dtype=torch.long).index_add(1,owners.clamp_min(0).flatten(),values.flatten(1,2))
+            counts=(~internal_small).long().index_add(1,owners.clamp_min(0).flatten(),values.flatten(1,2))
             ids=scene.interaction_id
             primal_bad=torch.zeros_like(counts).index_add(1,ids,(~small).long())
             dual_bad=torch.zeros_like(counts).index_add(1,ids,(counts>0).long())
             stationary=primal_bad[:,ids]==0;dual_fixed=dual_bad[:,ids]==0
             dual_only|=stationary&~dual_fixed;selected|=stationary;roots|=stationary&dual_fixed
         else:
-            dual_small=torch.ones_like(small)
+            dual_small=internal_small.clone()
             for side in (0,1):
                 for row,owner in enumerate(context.contacts.owners[:,side].tolist()):
                     dual_small[:,owner]&=dual_change[:,row]<=scene.length*5e-7
@@ -144,6 +147,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         current=chosen
         updated=evaluate_rows(scene,current,start,context)
         context.dual_t=updated['tangent_force']
+        if physics is not None and hasattr(physics,'update_internal'):physics.update_internal(scene,current,context,updated)
         feedback=torch.where(selected,torch.where(used>0,used,1.),0.)
         minimum=torch.minimum(minimum,feedback[:,scene.movable].amin(-1))
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)

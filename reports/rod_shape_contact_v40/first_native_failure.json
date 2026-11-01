@@ -1,0 +1,11 @@
+{
+  "status": "INITIAL_NATIVE_INTEGRATION_FAILED",
+  "failure": "KeyError: 'friction_epsilon'",
+  "phase": "First contact-row evaluation, zero committed physical substeps",
+  "checkpoint": "checkpoints/shared_surface_joint_v39/shared_strict.pt",
+  "source_scene_sha256_before_fix": "9853870b19aa45238ae4a35d363eedf1eb5247c0dc2111c40837f36f566cc2d8",
+  "source_archive": ".local/rod_shape_contact_v40/diagnostics/first_scene.py",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Missing scene metadata in the new experimental adapter; no successful rod/contact inference is claimed."
+}

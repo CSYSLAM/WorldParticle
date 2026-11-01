@@ -176,6 +176,10 @@ class MixedSolver(nn.Module):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
+            from .rigid_contact_solver import step
+            from . import rod_contact_system as physics
+            return step(self,scene,start,dt,learned,force,torque,physics=physics)
         if scene.metadata.get('requires_finite_joint_assembly') and scene.metadata.get('contract')!='elastic_surface_joint_contact_v38':
             raise ValueError('Static material export requires the complete finite-joint assembly')
         if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
