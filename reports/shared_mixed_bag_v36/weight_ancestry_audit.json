@@ -1,0 +1,169 @@
+{
+  "status": "SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED",
+  "checkpoint_sha256": "c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d",
+  "parent_checkpoint_sha256": "af5288c9a7db15c15af9ea1c7731617f537272cb9ebf62ab24084877e6978816",
+  "current_selected_optimizer_updates": 96,
+  "current_completed_optimizer_updates": 96,
+  "selected_ancestor_and_current_samples": 816,
+  "current_trial_sampled_official_demos": 12,
+  "cumulative_active_trained_official_demos": 22,
+  "unchanged_non_head_model_tensors_bitexact": true,
+  "shared_head_parameter_change_norm": 0.002166123569644721,
+  "new_neural_parameters": 0,
+  "active_neural_parameters": 84139,
+  "old_model_config_changes": [
+    "allow_internal_stall",
+    "mixed_component_batch",
+    "predictive_contact_metric"
+  ],
+  "inherited_legacy_demos_with_executed_exact_predictions": 10,
+  "all_current_datasets_have_real_nonzero_gradients": true,
+  "scope": "Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.",
+  "selected_loaded_mixed_phase_samples": [
+    {
+      "update": 11,
+      "dataset": "soft_rigid_train_default",
+      "index": 164,
+      "loss": 0.05969216383524875,
+      "gradient_norm": 0.5853766873782072,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 20
+    },
+    {
+      "update": 23,
+      "dataset": "soft_rigid_train_default",
+      "index": 600,
+      "loss": 1.0714288862774237,
+      "gradient_norm": 16.162186911071508,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 35,
+      "dataset": "soft_rigid_train_default",
+      "index": 274,
+      "loss": 0.05828754726378261,
+      "gradient_norm": 0.5706295308936438,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 47,
+      "dataset": "soft_rigid_train_default",
+      "index": 830,
+      "loss": 0.6421394974789828,
+      "gradient_norm": 12.052918436118816,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 59,
+      "dataset": "soft_rigid_train_default",
+      "index": 176,
+      "loss": 0.05755783253758831,
+      "gradient_norm": 0.5678914879952145,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 20
+    },
+    {
+      "update": 71,
+      "dataset": "soft_rigid_train_default",
+      "index": 800,
+      "loss": 0.6420115881979818,
+      "gradient_norm": 12.081105568021039,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 83,
+      "dataset": "soft_rigid_train_default",
+      "index": 276,
+      "loss": 0.05827781932892761,
+      "gradient_norm": 0.5730888013243368,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 95,
+      "dataset": "soft_rigid_train_default",
+      "index": 655,
+      "loss": 0.6319965479966421,
+      "gradient_norm": 11.99050306186288,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 12,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 328,
+      "loss": 3.1622152125372187,
+      "gradient_norm": 28.588522481684528,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 17
+    },
+    {
+      "update": 24,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 655,
+      "loss": 7.295857187658014,
+      "gradient_norm": 109.14529761316213,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 47
+    },
+    {
+      "update": 36,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 335,
+      "loss": 3.041344172403956,
+      "gradient_norm": 28.405262059698497,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 15
+    },
+    {
+      "update": 48,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 790,
+      "loss": 8.994758427246337,
+      "gradient_norm": 129.4893512526647,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 17
+    },
+    {
+      "update": 60,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 340,
+      "loss": 2.943906115856412,
+      "gradient_norm": 28.01700696242614,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 16
+    },
+    {
+      "update": 72,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 810,
+      "loss": 7.93438750062481,
+      "gradient_norm": 119.82038680096319,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 32
+    },
+    {
+      "update": 84,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 340,
+      "loss": 2.94362217821685,
+      "gradient_norm": 28.07950919871406,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 16
+    },
+    {
+      "update": 96,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 865,
+      "loss": 9.229840523668546,
+      "gradient_norm": 133.21135642762317,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 44
+    }
+  ],
+  "zero_update_operator_probes_excluded_from_training_counts": true
+}

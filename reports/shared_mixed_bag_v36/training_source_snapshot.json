@@ -1,0 +1,9 @@
+{
+  "status": "TRAINING_SOURCE_MATCHES_COMMITTED_SNAPSHOT",
+  "source_commit": "98fa3d49abce3ef25071044c6392ff8aa6742c4c",
+  "all_reported_module_hashes_match": true,
+  "training_script_matches_committed_bytes": true,
+  "operator_report_hashes_match": true,
+  "checkpoint_sha256": "c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d",
+  "scope": "All imported-source report entries match the immutable training source. Later prototype files are not part of this trained artifact."
+}
