@@ -564,7 +564,7 @@
   "old_validation_episodes": 7,
   "contact_validation": "Later times of the same authored default-material episode; development only, no held-out asset/material claim.",
   "horizon": 2,
-  "initial_checkpoint_sha256": "70f6261e2a66827b29d9ba8af28101ea75d0465465c8dd0ed51eb819138ef3da",
+  "initial_checkpoint_sha256": "583bfdcaae9ad070b9a5b218c866f5c8530c8d4fb29c9ab05e537d4fa8f9e4cd",
   "new_trainable_parameters": 33,
   "selection": "Mean per-object relative two-step loss, with 5% caps and absolute loss floor 1e-4. No trajectory matching acceptance gate.",
   "full_vbd_prediction_calls": 0,
@@ -633,7 +633,8 @@
       "protected_vector_ports": true,
       "shared_hierarchy": true,
       "maximum_super_tokens": 128,
-      "shared_constitutive_coarse": true
+      "shared_constitutive_coarse": true,
+      "constitutive_coarse_scope": "active_contact"
     },
     "training": {
       "steps": 108,

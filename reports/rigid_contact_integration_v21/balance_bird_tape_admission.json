@@ -1,0 +1,31 @@
+{
+  "status": "STATELESS_TEACHER_DATA_ADMITTED",
+  "demo": "contacts.example_balance_bird",
+  "teacher_path": ".local/rigid_contact_v21/balance_bird_authored.npz",
+  "data_sha256": "5ca580085278b7d43939ab57ece3872610756da32342631064137bbbb825516a",
+  "physical_substeps": 1200,
+  "original_terminal_assertion": "PASS",
+  "static_fields_bitexact": [
+    "body_mass",
+    "body_inv_mass",
+    "body_inertia",
+    "body_inv_inertia",
+    "body_com",
+    "body_q",
+    "shape_type",
+    "shape_transform",
+    "shape_scale",
+    "shape_margin",
+    "shape_collision_radius",
+    "shape_material_ke",
+    "shape_material_kd",
+    "shape_material_mu"
+  ],
+  "chunk_hashes_checked": true,
+  "substep_state_continuity_bitexact": true,
+  "full_vbd_constructor_calls": 0,
+  "full_vbd_step_calls": 0,
+  "actual_shared_optimizer_updates": 0,
+  "source_trace_manifest_sha256": "de34bd6c188b708cb94f0a56d96d6556850b6ebb0d3b16e365918b8ddce65270",
+  "scope": "Only training-data eligibility for the implemented rigid-only stateless contact contract. Actual shared optimizer sampling and complete learned inference tasks are separate gates."
+}

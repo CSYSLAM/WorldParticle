@@ -53,6 +53,16 @@ class VectorInverseResponse(InversePortResponse):
     def forward(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt,*,return_coarse_gain=False):
         if self.mode not in ('learned','physical_vector'):raise ValueError(self.mode)
         w=whitening.double();source=residual.double()
+        if getattr(coarse,'all_mobile_singletons',False):
+            # A complete six-DOF coarse inverse has no complementary ports.
+            # Keep the shared latent/coarse head, rather than constructing
+            # and subsequently annihilating six learned columns per body.
+            valid=torch.ones(len(source),device=source.device,dtype=torch.bool)
+            if return_coarse_gain:
+                h,_=self.encode(scene,state,physical,baseline,relation,dt) if self.mode=='learned' else (physical.new_zeros(len(physical),scene.n,self.width),None)
+                gain=self.coarse_response(scene,h,relation) if self.mode=='learned' else h.new_ones(*h.shape[:2])
+                return torch.zeros_like(source),valid&torch.isfinite(gain).all(-1),gain.double()
+            return torch.zeros_like(source),valid
         local=-(w@baseline.double()@(w@source[...,None]))[...,0]
         if self.mode=='learned':h,_=self.encode(scene,state,physical,baseline,relation,dt)
         else:h=physical.new_zeros(len(physical),scene.n,self.width)
@@ -65,6 +75,7 @@ class VectorInverseResponse(InversePortResponse):
             scene._vector_active_components=tuple(i for i,ids in enumerate(scene.interaction_entities) if bool(scene.movable[ids].any()))
         result=local
         for index in scene._vector_active_components:
+            if getattr(coarse,'singleton_ids',None) is not None and coarse.singleton_group_mask[index]:continue
             ids=scene.interaction_entities[index]
             full=raw.new_zeros(len(raw),scene.n,6,6).index_copy(1,ids,raw[:,ids])
             projected=full-coarse(metric_action(metric,full))
@@ -88,6 +99,6 @@ class VectorInverseResponse(InversePortResponse):
             valid=valid&ok&(ib==0).all(-1)&(ia==0).all(-1)
             result=result.index_add(1,ids,-delta)
         if return_coarse_gain:
-            gain=self.coarse_response(scene,h) if self.mode=='learned' else h.new_ones(*h.shape[:2])
+            gain=self.coarse_response(scene,h,relation) if self.mode=='learned' else h.new_ones(*h.shape[:2])
             return result*scene.dof,valid,gain.double()
         return result*scene.dof,valid

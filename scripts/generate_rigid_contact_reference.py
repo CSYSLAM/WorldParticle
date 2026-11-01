@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oe
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--frames',type=int,default=300);p.add_argument('--budgets',type=int,nargs='+',default=[128,256]);p.add_argument('--output',type=Path,default=ROOT/'.local/rigid_contact_v21');p.add_argument('--report-dir',type=Path,default=ROOT/'reports/rigid_contact_integration_v21');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',default='vbd.example_vbd_rigid_rigid_contact');p.add_argument('--frames',type=int,default=300);p.add_argument('--budgets',type=int,nargs='+',default=[128,256]);p.add_argument('--output',type=Path,default=ROOT/'.local/rigid_contact_v21');p.add_argument('--report-dir',type=Path,default=ROOT/'reports/rigid_contact_integration_v21');args=p.parse_args()
     import numpy as np
     import warp as wp
     import newton
@@ -21,10 +21,10 @@ def main():
     sha=subprocess.check_output(['git','-C','/home/oem/code/engine/newton','rev-parse','HEAD'],text=True).strip()
     assert sha=='25298aea1691e060c86f95e8d2b773c898c006d3'
     args.output.mkdir(parents=True,exist_ok=True);args.report_dir.mkdir(parents=True,exist_ok=True)
-    identifier='vbd.example_vbd_rigid_rigid_contact'
+    identifier=args.demo;prefix='rigid_contact' if identifier=='vbd.example_vbd_rigid_rigid_contact' else identifier.split('.')[-1].removeprefix('example_')
     for budget in args.budgets:
-        path=args.output/f'rigid_contact_{budget}.npz'
-        report_path=args.report_dir/f'teacher_{budget}.json'
+        path=args.output/f'{prefix}_{budget}.npz'
+        report_path=args.report_dir/(f'teacher_{budget}.json' if prefix=='rigid_contact' else f'{prefix}_teacher_{budget}.json')
         if path.exists() or report_path.exists():raise FileExistsError('Preserve previous reference evidence: '+str(path))
         example,solvers,authored=make_example(identifier,reference=True,iterations=budget)
         solver,configuration=solvers[0];static,metadata=export_model(example.model,configuration,identifier,newton,example.sim_dt)

@@ -13,11 +13,12 @@ def move(scene,state,update,alpha):
     return State(state.x+delta[...,:3],so3.normalize(so3.multiply(so3.exp(delta[...,3:]),state.q)),state.v,state.omega)
 
 
-def acceptance_groups(scene,c,depth,travel):
+def acceptance_groups(scene,c,depth,travel,*,labels=False):
     # Only a real body pair reachable within this proposed motion shares an
     # acceptance decision. Static world never unites independent bodies.
     possible=(depth[0]+travel[0,c.owners].sum(-1)>=0)&(c.material>0)
     graph=build_topology(scene.kind,scene.movable,scene.object_id,c.owners,torch.full((len(c.owners),),7,device=scene.device,dtype=torch.long),potential_active=possible)
+    if labels:return graph.interaction_id
     return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
 
 
@@ -26,18 +27,25 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas):
     with torch.no_grad():before=merit(scene,current,start,tx,tq,context,frozen)
     full=move(scene,current,update,torch.ones_like(current.x[...,0]))
     _,travel=oracle.motion(current,full)
-    groups=acceptance_groups(scene,c,frozen['raw_depth'],travel)
+    fast=bool(getattr(scene,'fast_rigid_contact',False))
+    groups=acceptance_groups(scene,c,frozen['raw_depth'],travel,labels=fast)
+    if fast:old_group=before.new_zeros(before.shape).index_add(1,groups,before)
     selected=torch.zeros_like(current.x[...,0],dtype=torch.bool);chosen=current
     used=torch.zeros_like(current.x[...,0])
     for alpha in alphas:
         candidate=move(scene,current,update,torch.full_like(used,alpha))
         motion_ok,_=oracle.motion(start,candidate)
         with torch.no_grad():value=merit(scene,candidate,start,tx,tq,context,frozen)
-        take=torch.zeros_like(selected)
-        for ids in groups:
-            old=before[:,ids].sum(-1);new=value[:,ids].sum(-1)
-            good=(new<=old+1e-12+old.abs()*1e-7)&motion_ok&torch.isfinite(new)
-            take[:,ids]=good[:,None]&~selected[:,ids]
+        if fast:
+            new_group=value.new_zeros(value.shape).index_add(1,groups,value)
+            good=(new_group<=old_group+1e-12+old_group.abs()*1e-7)&motion_ok[:,None]&torch.isfinite(new_group)
+            take=good[:,groups]&~selected&scene.movable[None]
+        else:
+            take=torch.zeros_like(selected)
+            for ids in groups:
+                old=before[:,ids].sum(-1);new=value[:,ids].sum(-1)
+                good=(new<=old+1e-12+old.abs()*1e-7)&motion_ok&torch.isfinite(new)
+                take[:,ids]=good[:,None]&~selected[:,ids]
         chosen=State(torch.where(take[...,None],candidate.x,chosen.x),torch.where(take[...,None],candidate.q,chosen.q),start.v,start.omega)
         selected|=take;used=torch.where(take,alpha,used)
     selected=selected|~scene.movable[None]
@@ -48,6 +56,7 @@ def step(model,scene,start,dt,learned,force,torque):
     if len(start.x)!=1 or start.history is not None:raise ValueError('Initial rigid-contact contract requires batch1 and no cross-step contact warm start')
     if not hasattr(scene,'geometry_oracle') or not hasattr(scene,'candidates'):raise ValueError('Fresh collision snapshot and motion envelope are required')
     scene.use_exact_inertia=True
+    scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False))
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
@@ -80,16 +89,25 @@ def step(model,scene,start,dt,learned,force,torque):
         small=(physical[...,:3].abs().amax(-1)<=scene.length*5e-7)&(physical[...,3:].abs().amax(-1)<=2e-6)
         small=small&(coarse_r[...,:3].abs().amax(-1)<=scene.length*5e-7)&(coarse_r[...,3:].abs().amax(-1)<=2e-6)
         dual_change=(contact['tangent_force']-context.dual_t).norm(dim=-1)/context.rho_t.clamp_min(1e-30)
-        dual_small=torch.ones_like(small)
-        for side in (0,1):
-            for row,owner in enumerate(context.contacts.owners[:,side].tolist()):
-                dual_small[:,owner]&=dual_change[:,row]<=scene.length*5e-7
-        for ids in scene.interaction_entities:
-            stationary=small[:,ids].all(-1,keepdim=True)
-            dual_fixed=dual_small[:,ids].all(-1,keepdim=True)
-            dual_only[:,ids]|=stationary&~dual_fixed
-            selected[:,ids]|=stationary
-            roots[:,ids]|=stationary&dual_fixed
+        if scene.fast_rigid_contact:
+            bad=(dual_change>scene.length*5e-7).long()
+            counts=torch.zeros_like(small,dtype=torch.long).index_add(1,context.contacts.owners.flatten(),bad[:,:,None].expand(-1,-1,2).flatten(1,2))
+            ids=scene.interaction_id
+            primal_bad=torch.zeros_like(counts).index_add(1,ids,(~small).long())
+            dual_bad=torch.zeros_like(counts).index_add(1,ids,(counts>0).long())
+            stationary=primal_bad[:,ids]==0;dual_fixed=dual_bad[:,ids]==0
+            dual_only|=stationary&~dual_fixed;selected|=stationary;roots|=stationary&dual_fixed
+        else:
+            dual_small=torch.ones_like(small)
+            for side in (0,1):
+                for row,owner in enumerate(context.contacts.owners[:,side].tolist()):
+                    dual_small[:,owner]&=dual_change[:,row]<=scene.length*5e-7
+            for ids in scene.interaction_entities:
+                stationary=small[:,ids].all(-1,keepdim=True)
+                dual_fixed=dual_small[:,ids].all(-1,keepdim=True)
+                dual_only[:,ids]|=stationary&~dual_fixed
+                selected[:,ids]|=stationary
+                roots[:,ids]|=stationary&dual_fixed
         valid=valid&selected.all(-1)
         iterations.append({'inverse_valid':bool((inverse.info==0).all()),'response_valid':bool(ok.all()),'contact_valid':bool(contact['valid'].all()),'selected':selected.detach().cpu().tolist(),'maximum_physical':float(physical.abs().max()),'maximum_update':float(update.abs().max())})
         current=chosen

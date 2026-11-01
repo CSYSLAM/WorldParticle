@@ -239,7 +239,18 @@ class HeterogeneousBackbone(nn.Module):
         h=self.material(h,condition/degree.clamp_min(1))+self.local(torch.cat((h,bypass),-1))
         h=torch.where(graph.movable[None,:,None],h,0.)
         decoded=torch.zeros_like(h)
+        fast_singletons=bool(getattr(graph,'fast_rigid_contact',False))
+        single_ids=[component.ids for component in plan.components if len(component.ids)==1] if fast_singletons else []
+        if single_ids:
+            ids=torch.cat(single_ids);batch=len(h);count=len(ids)
+            local=h[:,ids].reshape(batch*count,1,self.width)
+            coarse=local;sizes=local.new_ones(batch*count,1,1)
+            for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
+            value=local;single_bypass=bypass[:,ids].reshape_as(local)
+            for layer in self.decoder:value=layer(value+single_bypass,coarse,sizes)
+            decoded=decoded.index_copy(1,ids,value.reshape(batch,count,self.width))
         for component in plan.components:
+            if fast_singletons and len(component.ids)==1:continue
             local=h[:,component.ids];features=[];counts=[]
             for group in component.groups:
                 value=local[:,group];size=value.new_ones(len(value),len(group),1)

@@ -10,17 +10,19 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
-RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact',)
+RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact','contacts.example_balance_bird','contacts.example_domino_spiral','basic.example_basic_shapes')
 
 
 def main():
     from wp_vbd.official_adapter import ADMITTED
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     p.add_argument('--contact-damping',type=float,help='Absolute shape kd override for the rigid-contact research backend')
+    p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference currently supports the rigid-contact research backend')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
+    if a.device=='cpu' and a.demo not in RIGID_CONTACT_DEMOS:p.error('--device cpu currently requires the rigid-contact research backend')
     if a.contact_damping is not None and (a.demo not in RIGID_CONTACT_DEMOS or not 0<=a.contact_damping<float('inf')):p.error('--contact-damping requires a rigid-contact demo and a finite nonnegative value')
     if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
     implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py')}
@@ -39,7 +41,8 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
-    checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(stored['config']['model']).cuda().eval();model.load_state_dict(stored['model'])
+    checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True,map_location=a.device);model=MixedSolver(stored['config']['model']).to(a.device).eval();model.load_state_dict(stored['model'])
+    if a.demo in RIGID_CONTACT_DEMOS and not model.config.get('shared_hierarchy'):p.error('The rigid-contact research backend requires a shared hierarchy checkpoint (v20 or newer)')
     if a.disable_hierarchy:
         if not stored['config']['model'].get('shared_hierarchy'):p.error('Hierarchical checkpoint required')
         if a.disable_learning or a.physical_vector:p.error('Hierarchy ablation retains the remaining neural response')
@@ -47,13 +50,14 @@ def main():
     if a.physical_vector:
         if not stored['config']['model'].get('protected_vector_ports'):raise ValueError('Directional checkpoint required')
         model.protected_response.mode='physical_vector'
-    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cuda:0')
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(a.device)
     viewer=newton.viewer.ViewerNull(num_frames=a.frames or 120) if a.headless else newton.viewer.ViewerGL(width=1920,height=1080,vsync=False)
     if not a.headless:viewer.renderer.set_title('WorldParticle | '+('physical vector subspace' if a.physical_vector else 'physical ablation' if a.disable_learning else 'shared inference')+' | '+a.demo)
     original_init=newton.solvers.SolverVBD.__init__;original_step=newton.solvers.SolverVBD.step
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD is forbidden in learned inference')
     def build_live(scale,friction,lambda_scale=1.,damping_scale=1.):
         if not all(np.isfinite(v) for v in (scale,lambda_scale,damping_scale)) or scale<=0 or min(lambda_scale,damping_scale)<0 or friction is not None and (not np.isfinite(friction) or friction<0):raise ValueError('Invalid material/friction parameter')
+        if a.contact_damping is not None and (not np.isfinite(a.contact_damping) or a.contact_damping<0):raise ValueError('Contact damping must be finite and nonnegative')
         # Restore signatures for constructor argument introspection. The
         # helper substitutes InferenceOnly before constructing the Example.
         newton.solvers.SolverVBD.__init__=original_init;newton.solvers.SolverVBD.step=original_step
@@ -82,7 +86,7 @@ def main():
             if a.contact_damping is not None:kd[:]=a.contact_damping
             fresh.model.shape_material_kd.assign(kd)
             static,metadata=export_model(fresh.model,solvers[0][1],a.demo,newton,fresh.sim_dt)
-            scene=RigidContactScene(static,metadata)
+            scene=RigidContactScene(static,metadata,device=a.device)
             scene.site_mu=wp.to_torch(fresh.model.shape_material_mu).double()
             state=scene.initial_state(fresh.model,wp)
             learned=ContactExampleSolver(model,scene,state,fresh.sim_dt,wp,newton,fresh.model,learned=not a.disable_learning)
@@ -93,7 +97,7 @@ def main():
         if friction is not None and metadata.get('history_contract') and metadata.get('contacts')=='none':
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         fresh.solver=learned
-        fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction}
+        fresh.applied_material_parameters={'material_scale':scale,'lambda_scale':lambda_scale,'damping_scale':damping_scale,'friction_override':friction,'contact_damping_override':a.contact_damping if a.demo in RIGID_CONTACT_DEMOS else None}
         if not a.headless:
             # Draw each accepted physical substep while preserving the
             # original frame/controller clock and original render method.
@@ -106,7 +110,7 @@ def main():
             learned.on_substep=show_substep
         return fresh,learned
     example,solver=build_live(a.material_scale,a.friction,a.lambda_scale,a.damping_scale)
-    if not a.headless:
+    if not a.headless and a.demo not in RIGID_CONTACT_DEMOS:
         positions=solver.scene.rest_x;center=positions.mean(0).cpu().numpy()
         distance=max(.85,1.1*float((positions.amax(0)-positions.amin(0)).norm()))
         viewer.set_camera(wp.vec3(*(center+np.array([distance,-distance,.8*distance]))));viewer.camera.look_at(center)
@@ -114,44 +118,53 @@ def main():
     failure=None;frames=0;begin=time.perf_counter();needs_reset=False;resets=0
     pending_scale=a.material_scale;pending_friction=float(solver.scene.site_mu[0]) if len(solver.scene.site_mu) else float(example.model.soft_contact_mu)
     pending_lambda=a.lambda_scale;pending_damping=a.damping_scale
+    pending_contact_damping=a.contact_damping if a.contact_damping is not None else 0.
+    friction_override_requested=a.friction is not None;contact_damping_override_requested=a.contact_damping is not None
     if not a.headless:
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
         def ui(imgui):
-            nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,needs_reset
+            nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,pending_contact_damping,friction_override_requested,contact_damping_override_requested,needs_reset
             imgui.text('Physical vector subspace' if a.physical_vector else 'Physical ablation: neural response disabled' if a.disable_learning else 'Shared learned inference')
             imgui.text_wrapped(a.demo)
             imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
             imgui.text(f'Authored h: {example.sim_dt:g}')
             imgui.set_next_item_width(260)
-            _,pending_scale=imgui.input_float('Material scale',pending_scale,.05,0.,'%.3f')
+            _,pending_scale=imgui.input_float('Contact stiffness scale' if a.demo in RIGID_CONTACT_DEMOS else 'Material scale',pending_scale,.05,0.,'%.3f')
             if solver.scene.metadata.get('particle_count',0)>0:
                 imgui.set_next_item_width(260)
                 _,pending_lambda=imgui.input_float('Lambda scale',pending_lambda,.05,0.,'%.3f')
             imgui.set_next_item_width(260)
-            _,pending_damping=imgui.input_float('Damping scale',pending_damping,.05,0.,'%.3f')
+            if a.demo in RIGID_CONTACT_DEMOS:
+                changed,pending_contact_damping=imgui.input_float('Contact damping kd',pending_contact_damping,.05,0.,'%.3f')
+                contact_damping_override_requested|=changed
+            else:_,pending_damping=imgui.input_float('Damping scale',pending_damping,.05,0.,'%.3f')
             if len(solver.scene.site_mu):
                 imgui.set_next_item_width(260)
-                _,pending_friction=imgui.input_float('Friction mu',pending_friction,.05,0.,'%.3f')
+                changed,pending_friction=imgui.input_float('Friction mu override',pending_friction,.05,0.,'%.3f')
+                friction_override_requested|=changed
             if imgui.button('Apply parameters + reset'):needs_reset=True
             imgui.text_wrapped('Research model; official acceptance is in progress')
             if failure:imgui.text_wrapped(failure)
         viewer.register_ui_callback(ui,position='panel')
-    stream=wp.stream_from_torch(torch.cuda.current_stream())
+    stream=wp.stream_from_torch(torch.cuda.current_stream()) if a.device.startswith('cuda') else None
+    def scope():return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
     try:
         while viewer.is_running() and (a.frames is None or frames<a.frames):
             if needs_reset:
-                try:example,solver=build_live(pending_scale,pending_friction if len(solver.scene.site_mu) else None,pending_lambda,pending_damping);failure=None;resets+=1
+                try:
+                    if contact_damping_override_requested:a.contact_damping=pending_contact_damping
+                    example,solver=build_live(pending_scale,pending_friction if friction_override_requested and len(solver.scene.site_mu) else None,pending_lambda,pending_damping);failure=None;resets+=1
                 except (ValueError,RuntimeError) as error:failure=str(error)
                 needs_reset=False
             if viewer.should_step() and not failure:
                 try:
-                    with wp.ScopedStream(stream):example.step()
+                    with scope():example.step()
                     frames+=1
                     if a.headless and frames%60==0:print(f'progress {a.demo}: {frames} frames, {solver.steps} physical substeps, t={example.sim_time:.3f}s',flush=True)
-                except RuntimeError as error:
+                except (RuntimeError,ValueError) as error:
                     failure=str(error)
                     if a.headless:break
-            with wp.ScopedStream(stream):example.render()
+            with scope():example.render()
         final_test='NOT_RUN';task_metrics=None
         if a.test_final and not failure:
             try:example.test_final();final_test='PASS'
@@ -175,10 +188,12 @@ def main():
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['applied_parameters']=example.applied_material_parameters
     report['learning_enabled']=not (a.disable_learning or a.physical_vector)
+    report['device']=a.device
     if a.demo in RIGID_CONTACT_DEMOS:
-        report['contact_training_status']='UNTRAINED_CONTACT_TRANSFER'
+        contact_key='rigid_contact_train_default' if a.demo=='vbd.example_vbd_rigid_rigid_contact' else a.demo.split('.')[-1].removeprefix('example_')+'_train_default'
+        report['contact_training_status']='SAMPLED_IN_SHARED_HEAD_CALIBRATION' if stored.get('sampled_updates',{}).get(contact_key,0)>0 else 'UNTRAINED_CONTACT_TRANSFER'
         report['collision_queries']=solver.oracle.queries
-        report['contact_damping_override']=a.contact_damping
+        report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
     report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned_without_hierarchy' if a.disable_hierarchy else 'learned'
     active_model=model.protected_response if model.config.get('protected_learning') else model

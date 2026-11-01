@@ -18,7 +18,7 @@ def main():
     torch.set_num_threads(1)
     parent=ROOT/'checkpoints/shared_hierarchy_v20/shared_strict.pt';stored=torch.load(parent,weights_only=True,map_location='cpu')
     old=MixedSolver(stored['config']['model']).eval();old.load_state_dict(stored['model'])
-    cfg=copy.deepcopy(stored['config']);cfg['model']['shared_constitutive_coarse']=True;cfg['name']='shared_constitutive_v21'
+    cfg=copy.deepcopy(stored['config']);cfg['model']['shared_constitutive_coarse']=True;cfg['model']['constitutive_coarse_scope']='active_contact';cfg['name']='shared_constitutive_v21'
     cfg['report_dir']='reports/shared_constitutive_v21';cfg['checkpoint_dir']='checkpoints/shared_constitutive_v21'
     model=MixedSolver(cfg['model']).eval();missing=model.load_state_dict(stored['model'],strict=False)
     expected=['protected_response.coarse_response.readout.weight','protected_response.coarse_response.readout.bias']
@@ -67,7 +67,7 @@ def main():
     checkpoint=directory/'architecture_probe.pt'
     if checkpoint.exists():raise FileExistsError('Keep migration candidates immutable')
     torch.save({'architecture':model.architecture_id,'config':cfg,'model':model.state_dict(),'step':0,'parent_checkpoint_sha256':hashlib.sha256(parent.read_bytes()).hexdigest(),'parent_selected_step':stored['step'],'new_optimizer_updates':0},checkpoint)
-    report={'status':'PASS','checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),'parent_checkpoint_sha256':hashlib.sha256(parent.read_bytes()).hexdigest(),'new_parameters':sum(p.numel() for p in head.parameters()),'new_parameter_names':expected,'inherited_parameter_tensors_bitexact':True,'single_body_world_contact_head_gradient_norm':gradient,'five_actual_topology_zero_head_checks':checks,'positive_coarse_gain_minimum_inverse_eigenvalues':eigenvalues,'new_training_admissions':0,'scope':'Architecture migration and CPU admission; no new training, trajectory improvement or runtime speedup claimed.'}
+    report={'status':'PASS','checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),'parent_checkpoint_sha256':hashlib.sha256(parent.read_bytes()).hexdigest(),'new_parameters':sum(p.numel() for p in head.parameters()),'new_parameter_names':expected,'inherited_parameter_tensors_bitexact':True,'single_body_world_contact_head_gradient_norm':gradient,'five_actual_topology_zero_head_checks':checks,'positive_coarse_gain_minimum_inverse_eigenvalues':eigenvalues,'new_training_admissions':0,'coarse_scope':'Only active rigid, particle-shape or self-contact relations (kinds 7:10); never an object/demo ID mask. Legacy contracts have gain exactly one for arbitrary head weights.','scope':'Architecture migration and CPU admission; no new training, trajectory improvement or runtime speedup claimed.'}
     out=ROOT/cfg['report_dir'];out.mkdir(parents=True,exist_ok=True);(out/'.gitignore').write_text('*.log\n*.npz\n')
     (out/'architecture_initial.json').write_text(json.dumps(report,indent=2)+'\n');(ROOT/'configs/shared_constitutive_candidate.json').write_text(json.dumps(cfg,indent=2)+'\n');print(json.dumps(report,indent=2))
 

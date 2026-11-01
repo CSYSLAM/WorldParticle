@@ -1,0 +1,58 @@
+{
+  "status": "FOUR_NATIVE_TASK_CHECKS_PASS",
+  "checkpoint_sha256": "ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f",
+  "actual_trained_official_demos": 9,
+  "all_same_checkpoint": true,
+  "full_vbd_prediction_calls": 0,
+  "trajectory_files_read_during_prediction": 0,
+  "native_tasks": [
+    {
+      "demo": "vbd.example_vbd_rigid_rigid_contact",
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 5.0,
+      "test_final": "PASS",
+      "seconds": 89.34470046800561,
+      "simulation_to_wall_ratio": 0.05596302829165008
+    },
+    {
+      "demo": "basic.example_basic_shapes",
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 3.0,
+      "test_final": "PASS",
+      "seconds": 84.08513940311968,
+      "simulation_to_wall_ratio": 0.03567812364105679
+    },
+    {
+      "demo": "contacts.example_balance_bird",
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "test_final": "PASS",
+      "seconds": 47.30431295395829,
+      "simulation_to_wall_ratio": 0.04227944293254227
+    },
+    {
+      "demo": "contacts.example_domino_spiral",
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "test_final": "PASS",
+      "seconds": 102.58674219599925,
+      "simulation_to_wall_ratio": 0.01949569658990494
+    }
+  ],
+  "domino_at_two_physical_seconds": {
+    "model": {
+      "final_toppled": 18,
+      "ever_toppled": 18
+    },
+    "finite_budget_vbd": {
+      "final_toppled": 17,
+      "ever_toppled": 17
+    }
+  },
+  "teacher_sha256": "a56158014e4c844698c18544c2fa3f68414b7738516e442c4712177ab464c59d",
+  "scope": "Native final assertions and coarse propagation diagnostic at equal physical time. Reference is read only by this offline report. Does not certify all 51 demos, exact trajectory equality, contact-free interpenetration, held-out parameter generalization or physical realtime."
+}

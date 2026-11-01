@@ -63,7 +63,8 @@
     "protected_vector_ports": true,
     "shared_hierarchy": true,
     "maximum_super_tokens": 128,
-    "shared_constitutive_coarse": true
+    "shared_constitutive_coarse": true,
+    "constitutive_coarse_scope": "active_contact"
   },
   "training": {
     "steps": 128,

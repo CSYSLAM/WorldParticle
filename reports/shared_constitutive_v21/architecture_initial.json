@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "checkpoint_sha256": "70f6261e2a66827b29d9ba8af28101ea75d0465465c8dd0ed51eb819138ef3da",
+  "checkpoint_sha256": "583bfdcaae9ad070b9a5b218c866f5c8530c8d4fb29c9ab05e537d4fa8f9e4cd",
   "parent_checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
   "new_parameters": 33,
   "new_parameter_names": [
@@ -37,5 +37,6 @@
     4.308452204911469e-06
   ],
   "new_training_admissions": 0,
+  "coarse_scope": "Only active rigid, particle-shape or self-contact relations (kinds 7:10); never an object/demo ID mask. Legacy contracts have gain exactly one for arbitrary head weights.",
   "scope": "Architecture migration and CPU admission; no new training, trajectory improvement or runtime speedup claimed."
 }

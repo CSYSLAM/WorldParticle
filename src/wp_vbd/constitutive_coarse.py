@@ -11,15 +11,24 @@ class ConstitutiveCoarseGain(nn.Module):
     complete six-DOF physical coarse space a learnable finite-budget response.
     The same head is used for particles, bodies and rods.
     """
-    def __init__(self,width=32):
+    def __init__(self,width=32,*,scope='active_contact'):
         super().__init__();self.readout=nn.Linear(width,1)
+        if scope not in ('all','active_contact'):raise ValueError('Unknown constitutive coarse scope')
+        self.scope=scope
         nn.init.zeros_(self.readout.weight);nn.init.zeros_(self.readout.bias)
 
-    def forward(self,scene,latent):
+    def forward(self,scene,latent,relation):
         gain=latent.new_ones(*latent.shape[:2])
+        active=latent.new_zeros(*latent.shape[:2])
+        if self.scope=='active_contact':
+            kinds=scene.layout.relation_kind
+            contacts=(kinds>=7)&(kinds<=10)
+            for rows,ids in scene.layout.slots:
+                active=active.index_add(1,ids,(relation[:,rows,27]*contacts[rows]).to(active.dtype))
         for ids in scene.interaction_entities:
             mobile=scene.movable[ids]
             pooled=(latent[:,ids]*mobile[None,:,None]).sum(1)/mobile.sum().clamp_min(1)
             scalar=1+.5*self.readout(pooled).tanh()
+            if self.scope=='active_contact':scalar=torch.where(active[:,ids].sum(-1,keepdim=True)>0,scalar,1.)
             gain=gain.index_copy(1,ids,scalar.expand(-1,len(ids)))
         return gain

@@ -76,7 +76,7 @@ class ProtectedCoarse:
     Redundant columns are masked; there is no enlarged dense reduced solve.
     Physical H/Q are frozen in backward, matching the stated solver policy.
     """
-    def __init__(self, scene, metric, blocks, *, maximum_columns=12, rank_relative=1e-12):
+    def __init__(self, scene, metric, blocks, *, maximum_columns=12, rank_relative=1e-12, exact_rigid_singletons=False):
         self.scene, self.metric = scene, metric
         self.topology = topology(scene, metric, blocks)
         self.groups = []
@@ -84,15 +84,33 @@ class ProtectedCoarse:
         batch = len(metric.local)
         self.valid = torch.ones(batch, device=scene.device, dtype=torch.bool)
         terms = metric_terms(scene, metric)
+        self.singleton_group_mask=[];self.singleton_ids=None;self.all_mobile_singletons=False
+        if exact_rigid_singletons and scene.metadata.get('contract')!='rigid_contact_primal_dual_v21':raise ValueError('Exact singleton factorization requires the six-DOF rigid-contact contract')
         with torch.no_grad():
             local = metric.local.double()
             ghost = torch.diag_embed((~scene.dof).double())[None]
             root, info = torch.linalg.cholesky_ex(local + ghost, check_errors=False)
             self.valid &= (info == 0).all(-1) & torch.isfinite(root).flatten(1).all(-1)
+            if exact_rigid_singletons:
+                for term in terms:
+                    self.valid&=torch.isfinite(term.weight).flatten(1).all(-1)&(term.weight>=0).flatten(1).all(-1)&torch.isfinite(term.jacobian).flatten(1).all(-1)
+                diagonal=metric.diagonal.double()+ghost
+                diagonal_root,diagonal_info=torch.linalg.cholesky_ex(diagonal,check_errors=False)
+                identity=torch.eye(6,device=scene.device,dtype=torch.float64).expand_as(diagonal_root)
+                singleton_q=torch.linalg.solve_triangular(diagonal_root.transpose(-1,-2),identity,upper=True)
+                self.valid&=(diagonal_info==0).all(-1)&torch.isfinite(singleton_q).flatten(1).all(-1)
+            singleton_ids=[]
             for group in self.topology:
+                exact=exact_rigid_singletons and len(group.ids)==1 and len(group.blocks)==1 and blocks[group.blocks[0][0]][1].shape[-1]==6
+                self.singleton_group_mask.append(exact)
                 if not group.blocks:
                     self.groups.append((group.ids, local.new_zeros(batch, len(group.ids), 6, 0)))
                     self.ranks.append(torch.zeros(batch, device=scene.device, dtype=torch.long))
+                    continue
+                if exact:
+                    self.groups.append((group.ids,singleton_q[:,group.ids]))
+                    self.ranks.append(torch.full((batch,),6,device=scene.device,dtype=torch.long))
+                    singleton_ids.append(group.ids)
                     continue
                 raw = []
                 for index, mapped in group.blocks:
@@ -129,12 +147,20 @@ class ProtectedCoarse:
                     retained.append(keep)
                 self.groups.append((group.ids, torch.stack(basis, -1)))
                 self.ranks.append(torch.stack(retained, -1).sum(-1))
+            if singleton_ids:
+                self.singleton_ids=torch.cat(singleton_ids);self.singleton_q=singleton_q[:,self.singleton_ids]
+            self.all_mobile_singletons=exact_rigid_singletons and all(exact or not group.blocks for exact,group in zip(self.singleton_group_mask,self.topology))
 
     def __call__(self, value):
         vector = value.ndim == 3
         source = value.double()[..., None] if vector else value.double()
         result = torch.zeros_like(source)
-        for ids, q in self.groups:
+        if self.singleton_ids is not None:
+            q=self.singleton_q
+            value=q@(q.transpose(-1,-2)@source[:,self.singleton_ids])
+            result=result.index_copy(1,self.singleton_ids,value)
+        for index,(ids, q) in enumerate(self.groups):
+            if self.singleton_group_mask[index]:continue
             coefficient = torch.einsum('bnip,bniq->bpq', q, source[:, ids])
             result = result.index_add(1, ids, torch.einsum('bnip,bpq->bniq', q, coefficient))
         return (result[..., 0] if vector else result).to(value.dtype)
@@ -282,7 +308,7 @@ class InvariantPortResponse(nn.Module):
 
 
 def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned):
-    coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks)
+    coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks,exact_rigid_singletons=bool(getattr(scene,'fast_rigid_contact',False)))
     source = residual.double()
     coarse_r = coarse(source)
     complement = source - metric_action(metric, coarse_r)

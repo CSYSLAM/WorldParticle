@@ -168,7 +168,7 @@ class MixedSolver(nn.Module):
         if config.get('shared_constitutive_coarse'):
             if not config.get('shared_hierarchy'):raise ValueError('Shared constitutive coarse response requires the typed hierarchy')
             from .constitutive_coarse import ConstitutiveCoarseGain
-            self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32))
+            self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32),scope=config.get('constitutive_coarse_scope','all'))
             self.architecture_id='shared_constitutive_v21'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective

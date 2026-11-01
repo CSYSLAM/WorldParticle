@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "case": "official_basic_joints",
+      "joint_rows": 6,
+      "maximum_initial_scalar_coordinate_error": 0.0,
+      "target_mapping_checked": true,
+      "finite_rows": true
+    },
+    {
+      "case": "authored_D6_1_2_3_axes_and_multiturn_rest",
+      "joint_rows": 3,
+      "maximum_initial_scalar_coordinate_error": 7.450580596923828e-08,
+      "target_mapping_checked": true,
+      "finite_rows": true
+    }
+  ],
+  "full_vbd_constructor_calls": 0,
+  "full_vbd_step_calls": 0,
+  "mimic_rejected_explicitly": true,
+  "exporter_sha256": "b0e9196fba7f2c40f2aa11216ab807da831faef2433668f0917d9f9c98be3d64",
+  "training_admissions": 0,
+  "scope": "Static joint/target export and finite row evaluation only. Native stepping, collision coupling, property/control lifecycle, mimic and shared training remain pending."
+}

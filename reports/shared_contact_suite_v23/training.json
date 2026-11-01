@@ -1,0 +1,1957 @@
+{
+  "status": "TRAINING_COMPLETED",
+  "newton_full_solver_prediction_calls": 0,
+  "initial_checkpoint_sha256": "24028041850a35e67784b0fc46bc787eb9edae811558c84be17f9c3d8e0adddb",
+  "selected_step": 0,
+  "reference_validation": {
+    "replay_coupled/8/0": 3.581080594243271e-09,
+    "replay_coupled/8/1": 7.909320326386175e-05,
+    "replay_coupled/8/2": 1.7208197531708928e-07,
+    "replay_coupled/8/3": 7.986063610587735e-05,
+    "replay_coupled/8/4": 2.324286845721239e-06,
+    "replay_legacy_plane/8/0": 3.581080594243271e-09,
+    "replay_legacy_plane/8/1": 1.3228915339787657e-11,
+    "replay_legacy_plane/8/2": 1.7208197531708928e-07,
+    "replay_legacy_plane/8/3": 0.00032420516117174597,
+    "replay_legacy_plane/8/4": 2.324286845721239e-06,
+    "vbd.example_cable_twist_transfer/refined_validation/0": 9.925273795405079e-09,
+    "vbd.example_cable_twist_transfer/refined_validation/1": 3.8125353160958775e-09,
+    "vbd.example_cable_twist_transfer/refined_validation/2": 1.0164015305074343e-06,
+    "softbody.example_softbody_hanging/refined_validation/0": 1.847619959111091e-08,
+    "softbody.example_softbody_hanging/refined_validation/1": 5.900042736780205e-09,
+    "softbody.example_softbody_hanging/refined_validation/2": 2.1555632394772614e-10,
+    "softbody.example_softbody_hanging/refined_validation/3": 9.465153621094023e-11,
+    "vbd.example_cloth_stiff_material_hanging/qualified_validation/0": 0.002999829206463763,
+    "basic.example_basic_dzhanibekov/qualified_validation/0": 1.0911831945436019e-13,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/0": 0.00018466828057051485,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/1": 0.0007283049753274449,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/2": 0.0015773363519600923,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/3": 9.346787290901808e-11,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/4": 3.4193721071476324e-10,
+    "vbd.example_cable_bend_twist_analytic/refined_validation/5": 7.722244059844031e-10,
+    "rigid_contact_train_default/0": 2.314376437327553e-08,
+    "rigid_contact_train_default/1": 2.2819062710100318e-11,
+    "rigid_contact_train_default/2": 1.06496573339961e-12,
+    "rigid_contact_train_default/3": 1.562497913509435e-12,
+    "rigid_contact_train_default/4": 1.2087880105782989e-12,
+    "rigid_contact_train_default/5": 3.1582504728335024e-11,
+    "balance_bird_train_default/0": 1.3014135840889894e-08,
+    "domino_spiral_train_default/0": 3.081079221990249e-07,
+    "domino_spiral_train_default/1": 2.38613198250537e-07,
+    "domino_spiral_train_default/2": 2.0830262698278652e-07,
+    "domino_spiral_train_default/3": 4.0856441141937603e-07,
+    "domino_spiral_train_default/4": 4.345033336164499e-07,
+    "domino_spiral_train_default/5": 4.738592206764268e-07,
+    "domino_spiral_train_default/6": 4.045715443416029e-07,
+    "domino_spiral_train_default/7": 7.04467349114811e-07,
+    "domino_spiral_train_default/8": 5.113259914191346e-07,
+    "domino_spiral_train_default/9": 6.98422694845732e-07,
+    "domino_spiral_train_default/10": 8.773893797497806e-07,
+    "domino_spiral_train_default/11": 2.2542324114971337e-06,
+    "domino_spiral_train_default/12": 4.514095869658247e-06,
+    "domino_spiral_train_default/13": 2.734773653268173e-06,
+    "domino_spiral_train_default/14": 1.090470161889094e-06,
+    "domino_spiral_train_default/15": 6.431764562883503e-07,
+    "domino_spiral_train_default/16": 8.721425676836968e-06,
+    "domino_spiral_train_default/17": 3.861001604048609e-07,
+    "domino_spiral_train_default/18": 1.1388261975593434e-07,
+    "domino_spiral_train_default/19": 6.834987337108545e-08,
+    "domino_spiral_train_default/20": 4.781414436433938e-08,
+    "domino_spiral_train_default/21": 5.889020788972498e-11,
+    "domino_spiral_train_default/22": 2.2421468939871236e-11,
+    "domino_spiral_train_default/23": 3.6796846425845355e-11,
+    "domino_spiral_train_default/24": 2.6552513422038927e-11,
+    "domino_spiral_train_default/25": 3.216338962106569e-11,
+    "domino_spiral_train_default/26": 2.268056510706339e-12,
+    "domino_spiral_train_default/27": 6.470999231772285e-11,
+    "domino_spiral_train_default/28": 1.95276464346079e-11,
+    "domino_spiral_train_default/29": 7.112548290367685e-12,
+    "basic_shapes_train_default/0": 4.343037648291394e-12,
+    "basic_shapes_train_default/1": 6.56604030520396e-11,
+    "basic_shapes_train_default/2": 5.0016804389089834e-12,
+    "basic_shapes_train_default/3": 1.7351662251678096e-11,
+    "basic_shapes_train_default/4": 1.320529030461343e-09,
+    "basic_shapes_train_default/5": 1.4746386760334643e-09,
+    "basic_shapes_train_default/6": 5.659448860969327e-09
+  },
+  "optimization_samples": [
+    {
+      "update": 1,
+      "dataset": "replay_coupled/0",
+      "indices": [
+        214
+      ],
+      "loss": 4.891982825938612e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 2,
+      "dataset": "replay_coupled/1",
+      "indices": [
+        231
+      ],
+      "loss": 0.0056135766208171844,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 3,
+      "dataset": "replay_coupled/2",
+      "indices": [
+        115
+      ],
+      "loss": 3.7979975786583964e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 4,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        180
+      ],
+      "loss": 4.890835043624975e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 5,
+      "dataset": "replay_coupled/4",
+      "indices": [
+        101
+      ],
+      "loss": 5.005984348827042e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 6,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        151
+      ],
+      "loss": 5.073941792943515e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 7,
+      "dataset": "replay_coupled/6",
+      "indices": [
+        136
+      ],
+      "loss": 4.958466888638213e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 8,
+      "dataset": "replay_coupled/7",
+      "indices": [
+        65
+      ],
+      "loss": 5.590748969552806e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 9,
+      "dataset": "replay_legacy_plane/0",
+      "indices": [
+        224
+      ],
+      "loss": 3.643786827822737e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 10,
+      "dataset": "replay_legacy_plane/1",
+      "indices": [
+        180
+      ],
+      "loss": 0.002924203174188733,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 11,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        113
+      ],
+      "loss": 9.56203560775748e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 12,
+      "dataset": "replay_legacy_plane/3",
+      "indices": [
+        98
+      ],
+      "loss": 1.5499566075050097e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 13,
+      "dataset": "replay_legacy_plane/4",
+      "indices": [
+        81
+      ],
+      "loss": 1.6015764714438774e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 14,
+      "dataset": "replay_legacy_plane/5",
+      "indices": [
+        189
+      ],
+      "loss": 5.280545334329645e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 15,
+      "dataset": "replay_legacy_plane/6",
+      "indices": [
+        98
+      ],
+      "loss": 1.6365813593210987e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 16,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        224
+      ],
+      "loss": 3.6900529298833362e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 17,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "indices": [
+        804
+      ],
+      "loss": 0.00040266482392326,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 18,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "indices": [
+        849
+      ],
+      "loss": 0.00037044764030724764,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 19,
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "indices": [
+        654
+      ],
+      "loss": 1.4228785403247457e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 20,
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "indices": [
+        355
+      ],
+      "loss": 1.4552800848832703e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 21,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "indices": [
+        36
+      ],
+      "loss": 5.301895618438721,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 22,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "indices": [
+        30
+      ],
+      "loss": 0.3689529001712799,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 23,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "indices": [
+        30
+      ],
+      "loss": 5.79927815838599e-13,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 24,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "indices": [
+        45
+      ],
+      "loss": 8.793490241520985e-12,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 25,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "indices": [
+        304
+      ],
+      "loss": 0.00031723425490781665,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 26,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "indices": [
+        549
+      ],
+      "loss": 0.7347983121871948,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 27,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        854
+      ],
+      "loss": 7.107714069691887e-07,
+      "gradient_norm": 1.826047259317003e-06
+    },
+    {
+      "update": 28,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        193
+      ],
+      "loss": 5.297522561235581e-05,
+      "gradient_norm": 0.009907167381490525
+    },
+    {
+      "update": 29,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        218
+      ],
+      "loss": 8.269016875699561e-07,
+      "gradient_norm": 1.841539657854623e-05
+    },
+    {
+      "update": 30,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        301
+      ],
+      "loss": 2.184956836504184e-07,
+      "gradient_norm": 4.757577285957435e-06
+    },
+    {
+      "update": 31,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        811
+      ],
+      "loss": 5.138527498360018e-07,
+      "gradient_norm": 5.06598428065796e-06
+    },
+    {
+      "update": 32,
+      "dataset": "replay_coupled/1",
+      "indices": [
+        57
+      ],
+      "loss": 0.00018091352831106633,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 33,
+      "dataset": "replay_coupled/1",
+      "indices": [
+        10
+      ],
+      "loss": 0.003935285843908787,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 34,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        381
+      ],
+      "loss": 1.3398920128654555e-08,
+      "gradient_norm": 6.763167517259011e-05
+    },
+    {
+      "update": 35,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        144
+      ],
+      "loss": 1.1578700664927055e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 36,
+      "dataset": "replay_coupled/4",
+      "indices": [
+        6
+      ],
+      "loss": 0.0017230748198926449,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 37,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        557
+      ],
+      "loss": 2.9066902788582817e-06,
+      "gradient_norm": 0.0014449788126176177
+    },
+    {
+      "update": 38,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "indices": [
+        3508
+      ],
+      "loss": 8.585773869640434e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 39,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        197
+      ],
+      "loss": 2.2220412176920945e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 40,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        239
+      ],
+      "loss": 5.537398247648145e-07,
+      "gradient_norm": 2.5767787293414177e-06
+    },
+    {
+      "update": 41,
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "indices": [
+        239
+      ],
+      "loss": 6.552193099196302e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 42,
+      "dataset": "replay_coupled/0",
+      "indices": [
+        139
+      ],
+      "loss": 4.95418180435081e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 43,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        126
+      ],
+      "loss": 2.1193297846063534e-06,
+      "gradient_norm": 2.250834262628932e-05
+    },
+    {
+      "update": 44,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        60
+      ],
+      "loss": 1.7105481902035535e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 45,
+      "dataset": "replay_legacy_plane/4",
+      "indices": [
+        74
+      ],
+      "loss": 7.612185015659634e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 46,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        607
+      ],
+      "loss": 7.741019846807791e-07,
+      "gradient_norm": 7.82735381419871e-06
+    },
+    {
+      "update": 47,
+      "dataset": "replay_coupled/0",
+      "indices": [
+        84
+      ],
+      "loss": 4.8292863539245445e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 48,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        236
+      ],
+      "loss": 5.151749064680189e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 49,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        744
+      ],
+      "loss": 6.668920514732878e-07,
+      "gradient_norm": 1.8714344469646128e-06
+    },
+    {
+      "update": 50,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        215
+      ],
+      "loss": 4.018665400451482e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 51,
+      "dataset": "replay_coupled/7",
+      "indices": [
+        42
+      ],
+      "loss": 6.605251837754622e-05,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 52,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        414
+      ],
+      "loss": 2.528913756491282e-05,
+      "gradient_norm": 0.00028562884899941847
+    },
+    {
+      "update": 53,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        50
+      ],
+      "loss": 2.9161187740101013e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 54,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "indices": [
+        1016
+      ],
+      "loss": 2.640992715896573e-05,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 55,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        260
+      ],
+      "loss": 5.141457928060439e-07,
+      "gradient_norm": 6.545416885735415e-07
+    },
+    {
+      "update": 56,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "indices": [
+        1650
+      ],
+      "loss": 1.2058577247842095e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 57,
+      "dataset": "replay_coupled/7",
+      "indices": [
+        109
+      ],
+      "loss": 4.928340331389336e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 58,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        252
+      ],
+      "loss": 1.8002312796479277e-07,
+      "gradient_norm": 2.304385438202138e-05
+    },
+    {
+      "update": 59,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        205
+      ],
+      "loss": 3.332824238810872e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 60,
+      "dataset": "replay_coupled/7",
+      "indices": [
+        228
+      ],
+      "loss": 4.876294042333029e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 61,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        309
+      ],
+      "loss": 2.2377443228579287e-07,
+      "gradient_norm": 6.4960220529580486e-06
+    },
+    {
+      "update": 62,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "indices": [
+        3670
+      ],
+      "loss": 1.583750197653444e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 63,
+      "dataset": "replay_coupled/1",
+      "indices": [
+        131
+      ],
+      "loss": 0.00018375928630121052,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 64,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        557
+      ],
+      "loss": 5.021144796557536e-07,
+      "gradient_norm": 5.182266895421648e-06
+    },
+    {
+      "update": 65,
+      "dataset": "replay_legacy_plane/6",
+      "indices": [
+        89
+      ],
+      "loss": 2.292563827666072e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 66,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        0
+      ],
+      "loss": 3.4887605124822585e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 67,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        598
+      ],
+      "loss": 9.889887146070257e-06,
+      "gradient_norm": 9.878127964523417e-06
+    },
+    {
+      "update": 68,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "indices": [
+        2824
+      ],
+      "loss": 7.671996371527712e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 69,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        226
+      ],
+      "loss": 5.1565248213591985e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 70,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        334
+      ],
+      "loss": 1.7987281437531217e-07,
+      "gradient_norm": 4.971047885650861e-06
+    },
+    {
+      "update": 71,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        70
+      ],
+      "loss": 4.9380751079297625e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 72,
+      "dataset": "replay_legacy_plane/4",
+      "indices": [
+        175
+      ],
+      "loss": 1.6961143600724427e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 73,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        666
+      ],
+      "loss": 6.900052928633871e-07,
+      "gradient_norm": 2.7856642391047316e-06
+    },
+    {
+      "update": 74,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "indices": [
+        2758
+      ],
+      "loss": 7.721719263997784e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 75,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        93
+      ],
+      "loss": 1.0343370604459778e-07,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 76,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        102
+      ],
+      "loss": 9.50982685264562e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 77,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "indices": [
+        0
+      ],
+      "loss": 5.2590733588575e-25,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 78,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        78
+      ],
+      "loss": 4.776829882757738e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 79,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        649
+      ],
+      "loss": 3.424372710903817e-06,
+      "gradient_norm": 0.00024163101041469297
+    },
+    {
+      "update": 80,
+      "dataset": "replay_coupled/4",
+      "indices": [
+        63
+      ],
+      "loss": 4.220088612783002e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 81,
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "indices": [
+        615
+      ],
+      "loss": 1.1481934052426368e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 82,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        207
+      ],
+      "loss": 1.2388018157160951e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 83,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        159
+      ],
+      "loss": 4.165424449809052e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 84,
+      "dataset": "replay_legacy_plane/6",
+      "indices": [
+        184
+      ],
+      "loss": 9.535032319263337e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 85,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        320
+      ],
+      "loss": 1.3001803460432105e-08,
+      "gradient_norm": 2.0452503550336208e-05
+    },
+    {
+      "update": 86,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "indices": [
+        1813
+      ],
+      "loss": 7.346741881519847e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 87,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "indices": [
+        3653
+      ],
+      "loss": 4.6267754072459866e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 88,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        270
+      ],
+      "loss": 5.462220347704476e-07,
+      "gradient_norm": 6.014262917773303e-07
+    },
+    {
+      "update": 89,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "indices": [
+        6
+      ],
+      "loss": 0.10603265464305878,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 90,
+      "dataset": "replay_legacy_plane/1",
+      "indices": [
+        217
+      ],
+      "loss": 0.00046940072206780314,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 91,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        313
+      ],
+      "loss": 1.6033990992949828e-07,
+      "gradient_norm": 5.601843060108939e-06
+    },
+    {
+      "update": 92,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "indices": [
+        33
+      ],
+      "loss": 1.1991758497656435e-12,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 93,
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "indices": [
+        3794
+      ],
+      "loss": 1.0293121022186824e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 94,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        160
+      ],
+      "loss": 1.0676035253466577e-06,
+      "gradient_norm": 1.2605860252282791e-05
+    },
+    {
+      "update": 95,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        48
+      ],
+      "loss": 8.260011236416176e-05,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 96,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        32
+      ],
+      "loss": 0.0006214164313860238,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 97,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        410
+      ],
+      "loss": 7.08777835596146e-06,
+      "gradient_norm": 5.171988083352534e-05
+    },
+    {
+      "update": 98,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "indices": [
+        30
+      ],
+      "loss": 5.79927815838599e-13,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 99,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        200
+      ],
+      "loss": 3.1673301759127526e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 100,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        677
+      ],
+      "loss": 5.098021317211133e-07,
+      "gradient_norm": 5.347650590641142e-06
+    },
+    {
+      "update": 101,
+      "dataset": "replay_legacy_plane/1",
+      "indices": [
+        215
+      ],
+      "loss": 0.0005154445534572005,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 102,
+      "dataset": "replay_legacy_plane/3",
+      "indices": [
+        125
+      ],
+      "loss": 1.2701891982658253e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 103,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        581
+      ],
+      "loss": 0.00010979556975596738,
+      "gradient_norm": 0.0001776340708765683
+    },
+    {
+      "update": 104,
+      "dataset": "replay_legacy_plane/5",
+      "indices": [
+        112
+      ],
+      "loss": 1.0052907839508407e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 105,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        7
+      ],
+      "loss": 0.0028186971321702003,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 106,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        494
+      ],
+      "loss": 5.126672108467716e-07,
+      "gradient_norm": 8.247855619594164e-07
+    },
+    {
+      "update": 107,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "indices": [
+        39
+      ],
+      "loss": 3.1233625411987305,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 108,
+      "dataset": "replay_legacy_plane/3",
+      "indices": [
+        67
+      ],
+      "loss": 3.7355277981987456e-07,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 109,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        659
+      ],
+      "loss": 3.4384056744005153e-06,
+      "gradient_norm": 0.0001210612016117599
+    },
+    {
+      "update": 110,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "indices": [
+        2197
+      ],
+      "loss": 2.2563508395023746e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 111,
+      "dataset": "replay_legacy_plane/5",
+      "indices": [
+        180
+      ],
+      "loss": 7.046068617455603e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 112,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        553
+      ],
+      "loss": 2.683446530814112e-06,
+      "gradient_norm": 0.0020899376279920824
+    },
+    {
+      "update": 113,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "indices": [
+        0
+      ],
+      "loss": 9.140460315393284e-05,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 114,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        80
+      ],
+      "loss": 4.7907951739034615e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 115,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        260
+      ],
+      "loss": 5.141456270353446e-07,
+      "gradient_norm": 6.674758142728125e-07
+    },
+    {
+      "update": 116,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "indices": [
+        1084
+      ],
+      "loss": 0.0002561798319220543,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 117,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "indices": [
+        9
+      ],
+      "loss": 0.26902899146080017,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 118,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        745
+      ],
+      "loss": 8.084363934987273e-07,
+      "gradient_norm": 8.136521740889673e-06
+    },
+    {
+      "update": 119,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "indices": [
+        9
+      ],
+      "loss": 0.1968105435371399,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 120,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        200
+      ],
+      "loss": 3.2432976304619388e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 121,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        170
+      ],
+      "loss": 6.27740867549229e-08,
+      "gradient_norm": 0.0002895935863680008
+    },
+    {
+      "update": 122,
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "indices": [
+        42
+      ],
+      "loss": 1.3890605714550475e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 123,
+      "dataset": "replay_legacy_plane/1",
+      "indices": [
+        91
+      ],
+      "loss": 0.00030695018358528614,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 124,
+      "dataset": "domino_spiral_train_default",
+      "indices": [
+        444
+      ],
+      "loss": 2.5652910472641037e-05,
+      "gradient_norm": 0.00019429356556883008
+    },
+    {
+      "update": 125,
+      "dataset": "replay_coupled/3",
+      "indices": [
+        52
+      ],
+      "loss": 0.000387181673431769,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 126,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        107
+      ],
+      "loss": 1.7443621658230768e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 127,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        703
+      ],
+      "loss": 1.3527313719827477e-06,
+      "gradient_norm": 0.0002944623739579942
+    },
+    {
+      "update": 128,
+      "dataset": "replay_coupled/5",
+      "indices": [
+        23
+      ],
+      "loss": 0.005228179506957531,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 129,
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "indices": [
+        1072
+      ],
+      "loss": 3.52289617921997e-07,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 130,
+      "dataset": "rigid_contact_train_default",
+      "indices": [
+        891
+      ],
+      "loss": 5.909832119609503e-07,
+      "gradient_norm": 5.617031727222812e-06
+    },
+    {
+      "update": 131,
+      "dataset": "replay_legacy_plane/4",
+      "indices": [
+        166
+      ],
+      "loss": 9.260541222744223e-10,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 132,
+      "dataset": "replay_legacy_plane/2",
+      "indices": [
+        189
+      ],
+      "loss": 6.742330249664974e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 133,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        147
+      ],
+      "loss": 3.09742176360324e-07,
+      "gradient_norm": 0.0005315081014414078
+    },
+    {
+      "update": 134,
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "indices": [
+        395
+      ],
+      "loss": 8.758516969464836e-07,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 135,
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "indices": [
+        919
+      ],
+      "loss": 0.00033248585532419384,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 136,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        349
+      ],
+      "loss": 1.3282163003061702e-07,
+      "gradient_norm": 2.443946844577556e-06
+    },
+    {
+      "update": 137,
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "indices": [
+        6
+      ],
+      "loss": 1.894820021372534e-12,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 138,
+      "dataset": "replay_legacy_plane/0",
+      "indices": [
+        84
+      ],
+      "loss": 3.6324500740647636e-08,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 139,
+      "dataset": "basic_shapes_train_default",
+      "indices": [
+        339
+      ],
+      "loss": 2.449069964703296e-07,
+      "gradient_norm": 5.285369243163585e-06
+    },
+    {
+      "update": 140,
+      "dataset": "replay_legacy_plane/6",
+      "indices": [
+        77
+      ],
+      "loss": 2.27084868242855e-07,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 141,
+      "dataset": "replay_legacy_plane/7",
+      "indices": [
+        231
+      ],
+      "loss": 1.515955250219747e-09,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 142,
+      "dataset": "balance_bird_train_default",
+      "indices": [
+        245
+      ],
+      "loss": 2.522615996123622e-05,
+      "gradient_norm": 0.005681495002670424
+    },
+    {
+      "update": 143,
+      "dataset": "replay_coupled/2",
+      "indices": [
+        232
+      ],
+      "loss": 3.7777997476950986e-06,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 144,
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "indices": [
+        18
+      ],
+      "loss": 0.1921258419752121,
+      "gradient_norm": 0.0
+    }
+  ],
+  "history": [
+    {
+      "update": 72,
+      "metrics": {
+        "replay_coupled/8/0": 3.581080594243271e-09,
+        "replay_coupled/8/1": 7.909320326386175e-05,
+        "replay_coupled/8/2": 1.7208197531708928e-07,
+        "replay_coupled/8/3": 7.986063610587735e-05,
+        "replay_coupled/8/4": 2.324286845721239e-06,
+        "replay_legacy_plane/8/0": 3.581080594243271e-09,
+        "replay_legacy_plane/8/1": 1.3228915339787657e-11,
+        "replay_legacy_plane/8/2": 1.7208197531708928e-07,
+        "replay_legacy_plane/8/3": 0.00032420516117174597,
+        "replay_legacy_plane/8/4": 2.324286845721239e-06,
+        "vbd.example_cable_twist_transfer/refined_validation/0": 9.925273795405079e-09,
+        "vbd.example_cable_twist_transfer/refined_validation/1": 3.8125353160958775e-09,
+        "vbd.example_cable_twist_transfer/refined_validation/2": 1.0164015305074343e-06,
+        "softbody.example_softbody_hanging/refined_validation/0": 1.847619959111091e-08,
+        "softbody.example_softbody_hanging/refined_validation/1": 5.900042736780205e-09,
+        "softbody.example_softbody_hanging/refined_validation/2": 2.1555632394772614e-10,
+        "softbody.example_softbody_hanging/refined_validation/3": 9.465153621094023e-11,
+        "vbd.example_cloth_stiff_material_hanging/qualified_validation/0": 0.002999829206463763,
+        "basic.example_basic_dzhanibekov/qualified_validation/0": 1.0911831945436019e-13,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/0": 0.00018466828057051485,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/1": 0.0007283049753274449,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/2": 0.0015773363519600923,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/3": 9.346787290901808e-11,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/4": 3.4193721071476324e-10,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/5": 7.722244059844031e-10,
+        "rigid_contact_train_default/0": 2.3170442334088357e-08,
+        "rigid_contact_train_default/1": 2.282466863552592e-11,
+        "rigid_contact_train_default/2": 1.0642214453574934e-12,
+        "rigid_contact_train_default/3": 1.5631442423545788e-12,
+        "rigid_contact_train_default/4": 1.2095966172033696e-12,
+        "rigid_contact_train_default/5": 3.159632143894449e-11,
+        "balance_bird_train_default/0": 1.3410100536981976e-08,
+        "domino_spiral_train_default/0": 3.0820345336628754e-07,
+        "domino_spiral_train_default/1": 2.387373877960655e-07,
+        "domino_spiral_train_default/2": 2.0814507740639768e-07,
+        "domino_spiral_train_default/3": 4.0914269706300603e-07,
+        "domino_spiral_train_default/4": 4.344358135437438e-07,
+        "domino_spiral_train_default/5": 4.7289120715117704e-07,
+        "domino_spiral_train_default/6": 4.020176083433454e-07,
+        "domino_spiral_train_default/7": 7.026975718082065e-07,
+        "domino_spiral_train_default/8": 5.111870916725589e-07,
+        "domino_spiral_train_default/9": 6.997904672028835e-07,
+        "domino_spiral_train_default/10": 8.781363900330483e-07,
+        "domino_spiral_train_default/11": 2.2543643393296126e-06,
+        "domino_spiral_train_default/12": 4.527141635761798e-06,
+        "domino_spiral_train_default/13": 2.7373739193426144e-06,
+        "domino_spiral_train_default/14": 1.0949258868518957e-06,
+        "domino_spiral_train_default/15": 6.407016881877305e-07,
+        "domino_spiral_train_default/16": 8.705129037600316e-06,
+        "domino_spiral_train_default/17": 3.8556918135658644e-07,
+        "domino_spiral_train_default/18": 1.1519369252051412e-07,
+        "domino_spiral_train_default/19": 6.868926327984392e-08,
+        "domino_spiral_train_default/20": 4.7761759855419064e-08,
+        "domino_spiral_train_default/21": 5.888932782352023e-11,
+        "domino_spiral_train_default/22": 2.242425896382482e-11,
+        "domino_spiral_train_default/23": 3.649279545415572e-11,
+        "domino_spiral_train_default/24": 2.6569217209244372e-11,
+        "domino_spiral_train_default/25": 3.215358685471049e-11,
+        "domino_spiral_train_default/26": 2.2675843459302863e-12,
+        "domino_spiral_train_default/27": 6.46845883628127e-11,
+        "domino_spiral_train_default/28": 1.984032041332157e-11,
+        "domino_spiral_train_default/29": 6.9508672140705335e-12,
+        "basic_shapes_train_default/0": 4.340315688987618e-12,
+        "basic_shapes_train_default/1": 6.562638256935878e-11,
+        "basic_shapes_train_default/2": 4.9985579111340886e-12,
+        "basic_shapes_train_default/3": 1.734308269948345e-11,
+        "basic_shapes_train_default/4": 1.3200949313481404e-09,
+        "basic_shapes_train_default/5": 1.5136968688924194e-09,
+        "basic_shapes_train_default/6": 6.531207893164696e-09
+      },
+      "ratios": {
+        "replay_coupled/8/0": 3.581080594243271e-05,
+        "replay_coupled/8/1": 0.7909320326386174,
+        "replay_coupled/8/2": 0.0017208197531708928,
+        "replay_coupled/8/3": 0.7986063610587735,
+        "replay_coupled/8/4": 0.02324286845721239,
+        "replay_legacy_plane/8/0": 3.581080594243271e-05,
+        "replay_legacy_plane/8/1": 1.3228915339787657e-07,
+        "replay_legacy_plane/8/2": 0.0017208197531708928,
+        "replay_legacy_plane/8/3": 1.0,
+        "replay_legacy_plane/8/4": 0.02324286845721239,
+        "vbd.example_cable_twist_transfer/refined_validation/0": 9.925273795405078e-05,
+        "vbd.example_cable_twist_transfer/refined_validation/1": 3.8125353160958775e-05,
+        "vbd.example_cable_twist_transfer/refined_validation/2": 0.010164015305074343,
+        "softbody.example_softbody_hanging/refined_validation/0": 0.0001847619959111091,
+        "softbody.example_softbody_hanging/refined_validation/1": 5.900042736780205e-05,
+        "softbody.example_softbody_hanging/refined_validation/2": 2.1555632394772615e-06,
+        "softbody.example_softbody_hanging/refined_validation/3": 9.465153621094022e-07,
+        "vbd.example_cloth_stiff_material_hanging/qualified_validation/0": 1.0,
+        "basic.example_basic_dzhanibekov/qualified_validation/0": 1.0911831945436019e-09,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/0": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/1": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/2": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/3": 9.346787290901807e-07,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/4": 3.4193721071476323e-06,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/5": 7.72224405984403e-06,
+        "rigid_contact_train_default/0": 0.00023170442334088356,
+        "rigid_contact_train_default/1": 2.282466863552592e-07,
+        "rigid_contact_train_default/2": 1.0642214453574932e-08,
+        "rigid_contact_train_default/3": 1.5631442423545787e-08,
+        "rigid_contact_train_default/4": 1.2095966172033696e-08,
+        "rigid_contact_train_default/5": 3.1596321438944493e-07,
+        "balance_bird_train_default/0": 0.00013410100536981976,
+        "domino_spiral_train_default/0": 0.003082034533662875,
+        "domino_spiral_train_default/1": 0.002387373877960655,
+        "domino_spiral_train_default/2": 0.002081450774063977,
+        "domino_spiral_train_default/3": 0.00409142697063006,
+        "domino_spiral_train_default/4": 0.004344358135437438,
+        "domino_spiral_train_default/5": 0.0047289120715117705,
+        "domino_spiral_train_default/6": 0.004020176083433454,
+        "domino_spiral_train_default/7": 0.007026975718082065,
+        "domino_spiral_train_default/8": 0.005111870916725589,
+        "domino_spiral_train_default/9": 0.0069979046720288355,
+        "domino_spiral_train_default/10": 0.008781363900330482,
+        "domino_spiral_train_default/11": 0.022543643393296123,
+        "domino_spiral_train_default/12": 0.04527141635761798,
+        "domino_spiral_train_default/13": 0.027373739193426144,
+        "domino_spiral_train_default/14": 0.010949258868518956,
+        "domino_spiral_train_default/15": 0.0064070168818773044,
+        "domino_spiral_train_default/16": 0.08705129037600316,
+        "domino_spiral_train_default/17": 0.003855691813565864,
+        "domino_spiral_train_default/18": 0.0011519369252051411,
+        "domino_spiral_train_default/19": 0.0006868926327984392,
+        "domino_spiral_train_default/20": 0.0004776175985541906,
+        "domino_spiral_train_default/21": 5.888932782352023e-07,
+        "domino_spiral_train_default/22": 2.242425896382482e-07,
+        "domino_spiral_train_default/23": 3.649279545415572e-07,
+        "domino_spiral_train_default/24": 2.6569217209244373e-07,
+        "domino_spiral_train_default/25": 3.215358685471049e-07,
+        "domino_spiral_train_default/26": 2.267584345930286e-08,
+        "domino_spiral_train_default/27": 6.46845883628127e-07,
+        "domino_spiral_train_default/28": 1.9840320413321568e-07,
+        "domino_spiral_train_default/29": 6.950867214070533e-08,
+        "basic_shapes_train_default/0": 4.3403156889876177e-08,
+        "basic_shapes_train_default/1": 6.562638256935878e-07,
+        "basic_shapes_train_default/2": 4.998557911134088e-08,
+        "basic_shapes_train_default/3": 1.734308269948345e-07,
+        "basic_shapes_train_default/4": 1.3200949313481403e-05,
+        "basic_shapes_train_default/5": 1.5136968688924193e-05,
+        "basic_shapes_train_default/6": 6.531207893164696e-05
+      },
+      "score": 1.0000001622169379,
+      "eligible": true
+    },
+    {
+      "update": 144,
+      "metrics": {
+        "replay_coupled/8/0": 3.581080594243271e-09,
+        "replay_coupled/8/1": 7.909320326386175e-05,
+        "replay_coupled/8/2": 1.7208197531708928e-07,
+        "replay_coupled/8/3": 7.986063610587735e-05,
+        "replay_coupled/8/4": 2.324286845721239e-06,
+        "replay_legacy_plane/8/0": 3.581080594243271e-09,
+        "replay_legacy_plane/8/1": 1.3228915339787657e-11,
+        "replay_legacy_plane/8/2": 1.7208197531708928e-07,
+        "replay_legacy_plane/8/3": 0.00032420516117174597,
+        "replay_legacy_plane/8/4": 2.324286845721239e-06,
+        "vbd.example_cable_twist_transfer/refined_validation/0": 9.925273795405079e-09,
+        "vbd.example_cable_twist_transfer/refined_validation/1": 3.8125353160958775e-09,
+        "vbd.example_cable_twist_transfer/refined_validation/2": 1.0164015305074343e-06,
+        "softbody.example_softbody_hanging/refined_validation/0": 1.847619959111091e-08,
+        "softbody.example_softbody_hanging/refined_validation/1": 5.900042736780205e-09,
+        "softbody.example_softbody_hanging/refined_validation/2": 2.1555632394772614e-10,
+        "softbody.example_softbody_hanging/refined_validation/3": 9.465153621094023e-11,
+        "vbd.example_cloth_stiff_material_hanging/qualified_validation/0": 0.002999829206463763,
+        "basic.example_basic_dzhanibekov/qualified_validation/0": 1.0911831945436019e-13,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/0": 0.00018466828057051485,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/1": 0.0007283049753274449,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/2": 0.0015773363519600923,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/3": 9.346787290901808e-11,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/4": 3.4193721071476324e-10,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/5": 7.722244059844031e-10,
+        "rigid_contact_train_default/0": 2.317055711023653e-08,
+        "rigid_contact_train_default/1": 2.2826039850401755e-11,
+        "rigid_contact_train_default/2": 1.0639864627388011e-12,
+        "rigid_contact_train_default/3": 1.563319812665476e-12,
+        "rigid_contact_train_default/4": 1.209800479956887e-12,
+        "rigid_contact_train_default/5": 3.160033692326589e-11,
+        "balance_bird_train_default/0": 1.3610820589459022e-08,
+        "domino_spiral_train_default/0": 3.0825430542928474e-07,
+        "domino_spiral_train_default/1": 2.3884546221371975e-07,
+        "domino_spiral_train_default/2": 2.0806157715148269e-07,
+        "domino_spiral_train_default/3": 4.0841914148794117e-07,
+        "domino_spiral_train_default/4": 4.3394039827656673e-07,
+        "domino_spiral_train_default/5": 4.7173239473377665e-07,
+        "domino_spiral_train_default/6": 4.0158498704185424e-07,
+        "domino_spiral_train_default/7": 7.026186805036638e-07,
+        "domino_spiral_train_default/8": 5.11529819656966e-07,
+        "domino_spiral_train_default/9": 7.000146747618214e-07,
+        "domino_spiral_train_default/10": 8.788873378763624e-07,
+        "domino_spiral_train_default/11": 2.256684722861183e-06,
+        "domino_spiral_train_default/12": 4.5296916951555534e-06,
+        "domino_spiral_train_default/13": 2.7363994232337437e-06,
+        "domino_spiral_train_default/14": 1.0968172248628526e-06,
+        "domino_spiral_train_default/15": 6.403522507366322e-07,
+        "domino_spiral_train_default/16": 8.702417773502327e-06,
+        "domino_spiral_train_default/17": 3.854575057808188e-07,
+        "domino_spiral_train_default/18": 1.1543593249386196e-07,
+        "domino_spiral_train_default/19": 6.870504651212418e-08,
+        "domino_spiral_train_default/20": 4.7767306600652336e-08,
+        "domino_spiral_train_default/21": 6.132195532853108e-11,
+        "domino_spiral_train_default/22": 2.2424818697135252e-11,
+        "domino_spiral_train_default/23": 3.648657510660101e-11,
+        "domino_spiral_train_default/24": 2.6573870804065826e-11,
+        "domino_spiral_train_default/25": 3.2150220360005286e-11,
+        "domino_spiral_train_default/26": 2.2673881126262987e-12,
+        "domino_spiral_train_default/27": 6.467348760796185e-11,
+        "domino_spiral_train_default/28": 1.9840661737133004e-11,
+        "domino_spiral_train_default/29": 6.95385091769706e-12,
+        "basic_shapes_train_default/0": 4.339455967631813e-12,
+        "basic_shapes_train_default/1": 6.561564276619877e-11,
+        "basic_shapes_train_default/2": 4.997571378683504e-12,
+        "basic_shapes_train_default/3": 1.7340353325262938e-11,
+        "basic_shapes_train_default/4": 1.319956912678615e-09,
+        "basic_shapes_train_default/5": 1.6743524822381371e-09,
+        "basic_shapes_train_default/6": 6.543074126468957e-09
+      },
+      "ratios": {
+        "replay_coupled/8/0": 3.581080594243271e-05,
+        "replay_coupled/8/1": 0.7909320326386174,
+        "replay_coupled/8/2": 0.0017208197531708928,
+        "replay_coupled/8/3": 0.7986063610587735,
+        "replay_coupled/8/4": 0.02324286845721239,
+        "replay_legacy_plane/8/0": 3.581080594243271e-05,
+        "replay_legacy_plane/8/1": 1.3228915339787657e-07,
+        "replay_legacy_plane/8/2": 0.0017208197531708928,
+        "replay_legacy_plane/8/3": 1.0,
+        "replay_legacy_plane/8/4": 0.02324286845721239,
+        "vbd.example_cable_twist_transfer/refined_validation/0": 9.925273795405078e-05,
+        "vbd.example_cable_twist_transfer/refined_validation/1": 3.8125353160958775e-05,
+        "vbd.example_cable_twist_transfer/refined_validation/2": 0.010164015305074343,
+        "softbody.example_softbody_hanging/refined_validation/0": 0.0001847619959111091,
+        "softbody.example_softbody_hanging/refined_validation/1": 5.900042736780205e-05,
+        "softbody.example_softbody_hanging/refined_validation/2": 2.1555632394772615e-06,
+        "softbody.example_softbody_hanging/refined_validation/3": 9.465153621094022e-07,
+        "vbd.example_cloth_stiff_material_hanging/qualified_validation/0": 1.0,
+        "basic.example_basic_dzhanibekov/qualified_validation/0": 1.0911831945436019e-09,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/0": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/1": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/2": 1.0,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/3": 9.346787290901807e-07,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/4": 3.4193721071476323e-06,
+        "vbd.example_cable_bend_twist_analytic/refined_validation/5": 7.72224405984403e-06,
+        "rigid_contact_train_default/0": 0.0002317055711023653,
+        "rigid_contact_train_default/1": 2.2826039850401753e-07,
+        "rigid_contact_train_default/2": 1.063986462738801e-08,
+        "rigid_contact_train_default/3": 1.563319812665476e-08,
+        "rigid_contact_train_default/4": 1.2098004799568869e-08,
+        "rigid_contact_train_default/5": 3.160033692326589e-07,
+        "balance_bird_train_default/0": 0.00013610820589459021,
+        "domino_spiral_train_default/0": 0.003082543054292847,
+        "domino_spiral_train_default/1": 0.0023884546221371976,
+        "domino_spiral_train_default/2": 0.002080615771514827,
+        "domino_spiral_train_default/3": 0.004084191414879411,
+        "domino_spiral_train_default/4": 0.004339403982765667,
+        "domino_spiral_train_default/5": 0.004717323947337766,
+        "domino_spiral_train_default/6": 0.004015849870418542,
+        "domino_spiral_train_default/7": 0.007026186805036638,
+        "domino_spiral_train_default/8": 0.00511529819656966,
+        "domino_spiral_train_default/9": 0.0070001467476182135,
+        "domino_spiral_train_default/10": 0.008788873378763624,
+        "domino_spiral_train_default/11": 0.02256684722861183,
+        "domino_spiral_train_default/12": 0.045296916951555535,
+        "domino_spiral_train_default/13": 0.027363994232337437,
+        "domino_spiral_train_default/14": 0.010968172248628526,
+        "domino_spiral_train_default/15": 0.006403522507366322,
+        "domino_spiral_train_default/16": 0.08702417773502326,
+        "domino_spiral_train_default/17": 0.0038545750578081878,
+        "domino_spiral_train_default/18": 0.0011543593249386196,
+        "domino_spiral_train_default/19": 0.0006870504651212418,
+        "domino_spiral_train_default/20": 0.00047767306600652335,
+        "domino_spiral_train_default/21": 6.132195532853108e-07,
+        "domino_spiral_train_default/22": 2.242481869713525e-07,
+        "domino_spiral_train_default/23": 3.648657510660101e-07,
+        "domino_spiral_train_default/24": 2.6573870804065824e-07,
+        "domino_spiral_train_default/25": 3.215022036000528e-07,
+        "domino_spiral_train_default/26": 2.2673881126262986e-08,
+        "domino_spiral_train_default/27": 6.467348760796185e-07,
+        "domino_spiral_train_default/28": 1.9840661737133003e-07,
+        "domino_spiral_train_default/29": 6.95385091769706e-08,
+        "basic_shapes_train_default/0": 4.339455967631812e-08,
+        "basic_shapes_train_default/1": 6.561564276619877e-07,
+        "basic_shapes_train_default/2": 4.997571378683504e-08,
+        "basic_shapes_train_default/3": 1.7340353325262939e-07,
+        "basic_shapes_train_default/4": 1.319956912678615e-05,
+        "basic_shapes_train_default/5": 1.674352482238137e-05,
+        "basic_shapes_train_default/6": 6.543074126468957e-05
+      },
+      "score": 1.0000004170170183,
+      "eligible": true
+    }
+  ],
+  "trainable_parameter_names": [
+    "protected_response.coarse_response.readout.weight",
+    "protected_response.coarse_response.readout.bias"
+  ],
+  "implementation_sha256": {
+    "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "heterogeneous_backbone.py": "1c14279b8ca723da22f430d12a4b46dca873dca5e6a7967f3694d896611df3a7",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+    "reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "official.py": "9bdc1206216866b7bdc09f3d118ef9c3f0641e375c6b6662693d094d1da4e356",
+    "hierarchical_response.py": "9c3498ffef95d3f8e89371711d4e98baf42ae97e882eb3a4e5b46971706b45ed",
+    "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "official_inference.py": "d262d6c72cfdc6109547389d944619b00ece5ea9f35f109d40f3cb50bc447e9e",
+    "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "vector_response.py": "a4c7d4985dc9bf3afbf9d4c67702c59a666e4ccc3a823cbcbff370db4499da10",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "mixed_metric.py": "612cae862a647b6dee1d86b3071b04617d8b6ec9963a4398b42ea7f226b30c16",
+    "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "mixed_state.py": "5add57f653476bb387ae95bb70a8dfc769d7cfed7f09c528de0df1c15cbc7939",
+    "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "rigid_contact_runtime.py": "6011779fd6f8f382bec4e79010aa96db5534ec05815b93ff0f0a1f712bd7b2d8",
+    "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+    "rod_adapter.py": "f80c6782a0f5c3aff6ad3568985f690cf01639d4f89170ac6104979256e25550",
+    "rigid_contact_system.py": "c6c6e82a5c860ab62ae967baa0fe230e125efb55f75372995da86a23b295e16d",
+    "constitutive_coarse.py": "b23bd33fa3a7eaa1e4f7acdaa3432822d0a2ad8999bf8d3c78b7b6cf5f1b818d",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "mixed_solver.py": "9fdaf53d12d558ba27c99d156156a4e281cb5ad454883aa6811de4df9a4a9efa",
+    "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "rigid_contact_scene.py": "e794ebb5627684fdec9cdacbf347ad97c7178d0f8b64cafb5bc06af449724a8b",
+    "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "material_damping.py": "0085c123f875fc51682e49a777489ab4c03552c51bf5875ef8e141c6021b3a15",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "adapters.py": "45d0f50529d43eae5f2d8477611dd5a715be272852c8b35c5a170dd725ade462",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+    "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_collision.py": "8c09420703f70a987597f27ab66904d370621046f837521671f0e732acfefcf1",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+    "rigid_contact_solver.py": "c6624e2dffb813f131ace5f8509459b32b14a6cf5458a321558f463fa39ad14c",
+    "math3d.py": "3c51bf6b357723e1897927514cb52250050fd302494e66ae268b681a817d99a6",
+    "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "protected_response.py": "302765b9a2626ead40ba2ccc559ab424ce790cc6a0159adbe1b7ad41383d89eb",
+    "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "mixed_physics.py": "38eae86f2b27d4c48a4fb4faf18c0687a184eb381212e319eed2662a3f74510e"
+  },
+  "config": {
+    "name": "shared_contact_suite_v23",
+    "seed": 20261101,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "/home/oem/code/worldparticle/reports/shared_contact_suite_v23",
+    "checkpoint_dir": "/home/oem/code/worldparticle/checkpoints/shared_contact_suite_v23",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true,
+      "protected_learning": true,
+      "protected_width": 32,
+      "protected_factor_bound": 0.4,
+      "protected_inverse_replacement": true,
+      "protected_inverse_ridge": 1e-08,
+      "protected_vector_ports": true,
+      "shared_hierarchy": true,
+      "maximum_super_tokens": 128,
+      "shared_constitutive_coarse": true,
+      "constitutive_coarse_scope": "active_contact",
+      "rigid_contact_singleton_fast_path": true
+    },
+    "training": {
+      "steps": 144,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 0.0001,
+      "validation_interval": 72,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 3600,
+      "batch_seed": 20261108,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "protected_response.coarse_response."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false,
+      "validation_windows_by_demo": {
+        "vbd.example_cable_twist_transfer": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        },
+        "vbd.example_cable_bend_twist_analytic": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        }
+      },
+      "validation_selection": {
+        "maximum_relative_increase": 0.05,
+        "absolute_floor": 0.0001
+      },
+      "record_sample_history": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Derived from this run and selected-checkpoint sampling counts. All 51 demos are integration targets; unsupported operators are never silently removed.",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Qualified same-h multi-type and analytic rod reference pairs listed in data_manifest.json, plus prior transfer and finite mixed replay. Preliminary trajectory admission, not full P1 certification.",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Frozen physical H and physical coarse Q; scalar encoder and factor gradients are retained. Not an exact full-physics derivative.",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Development follow-up to the 64-update full-response validation regression: preserve every inherited v19 parameter and train only the new hierarchy and carrier transport. Same data, 128 updates, seed, window selection and frozen per-object 5% caps. Start again from the untrained zero augmentation; no blind test observed.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "Four predeclared 0.2s transfer windows cover startup, ramp end, hold and terminal phases; 12 single-step checks span the full validation episode. Full autoregressive tasks and held-out material are separate.",
+      "protected_response": "Six directional proposal/propagation/velocity columns, per-column inverse-metric scaling, rank mask and shared projected inverse gate.",
+      "factor_budget": "At most 6x6 projected inverse solves and local factors; physical Q has at most 12 columns. No global dynamics matrix or convergence loop.",
+      "experimental_comparison": "Sequential architecture/curriculum development; prior full-response attempt must be archived and total optimizer usage reported separately. No matched-total-budget architecture claim.",
+      "acceptance": "Architecture expansion experiment. Reserved dynamic relation kinds do not admit missing physics/history/geometry or external solver operators.",
+      "input_normalization": "Material energy divided by local mobile mass times L^2/dt^2; inverse conditioning already dimensionless because W=h M^-1/2. Inactive numerical padding excluded. Encoding covariance is separate from whole-solver covariance.",
+      "validation_selection": "Per-object mixed/new-official endpoint or mean of the four rod-window endpoints, with predeclared 5% regression caps. No individual-window or full-trajectory guarantee.",
+      "physical_vector_control": "Same six vector columns with unit shapes and prescribed near-unit metric gate, no NN calls. Compare separately from zero-gate physical baseline.",
+      "test_isolation": "Old material1.33 and mixed09 are development. Newly frozen held-out materials are separate from optimizer and selection.",
+      "default_promoted": false,
+      "shared_hierarchy": "Four type tokenizers, material/relation FiLM, three shared coarse attention blocks and two full-resolution cross decoders with hyperedge bypass. Only latent features merge; inherited physical/vector response budgets remain unchanged.",
+      "vector_transport": "Invariant tiled full-resolution carrier attention adds remote directions into existing nonzero port columns, with zero-initialized bounded polar/axial gains. Same root-preserving inverse and <=6x6 solve budget. Quadratic pair arithmetic is reported, not claimed linear.",
+      "completed_updates": 128,
+      "selected_update": 64
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_contact_suite_v22/shared_strict.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "captured_replay_layouts": 7,
+  "shared_gradient_storage_verified": true,
+  "completed_updates": 144,
+  "sampled_updates": {
+    "replay_coupled/0": 3,
+    "replay_coupled/1": 4,
+    "replay_coupled/2": 2,
+    "replay_coupled/3": 6,
+    "replay_coupled/4": 3,
+    "replay_coupled/5": 7,
+    "replay_coupled/6": 1,
+    "replay_coupled/7": 4,
+    "replay_legacy_plane/0": 2,
+    "replay_legacy_plane/1": 4,
+    "replay_legacy_plane/2": 7,
+    "replay_legacy_plane/3": 3,
+    "replay_legacy_plane/4": 4,
+    "replay_legacy_plane/5": 3,
+    "replay_legacy_plane/6": 4,
+    "replay_legacy_plane/7": 8,
+    "vbd.example_cable_twist_transfer/refined_train": 5,
+    "vbd.example_cable_twist_transfer/refined_train_extra": 3,
+    "softbody.example_softbody_hanging/refined_train": 3,
+    "softbody.example_softbody_hanging/refined_train_extra": 4,
+    "vbd.example_cloth_stiff_material_hanging/qualified_train": 5,
+    "vbd.example_cloth_stiff_material_hanging/qualified_train_extra": 3,
+    "basic.example_basic_dzhanibekov/qualified_train": 5,
+    "basic.example_basic_dzhanibekov/qualified_train_extra": 1,
+    "vbd.example_cable_bend_twist_analytic/refined_train": 4,
+    "vbd.example_cable_bend_twist_analytic/refined_train_extra": 4,
+    "rigid_contact_train_default": 13,
+    "balance_bird_train_default": 13,
+    "domino_spiral_train_default": 7,
+    "basic_shapes_train_default": 9
+  },
+  "selected_checkpoint_sampled_updates": {
+    "replay_coupled/0": 0,
+    "replay_coupled/1": 0,
+    "replay_coupled/2": 0,
+    "replay_coupled/3": 0,
+    "replay_coupled/4": 0,
+    "replay_coupled/5": 0,
+    "replay_coupled/6": 0,
+    "replay_coupled/7": 0,
+    "replay_legacy_plane/0": 0,
+    "replay_legacy_plane/1": 0,
+    "replay_legacy_plane/2": 0,
+    "replay_legacy_plane/3": 0,
+    "replay_legacy_plane/4": 0,
+    "replay_legacy_plane/5": 0,
+    "replay_legacy_plane/6": 0,
+    "replay_legacy_plane/7": 0,
+    "vbd.example_cable_twist_transfer/refined_train": 0,
+    "vbd.example_cable_twist_transfer/refined_train_extra": 0,
+    "softbody.example_softbody_hanging/refined_train": 0,
+    "softbody.example_softbody_hanging/refined_train_extra": 0,
+    "vbd.example_cloth_stiff_material_hanging/qualified_train": 0,
+    "vbd.example_cloth_stiff_material_hanging/qualified_train_extra": 0,
+    "basic.example_basic_dzhanibekov/qualified_train": 0,
+    "basic.example_basic_dzhanibekov/qualified_train_extra": 0,
+    "vbd.example_cable_bend_twist_analytic/refined_train": 0,
+    "vbd.example_cable_bend_twist_analytic/refined_train_extra": 0,
+    "rigid_contact_train_default": 0,
+    "balance_bird_train_default": 0,
+    "domino_spiral_train_default": 0,
+    "basic_shapes_train_default": 0
+  },
+  "seconds": 270.5512058660388,
+  "best_relative_validation_score": 1.0,
+  "inherited_parameters_unchanged": true
+}

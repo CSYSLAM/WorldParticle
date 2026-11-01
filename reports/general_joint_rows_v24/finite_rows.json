@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "joint_cases": 30,
+  "coordinate_modes": [
+    "BALL",
+    "REVOLUTE",
+    "PRISMATIC",
+    "D6_2_ANGULAR",
+    "D6_3_ANGULAR"
+  ],
+  "energy_gradient_max_error": 2.1316282072803006e-14,
+  "directional_derivative_error": 4.857852786699368e-09,
+  "gn_symmetry_max_error": 1.1368683772161603e-13,
+  "gn_minimum_eigenvalue": -4.2933767804274176e-13,
+  "internal_force_max_error": 0.0,
+  "internal_moment_max_error": 7.105427357601002e-15,
+  "disabled_force_and_metric_zero": true,
+  "infinite_absent_limits_checked": true,
+  "winding_radians": 59.69026041820407,
+  "winding_max_error": 1.9966250874858815e-12,
+  "operator_sha256": "f80869ad29a6dbfac224427b237005815ab3fe9632d32d510a73f5b3b48e8278",
+  "training_updates": 0,
+  "scope": "Local objective finite-material rows only; no model export, solver integration, history commit/rollback, source discretization equivalence, native task or new training coverage claimed."
+}

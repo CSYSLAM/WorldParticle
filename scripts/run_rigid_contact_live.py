@@ -94,6 +94,8 @@ def main():
     pose=wp.to_torch(example.state_0.body_q).detach().cpu().tolist()
     report={'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'demo':args.demo,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(raw).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'training_status':'UNTRAINED_CONTACT_TRANSFER','learning_enabled':not args.disable_learning,'test_final':final_test,'collision_queries':solver.oracle.queries,'final_body_origin_poses':pose,'trace':trace,'solver_configuration':metadata['solver_configuration'],'arguments':authored_args}
     report['implementation_sha256']=implementation
+    contact_key='rigid_contact_train_default' if args.demo=='vbd.example_vbd_rigid_rigid_contact' else args.demo.split('.')[-1].removeprefix('example_')+'_train_default'
+    if stored.get('sampled_updates',{}).get(contact_key,0)>0:report['training_status']='SAMPLED_IN_SHARED_HEAD_CALIBRATION'
     report['applied_parameters']={'contact_stiffness':args.contact_stiffness,'contact_damping':args.contact_damping,'friction':args.friction}
     trajectory_path=args.report.with_suffix('.npz');trajectory_path.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(trajectory_path,**{key:np.stack([getattr(s,key)[0,:scene.world].cpu().numpy() for s in trajectory]) for key in ('x','q','v','omega')})

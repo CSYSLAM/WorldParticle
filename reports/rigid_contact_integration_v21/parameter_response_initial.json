@@ -1,0 +1,46 @@
+{
+  "status": "PARAMETER_RESPONSE_OBSERVED",
+  "cases": [
+    {
+      "case": "friction_zero_90",
+      "status": "INFERENCE_EXECUTED",
+      "original_final_assertion": "PASS",
+      "physical_substeps": 450,
+      "parameters": {
+        "contact_stiffness": null,
+        "contact_damping": null,
+        "friction": 0.0
+      },
+      "max_com_path_change_m_by_shape": [
+        8.486133934646389e-05,
+        0.003775906575734591,
+        0.00964304554971959,
+        3.16890631886374e-07,
+        0.08015411120213432,
+        0.07546272265165778
+      ],
+      "min_contact_normal_physical_separation_m": -0.0029851219704329843
+    },
+    {
+      "case": "stiffness_300_90",
+      "status": "INFERENCE_EXECUTED",
+      "original_final_assertion": "PASS",
+      "physical_substeps": 450,
+      "parameters": {
+        "contact_stiffness": 300.0,
+        "contact_damping": null,
+        "friction": null
+      },
+      "max_com_path_change_m_by_shape": [
+        0.0003132433086177346,
+        0.01623558738212192,
+        0.11461034417152405,
+        0.1048644781112751,
+        0.19398686289787292,
+        0.130644422387649
+      ],
+      "min_contact_normal_physical_separation_m": -0.018831501111475774
+    }
+  ],
+  "scope": "Baseline and two parameter overrides each use the zero-initialized/inherited shared response. These are untrained development controls, not held-out trained parameter generalization or an exact distance/CCD certificate."
+}

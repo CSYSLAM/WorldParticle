@@ -1,0 +1,4420 @@
+{
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "demo": "basic.example_basic_shapes",
+  "frames": 120,
+  "physical_substeps": 600,
+  "physical_seconds": 1.2,
+  "seconds": 40.055816781008616,
+  "dt": 0.002,
+  "checkpoint_sha256": "24028041850a35e67784b0fc46bc787eb9edae811558c84be17f9c3d8e0adddb",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "training_status": "UNTRAINED_CONTACT_TRANSFER",
+  "learning_enabled": true,
+  "test_final": "PASS",
+  "collision_queries": 600,
+  "final_body_origin_poses": [
+    [
+      0.0,
+      -2.0,
+      0.499948650598526,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      -6.0,
+      0.2499743402004242,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.999950110912323,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      9.973351800727888e-19,
+      -4.0,
+      0.599980354309082,
+      0.0,
+      -2.3428017286477076e-18,
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      2.0,
+      0.24999143183231354,
+      -2.088175769451861e-12,
+      0.0,
+      0.0,
+      1.0
+    ],
+    [
+      -0.010506069287657738,
+      4.000119686126709,
+      0.020852364599704742,
+      0.5032386183738708,
+      0.5324476361274719,
+      0.47148698568344116,
+      0.4908669888973236
+    ],
+    [
+      0.019165636971592903,
+      5.986082077026367,
+      0.59999018907547,
+      7.501236041207449e-07,
+      2.1426187686302e-06,
+      0.0003458576975390315,
+      0.9999999403953552
+    ]
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 2,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 3,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 4,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 5,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 6,
+      "contacts": 55,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 7,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 8,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 9,
+      "contacts": 55,
+      "minimum_separation": 0.7237177158071222,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 10,
+      "contacts": 55,
+      "minimum_separation": 0.7237176548450388,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 11,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 12,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767691856,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 13,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 14,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 15,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 16,
+      "contacts": 55,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 17,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 18,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 19,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 20,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 21,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 22,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 23,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 24,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 25,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 26,
+      "contacts": 55,
+      "minimum_separation": 0.7237176548450388,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 27,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 28,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 29,
+      "contacts": 55,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 30,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767691856,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 31,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 32,
+      "contacts": 55,
+      "minimum_separation": 0.7237176548450388,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 33,
+      "contacts": 55,
+      "minimum_separation": 0.7237177158071222,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 34,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 35,
+      "contacts": 55,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 2
+    },
+    {
+      "step": 36,
+      "contacts": 56,
+      "minimum_separation": 0.7237177158071222,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 37,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 38,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 39,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 40,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 41,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 42,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 43,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 44,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 45,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 46,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 47,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 48,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 49,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 50,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 51,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 52,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 53,
+      "contacts": 56,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 54,
+      "contacts": 56,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 55,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 56,
+      "contacts": 56,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 3
+    },
+    {
+      "step": 57,
+      "contacts": 57,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 58,
+      "contacts": 57,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 59,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 60,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767691856,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 61,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 62,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692053,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 63,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 64,
+      "contacts": 57,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 65,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881682,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 66,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 67,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 68,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 69,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 70,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 71,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 72,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 73,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 74,
+      "contacts": 57,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 75,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 76,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 77,
+      "contacts": 57,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 78,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 79,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 80,
+      "contacts": 57,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 81,
+      "contacts": 57,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 82,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 83,
+      "contacts": 57,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 84,
+      "contacts": 57,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 4
+    },
+    {
+      "step": 85,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 86,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 87,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 88,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 89,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 90,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 91,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 92,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 93,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 94,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 95,
+      "contacts": 62,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 96,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 97,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 98,
+      "contacts": 62,
+      "minimum_separation": 0.7237177158071223,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 99,
+      "contacts": 62,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 100,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 101,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 102,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 103,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 104,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 105,
+      "contacts": 62,
+      "minimum_separation": 0.7237176548450389,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 106,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 107,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 108,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 109,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 110,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767691857,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 111,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 112,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 113,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 114,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 115,
+      "contacts": 62,
+      "minimum_separation": 0.7237176548450388,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 116,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 117,
+      "contacts": 62,
+      "minimum_separation": 0.7237177767692056,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 118,
+      "contacts": 62,
+      "minimum_separation": 0.7237177462881683,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 119,
+      "contacts": 62,
+      "minimum_separation": 0.7198264843235016,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 120,
+      "contacts": 62,
+      "minimum_separation": 0.7151178165683747,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 121,
+      "contacts": 62,
+      "minimum_separation": 0.710369809747696,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 122,
+      "contacts": 62,
+      "minimum_separation": 0.7055824638614654,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 123,
+      "contacts": 62,
+      "minimum_separation": 0.7007560173282623,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 124,
+      "contacts": 62,
+      "minimum_separation": 0.6958902317295075,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 125,
+      "contacts": 62,
+      "minimum_separation": 0.690985196472168,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 126,
+      "contacts": 62,
+      "minimum_separation": 0.6860409711608888,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 127,
+      "contacts": 62,
+      "minimum_separation": 0.6810575259933471,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 128,
+      "contacts": 62,
+      "minimum_separation": 0.6760348609695435,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 129,
+      "contacts": 62,
+      "minimum_separation": 0.670972856880188,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 130,
+      "contacts": 62,
+      "minimum_separation": 0.6658716329345704,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 131,
+      "contacts": 62,
+      "minimum_separation": 0.6607311891326904,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 132,
+      "contacts": 62,
+      "minimum_separation": 0.6555515254745483,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 133,
+      "contacts": 62,
+      "minimum_separation": 0.6503326419601441,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 134,
+      "contacts": 62,
+      "minimum_separation": 0.6450745385894776,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 135,
+      "contacts": 62,
+      "minimum_separation": 0.6397770961532594,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 136,
+      "contacts": 62,
+      "minimum_separation": 0.6344404338607788,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 137,
+      "contacts": 62,
+      "minimum_separation": 0.6290645517120361,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 138,
+      "contacts": 62,
+      "minimum_separation": 0.6236494497070313,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 139,
+      "contacts": 62,
+      "minimum_separation": 0.6181951278457642,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 140,
+      "contacts": 62,
+      "minimum_separation": 0.612701586128235,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 141,
+      "contacts": 62,
+      "minimum_separation": 0.6071687053451538,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 142,
+      "contacts": 62,
+      "minimum_separation": 0.6015966047058106,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 143,
+      "contacts": 62,
+      "minimum_separation": 0.5959852842102051,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 144,
+      "contacts": 62,
+      "minimum_separation": 0.5903347438583375,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 145,
+      "contacts": 62,
+      "minimum_separation": 0.5846449836502075,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 146,
+      "contacts": 62,
+      "minimum_separation": 0.5789160035858154,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 147,
+      "contacts": 62,
+      "minimum_separation": 0.5731476844558716,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 148,
+      "contacts": 62,
+      "minimum_separation": 0.5673401454696656,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 149,
+      "contacts": 62,
+      "minimum_separation": 0.5614933866271974,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 150,
+      "contacts": 62,
+      "minimum_separation": 0.5556074079284667,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 151,
+      "contacts": 62,
+      "minimum_separation": 0.5496822093734741,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 152,
+      "contacts": 62,
+      "minimum_separation": 0.5437177909622193,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 153,
+      "contacts": 62,
+      "minimum_separation": 0.5377140334854127,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 154,
+      "contacts": 62,
+      "minimum_separation": 0.5316710561523439,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 155,
+      "contacts": 62,
+      "minimum_separation": 0.5255888589630127,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 156,
+      "contacts": 62,
+      "minimum_separation": 0.5194674419174194,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 157,
+      "contacts": 62,
+      "minimum_separation": 0.513306805015564,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 158,
+      "contacts": 62,
+      "minimum_separation": 0.5071069482574464,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 159,
+      "contacts": 62,
+      "minimum_separation": 0.5008677524337768,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 160,
+      "contacts": 62,
+      "minimum_separation": 0.4945893367538452,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 161,
+      "contacts": 62,
+      "minimum_separation": 0.4882717012176514,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 162,
+      "contacts": 62,
+      "minimum_separation": 0.4819148458251954,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 163,
+      "contacts": 62,
+      "minimum_separation": 0.4755187705764772,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 164,
+      "contacts": 62,
+      "minimum_separation": 0.46908347547149654,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 165,
+      "contacts": 62,
+      "minimum_separation": 0.46260884130096436,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 166,
+      "contacts": 62,
+      "minimum_separation": 0.45609498727416997,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 167,
+      "contacts": 62,
+      "minimum_separation": 0.4495419133911134,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 168,
+      "contacts": 62,
+      "minimum_separation": 0.4429496196517946,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 169,
+      "contacts": 62,
+      "minimum_separation": 0.43631810605621335,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 170,
+      "contacts": 62,
+      "minimum_separation": 0.42964737260437014,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 171,
+      "contacts": 62,
+      "minimum_separation": 0.42293730008697517,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 172,
+      "contacts": 62,
+      "minimum_separation": 0.416188007713318,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 173,
+      "contacts": 62,
+      "minimum_separation": 0.4093994954833984,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 174,
+      "contacts": 62,
+      "minimum_separation": 0.4025717633972168,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 175,
+      "contacts": 62,
+      "minimum_separation": 0.395704811454773,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 176,
+      "contacts": 62,
+      "minimum_separation": 0.388798639656067,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 177,
+      "contacts": 62,
+      "minimum_separation": 0.3818531287918092,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 178,
+      "contacts": 62,
+      "minimum_separation": 0.374868398071289,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 179,
+      "contacts": 62,
+      "minimum_separation": 0.36784444749450684,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 180,
+      "contacts": 62,
+      "minimum_separation": 0.36078127706146246,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 181,
+      "contacts": 62,
+      "minimum_separation": 0.35367888677215586,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 182,
+      "contacts": 62,
+      "minimum_separation": 0.34653727662658684,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 183,
+      "contacts": 62,
+      "minimum_separation": 0.3393563274154663,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 184,
+      "contacts": 62,
+      "minimum_separation": 0.3321361583480835,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 185,
+      "contacts": 62,
+      "minimum_separation": 0.32487676942443855,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 186,
+      "contacts": 62,
+      "minimum_separation": 0.31757816064453137,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 187,
+      "contacts": 62,
+      "minimum_separation": 0.31024033200836176,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 188,
+      "contacts": 62,
+      "minimum_separation": 0.30286328351593017,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 189,
+      "contacts": 62,
+      "minimum_separation": 0.2954468959579468,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 190,
+      "contacts": 62,
+      "minimum_separation": 0.28799128854370126,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 191,
+      "contacts": 62,
+      "minimum_separation": 0.2804964612731935,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 192,
+      "contacts": 62,
+      "minimum_separation": 0.2729624141464233,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 193,
+      "contacts": 62,
+      "minimum_separation": 0.2653891471633911,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 194,
+      "contacts": 62,
+      "minimum_separation": 0.25777666032409674,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 195,
+      "contacts": 62,
+      "minimum_separation": 0.2501248344192506,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 196,
+      "contacts": 62,
+      "minimum_separation": 0.24243378865814202,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 197,
+      "contacts": 62,
+      "minimum_separation": 0.23470352304077147,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 198,
+      "contacts": 62,
+      "minimum_separation": 0.2269340375671387,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 199,
+      "contacts": 62,
+      "minimum_separation": 0.21912533223724373,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 200,
+      "contacts": 62,
+      "minimum_separation": 0.21127740705108655,
+      "min_alpha": 1.0,
+      "graph_generation": 5
+    },
+    {
+      "step": 201,
+      "contacts": 63,
+      "minimum_separation": 0.2033901427993774,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 202,
+      "contacts": 63,
+      "minimum_separation": 0.19546365869140625,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 203,
+      "contacts": 63,
+      "minimum_separation": 0.1874979547271729,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 204,
+      "contacts": 63,
+      "minimum_separation": 0.17949303090667734,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 205,
+      "contacts": 63,
+      "minimum_separation": 0.17144888675308234,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 206,
+      "contacts": 63,
+      "minimum_separation": 0.16336552322006237,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 207,
+      "contacts": 63,
+      "minimum_separation": 0.15524282062149042,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 208,
+      "contacts": 63,
+      "minimum_separation": 0.14708089816665648,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 209,
+      "contacts": 63,
+      "minimum_separation": 0.13887975585556034,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 210,
+      "contacts": 63,
+      "minimum_separation": 0.130639393688202,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 211,
+      "contacts": 63,
+      "minimum_separation": 0.12235981166458143,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 212,
+      "contacts": 63,
+      "minimum_separation": 0.1140408905754089,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 213,
+      "contacts": 63,
+      "minimum_separation": 0.10568274962997437,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 214,
+      "contacts": 63,
+      "minimum_separation": 0.09728538882827764,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 215,
+      "contacts": 63,
+      "minimum_separation": 0.0888488081703187,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 216,
+      "contacts": 63,
+      "minimum_separation": 0.08037300765609734,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 217,
+      "contacts": 63,
+      "minimum_separation": 0.07185798728561399,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 218,
+      "contacts": 63,
+      "minimum_separation": 0.06330362784957888,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 219,
+      "contacts": 63,
+      "minimum_separation": 0.054710048557281565,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 220,
+      "contacts": 63,
+      "minimum_separation": 0.04607724940872204,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 221,
+      "contacts": 63,
+      "minimum_separation": 0.03740523040390009,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 222,
+      "contacts": 63,
+      "minimum_separation": 0.028693991542816155,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 223,
+      "contacts": 63,
+      "minimum_separation": 0.01994353282547001,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 224,
+      "contacts": 63,
+      "minimum_separation": 0.01115373504257211,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 225,
+      "contacts": 63,
+      "minimum_separation": 0.002324717403412002,
+      "min_alpha": 1.0,
+      "graph_generation": 6
+    },
+    {
+      "step": 226,
+      "contacts": 63,
+      "minimum_separation": -0.0005316726734048149,
+      "min_alpha": 1.0,
+      "graph_generation": 7
+    },
+    {
+      "step": 227,
+      "contacts": 63,
+      "minimum_separation": -0.0011929029053625584,
+      "min_alpha": 1.0,
+      "graph_generation": 7
+    },
+    {
+      "step": 228,
+      "contacts": 63,
+      "minimum_separation": -0.0010602705585909256,
+      "min_alpha": 1.0,
+      "graph_generation": 7
+    },
+    {
+      "step": 229,
+      "contacts": 63,
+      "minimum_separation": -0.0005417010821890944,
+      "min_alpha": 1.0,
+      "graph_generation": 7
+    },
+    {
+      "step": 230,
+      "contacts": 63,
+      "minimum_separation": -3.4950978848868886e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 7
+    },
+    {
+      "step": 231,
+      "contacts": 67,
+      "minimum_separation": 0.0004325677165986086,
+      "min_alpha": 1.0,
+      "graph_generation": 8
+    },
+    {
+      "step": 232,
+      "contacts": 69,
+      "minimum_separation": 0.00086086654758466,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 233,
+      "contacts": 69,
+      "minimum_separation": 0.0012498263130187315,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 234,
+      "contacts": 69,
+      "minimum_separation": 0.001599566222190818,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 235,
+      "contacts": 69,
+      "minimum_separation": 0.0019100862751006975,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 236,
+      "contacts": 69,
+      "minimum_separation": 0.00218138647174837,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 237,
+      "contacts": 69,
+      "minimum_separation": 0.0024134668121338354,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 238,
+      "contacts": 69,
+      "minimum_separation": 0.002606327296257094,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 239,
+      "contacts": 69,
+      "minimum_separation": 0.0027598487148285944,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 240,
+      "contacts": 69,
+      "minimum_separation": 0.002874150277137888,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 241,
+      "contacts": 69,
+      "minimum_separation": 0.0029492319831847524,
+      "min_alpha": 1.0,
+      "graph_generation": 9
+    },
+    {
+      "step": 242,
+      "contacts": 71,
+      "minimum_separation": 0.002985093832969632,
+      "min_alpha": 1.0,
+      "graph_generation": 10
+    },
+    {
+      "step": 243,
+      "contacts": 72,
+      "minimum_separation": 0.0029817358264923044,
+      "min_alpha": 1.0,
+      "graph_generation": 11
+    },
+    {
+      "step": 244,
+      "contacts": 72,
+      "minimum_separation": 0.002939157964684025,
+      "min_alpha": 1.0,
+      "graph_generation": 11
+    },
+    {
+      "step": 245,
+      "contacts": 73,
+      "minimum_separation": 0.00285724103918672,
+      "min_alpha": 1.0,
+      "graph_generation": 12
+    },
+    {
+      "step": 246,
+      "contacts": 74,
+      "minimum_separation": 0.0027361042583584627,
+      "min_alpha": 1.0,
+      "graph_generation": 13
+    },
+    {
+      "step": 247,
+      "contacts": 74,
+      "minimum_separation": 0.0025757476175427563,
+      "min_alpha": 1.0,
+      "graph_generation": 13
+    },
+    {
+      "step": 248,
+      "contacts": 75,
+      "minimum_separation": 0.0023761711279153275,
+      "min_alpha": 1.0,
+      "graph_generation": 14
+    },
+    {
+      "step": 249,
+      "contacts": 77,
+      "minimum_separation": 0.002137374774575207,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 250,
+      "contacts": 77,
+      "minimum_separation": 0.0018593585649728794,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 251,
+      "contacts": 77,
+      "minimum_separation": 0.0015420033047199855,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 252,
+      "contacts": 77,
+      "minimum_separation": 0.001185428173303693,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 253,
+      "contacts": 77,
+      "minimum_separation": 0.0007896331856251937,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 254,
+      "contacts": 77,
+      "minimum_separation": 0.00035461834168448725,
+      "min_alpha": 1.0,
+      "graph_generation": 15
+    },
+    {
+      "step": 255,
+      "contacts": 77,
+      "minimum_separation": -7.262601989033168e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 19
+    },
+    {
+      "step": 256,
+      "contacts": 78,
+      "minimum_separation": -0.00018186377072537674,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 257,
+      "contacts": 78,
+      "minimum_separation": -0.0001833460762756811,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 258,
+      "contacts": 78,
+      "minimum_separation": -0.0001255133548427878,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 259,
+      "contacts": 78,
+      "minimum_separation": -5.9915156962686567e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 260,
+      "contacts": 78,
+      "minimum_separation": -1.8786617587807086e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 261,
+      "contacts": 78,
+      "minimum_separation": -9.468494573061648e-06,
+      "min_alpha": 1.0,
+      "graph_generation": 20
+    },
+    {
+      "step": 262,
+      "contacts": 79,
+      "minimum_separation": -1.5479008289354113e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 21
+    },
+    {
+      "step": 263,
+      "contacts": 79,
+      "minimum_separation": -2.4323036267204223e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 21
+    },
+    {
+      "step": 264,
+      "contacts": 79,
+      "minimum_separation": -3.205100259917604e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 21
+    },
+    {
+      "step": 265,
+      "contacts": 86,
+      "minimum_separation": -3.788553614902934e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 22
+    },
+    {
+      "step": 266,
+      "contacts": 86,
+      "minimum_separation": -4.1983936414191625e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 22
+    },
+    {
+      "step": 267,
+      "contacts": 87,
+      "minimum_separation": -0.0026335478086473296,
+      "min_alpha": 1.0,
+      "graph_generation": 26
+    },
+    {
+      "step": 268,
+      "contacts": 87,
+      "minimum_separation": -0.0031354559578489205,
+      "min_alpha": 1.0,
+      "graph_generation": 27
+    },
+    {
+      "step": 269,
+      "contacts": 88,
+      "minimum_separation": -0.0012314143267970756,
+      "min_alpha": 1.0,
+      "graph_generation": 28
+    },
+    {
+      "step": 270,
+      "contacts": 87,
+      "minimum_separation": -4.8521499994902406e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 29
+    },
+    {
+      "step": 271,
+      "contacts": 87,
+      "minimum_separation": -4.9022627778061434e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 29
+    },
+    {
+      "step": 272,
+      "contacts": 87,
+      "minimum_separation": -4.93259462995832e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 29
+    },
+    {
+      "step": 273,
+      "contacts": 87,
+      "minimum_separation": -4.9561938735620537e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 29
+    },
+    {
+      "step": 274,
+      "contacts": 88,
+      "minimum_separation": -4.971767329209342e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 30
+    },
+    {
+      "step": 275,
+      "contacts": 88,
+      "minimum_separation": -4.978968984692411e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 30
+    },
+    {
+      "step": 276,
+      "contacts": 88,
+      "minimum_separation": -4.982413265863794e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 30
+    },
+    {
+      "step": 277,
+      "contacts": 89,
+      "minimum_separation": -0.0029533607028124353,
+      "min_alpha": 1.0,
+      "graph_generation": 31
+    },
+    {
+      "step": 278,
+      "contacts": 91,
+      "minimum_separation": -0.003158241770299053,
+      "min_alpha": 1.0,
+      "graph_generation": 34
+    },
+    {
+      "step": 279,
+      "contacts": 91,
+      "minimum_separation": -0.0019298894550726087,
+      "min_alpha": 1.0,
+      "graph_generation": 38
+    },
+    {
+      "step": 280,
+      "contacts": 92,
+      "minimum_separation": -0.002746780006505717,
+      "min_alpha": 1.0,
+      "graph_generation": 41
+    },
+    {
+      "step": 281,
+      "contacts": 95,
+      "minimum_separation": -0.0018335440329420583,
+      "min_alpha": 1.0,
+      "graph_generation": 45
+    },
+    {
+      "step": 282,
+      "contacts": 96,
+      "minimum_separation": -0.0004119553522346914,
+      "min_alpha": 1.0,
+      "graph_generation": 49
+    },
+    {
+      "step": 283,
+      "contacts": 96,
+      "minimum_separation": -6.557829531902981e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 52
+    },
+    {
+      "step": 284,
+      "contacts": 97,
+      "minimum_separation": -5.7869785395112117e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 54
+    },
+    {
+      "step": 285,
+      "contacts": 96,
+      "minimum_separation": -7.998458098514016e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 55
+    },
+    {
+      "step": 286,
+      "contacts": 95,
+      "minimum_separation": -8.850293892588568e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 56
+    },
+    {
+      "step": 287,
+      "contacts": 93,
+      "minimum_separation": -9.216646062548683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 57
+    },
+    {
+      "step": 288,
+      "contacts": 94,
+      "minimum_separation": -9.28799042411027e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 58
+    },
+    {
+      "step": 289,
+      "contacts": 94,
+      "minimum_separation": -9.152520835477296e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 59
+    },
+    {
+      "step": 290,
+      "contacts": 93,
+      "minimum_separation": -8.063169719320362e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 61
+    },
+    {
+      "step": 291,
+      "contacts": 94,
+      "minimum_separation": -4.989992271486887e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 64
+    },
+    {
+      "step": 292,
+      "contacts": 93,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 65
+    },
+    {
+      "step": 293,
+      "contacts": 93,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 66
+    },
+    {
+      "step": 294,
+      "contacts": 93,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 66
+    },
+    {
+      "step": 295,
+      "contacts": 94,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 68
+    },
+    {
+      "step": 296,
+      "contacts": 93,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 69
+    },
+    {
+      "step": 297,
+      "contacts": 94,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 71
+    },
+    {
+      "step": 298,
+      "contacts": 92,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 72
+    },
+    {
+      "step": 299,
+      "contacts": 91,
+      "minimum_separation": -0.0004674541948609112,
+      "min_alpha": 0.5,
+      "graph_generation": 75
+    },
+    {
+      "step": 300,
+      "contacts": 91,
+      "minimum_separation": -0.0007226119694723199,
+      "min_alpha": 1.0,
+      "graph_generation": 76
+    },
+    {
+      "step": 301,
+      "contacts": 91,
+      "minimum_separation": -0.00040257977712981896,
+      "min_alpha": 1.0,
+      "graph_generation": 77
+    },
+    {
+      "step": 302,
+      "contacts": 90,
+      "minimum_separation": -5.559182115418004e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 78
+    },
+    {
+      "step": 303,
+      "contacts": 90,
+      "minimum_separation": -5.641948590970336e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 79
+    },
+    {
+      "step": 304,
+      "contacts": 89,
+      "minimum_separation": -5.6862103687674304e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 80
+    },
+    {
+      "step": 305,
+      "contacts": 89,
+      "minimum_separation": -5.71232654310444e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 80
+    },
+    {
+      "step": 306,
+      "contacts": 89,
+      "minimum_separation": -5.7529569336731146e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 84
+    },
+    {
+      "step": 307,
+      "contacts": 89,
+      "minimum_separation": -5.715920915096151e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 85
+    },
+    {
+      "step": 308,
+      "contacts": 89,
+      "minimum_separation": -5.7001111068002985e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 86
+    },
+    {
+      "step": 309,
+      "contacts": 89,
+      "minimum_separation": -5.746476577025983e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 86
+    },
+    {
+      "step": 310,
+      "contacts": 89,
+      "minimum_separation": -5.7735816223355996e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 87
+    },
+    {
+      "step": 311,
+      "contacts": 89,
+      "minimum_separation": -5.806301717080353e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 88
+    },
+    {
+      "step": 312,
+      "contacts": 89,
+      "minimum_separation": -5.818614527369759e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 88
+    },
+    {
+      "step": 313,
+      "contacts": 85,
+      "minimum_separation": -5.832028754045038e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 89
+    },
+    {
+      "step": 314,
+      "contacts": 85,
+      "minimum_separation": -5.8269754471956814e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 89
+    },
+    {
+      "step": 315,
+      "contacts": 85,
+      "minimum_separation": -5.8469949527642506e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 90
+    },
+    {
+      "step": 316,
+      "contacts": 85,
+      "minimum_separation": -5.898434645597306e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 90
+    },
+    {
+      "step": 317,
+      "contacts": 86,
+      "minimum_separation": -5.902391614875935e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 92
+    },
+    {
+      "step": 318,
+      "contacts": 85,
+      "minimum_separation": -5.914268145189305e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 94
+    },
+    {
+      "step": 319,
+      "contacts": 85,
+      "minimum_separation": -5.952459141357613e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 97
+    },
+    {
+      "step": 320,
+      "contacts": 84,
+      "minimum_separation": -5.941478257172339e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 101
+    },
+    {
+      "step": 321,
+      "contacts": 85,
+      "minimum_separation": -5.686026693982327e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 102
+    },
+    {
+      "step": 322,
+      "contacts": 85,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 103
+    },
+    {
+      "step": 323,
+      "contacts": 85,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 103
+    },
+    {
+      "step": 324,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 104
+    },
+    {
+      "step": 325,
+      "contacts": 83,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 105
+    },
+    {
+      "step": 326,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 106
+    },
+    {
+      "step": 327,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 107
+    },
+    {
+      "step": 328,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 107
+    },
+    {
+      "step": 329,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 109
+    },
+    {
+      "step": 330,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 111
+    },
+    {
+      "step": 331,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 113
+    },
+    {
+      "step": 332,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 115
+    },
+    {
+      "step": 333,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 115
+    },
+    {
+      "step": 334,
+      "contacts": 85,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 116
+    },
+    {
+      "step": 335,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 117
+    },
+    {
+      "step": 336,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 118
+    },
+    {
+      "step": 337,
+      "contacts": 84,
+      "minimum_separation": -4.989992271464683e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 120
+    },
+    {
+      "step": 338,
+      "contacts": 84,
+      "minimum_separation": -5.291775255236719e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 122
+    },
+    {
+      "step": 339,
+      "contacts": 84,
+      "minimum_separation": -5.6018373095448326e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 124
+    },
+    {
+      "step": 340,
+      "contacts": 85,
+      "minimum_separation": -5.8306254847373395e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 125
+    },
+    {
+      "step": 341,
+      "contacts": 84,
+      "minimum_separation": -5.970044402384134e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 126
+    },
+    {
+      "step": 342,
+      "contacts": 84,
+      "minimum_separation": -6.067890937720699e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 126
+    },
+    {
+      "step": 343,
+      "contacts": 84,
+      "minimum_separation": -6.141834643082211e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 130
+    },
+    {
+      "step": 344,
+      "contacts": 84,
+      "minimum_separation": -0.00010364481990045654,
+      "min_alpha": 1.0,
+      "graph_generation": 131
+    },
+    {
+      "step": 345,
+      "contacts": 84,
+      "minimum_separation": -6.65933758980006e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 131
+    },
+    {
+      "step": 346,
+      "contacts": 84,
+      "minimum_separation": -6.307022530013806e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 132
+    },
+    {
+      "step": 347,
+      "contacts": 84,
+      "minimum_separation": -6.304416176081129e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 348,
+      "contacts": 84,
+      "minimum_separation": -6.279050740955194e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 349,
+      "contacts": 84,
+      "minimum_separation": -6.270123293881935e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 350,
+      "contacts": 84,
+      "minimum_separation": -6.262459676295573e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 351,
+      "contacts": 84,
+      "minimum_separation": -6.290733992264652e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 352,
+      "contacts": 84,
+      "minimum_separation": -6.309639470467032e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 353,
+      "contacts": 84,
+      "minimum_separation": -6.336527587778862e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 133
+    },
+    {
+      "step": 354,
+      "contacts": 84,
+      "minimum_separation": -6.338818376730448e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 134
+    },
+    {
+      "step": 355,
+      "contacts": 84,
+      "minimum_separation": -6.35785942678796e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 135
+    },
+    {
+      "step": 356,
+      "contacts": 84,
+      "minimum_separation": -0.0003509984022493917,
+      "min_alpha": 1.0,
+      "graph_generation": 139
+    },
+    {
+      "step": 357,
+      "contacts": 84,
+      "minimum_separation": -0.0006491731783043742,
+      "min_alpha": 1.0,
+      "graph_generation": 140
+    },
+    {
+      "step": 358,
+      "contacts": 83,
+      "minimum_separation": -0.0005593883915464559,
+      "min_alpha": 1.0,
+      "graph_generation": 141
+    },
+    {
+      "step": 359,
+      "contacts": 83,
+      "minimum_separation": -0.00028860981993528156,
+      "min_alpha": 1.0,
+      "graph_generation": 142
+    },
+    {
+      "step": 360,
+      "contacts": 83,
+      "minimum_separation": -6.377736193369232e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 142
+    },
+    {
+      "step": 361,
+      "contacts": 82,
+      "minimum_separation": -6.427588470113432e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 143
+    },
+    {
+      "step": 362,
+      "contacts": 86,
+      "minimum_separation": -6.40752518560328e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 144
+    },
+    {
+      "step": 363,
+      "contacts": 86,
+      "minimum_separation": -6.420043873403558e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 145
+    },
+    {
+      "step": 364,
+      "contacts": 86,
+      "minimum_separation": -6.385130863820199e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 146
+    },
+    {
+      "step": 365,
+      "contacts": 86,
+      "minimum_separation": -0.0008806895959854177,
+      "min_alpha": 0.5,
+      "graph_generation": 150
+    },
+    {
+      "step": 366,
+      "contacts": 86,
+      "minimum_separation": -0.0008422077102313574,
+      "min_alpha": 1.0,
+      "graph_generation": 151
+    },
+    {
+      "step": 367,
+      "contacts": 86,
+      "minimum_separation": -0.00028243297903896014,
+      "min_alpha": 1.0,
+      "graph_generation": 152
+    },
+    {
+      "step": 368,
+      "contacts": 86,
+      "minimum_separation": -6.442846446277906e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 153
+    },
+    {
+      "step": 369,
+      "contacts": 86,
+      "minimum_separation": -6.462041896987403e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 153
+    },
+    {
+      "step": 370,
+      "contacts": 86,
+      "minimum_separation": -6.466898097229334e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 153
+    },
+    {
+      "step": 371,
+      "contacts": 86,
+      "minimum_separation": -6.473555637126482e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 153
+    },
+    {
+      "step": 372,
+      "contacts": 86,
+      "minimum_separation": -6.483222296746471e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 156
+    },
+    {
+      "step": 373,
+      "contacts": 86,
+      "minimum_separation": -6.47955961521618e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 159
+    },
+    {
+      "step": 374,
+      "contacts": 87,
+      "minimum_separation": -9.834793109708695e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 160
+    },
+    {
+      "step": 375,
+      "contacts": 86,
+      "minimum_separation": -9.838526629418753e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 161
+    },
+    {
+      "step": 376,
+      "contacts": 86,
+      "minimum_separation": -7.806330098419911e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 161
+    },
+    {
+      "step": 377,
+      "contacts": 86,
+      "minimum_separation": -0.0004678410908192099,
+      "min_alpha": 1.0,
+      "graph_generation": 165
+    },
+    {
+      "step": 378,
+      "contacts": 85,
+      "minimum_separation": -0.0003442938029026843,
+      "min_alpha": 1.0,
+      "graph_generation": 167
+    },
+    {
+      "step": 379,
+      "contacts": 85,
+      "minimum_separation": -9.867187595891114e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 167
+    },
+    {
+      "step": 380,
+      "contacts": 86,
+      "minimum_separation": -0.00017531599049236402,
+      "min_alpha": 1.0,
+      "graph_generation": 168
+    },
+    {
+      "step": 381,
+      "contacts": 86,
+      "minimum_separation": -6.52373788746774e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 169
+    },
+    {
+      "step": 382,
+      "contacts": 86,
+      "minimum_separation": -6.511948048495975e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 169
+    },
+    {
+      "step": 383,
+      "contacts": 87,
+      "minimum_separation": -6.530126895726296e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 170
+    },
+    {
+      "step": 384,
+      "contacts": 86,
+      "minimum_separation": -6.518068402841526e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 385,
+      "contacts": 86,
+      "minimum_separation": -6.518322546056332e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 386,
+      "contacts": 86,
+      "minimum_separation": -6.512022060425893e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 387,
+      "contacts": 86,
+      "minimum_separation": -6.544668702204715e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 388,
+      "contacts": 86,
+      "minimum_separation": -6.52054728275675e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 389,
+      "contacts": 86,
+      "minimum_separation": -6.501843062417523e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 390,
+      "contacts": 86,
+      "minimum_separation": -6.528939035968517e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 391,
+      "contacts": 86,
+      "minimum_separation": -6.568818825539169e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 392,
+      "contacts": 86,
+      "minimum_separation": -6.529695412921255e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 393,
+      "contacts": 86,
+      "minimum_separation": -6.543613007004012e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 171
+    },
+    {
+      "step": 394,
+      "contacts": 86,
+      "minimum_separation": -6.551949827773851e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 173
+    },
+    {
+      "step": 395,
+      "contacts": 87,
+      "minimum_separation": -6.682487207987364e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 174
+    },
+    {
+      "step": 396,
+      "contacts": 86,
+      "minimum_separation": -6.519471349056283e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 175
+    },
+    {
+      "step": 397,
+      "contacts": 86,
+      "minimum_separation": -6.547723936445315e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 175
+    },
+    {
+      "step": 398,
+      "contacts": 85,
+      "minimum_separation": -6.535731822548962e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 176
+    },
+    {
+      "step": 399,
+      "contacts": 85,
+      "minimum_separation": -6.515513061783329e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 176
+    },
+    {
+      "step": 400,
+      "contacts": 85,
+      "minimum_separation": -6.528728541002615e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 177
+    },
+    {
+      "step": 401,
+      "contacts": 85,
+      "minimum_separation": -6.523325811086389e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 177
+    },
+    {
+      "step": 402,
+      "contacts": 85,
+      "minimum_separation": -6.533789115281685e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 177
+    },
+    {
+      "step": 403,
+      "contacts": 85,
+      "minimum_separation": -6.535744328320381e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 178
+    },
+    {
+      "step": 404,
+      "contacts": 85,
+      "minimum_separation": -6.524204028188207e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 178
+    },
+    {
+      "step": 405,
+      "contacts": 85,
+      "minimum_separation": -6.515264077189276e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 178
+    },
+    {
+      "step": 406,
+      "contacts": 85,
+      "minimum_separation": -6.50538237298437e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 179
+    },
+    {
+      "step": 407,
+      "contacts": 85,
+      "minimum_separation": -6.500780176635357e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 180
+    },
+    {
+      "step": 408,
+      "contacts": 86,
+      "minimum_separation": -6.488130696066796e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 181
+    },
+    {
+      "step": 409,
+      "contacts": 84,
+      "minimum_separation": -6.519824430953336e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 182
+    },
+    {
+      "step": 410,
+      "contacts": 85,
+      "minimum_separation": -6.511804021488987e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 183
+    },
+    {
+      "step": 411,
+      "contacts": 85,
+      "minimum_separation": -6.491690519627724e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 183
+    },
+    {
+      "step": 412,
+      "contacts": 85,
+      "minimum_separation": -6.468445081098118e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 183
+    },
+    {
+      "step": 413,
+      "contacts": 85,
+      "minimum_separation": -6.465443770820034e-05,
+      "min_alpha": 0.5,
+      "graph_generation": 187
+    },
+    {
+      "step": 414,
+      "contacts": 85,
+      "minimum_separation": -8.370161351256566e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 188
+    },
+    {
+      "step": 415,
+      "contacts": 85,
+      "minimum_separation": -6.46548484673215e-05,
+      "min_alpha": 0.5,
+      "graph_generation": 192
+    },
+    {
+      "step": 416,
+      "contacts": 86,
+      "minimum_separation": -6.455659024925953e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 193
+    },
+    {
+      "step": 417,
+      "contacts": 87,
+      "minimum_separation": -6.481971936189712e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 194
+    },
+    {
+      "step": 418,
+      "contacts": 87,
+      "minimum_separation": -6.46236172801018e-05,
+      "min_alpha": 0.5,
+      "graph_generation": 197
+    },
+    {
+      "step": 419,
+      "contacts": 87,
+      "minimum_separation": -6.464935677286121e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 199
+    },
+    {
+      "step": 420,
+      "contacts": 87,
+      "minimum_separation": -6.464532062086525e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 200
+    },
+    {
+      "step": 421,
+      "contacts": 87,
+      "minimum_separation": -6.439605376622193e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 200
+    },
+    {
+      "step": 422,
+      "contacts": 87,
+      "minimum_separation": -6.416489313923468e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 200
+    },
+    {
+      "step": 423,
+      "contacts": 87,
+      "minimum_separation": -6.402965896060153e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 203
+    },
+    {
+      "step": 424,
+      "contacts": 87,
+      "minimum_separation": -6.414346600136511e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 204
+    },
+    {
+      "step": 425,
+      "contacts": 87,
+      "minimum_separation": -6.418639948423122e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 204
+    },
+    {
+      "step": 426,
+      "contacts": 87,
+      "minimum_separation": -6.419957807905774e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 207
+    },
+    {
+      "step": 427,
+      "contacts": 88,
+      "minimum_separation": -6.394766537706764e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 208
+    },
+    {
+      "step": 428,
+      "contacts": 87,
+      "minimum_separation": -6.370206442175841e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 209
+    },
+    {
+      "step": 429,
+      "contacts": 87,
+      "minimum_separation": -6.369023749495939e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 212
+    },
+    {
+      "step": 430,
+      "contacts": 87,
+      "minimum_separation": -6.362192550576906e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 213
+    },
+    {
+      "step": 431,
+      "contacts": 87,
+      "minimum_separation": -6.370673680750061e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 213
+    },
+    {
+      "step": 432,
+      "contacts": 87,
+      "minimum_separation": -6.370148594235514e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 214
+    },
+    {
+      "step": 433,
+      "contacts": 87,
+      "minimum_separation": -6.320926013876627e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 215
+    },
+    {
+      "step": 434,
+      "contacts": 87,
+      "minimum_separation": -6.324118205695839e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 215
+    },
+    {
+      "step": 435,
+      "contacts": 87,
+      "minimum_separation": -6.325105575961942e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 215
+    },
+    {
+      "step": 436,
+      "contacts": 88,
+      "minimum_separation": -6.26977623205266e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 219
+    },
+    {
+      "step": 437,
+      "contacts": 87,
+      "minimum_separation": -6.270323896161167e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 221
+    },
+    {
+      "step": 438,
+      "contacts": 86,
+      "minimum_separation": -6.248957695186019e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 223
+    },
+    {
+      "step": 439,
+      "contacts": 86,
+      "minimum_separation": -5.502299528231669e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 224
+    },
+    {
+      "step": 440,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 225
+    },
+    {
+      "step": 441,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 225
+    },
+    {
+      "step": 442,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 226
+    },
+    {
+      "step": 443,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 227
+    },
+    {
+      "step": 444,
+      "contacts": 87,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 231
+    },
+    {
+      "step": 445,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 232
+    },
+    {
+      "step": 446,
+      "contacts": 86,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 233
+    },
+    {
+      "step": 447,
+      "contacts": 86,
+      "minimum_separation": -5.193099336919804e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 237
+    },
+    {
+      "step": 448,
+      "contacts": 86,
+      "minimum_separation": -5.5612954712028206e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 239
+    },
+    {
+      "step": 449,
+      "contacts": 86,
+      "minimum_separation": -5.828303496588361e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 239
+    },
+    {
+      "step": 450,
+      "contacts": 87,
+      "minimum_separation": -6.0044982935186786e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 243
+    },
+    {
+      "step": 451,
+      "contacts": 86,
+      "minimum_separation": -6.098557468023347e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 244
+    },
+    {
+      "step": 452,
+      "contacts": 86,
+      "minimum_separation": -6.211119508921226e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 244
+    },
+    {
+      "step": 453,
+      "contacts": 86,
+      "minimum_separation": -6.27521807295972e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 244
+    },
+    {
+      "step": 454,
+      "contacts": 86,
+      "minimum_separation": -6.253883576944064e-05,
+      "min_alpha": 0.5,
+      "graph_generation": 248
+    },
+    {
+      "step": 455,
+      "contacts": 86,
+      "minimum_separation": -6.197443713119866e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 249
+    },
+    {
+      "step": 456,
+      "contacts": 87,
+      "minimum_separation": -6.165444319528035e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 250
+    },
+    {
+      "step": 457,
+      "contacts": 86,
+      "minimum_separation": -6.112369551337926e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 251
+    },
+    {
+      "step": 458,
+      "contacts": 87,
+      "minimum_separation": -6.0685285974526604e-05,
+      "min_alpha": 0.5,
+      "graph_generation": 255
+    },
+    {
+      "step": 459,
+      "contacts": 86,
+      "minimum_separation": -6.0928812217073136e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 256
+    },
+    {
+      "step": 460,
+      "contacts": 86,
+      "minimum_separation": -6.0449685210378634e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 256
+    },
+    {
+      "step": 461,
+      "contacts": 85,
+      "minimum_separation": -6.047134636556761e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 257
+    },
+    {
+      "step": 462,
+      "contacts": 86,
+      "minimum_separation": -6.0619330617739386e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 258
+    },
+    {
+      "step": 463,
+      "contacts": 85,
+      "minimum_separation": -6.039841569678572e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 260
+    },
+    {
+      "step": 464,
+      "contacts": 85,
+      "minimum_separation": -6.016934841057697e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 261
+    },
+    {
+      "step": 465,
+      "contacts": 85,
+      "minimum_separation": -5.954922562606546e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 261
+    },
+    {
+      "step": 466,
+      "contacts": 85,
+      "minimum_separation": -5.9530410458419336e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 261
+    },
+    {
+      "step": 467,
+      "contacts": 85,
+      "minimum_separation": -5.952824217229924e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 261
+    },
+    {
+      "step": 468,
+      "contacts": 86,
+      "minimum_separation": -5.947644772981431e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 262
+    },
+    {
+      "step": 469,
+      "contacts": 85,
+      "minimum_separation": -5.901372306824082e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 263
+    },
+    {
+      "step": 470,
+      "contacts": 85,
+      "minimum_separation": -5.894403379252955e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 263
+    },
+    {
+      "step": 471,
+      "contacts": 86,
+      "minimum_separation": -5.8678417489799184e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 264
+    },
+    {
+      "step": 472,
+      "contacts": 86,
+      "minimum_separation": -5.834129983195435e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 264
+    },
+    {
+      "step": 473,
+      "contacts": 86,
+      "minimum_separation": -5.839857708168916e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 267
+    },
+    {
+      "step": 474,
+      "contacts": 87,
+      "minimum_separation": -5.8143832502632886e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 268
+    },
+    {
+      "step": 475,
+      "contacts": 87,
+      "minimum_separation": -5.786653950655418e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 268
+    },
+    {
+      "step": 476,
+      "contacts": 86,
+      "minimum_separation": -5.779275248635196e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 269
+    },
+    {
+      "step": 477,
+      "contacts": 87,
+      "minimum_separation": -5.77409409059787e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 270
+    },
+    {
+      "step": 478,
+      "contacts": 87,
+      "minimum_separation": -5.732460142673923e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 270
+    },
+    {
+      "step": 479,
+      "contacts": 88,
+      "minimum_separation": -5.6720161894063814e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 271
+    },
+    {
+      "step": 480,
+      "contacts": 89,
+      "minimum_separation": -5.685772584934634e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 273
+    },
+    {
+      "step": 481,
+      "contacts": 90,
+      "minimum_separation": -5.656124104044813e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 274
+    },
+    {
+      "step": 482,
+      "contacts": 91,
+      "minimum_separation": -5.635855761763897e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 275
+    },
+    {
+      "step": 483,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 277
+    },
+    {
+      "step": 484,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 278
+    },
+    {
+      "step": 485,
+      "contacts": 92,
+      "minimum_separation": -5.149593170009764e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 279
+    },
+    {
+      "step": 486,
+      "contacts": 92,
+      "minimum_separation": -6.0311499929889545e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 280
+    },
+    {
+      "step": 487,
+      "contacts": 90,
+      "minimum_separation": -6.418087032465658e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 282
+    },
+    {
+      "step": 488,
+      "contacts": 90,
+      "minimum_separation": -6.493080273151444e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 283
+    },
+    {
+      "step": 489,
+      "contacts": 91,
+      "minimum_separation": -6.308427086292034e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 287
+    },
+    {
+      "step": 490,
+      "contacts": 91,
+      "minimum_separation": -6.0644068354410996e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 289
+    },
+    {
+      "step": 491,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 290
+    },
+    {
+      "step": 492,
+      "contacts": 91,
+      "minimum_separation": -0.0001576867478521038,
+      "min_alpha": 0.25,
+      "graph_generation": 294
+    },
+    {
+      "step": 493,
+      "contacts": 91,
+      "minimum_separation": -0.0001294260975488737,
+      "min_alpha": 1.0,
+      "graph_generation": 295
+    },
+    {
+      "step": 494,
+      "contacts": 92,
+      "minimum_separation": -8.763179434018165e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 296
+    },
+    {
+      "step": 495,
+      "contacts": 91,
+      "minimum_separation": -8.918684228012563e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 298
+    },
+    {
+      "step": 496,
+      "contacts": 92,
+      "minimum_separation": -8.059687728309561e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 299
+    },
+    {
+      "step": 497,
+      "contacts": 92,
+      "minimum_separation": -6.692708267119762e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 300
+    },
+    {
+      "step": 498,
+      "contacts": 93,
+      "minimum_separation": -5.553973224209363e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 301
+    },
+    {
+      "step": 499,
+      "contacts": 93,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 302
+    },
+    {
+      "step": 500,
+      "contacts": 92,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 306
+    },
+    {
+      "step": 501,
+      "contacts": 93,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 310
+    },
+    {
+      "step": 502,
+      "contacts": 92,
+      "minimum_separation": -7.493961200460975e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 311
+    },
+    {
+      "step": 503,
+      "contacts": 92,
+      "minimum_separation": -9.300805298118053e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 315
+    },
+    {
+      "step": 504,
+      "contacts": 92,
+      "minimum_separation": -9.519034536986659e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 316
+    },
+    {
+      "step": 505,
+      "contacts": 92,
+      "minimum_separation": -8.411457483289975e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 317
+    },
+    {
+      "step": 506,
+      "contacts": 92,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 319
+    },
+    {
+      "step": 507,
+      "contacts": 92,
+      "minimum_separation": -0.00033088320584727035,
+      "min_alpha": 1.0,
+      "graph_generation": 321
+    },
+    {
+      "step": 508,
+      "contacts": 93,
+      "minimum_separation": -0.00033840350642073275,
+      "min_alpha": 0.25,
+      "graph_generation": 325
+    },
+    {
+      "step": 509,
+      "contacts": 94,
+      "minimum_separation": -0.00022537516894174936,
+      "min_alpha": 1.0,
+      "graph_generation": 329
+    },
+    {
+      "step": 510,
+      "contacts": 94,
+      "minimum_separation": -0.0001764462581171078,
+      "min_alpha": 1.0,
+      "graph_generation": 332
+    },
+    {
+      "step": 511,
+      "contacts": 93,
+      "minimum_separation": -0.00018548278371693927,
+      "min_alpha": 1.0,
+      "graph_generation": 333
+    },
+    {
+      "step": 512,
+      "contacts": 92,
+      "minimum_separation": -0.000144906566486247,
+      "min_alpha": 1.0,
+      "graph_generation": 334
+    },
+    {
+      "step": 513,
+      "contacts": 91,
+      "minimum_separation": -8.872328180023481e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 335
+    },
+    {
+      "step": 514,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 336
+    },
+    {
+      "step": 515,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 338
+    },
+    {
+      "step": 516,
+      "contacts": 89,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 339
+    },
+    {
+      "step": 517,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 340
+    },
+    {
+      "step": 518,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 341
+    },
+    {
+      "step": 519,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 341
+    },
+    {
+      "step": 520,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 344
+    },
+    {
+      "step": 521,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 347
+    },
+    {
+      "step": 522,
+      "contacts": 90,
+      "minimum_separation": -9.17904798466429e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 349
+    },
+    {
+      "step": 523,
+      "contacts": 92,
+      "minimum_separation": -0.00012581008163614626,
+      "min_alpha": 1.0,
+      "graph_generation": 351
+    },
+    {
+      "step": 524,
+      "contacts": 91,
+      "minimum_separation": -0.00010503507840853299,
+      "min_alpha": 1.0,
+      "graph_generation": 352
+    },
+    {
+      "step": 525,
+      "contacts": 91,
+      "minimum_separation": -7.221486011299572e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 352
+    },
+    {
+      "step": 526,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 353
+    },
+    {
+      "step": 527,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 354
+    },
+    {
+      "step": 528,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 357
+    },
+    {
+      "step": 529,
+      "contacts": 91,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 359
+    },
+    {
+      "step": 530,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 360
+    },
+    {
+      "step": 531,
+      "contacts": 90,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 360
+    },
+    {
+      "step": 532,
+      "contacts": 91,
+      "minimum_separation": -5.4275981111795435e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 361
+    },
+    {
+      "step": 533,
+      "contacts": 91,
+      "minimum_separation": -5.648105067107556e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 362
+    },
+    {
+      "step": 534,
+      "contacts": 92,
+      "minimum_separation": -5.784006564102384e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 363
+    },
+    {
+      "step": 535,
+      "contacts": 91,
+      "minimum_separation": -5.8479031031621886e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 364
+    },
+    {
+      "step": 536,
+      "contacts": 92,
+      "minimum_separation": -5.92315033866031e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 365
+    },
+    {
+      "step": 537,
+      "contacts": 92,
+      "minimum_separation": -5.979884020179682e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 369
+    },
+    {
+      "step": 538,
+      "contacts": 90,
+      "minimum_separation": -6.045246812746985e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 370
+    },
+    {
+      "step": 539,
+      "contacts": 89,
+      "minimum_separation": -6.100059421548787e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 371
+    },
+    {
+      "step": 540,
+      "contacts": 89,
+      "minimum_separation": -6.135136108870176e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 372
+    },
+    {
+      "step": 541,
+      "contacts": 88,
+      "minimum_separation": -6.143193021257431e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 373
+    },
+    {
+      "step": 542,
+      "contacts": 88,
+      "minimum_separation": -6.135258619238693e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 373
+    },
+    {
+      "step": 543,
+      "contacts": 88,
+      "minimum_separation": -6.165282957704132e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 373
+    },
+    {
+      "step": 544,
+      "contacts": 88,
+      "minimum_separation": -6.16754913081996e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 377
+    },
+    {
+      "step": 545,
+      "contacts": 88,
+      "minimum_separation": -6.203150558808934e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 379
+    },
+    {
+      "step": 546,
+      "contacts": 88,
+      "minimum_separation": -6.23754600012072e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 380
+    },
+    {
+      "step": 547,
+      "contacts": 88,
+      "minimum_separation": -6.20598103643899e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 380
+    },
+    {
+      "step": 548,
+      "contacts": 89,
+      "minimum_separation": -6.241526674150011e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 382
+    },
+    {
+      "step": 549,
+      "contacts": 90,
+      "minimum_separation": -6.186193501889203e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 383
+    },
+    {
+      "step": 550,
+      "contacts": 89,
+      "minimum_separation": -6.234650888126136e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 384
+    },
+    {
+      "step": 551,
+      "contacts": 89,
+      "minimum_separation": -6.301524481444609e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 385
+    },
+    {
+      "step": 552,
+      "contacts": 90,
+      "minimum_separation": -6.311302191785995e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 389
+    },
+    {
+      "step": 553,
+      "contacts": 89,
+      "minimum_separation": -6.299235769330336e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 390
+    },
+    {
+      "step": 554,
+      "contacts": 89,
+      "minimum_separation": -6.287969227014578e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 390
+    },
+    {
+      "step": 555,
+      "contacts": 90,
+      "minimum_separation": -6.318614099931619e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 391
+    },
+    {
+      "step": 556,
+      "contacts": 90,
+      "minimum_separation": -6.293802584089736e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 395
+    },
+    {
+      "step": 557,
+      "contacts": 90,
+      "minimum_separation": -6.301865736668688e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 397
+    },
+    {
+      "step": 558,
+      "contacts": 88,
+      "minimum_separation": -6.312871759867056e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 399
+    },
+    {
+      "step": 559,
+      "contacts": 88,
+      "minimum_separation": -6.152626722699672e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 402
+    },
+    {
+      "step": 560,
+      "contacts": 88,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 404
+    },
+    {
+      "step": 561,
+      "contacts": 88,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 406
+    },
+    {
+      "step": 562,
+      "contacts": 88,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 408
+    },
+    {
+      "step": 563,
+      "contacts": 88,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 410
+    },
+    {
+      "step": 564,
+      "contacts": 89,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 413
+    },
+    {
+      "step": 565,
+      "contacts": 88,
+      "minimum_separation": -5.1364514348284374e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 417
+    },
+    {
+      "step": 566,
+      "contacts": 88,
+      "minimum_separation": -5.30387263638632e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 419
+    },
+    {
+      "step": 567,
+      "contacts": 88,
+      "minimum_separation": -5.7278709404751105e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 421
+    },
+    {
+      "step": 568,
+      "contacts": 88,
+      "minimum_separation": -5.966831125792105e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 423
+    },
+    {
+      "step": 569,
+      "contacts": 88,
+      "minimum_separation": -6.158431084057892e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 423
+    },
+    {
+      "step": 570,
+      "contacts": 88,
+      "minimum_separation": -6.291804025693182e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 423
+    },
+    {
+      "step": 571,
+      "contacts": 88,
+      "minimum_separation": -6.329653993786266e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 425
+    },
+    {
+      "step": 572,
+      "contacts": 88,
+      "minimum_separation": -6.403278314903726e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 426
+    },
+    {
+      "step": 573,
+      "contacts": 89,
+      "minimum_separation": -6.455833107710252e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 427
+    },
+    {
+      "step": 574,
+      "contacts": 88,
+      "minimum_separation": -6.475824196849889e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 431
+    },
+    {
+      "step": 575,
+      "contacts": 88,
+      "minimum_separation": -6.477837191687374e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 432
+    },
+    {
+      "step": 576,
+      "contacts": 88,
+      "minimum_separation": -6.437267466075092e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 433
+    },
+    {
+      "step": 577,
+      "contacts": 88,
+      "minimum_separation": -6.467605930227105e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 434
+    },
+    {
+      "step": 578,
+      "contacts": 88,
+      "minimum_separation": -6.470765422961211e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 434
+    },
+    {
+      "step": 579,
+      "contacts": 88,
+      "minimum_separation": -6.466782839920082e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 434
+    },
+    {
+      "step": 580,
+      "contacts": 88,
+      "minimum_separation": -6.449297584265601e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 434
+    },
+    {
+      "step": 581,
+      "contacts": 88,
+      "minimum_separation": -6.457070163401468e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 435
+    },
+    {
+      "step": 582,
+      "contacts": 88,
+      "minimum_separation": -6.456819026146032e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 435
+    },
+    {
+      "step": 583,
+      "contacts": 87,
+      "minimum_separation": -6.445819538147823e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 436
+    },
+    {
+      "step": 584,
+      "contacts": 87,
+      "minimum_separation": -6.455794055382214e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 436
+    },
+    {
+      "step": 585,
+      "contacts": 87,
+      "minimum_separation": -6.484311564780576e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 440
+    },
+    {
+      "step": 586,
+      "contacts": 88,
+      "minimum_separation": -6.479994730590466e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 441
+    },
+    {
+      "step": 587,
+      "contacts": 87,
+      "minimum_separation": -6.534428311033569e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 442
+    },
+    {
+      "step": 588,
+      "contacts": 87,
+      "minimum_separation": -6.486584796283612e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 442
+    },
+    {
+      "step": 589,
+      "contacts": 87,
+      "minimum_separation": -6.506888177049142e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 442
+    },
+    {
+      "step": 590,
+      "contacts": 87,
+      "minimum_separation": -6.520278822075287e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 445
+    },
+    {
+      "step": 591,
+      "contacts": 87,
+      "minimum_separation": -6.497367304736379e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 446
+    },
+    {
+      "step": 592,
+      "contacts": 87,
+      "minimum_separation": -6.468619017763189e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 446
+    },
+    {
+      "step": 593,
+      "contacts": 87,
+      "minimum_separation": -6.494691533920349e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 447
+    },
+    {
+      "step": 594,
+      "contacts": 87,
+      "minimum_separation": -6.510100294920829e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 448
+    },
+    {
+      "step": 595,
+      "contacts": 87,
+      "minimum_separation": -6.50544688719501e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 448
+    },
+    {
+      "step": 596,
+      "contacts": 88,
+      "minimum_separation": -6.513449883727152e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 449
+    },
+    {
+      "step": 597,
+      "contacts": 87,
+      "minimum_separation": -6.537412965179623e-05,
+      "min_alpha": 0.25,
+      "graph_generation": 453
+    },
+    {
+      "step": 598,
+      "contacts": 87,
+      "minimum_separation": -6.483401849222137e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 454
+    },
+    {
+      "step": 599,
+      "contacts": 87,
+      "minimum_separation": -6.458393364749959e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 456
+    },
+    {
+      "step": 600,
+      "contacts": 87,
+      "minimum_separation": -6.45771607510337e-05,
+      "min_alpha": 1.0,
+      "graph_generation": 458
+    }
+  ],
+  "solver_configuration": {
+    "iterations": 5,
+    "friction_epsilon": 0.01,
+    "dat_conservative_bound_relaxation": 0.85,
+    "integrate_with_external_rigid_solver": false,
+    "particle_enable_self_contact": false,
+    "particle_self_contact_radius": null,
+    "particle_self_contact_margin": null,
+    "particle_self_contact_gap": null,
+    "particle_conservative_bound_relaxation": null,
+    "particle_vertex_contact_buffer_size": 32,
+    "particle_edge_contact_buffer_size": 64,
+    "particle_collision_detection_interval": null,
+    "particle_edge_parallel_epsilon": 1e-05,
+    "particle_enable_tile_solve": true,
+    "particle_topological_contact_filter_threshold": 2,
+    "particle_rest_shape_contact_exclusion_radius": 0.0,
+    "particle_external_vertex_contact_filtering_map": null,
+    "particle_external_edge_contact_filtering_map": null,
+    "rigid_compliant_alm": true,
+    "rigid_avbd_alpha": null,
+    "rigid_avbd_joint_alpha": null,
+    "rigid_avbd_contact_alpha": null,
+    "rigid_avbd_beta": null,
+    "rigid_avbd_linear_beta": null,
+    "rigid_avbd_angular_beta": null,
+    "rigid_avbd_gamma": 0.999,
+    "rigid_contact_hard": null,
+    "rigid_contact_history": false,
+    "rigid_contact_stick_motion_eps": null,
+    "rigid_contact_stick_freeze_translation_eps": null,
+    "rigid_contact_stick_freeze_angular_eps": null,
+    "rigid_contact_k_start": null,
+    "rigid_body_contact_buffer_size": 64,
+    "rigid_body_particle_contact_buffer_size": 256,
+    "rigid_soft_contact_use_log_barrier": false,
+    "rigid_joint_linear_ke": 100000.0,
+    "rigid_joint_angular_ke": 100000.0,
+    "rigid_joint_linear_k_start": null,
+    "rigid_joint_angular_k_start": null,
+    "rigid_joint_linear_kd": 0.0,
+    "rigid_joint_angular_kd": 0.0,
+    "tendon_max_sweeps": 256,
+    "tendon_settle_tol": 0.001,
+    "tendon_activation_tol": 0.002,
+    "rigid_soft_enable_dat": false,
+    "rigid_soft_dat_use_interval_arithmetic": false,
+    "deterministic": null,
+    "collision_frequency": null,
+    "collision_frequency_type": null
+  },
+  "arguments": {
+    "device": null,
+    "viewer": "null",
+    "rerun_address": null,
+    "output_path": "output.usd",
+    "num_frames": 120,
+    "render_fps": null,
+    "headless": false,
+    "test": false,
+    "quiet": false,
+    "paused": false,
+    "benchmark": false,
+    "warp_config": [],
+    "realtime": false,
+    "solver": "vbd",
+    "seed": 20261030
+  },
+  "implementation_sha256": {
+    "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "heterogeneous_backbone.py": "1c14279b8ca723da22f430d12a4b46dca873dca5e6a7967f3694d896611df3a7",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+    "reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "official.py": "9bdc1206216866b7bdc09f3d118ef9c3f0641e375c6b6662693d094d1da4e356",
+    "hierarchical_response.py": "9c3498ffef95d3f8e89371711d4e98baf42ae97e882eb3a4e5b46971706b45ed",
+    "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "official_inference.py": "d262d6c72cfdc6109547389d944619b00ece5ea9f35f109d40f3cb50bc447e9e",
+    "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "vector_response.py": "a4c7d4985dc9bf3afbf9d4c67702c59a666e4ccc3a823cbcbff370db4499da10",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "mixed_metric.py": "612cae862a647b6dee1d86b3071b04617d8b6ec9963a4398b42ea7f226b30c16",
+    "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "mixed_state.py": "5add57f653476bb387ae95bb70a8dfc769d7cfed7f09c528de0df1c15cbc7939",
+    "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "rigid_contact_runtime.py": "6011779fd6f8f382bec4e79010aa96db5534ec05815b93ff0f0a1f712bd7b2d8",
+    "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+    "rod_adapter.py": "f80c6782a0f5c3aff6ad3568985f690cf01639d4f89170ac6104979256e25550",
+    "rigid_contact_system.py": "c6c6e82a5c860ab62ae967baa0fe230e125efb55f75372995da86a23b295e16d",
+    "constitutive_coarse.py": "b23bd33fa3a7eaa1e4f7acdaa3432822d0a2ad8999bf8d3c78b7b6cf5f1b818d",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "mixed_solver.py": "9fdaf53d12d558ba27c99d156156a4e281cb5ad454883aa6811de4df9a4a9efa",
+    "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "rigid_contact_scene.py": "e794ebb5627684fdec9cdacbf347ad97c7178d0f8b64cafb5bc06af449724a8b",
+    "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "material_damping.py": "0085c123f875fc51682e49a777489ab4c03552c51bf5875ef8e141c6021b3a15",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "adapters.py": "45d0f50529d43eae5f2d8477611dd5a715be272852c8b35c5a170dd725ade462",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+    "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_collision.py": "8c09420703f70a987597f27ab66904d370621046f837521671f0e732acfefcf1",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+    "rigid_contact_solver.py": "c6624e2dffb813f131ace5f8509459b32b14a6cf5458a321558f463fa39ad14c",
+    "math3d.py": "3c51bf6b357723e1897927514cb52250050fd302494e66ae268b681a817d99a6",
+    "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "protected_response.py": "302765b9a2626ead40ba2ccc559ab424ce790cc6a0159adbe1b7ad41383d89eb",
+    "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "mixed_physics.py": "38eae86f2b27d4c48a4fb4faf18c0687a184eb381212e319eed2662a3f74510e"
+  },
+  "applied_parameters": {
+    "contact_stiffness": null,
+    "contact_damping": null,
+    "friction": null
+  },
+  "trajectory": {
+    "path": "reports/shared_contact_suite_v22/basic_shapes_120_transfer.npz",
+    "sha256": "0502a87ae9153c70bd8e1ac88d80c078aee5c76f9d5aec9f85184856f1239ae6",
+    "physical_substeps": 600
+  },
+  "implementation_unchanged_during_run": true
+}

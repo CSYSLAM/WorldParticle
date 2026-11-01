@@ -1,0 +1,203 @@
+{
+  "status": "CANDIDATE_FROZEN_FOR_TASK_CHECKS",
+  "checkpoint": "checkpoints/shared_contact_suite_v23/shared_coverage.pt",
+  "checkpoint_sha256": "ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f",
+  "parent_checkpoint_sha256": "24028041850a35e67784b0fc46bc787eb9edae811558c84be17f9c3d8e0adddb",
+  "selected_new_updates": 144,
+  "completed_current_trial_updates": 144,
+  "rejected_previous_trial_updates": 0,
+  "total_current_stage_optimizer_updates": 144,
+  "trained_official_demo_count": 9,
+  "trained_official_demos": [
+    "basic.example_basic_dzhanibekov",
+    "basic.example_basic_shapes",
+    "contacts.example_balance_bird",
+    "contacts.example_domino_spiral",
+    "softbody.example_softbody_hanging",
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_twist_transfer",
+    "vbd.example_cloth_stiff_material_hanging",
+    "vbd.example_vbd_rigid_rigid_contact"
+  ],
+  "selected_checkpoint_datasets": [
+    {
+      "dataset": "replay_coupled/0",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/1",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/2",
+      "updates": 2,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/3",
+      "updates": 6,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/4",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/5",
+      "updates": 7,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/6",
+      "updates": 1,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_coupled/7",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/0",
+      "updates": 2,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/1",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/2",
+      "updates": 7,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/3",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/4",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/5",
+      "updates": 3,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/6",
+      "updates": 4,
+      "official_demo": null
+    },
+    {
+      "dataset": "replay_legacy_plane/7",
+      "updates": 8,
+      "official_demo": null
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "updates": 5,
+      "official_demo": "vbd.example_cable_twist_transfer"
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "updates": 3,
+      "official_demo": "vbd.example_cable_twist_transfer"
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "updates": 3,
+      "official_demo": "softbody.example_softbody_hanging"
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "updates": 4,
+      "official_demo": "softbody.example_softbody_hanging"
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "updates": 5,
+      "official_demo": "vbd.example_cloth_stiff_material_hanging"
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "updates": 3,
+      "official_demo": "vbd.example_cloth_stiff_material_hanging"
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "updates": 5,
+      "official_demo": "basic.example_basic_dzhanibekov"
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "updates": 1,
+      "official_demo": "basic.example_basic_dzhanibekov"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "updates": 4,
+      "official_demo": "vbd.example_cable_bend_twist_analytic"
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "updates": 4,
+      "official_demo": "vbd.example_cable_bend_twist_analytic"
+    },
+    {
+      "dataset": "rigid_contact_train_default",
+      "updates": 13,
+      "official_demo": "vbd.example_vbd_rigid_rigid_contact"
+    },
+    {
+      "dataset": "balance_bird_train_default",
+      "updates": 13,
+      "official_demo": "contacts.example_balance_bird"
+    },
+    {
+      "dataset": "domino_spiral_train_default",
+      "updates": 7,
+      "official_demo": "contacts.example_domino_spiral"
+    },
+    {
+      "dataset": "basic_shapes_train_default",
+      "updates": 9,
+      "official_demo": "basic.example_basic_shapes"
+    }
+  ],
+  "new_contact_samples_with_nonzero_gradient": 40,
+  "contact_nonzero_gradient_updates_by_dataset": {
+    "balance_bird_train_default": 13,
+    "basic_shapes_train_default": 7,
+    "domino_spiral_train_default": 7,
+    "rigid_contact_train_default": 13
+  },
+  "new_head_weight_norm": 0.007604776199490977,
+  "frozen_inherited_parameters_bitexact": true,
+  "inherited_parameters_allowed_to_train": [
+    "protected_response.coarse_response.readout.bias",
+    "protected_response.coarse_response.readout.weight"
+  ],
+  "active_neural_parameters": 84139,
+  "contracts_represented_in_training_data": [
+    "finite_elastic_plane_attachment_v1",
+    "finite_elastic_plane_ipc_v1",
+    "official_objective_materials_v5",
+    "rigid_contact_primal_dual_v21",
+    "rod_compliant_alm_v1"
+  ],
+  "best_relative_validation_score": 1.0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Inherited typed backbone plus a shared 33-parameter active-contact head. The selected artifact has real optimizer contact samples. Other contracts receive gain one exactly; complete native tasks, parameter generalization, all 51 demos and real-time speed remain separate gates.",
+  "selection_policy": "Final trained coverage candidate after all object caps pass; mean improvement is not required; observed development selection under the user comparable-behavior criterion.",
+  "strict_trial_selected_step": 0,
+  "candidate_relative_validation_score": 1.0000004170170183,
+  "all_object_validation_caps_passed": true,
+  "candidate_source_sha256": "ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f"
+}

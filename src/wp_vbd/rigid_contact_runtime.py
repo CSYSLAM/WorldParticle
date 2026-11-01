@@ -50,7 +50,8 @@ class ContactExampleSolver:
         return State(torch.cat((x,x.new_zeros(1,3)))[None],torch.cat((q,q.new_tensor([[0.,0.,0.,1.]])))[None],torch.cat((velocity[:,:3],x.new_zeros(1,3)))[None],torch.cat((velocity[:,3:],x.new_zeros(1,3)))[None])
 
     @torch.no_grad()
-    def step(self,state_in,state_out,control,contacts,dt):
+    def step(self,state_in,state_out,control,contacts,dt,*,observables=None):
+        if observables is not None:raise ValueError('Contact observables require explicit constitutive and neural impulse accounting')
         if dt!=self.dt:raise ValueError('Authored contact timestep changed')
         start=self.read(state_in);candidates=self.oracle.query(start)
         self.scene.candidates=candidates;self.scene.geometry_oracle=self.oracle
