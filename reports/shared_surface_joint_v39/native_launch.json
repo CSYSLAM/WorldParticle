@@ -1,0 +1,61 @@
+{
+  "status": "STARTED_NOT_ACCEPTANCE",
+  "source_commit": "864c9924519fba7cecc5f6b97c56988003142a42",
+  "training_source_commit": "496348a781ac5ed6bccd3f162ceaf021ce109011",
+  "worktree": "/home/oem/code/worldparticle/.local/validation_surface_joint_v39_864c992",
+  "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+  "selected_training_demos": 24,
+  "new_numerical_operator_fix": "FP64 acceptance-energy allocation only; physical residual and H unchanged. Separate development-cap and complete native verification pending.",
+  "gripper_triangle": {
+    "session": 44582,
+    "report": "reports/shared_surface_joint_v39/gripper_triangle_360.json",
+    "log": "/tmp/wp-v39-gripper-triangle-full.log",
+    "requested_frames": 360,
+    "requested_substeps": 7200,
+    "device": "cpu",
+    "pid": 2829910
+  },
+  "gripper_grid": {
+    "session": 51406,
+    "report": "reports/shared_surface_joint_v39/gripper_grid_360.json",
+    "log": "/tmp/wp-v39-gripper-grid-full.log",
+    "requested_frames": 360,
+    "requested_substeps": 7200,
+    "device": "cpu",
+    "pid": 2829909
+  },
+  "development_revalidation": {
+    "session": 90537,
+    "report": "reports/shared_surface_joint_v39/current_operator_development.json",
+    "log": "/tmp/wp-v39-development-current.log",
+    "device": "cpu",
+    "pid": 2829911
+  },
+  "scope": "Startup only. Selected training coverage is separate from current-operator full task quality and physical realtime.",
+  "prior_native_suite": {
+    "session": 38098,
+    "log": "/tmp/wp-v39-prior-native-suite.log",
+    "scope": "Ten prior cases, long URDF/mixed/surface tasks separately pending",
+    "pid": 2831825
+  },
+  "urdf_native": {
+    "session": 80178,
+    "pid": 2831824,
+    "report": "reports/shared_surface_joint_v39/urdf_600.json",
+    "log": "/tmp/wp-v39-urdf-full-600.log",
+    "requested_frames": 600,
+    "requested_substeps": 6000,
+    "device": "cpu",
+    "all_100_worlds": true
+  },
+  "mixed_queue": {
+    "device": "cuda:0",
+    "scope": "First complete six-bag case, then multi-body shared bag; serial GPU commands with no overlapping agent GPU job",
+    "logs": [
+      "/tmp/wp-v39-mixed-contact-full.log",
+      "/tmp/wp-v39-mixed-bag-full.log"
+    ],
+    "session": 58102,
+    "first_pid": 2832657
+  }
+}
