@@ -20,6 +20,7 @@ from wp_vbd.runtime import CapturedStepper
 
 def evaluate(model,path,*,steps=None,save=None,learned=True):
     scene,states=load_sample(path);count=len(states['x'])-1 if steps is None else min(steps,len(states['x'])-1)
+    if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':raise ValueError('Disjoint teacher windows are not a continuous rollout. Evaluate the original full episode or native demo instead.')
     current=select(states,slice(0,1));dt=scene.metadata['dt']
     graph=CapturedStepper(model,scene,current,dt,learned=learned)
     predicted=[current];times=[];failure=None;root_entities=0;stationary_steps=0;roundoff_steps=0;precision_budget_max=0.
@@ -76,20 +77,27 @@ def evaluate(model,path,*,steps=None,save=None,learned=True):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');p.add_argument('--disable-learning',action='store_true');p.add_argument('--physical-vector',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--config',type=Path,default=ROOT/'configs/shared_official_v5.json');p.add_argument('--checkpoint',type=Path);p.add_argument('--data',type=Path,nargs='+',required=True);p.add_argument('--steps',type=int);p.add_argument('--report',type=Path,required=True);p.add_argument('--save',action='store_true');p.add_argument('--disable-learning',action='store_true');p.add_argument('--physical-vector',action='store_true');p.add_argument('--disable-hierarchy',action='store_true');a=p.parse_args()
     if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
     config=json.loads(a.config.read_text());configure(config);sys.modules['newton']=None
     checkpoint=a.checkpoint or ROOT/config['checkpoint_dir']/'shared.pt'
     checkpoint_bytes=checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(config['model']).cuda().eval();model.load_state_dict(stored['model'])
+    if a.disable_hierarchy:
+        if not config['model'].get('shared_hierarchy'):p.error('Hierarchical checkpoint required')
+        if a.disable_learning or a.physical_vector:p.error('Hierarchy ablation retains the rest of the trained neural response')
+        model.protected_response.hierarchy_enabled=False
     if a.physical_vector:
         if not config['model'].get('protected_vector_ports'):raise ValueError('Directional checkpoint required')
         model.protected_response.mode='physical_vector'
     results=[]
     report={'status':'RUNNING','architecture':model.architecture_id,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'same_checkpoint_all_scenes':True,'newton_import_blocked':True,'results':results,'all_official_demo_acceptance':False}
     report['learning_enabled']=not (a.disable_learning or a.physical_vector)
-    report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned'
+    report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned_without_hierarchy' if a.disable_hierarchy else 'learned'
+    if config['model'].get('shared_hierarchy'):
+        report['hierarchy_enabled']=not a.disable_hierarchy
+        report['active_neural_parameters']=0 if not report['learning_enabled'] else sum(p.numel() for p in model.protected_response.parameters())-(sum(p.numel() for module in (model.protected_response.hierarchy,model.protected_response.transport) for p in module.parameters()) if a.disable_hierarchy else 0)
     report['config_sha256']=hashlib.sha256(a.config.read_bytes()).hexdigest()
-    report['implementation_sha256']={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('mixed_solver.py','rod_solver.py','rod_rows.py','rod_chain.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','runtime.py')}
+    report['implementation_sha256']={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('mixed_solver.py','rod_solver.py','rod_rows.py','rod_chain.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py','runtime.py')}
     a.report.parent.mkdir(parents=True,exist_ok=True)
     def persist():
         temporary=a.report.with_suffix('.tmp');temporary.write_text(json.dumps(report,indent=2)+'\n');temporary.replace(a.report)

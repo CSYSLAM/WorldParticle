@@ -161,6 +161,10 @@ class MixedSolver(nn.Module):
                     from .vector_response import VectorInverseResponse
                     self.protected_response=VectorInverseResponse(config.get('protected_width',32),ridge=config.get('protected_inverse_ridge',1e-8))
                     self.architecture_id='shared_vector_v19'
+                    if config.get('shared_hierarchy'):
+                        from .hierarchical_response import HierarchicalVectorResponse
+                        self.protected_response=HierarchicalVectorResponse(config.get('protected_width',32),maximum_super_tokens=config.get('maximum_super_tokens',128),ridge=config.get('protected_inverse_ridge',1e-8))
+                        self.architecture_id='shared_hierarchy_v20'
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):
@@ -295,7 +299,12 @@ class MixedSolver(nn.Module):
             extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1,keepdim=True)
             trust=torch.ones_like(extent)
             for ids in scene.interaction_entities:
-                scale=(self.config.get('trust_radius',.1)/extent[:,ids].amax(1,keepdim=True).clamp_min(1e-20)).clamp_max(1)
+                radius=self.config.get('trust_radius',.1)
+                # min(radius / extent, 1) has the same forward value with
+                # the denominator clamped to radius. A tiny denominator can
+                # overflow reciprocal's FP32 backward even in the saturated
+                # branch, producing 0 * inf for an exactly solved component.
+                scale=(radius/extent[:,ids].amax(1,keepdim=True).clamp_min(radius)).clamp_max(1)
                 trust[:,ids]=scale.expand(-1,len(ids),-1)
             update=update*trust
             update=update*self.config.get('relaxation',.8)

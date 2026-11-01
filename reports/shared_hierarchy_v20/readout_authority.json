@@ -1,0 +1,17 @@
+{
+  "status": "FROZEN_STATE_READOUT_BOUND_MEASURED",
+  "checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
+  "hierarchy_latent_bound_per_channel": 0.25,
+  "factor_weight_l1": 0.07482097204774618,
+  "maximum_hierarchy_logit_increment": 0.018705243011936545,
+  "maximum_shape_scaling_increments": [
+    0.0026643760079423373,
+    1.3728116030620185e-06,
+    0.0025583373908375506,
+    1.1981959064932823e-06,
+    0.01386119399285235,
+    1.1669822901350102e-06
+  ],
+  "scope": "Exact direct readout bounds from bounded hierarchy latent at a fixed input state, with frozen inherited linear weights. They do not bound the separate transport/direction path, state-feedback changes, physical coarse response, whole nonlinear update, or convergence.",
+  "arithmetic_scope": "Real-arithmetic Lipschitz bounds; floating-point rounding not included."
+}

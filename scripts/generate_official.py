@@ -13,6 +13,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 NEWTON=Path('/home/oem/code/engine/newton')
+sys.path.insert(0,str(NEWTON))
 
 
 def worker(args):
@@ -21,7 +22,8 @@ def worker(args):
     import newton
     from wp_vbd.official import make_example
     from wp_vbd.official_adapter import export_official,snapshot
-    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cuda:0')
+    if args.output.exists():raise FileExistsError('Keep existing reference evidence immutable: '+str(args.output))
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     example,solvers,arguments=make_example(args.demo,iterations=args.iterations)
     if len(solvers)!=1:raise ValueError('A single VBD instance is required')
     solver,configuration=solvers[0]
@@ -67,17 +69,57 @@ def worker(args):
             raise ValueError('Active ALM contacts require their persistent state operator')
         original(state_in,state_out,control,contacts,dt)
         trajectory.append(snapshot(static,model,state_out))
-    solver.step=record
+    capture_buffers=None
+    if args.capture_substeps:
+        if args.demo not in ('softbody.example_softbody_hanging','vbd.example_cloth_stiff_material_hanging') or model.body_count or configuration['particle_enable_self_contact']:
+            raise ValueError('Captured recorder currently admits only the two controller-free particle material examples')
+        n=model.particle_count;substeps=example.sim_substeps
+        capture_buffers={key:wp.zeros(n*substeps,dtype=wp.vec3,device=args.device) for key in ('x','v','input_x','input_v','force')}
+        count_buffer=wp.zeros(substeps,dtype=wp.int32,device=args.device)
+        cursor=0
+        def capture_record(state_in,state_out,control,contacts,dt):
+            nonlocal cursor
+            if dt!=example.sim_dt or cursor>=substeps:raise ValueError('Unexpected captured substep schedule')
+            for key,array in (('input_x',state_in.particle_q),('input_v',state_in.particle_qd),('force',state_in.particle_f)):
+                wp.copy(capture_buffers[key],array,dest_offset=cursor*n,count=n)
+            original(state_in,state_out,control,contacts,dt)
+            wp.copy(capture_buffers['x'],state_out.particle_q,dest_offset=cursor*n,count=n)
+            wp.copy(capture_buffers['v'],state_out.particle_qd,dest_offset=cursor*n,count=n)
+            if contacts is not None:wp.copy(count_buffer,contacts.soft_contact_count,dest_offset=cursor,count=1)
+            cursor+=1
+        solver.step=capture_record
+        example.capture()
+        if cursor!=substeps or example.graph is None:raise ValueError('Authored frame capture did not record every substep')
+    else:solver.step=record
     begin=time.perf_counter()
     for frame in range(args.frames):
         example.step()
+        if capture_buffers is not None:
+            values={key:buffer.numpy().reshape(example.sim_substeps,model.particle_count,3).copy() for key,buffer in capture_buffers.items()}
+            max_force=max(max_force,float(np.abs(values['force']).max()))
+            if max_force>1e-12:raise ValueError('Captured external force needs a declared input adapter')
+            max_contact_count=max(max_contact_count,int(count_buffer.numpy().max()))
+            for offset in range(example.sim_substeps):
+                before=trajectory[-1]
+                jump=max(float(np.abs(values['input_x'][offset]-before['x']).max()),float(np.abs(values['input_v'][offset]-before['v']).max()))
+                max_control_jump=max(max_control_jump,jump)
+                if jump>1e-6:raise ValueError('Captured controller changed state outside the admitted material contract')
+                trajectory.append({'x':values['x'][offset],'v':values['v'][offset],'q':before['q'].copy(),'omega':before['omega'].copy()})
         if (frame+1)%60==0:print(f'{args.demo} factor={args.factor} budget={args.iterations}: {frame+1}/{args.frames}',flush=True)
     states={key:np.stack([s[key] for s in trajectory]) for key in trajectory[0]}
     if commands_x:states.update(input_x=np.stack(commands_x),input_q=np.stack(commands_q))
     if not all(np.isfinite(value).all() for value in states.values()):raise ValueError('Nonfinite teacher state')
-    metadata.update(teacher_iterations=solver.iterations,teacher_frames=args.frames,teacher_substeps=len(trajectory)-1,max_contact_count=max_contact_count,max_external_force=max_force,max_control_jump=max_control_jump,teacher_seconds=time.perf_counter()-begin)
+    final_check='NOT_REQUESTED'
+    if args.report:
+        try:
+            example.test_final();final_check='PASS'
+        except Exception as error:final_check='FAIL: '+str(error)
+    metadata.update(teacher_iterations=solver.iterations,teacher_frames=args.frames,teacher_substeps=len(trajectory)-1,max_contact_count=max_contact_count,max_external_force=max_force,max_control_jump=max_control_jump,teacher_seconds=time.perf_counter()-begin,teacher_device=args.device,reference_final_check=final_check,substep_recording='authored_frame_graph_with_per_substep_copies' if capture_buffers is not None else 'eager_original_step',collector_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
     args.output.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.output,**static,**states,metadata=np.asarray(json.dumps(metadata)))
+    if args.report:
+        args.report.parent.mkdir(parents=True,exist_ok=True)
+        args.report.write_text(json.dumps({'demo':args.demo,'factor':args.factor,'frames':args.frames,'physical_substeps':len(trajectory)-1,'iterations':solver.iterations,'device':args.device,'terminal_check':final_check,'seconds':metadata['teacher_seconds'],'data_sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),'training_admission_granted':False},indent=2)+'\n')
     print('saved',args.output,len(trajectory)-1,flush=True)
 
 
@@ -86,6 +128,9 @@ def main():
     parser.add_argument('--demo',required=True);parser.add_argument('--factor',type=float,default=1.)
     parser.add_argument('--frames',type=int,default=120);parser.add_argument('--iterations',type=int)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--device',default='cuda:0')
+    parser.add_argument('--report',type=Path,help='Also run the authored final assertion and record the result')
+    parser.add_argument('--capture-substeps',action='store_true',help='Offline particle reference optimization; keep every physical-substep output in the authored frame graph')
     args=parser.parse_args();worker(args)
 
 if __name__=='__main__':main()

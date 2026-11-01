@@ -2,7 +2,19 @@
 
 用户要求覆盖固定 Newton 的全部相关 VBD demo，已有四个场景只保留为回放样本，不能作为研究收尾。清单仍为 `configs/vbd_demo_inventory.json` 中的 51 项，不因关节、接触或耦合困难删掉案例。
 
-当前：51/51 份原始 trace 完整，10/51 项实际参与训练；v10 新阶段完成 160 次优化，v11 是保持神经权重不变的算子原型。完整任务结果、窗口命令及教师预算问题见本文后半部分，不将这些阶段合并成全量验收通过。
+最新共享层次结构见 [architecture_v5_unified.md](architecture_v5_unified.md)。全部51项都在 `reports/all_vbd_integration_v20/registry.json` 和 CSV 中登记为训练目标，按已有基础适配、接触/关节、接触历史、自接触、外部交换五组推进。新v20权重的实际训练计数见 `reports/shared_hierarchy_v20/training_coverage.json`：当前为5/51，加16条五类自定义混合训练回放。新模型不能继承旧网络的训练覆盖或任务验收。
+
+新结构覆盖审计命令：
+
+```bash
+.venv/bin/python scripts/audit_training_coverage.py \
+  --training-report reports/shared_hierarchy_v20/training.json \
+  --output-prefix reports/shared_hierarchy_v20/training_coverage
+.venv/bin/python scripts/build_all_vbd_training_registry.py \
+  --coverage-report reports/shared_hierarchy_v20/training_coverage.json
+```
+
+历史结果：51/51份原始trace完整，旧v10有10/51项参与训练；v10新阶段完成160次优化，v11是保持神经权重不变的算子原型。完整任务结果、窗口命令及教师预算问题见本文后半部分，不将这些阶段合并成全量验收通过。
 
 架构重设计说明：这里的10/51是旧网络的历史训练覆盖。新的 v17/v18 共享网络替换了旧 response 的推理职责，当前有效训练语料只有一个官方曲杆 demo 加五类自定义混合场景；不能继承为已训练10项。新设计、失败和同预算消融见 [architecture_v3_protected.md](architecture_v3_protected.md)，实际结果分别在 `reports/shared_protected_v17/`、`reports/shared_inverse_v18/`。全量 trace 不等于新结构的合格教师或训练覆盖。
 

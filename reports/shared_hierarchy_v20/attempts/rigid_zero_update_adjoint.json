@@ -1,0 +1,17 @@
+{
+  "status": "NONFINITE_ADJOINT_REPRODUCED_BEFORE_OPTIMIZATION",
+  "fixture": ".local/qualified_windows_v20/rigid_train.npz",
+  "initial_index": 0,
+  "forward_accepted": true,
+  "objective": "sum(x^2)+sum(q^2)",
+  "anomaly_operation": "ReciprocalBackward0",
+  "anomaly_message": "Function ReciprocalBackward0 returned nan values in its 0th output.",
+  "forward_location": "src/wp_vbd/mixed_solver.py trust-radius reciprocal of extent.clamp_min(1e-20)",
+  "repair": "Compute the same min(radius/extent,1) using extent.clamp_min(radius) before division.",
+  "post_repair_evidence": [
+    "../training_graph_verification.json",
+    "../legacy_default_after_trust_fix.json"
+  ],
+  "new_optimizer_updates": 0,
+  "scope": "A zero-update finite-gradient failure, not rejected forward dynamics or bad supervised labels."
+}

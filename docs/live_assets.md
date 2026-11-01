@@ -4,6 +4,18 @@
 
 ## 当前可运行项
 
+最新v20统一层次主干候选入口如下，混合资产及官方demo共用同一份冻结权重：
+
+```bash
+cd /home/oem/code/worldparticle
+./run-hierarchy-live.sh
+./run-hierarchy-live.sh --friction 0.65
+./run-hierarchy-official.sh --demo softbody.example_softbody_hanging
+./run-hierarchy-official.sh --demo vbd.example_cloth_stiff_material_hanging --material-scale 1.25
+```
+
+混合入口已实际开窗完成240帧，截图和报告在 `reports/shared_hierarchy_v20/mixed_live.*`；推理p50约81.66 ms/步，约0.0931×物理实时。它加载 `checkpoints/shared_hierarchy_v20/shared_strict.pt` 的第64次权重，四类DOF tokenizer、材料FiLM、层次注意力和向量旁路都在同一模型内。新结构实际训练覆盖5/51个官方demo，旧默认未晋升；一般关节ALM、动态物体接触/自接触和外部交换仍需接入。设计、训练取舍和完整任务证据见 [architecture_v5_unified.md](architecture_v5_unified.md)。
+
 2026-10-31 新增v19研究候选入口，五类混合资产、双向附件及材料/摩擦编辑沿用原界面：
 
 ```bash

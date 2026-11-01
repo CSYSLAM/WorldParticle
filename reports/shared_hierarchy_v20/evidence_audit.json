@@ -1,0 +1,138 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
+  "evidence": [
+    {
+      "report": "integration_cpu",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "mixed_solver.py": true,
+        "vector_response.py": true,
+        "vector_ports.py": true,
+        "heterogeneous_backbone.py": true,
+        "hierarchical_response.py": true,
+        "vector_transport.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "backbone_cpu",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "heterogeneous_backbone.py": true,
+        "unified_graph.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "backbone_cuda",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "heterogeneous_backbone.py": true,
+        "unified_graph.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "vector_transport_cpu",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "vector_transport.py": true,
+        "hierarchical_response.py": true,
+        "vector_response.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "vector_transport_cuda",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "vector_transport.py": true,
+        "hierarchical_response.py": true,
+        "vector_response.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "training_graph_verification",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "heterogeneous_backbone.py": true,
+        "hierarchical_response.py": true,
+        "vector_transport.py": true,
+        "mixed_experiment.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "runtime_trained",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "mixed_solver.py": true,
+        "vector_response.py": true,
+        "vector_ports.py": true,
+        "heterogeneous_backbone.py": true,
+        "hierarchical_response.py": true,
+        "vector_transport.py": true,
+        "unified_graph.py": true,
+        "runtime.py": true
+      },
+      "candidate_checkpoint_matches": true
+    },
+    {
+      "report": "history_runtime_trained",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "rod_solver.py": true,
+        "rod_rows.py": true,
+        "rod_chain.py": true,
+        "mixed_solver.py": true,
+        "runtime.py": true,
+        "official_inference.py": true,
+        "protected_response.py": true,
+        "inverse_response.py": true,
+        "vector_response.py": true,
+        "vector_ports.py": true,
+        "heterogeneous_backbone.py": true,
+        "hierarchical_response.py": true,
+        "vector_transport.py": true,
+        "unified_graph.py": true
+      },
+      "candidate_checkpoint_matches": true
+    },
+    {
+      "report": "legacy_default_after_trust_fix",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {
+        "mixed_solver.py": true,
+        "runtime.py": true
+      },
+      "candidate_checkpoint_matches": null
+    },
+    {
+      "report": "window_verification",
+      "present": true,
+      "status": "PASS",
+      "source_fingerprints_current": {},
+      "candidate_checkpoint_matches": null
+    }
+  ],
+  "native_current_source": true,
+  "default_checkpoint_hashes_unchanged": {
+    "checkpoints/mixed_conditioned_v4/shared.pt": true,
+    "checkpoints/shared_cycle_v10/shared_strict.pt": true
+  },
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "newton_tracked_source_unchanged": true,
+  "original_design_sha256": "5cf8bef85aea83c2132d2d58a3cbe5635e330a21a697566bed98d4e791782aa0",
+  "scope": "Evidence provenance and declared execution gates only. Failed task quality, source arithmetic bands, incomplete physics and performance remain separate."
+}

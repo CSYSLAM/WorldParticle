@@ -1,4 +1,4 @@
-"""Run full authored cable tasks through the native learned solver wrapper."""
+"""Run full authored tasks through the native shared learned solver wrapper."""
 
 import argparse
 import hashlib
@@ -9,6 +9,9 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 FRAMES={
+    'softbody.example_softbody_hanging':120,
+    'vbd.example_cloth_stiff_material_hanging':120,
+    'basic.example_basic_dzhanibekov':480,
     'vbd.example_cable_bend_stiffness':480,
     'vbd.example_cable_bend_twist_analytic':390,
     'vbd.example_cable_dahl_hysteresis':840,
@@ -25,7 +28,7 @@ def main():
     parser.add_argument('--reports',type=Path,default=ROOT/'reports/rod_cycle_v10/native')
     args=parser.parse_args();directory=args.reports;directory.mkdir(parents=True,exist_ok=True)
     digest=hashlib.sha256(args.checkpoint.read_bytes()).hexdigest();rows=[]
-    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py')}
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py')}
     for identifier in args.only:
         path=directory/(identifier+'.json');report=json.loads(path.read_text()) if path.exists() else {}
         if report.get('checkpoint_sha256')!=digest or report.get('frames')!=FRAMES[identifier] or report.get('implementation_sha256')!=implementation or report.get('learning_enabled') is not True:

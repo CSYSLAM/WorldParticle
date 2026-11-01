@@ -1,0 +1,8 @@
+{
+  "status": "PRE_OPTIMIZATION_DATA_PROTOCOL_ASSEMBLY",
+  "optimizer_updates": 0,
+  "old_probe_sha256": "a13d6902846ad5d8fba2968a680412f37a9638799fa32672d30591a78cb6a204",
+  "new_probe_sha256": "c33ebc947d0cb3b29d1e719d956e99ec6774c062673e990795fb310d044c354c",
+  "model_tensors_bitexact": true,
+  "changes": "Add independently qualified analytic rod references and predeclare four 120-step validation windows. Model, optimizer budget and 5% regression caps unchanged; no weight selection or new model test has run."
+}

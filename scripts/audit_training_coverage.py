@@ -20,9 +20,9 @@ def audit(training_path=None,output_prefix=None):
     training_path=training_path.resolve()
     training = json.loads(training_path.read_text())
     manifest = json.loads((training_path.parent/'data_manifest.json').read_text())
-    updates = training['sampled_training_updates']
+    updates = training.get('selected_checkpoint_sampled_updates',training['sampled_training_updates'])
     architecture=training.get('architecture','legacy_shared')
-    needs_requalification=architecture in ('shared_protected_v17','shared_inverse_v18','shared_vector_v19')
+    needs_requalification=architecture in ('shared_protected_v17','shared_inverse_v18','shared_vector_v19','shared_hierarchy_v20')
     checkpoint=ROOT/training.get('config',{}).get('checkpoint_dir','checkpoints/unavailable')/'shared_strict.pt'
     checkpoint_digest=hashlib.sha256(checkpoint.read_bytes()).hexdigest() if checkpoint.exists() else None
     sampled = {}
@@ -48,6 +48,7 @@ def audit(training_path=None,output_prefix=None):
     report = {'candidate_count': len(rows), 'substep_trace_ready': sum(row['substep_trace'] == 'PHYSICAL_SUBSTEP_TRACE_READY' for row in rows), 'substep_trace_current_format_ready': sum(row['substep_trace'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['trace_feature_set'] == TRACE_FEATURE_SET for row in rows), 'required_trace_feature_set': TRACE_FEATURE_SET, 'actually_sampled_in_shared_training': sum(row['trained'] for row in rows), 'not_yet_trained': sum(not row['trained'] for row in rows), 'all_trained': all(row['trained'] for row in rows), 'all_inference_accepted': all(row['inference_acceptance'] == 'PASS' for row in rows), 'scope': 'A substep trace is data preparation only; the trained column requires actual optimizer sampling counts. Original terminal checks do not imply visual, accuracy or speed acceptance.', 'examples': rows}
     report['training_report']=str(training_path.relative_to(ROOT))
     report['training_architecture']=architecture
+    report['optimizer_count_scope']='selected_checkpoint_sampled_updates' if 'selected_checkpoint_sampled_updates' in training else 'completed_run_samples; selected-weight subset was not separately recorded'
     report['historical_neural_coverage_inherited']=not needs_requalification
     if needs_requalification:
         report['historical_original_demo_training_count']=manifest.get('historical_original_demo_training_count')

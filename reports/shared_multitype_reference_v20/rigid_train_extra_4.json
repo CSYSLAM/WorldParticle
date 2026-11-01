@@ -1,0 +1,12 @@
+{
+  "demo": "basic.example_basic_dzhanibekov",
+  "factor": 1.25,
+  "frames": 480,
+  "physical_substeps": 1920,
+  "iterations": 4,
+  "device": "cuda:0",
+  "terminal_check": "PASS",
+  "seconds": 8.358134194044396,
+  "data_sha256": "bdc5712b034f29e59f72976fcafffa494cb9a31d31fa470c901dede730d16ae9",
+  "training_admission_granted": false
+}

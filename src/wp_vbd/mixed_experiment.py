@@ -136,6 +136,7 @@ def cyclic_shape_loss(scene,predicted,target):
 
 
 def rollout(model,scene,states,config,*,captured=True,learned=True,steps=None):
+    if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':raise ValueError('Disjoint teacher windows cannot be concatenated into an autonomous rollout')
     current=select(states,slice(0,1));sequence=[current.detach()];accepted=True
     graph=CapturedStepper(model,scene,current,config['dt']) if captured and learned else None
     with torch.no_grad():
@@ -153,13 +154,18 @@ def validation(model,scene,states,config):
     config=scene_config(config,scene)
     validation_steps=config['training'].get('validation_steps_by_demo',{}).get(scene.metadata.get('official_demo'),config['training']['validation_steps'])
     model.eval();indices=torch.linspace(0,len(states['x'])-2,min(12,len(states['x'])-1),device='cuda').long()
+    if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':
+        if not scene.metadata['qualified_windows']:raise ValueError('Unqualified query labels')
+        valid=scene.qualified_step_indices
+        indices=valid[torch.linspace(0,len(valid)-1,min(12,len(valid)),device=scene.device).long()]
+        if config['training'].get('validation_batch_size')!=1:raise ValueError('Queried-window validation requires the explicit window path')
     if config['training'].get('validation_batch_size')==1:
         graph=CapturedStepper(model,scene,select(states,slice(0,1)),config['dt'])
         single=0.
         for i in indices.tolist():
             one=controlled_start(scene,select(states,slice(i,i+1)),states,i)
             single+=float(loss(scene,graph.step(one,**external_inputs(states,slice(i,i+1)))[0],select(states,slice(i+1,i+2))))/len(indices)
-        windows=config['training'].get('validation_windows_by_demo',{}).get(scene.metadata.get('official_demo'))
+        windows=scene.metadata.get('validation_windows') or config['training'].get('validation_windows_by_demo',{}).get(scene.metadata.get('official_demo'))
         if windows:
             values=[];details=[];object_values=[]
             for first in windows['starts']:
@@ -227,10 +233,14 @@ class TrainingGraph:
     def __init__(self,model,scene,states,config,optimizer):
         self.config=config;self.scene=scene;self.model=model
         batch=config['training']['batch_size'];horizon=config['training']['horizon']
-        self.input=select(states,torch.arange(batch,device='cuda'))
-        self.targets=[select(states,torch.arange(batch,device='cuda')+i+1) for i in range(horizon)]
-        self.drives=[(states['input_x'][torch.arange(batch,device='cuda')+i].clone(),states['input_q'][torch.arange(batch,device='cuda')+i].clone()) for i in range(horizon)] if 'input_x' in states else None
-        self.external=[{key:value.clone() for key,value in external_inputs(states,torch.arange(batch,device='cuda')+i).items()} for i in range(horizon)]
+        initial_indices=torch.arange(batch,device='cuda')
+        if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':
+            if horizon>scene.metadata['qualified_window_horizon']:raise ValueError('Training horizon exceeds qualified teacher windows')
+            initial_indices=scene.qualified_starts[initial_indices%len(scene.qualified_starts)]
+        self.input=select(states,initial_indices)
+        self.targets=[select(states,initial_indices+i+1) for i in range(horizon)]
+        self.drives=[(states['input_x'][initial_indices+i].clone(),states['input_q'][initial_indices+i].clone()) for i in range(horizon)] if 'input_x' in states else None
+        self.external=[{key:value.clone() for key,value in external_inputs(states,initial_indices+i).items()} for i in range(horizon)]
         self.optimizer=optimizer
         def forward_backward():
             optimizer.zero_grad(set_to_none=False)
@@ -250,6 +260,7 @@ class TrainingGraph:
         torch.cuda.current_stream().wait_stream(stream)
 
     def run(self,scene,states,indices):
+        if scene.metadata.get('data_layout')=='teacher_queried_windows_v1' and not bool(torch.isin(indices,scene.qualified_starts).all()):raise ValueError('Training indices cross a teacher-query window boundary')
         copy_static(self.scene,scene)
         self.input.copy_(select(states,indices))
         for offset,target in enumerate(self.targets):
@@ -323,6 +334,7 @@ def train(config):
     optimizer=torch.optim.AdamW(model.parameters(),lr=cfg['learning_rate'],weight_decay=1e-4)
     directory=ROOT/config['checkpoint_dir'];directory.mkdir(parents=True,exist_ok=True)
     start=time.perf_counter();history=[];best=float('inf')
+    selected_sample_counts={scene.dataset_label:0 for scene,_ in samples}
     def save(step,name):
         path=directory/name;temporary=path.with_suffix('.tmp')
         torch.save({'architecture':model.architecture_id,'model':model.state_dict(),'config':config,'step':base_step+step,'data_manifest_sha256':hashlib.sha256(manifest_path.read_bytes()).hexdigest()},temporary)
@@ -333,6 +345,7 @@ def train(config):
         rows=[]
         for scene,states in validations:
             value,detail=validation(model,scene,states,config)
+            print('validation scene',scene.dataset_label,value,'accepted',detail['accepted'],flush=True)
             rows.append({'dataset':scene.dataset_label,'score':value,**detail})
         if len(rows)==1:return rows[0]['score'],{k:v for k,v in rows[0].items() if k not in ('dataset','score')}
         return sum(row['score'] for row in rows)/len(rows),{'aggregation':'mean_per_validation_scene','scenarios':rows,'accepted':all(row['accepted'] for row in rows)}
@@ -360,9 +373,10 @@ def train(config):
     rng=random.Random(config['seed'])
     index_rng=None if 'batch_seed' not in cfg else torch.Generator(device='cuda').manual_seed(cfg['batch_seed'])
     sample_counts={scene.dataset_label:0 for scene,_ in samples}
-    report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'training_graph_count':len(graphs),'shared_gradient_storage_verified':True,'sampled_training_updates':sample_counts.copy(),'completed_updates':0,'selected_checkpoint_step':base_step,'trainable_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),'trainable_parameter_names':[name for name,p in model.named_parameters() if p.requires_grad]}
+    report={'status':'RUNNING','architecture':model.architecture_id,'config':config,'history':history,'best_validation_score':best,'training_graph_count':len(graphs),'shared_gradient_storage_verified':True,'sampled_training_updates':sample_counts.copy(),'selected_checkpoint_sampled_updates':selected_sample_counts.copy(),'completed_updates':0,'selected_checkpoint_step':base_step,'trainable_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),'trainable_parameter_names':[name for name,p in model.named_parameters() if p.requires_grad]}
+    if cfg.get('record_sample_history'):report['optimization_samples']=[]
     def write_progress(status,completed):
-        report.update(status=status,seconds=time.perf_counter()-start,completed_updates=completed,sampled_training_updates=sample_counts.copy(),best_validation_score=best)
+        report.update(status=status,seconds=time.perf_counter()-start,completed_updates=completed,sampled_training_updates=sample_counts.copy(),selected_checkpoint_sampled_updates=selected_sample_counts.copy(),best_validation_score=best)
         path=report_dir/training_report;temporary=path.with_suffix('.tmp')
         temporary.write_text(json.dumps(report,indent=2)+'\n');temporary.replace(path)
     write_progress('RUNNING',0)
@@ -370,7 +384,9 @@ def train(config):
         weights=[cfg.get('official_sampling_weight',1.) if s.metadata.get('official_demo') else 1. for s,_ in samples]
         if cfg.get('ensure_initial_coverage') and step<=len(samples):sample,states=samples[step-1]
         else:sample,states=rng.choices(samples,weights=weights,k=1)[0] if cfg.get('official_sampling_weight') else rng.choice(samples)
-        indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda',generator=index_rng)
+        if sample.metadata.get('data_layout')=='teacher_queried_windows_v1':
+            indices=sample.qualified_starts[torch.randint(len(sample.qualified_starts),(cfg['batch_size'],),device='cuda',generator=index_rng)]
+        else:indices=torch.randint(len(states['x'])-cfg['horizon'],(cfg['batch_size'],),device='cuda',generator=index_rng)
         objective,accepted=graphs[sample.training_signature].run(sample,states,indices)
         if not bool(accepted.all()) or not bool(torch.isfinite(objective)):
             save(step-1,'rejected.pt')
@@ -388,6 +404,7 @@ def train(config):
             raise
         optimizer.step()
         sample_counts[sample.dataset_label]+=1
+        if cfg.get('record_sample_history'):report['optimization_samples'].append({'update':base_step+step,'dataset':sample.dataset_label,'indices':indices.cpu().tolist(),'gradient_norm_before_clipping':float(norm)})
         if step%20==0:
             write_progress('RUNNING',step)
             print(f'{step}/{cfg["steps"]} loss={float(objective):.6g} grad={float(norm):.4g} seconds={time.perf_counter()-start:.1f}',flush=True)
@@ -401,10 +418,12 @@ def train(config):
             save(step,'last.pt')
             if eligible and score<best:
                 best=score;save(step,'shared.pt');report['selected_checkpoint_step']=base_step+step
+                selected_sample_counts=sample_counts.copy()
             write_progress('RUNNING',step);print('validation',step,score,metrics,flush=True)
         if time.perf_counter()-start>cfg['max_seconds']:break
     report.update(status='COMPLETED' if step==cfg['steps'] else 'BUDGET_REACHED',seconds=time.perf_counter()-start,checkpoint_sha256=hashlib.sha256((directory/'shared.pt').read_bytes()).hexdigest())
     report['completed_updates']=step
+    report['selected_checkpoint_sampled_updates']=selected_sample_counts.copy()
     report['selected_checkpoint_step']=int(torch.load(directory/'shared.pt',weights_only=True)['step'])
     report['base_checkpoint_step']=base_step
     for scene,_ in samples:

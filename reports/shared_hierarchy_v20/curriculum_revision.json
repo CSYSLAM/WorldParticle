@@ -1,0 +1,33 @@
+{
+  "status": "ADAPTER_CURRICULUM_DECLARED_AFTER_VALIDATION_REJECTION",
+  "previous_run": "reports/shared_hierarchy_v20/attempts/full_response_128/training.json",
+  "previous_report_sha256": "2ef338577a2f024d46a888eb7956982b1820709a323e2ca511ecf2e046c34e2e",
+  "previous_completed_updates": 128,
+  "previous_selected_update": 0,
+  "previous_checkpoints": {
+    "initial.pt": {
+      "sha256": "928741a4f1c77efc4562da0336e2fad2a2228097c563540395324f77ae384ae8",
+      "archive": "checkpoints/shared_hierarchy_v20/attempts/full_response_128/initial.pt"
+    },
+    "shared.pt": {
+      "sha256": "88bafc4a6e1c4c77de1e7f8eab1ccbc6b81666547f754797900029daba920168",
+      "archive": "checkpoints/shared_hierarchy_v20/attempts/full_response_128/shared.pt"
+    },
+    "last.pt": {
+      "sha256": "ce274b8851e9d90999e341c3c53a0da17062d8ff3b9b49d8b3a349efc2a76a77",
+      "archive": "checkpoints/shared_hierarchy_v20/attempts/full_response_128/last.pt"
+    }
+  },
+  "new_stage_budget": 128,
+  "new_trainable_prefixes": [
+    "protected_response.hierarchy.",
+    "protected_response.transport."
+  ],
+  "new_learning_rate": 1e-05,
+  "common_data_manifest_sha256": "bada1ac2de0764f1b570d3ad169fa77d77a7e12f89a422c29962632f56907248",
+  "initial_checkpoint_sha256": "d0d9481d7facfd638d12ed61c02e2be9d0fbe5cda140f2ef68a6cbda9935ef69",
+  "source_configuration": "configs/shared_hierarchy_adapters_v20.json",
+  "validation_caps_and_splits_unchanged": true,
+  "fresh_holdout_observed": false,
+  "scope": "Development curriculum change, not an independent architecture comparison. All 128 rejected updates remain part of the reported development cost."
+}

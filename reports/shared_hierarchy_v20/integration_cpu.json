@@ -1,0 +1,145 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "d0d9481d7facfd638d12ed61c02e2be9d0fbe5cda140f2ef68a6cbda9935ef69",
+  "actual_integration": [
+    {
+      "dataset": ".local/coupling_v3/data/mixed_08.npz",
+      "step": 0,
+      "nodes": 36,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/coupling_v3/data/mixed_08.npz",
+      "step": 60,
+      "nodes": 36,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/mixed_response_v1/data/mixed_08.npz",
+      "step": 0,
+      "nodes": 36,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/mixed_response_v1/data/mixed_08.npz",
+      "step": 60,
+      "nodes": 36,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "step": 0,
+      "nodes": 96,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "step": 60,
+      "nodes": 96,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "step": 0,
+      "nodes": 1300,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "step": 60,
+      "nodes": 1300,
+      "accepted": true,
+      "zero_hierarchy_state_history_bitexact": true,
+      "errors": {
+        "x": 0.0,
+        "q": 0.0,
+        "v": 0.0,
+        "omega": 0.0
+      }
+    }
+  ],
+  "initial_hierarchy_readout_gradient_norm": 1.0957892578426776e-06,
+  "units_with_nonzero_hierarchy": {
+    "material_parameter_error": 1.1858461261560205e-20,
+    "node_feature_error": 1.3322676295501878e-15,
+    "latent_error": 2.3314683517128287e-15,
+    "mass_length_time_scales": [
+      3.0,
+      100.0,
+      7.0
+    ],
+    "actual_whitening_inverse_error_under_unit_transform": 3.3306690738754696e-16,
+    "whitening_definition": "Source mass_whitening: h times inverse mass/inertia square root",
+    "dimensionless_contact_coefficients_preserved": true,
+    "inactive_solve_padding_is_ignored_exactly": true,
+    "scope": "Neural encoding unit covariance only. Whole nonlinear solver units, numeric regularizers and feasibility thresholds are not certified."
+  },
+  "response_with_nonzero_hierarchy": {
+    "zero_gate_matches_physical_exactly": true,
+    "zero_gate_gradient": 12.303297023187884,
+    "nonzero_gate_shape_gradient": 1.0617959419017742,
+    "zero_residual_exact": true,
+    "component_isolation_exact": true,
+    "rotation_translation_covariance_error": 4.085620730620576e-14,
+    "integrated_harmonic_physical_control_relative_error": 3.116875095739891e-08,
+    "scope": "Positive response for frozen directions; residual-dependent direction generation does not imply symmetry of the full nonlinear Jacobian."
+  },
+  "implementation_sha256": {
+    "mixed_solver.py": "b8bcd9e6254c6da80237ba1b6bc651776f6dd678a5e32d6fd03c405c10c2b417",
+    "vector_response.py": "380f6a664f67fdbbeba16196da078685a056da7f5a32abecc36c7c4e4abc234d",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "heterogeneous_backbone.py": "50d65d58ef2b422e1e3b74b8e6d258444c9191403931f903ad4af12b54e94425",
+    "hierarchical_response.py": "2973bf3e3cb0b2fcfb292af81f96eb862b854447313636cd8bc66f89dfdb73cf",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4"
+  },
+  "scope": "CPU integration/operator admission for the existing physical contracts. New reserved contact/joint/coupling kinds remain synthetic network interfaces only."
+}

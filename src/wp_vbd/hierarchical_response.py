@@ -1,0 +1,62 @@
+"""Hierarchy augmentation of v19's audited direction-preserving response."""
+import torch
+
+from .heterogeneous_backbone import HeterogeneousBackbone,build_plan
+from .vector_response import VectorInverseResponse,dimensionless_relations
+from .vector_transport import InvariantVectorTransport
+
+
+def relation_features(scene,state,relation):
+    value,rate=relation[...,:9],relation[...,18:27]
+    layout=scene.layout;batch=len(value)
+    count=value.new_zeros(len(layout.incidence));center=value.new_zeros(batch,len(count),3)
+    for rows,ids in layout.slots:
+        center=center.index_add(1,rows,state.x[:,ids]);count=count.index_add(0,rows,torch.ones_like(rows,dtype=value.dtype))
+    center=center/count.clamp_min(1)[None,:,None]
+    extent=value.new_zeros(batch,len(count))
+    for rows,ids in layout.slots:
+        extent=extent.index_add(1,rows,((state.x[:,ids]-center[:,rows])/scene.length).square().sum(-1))
+    extent=extent/count.clamp_min(1)[None]
+    features=torch.stack((value.square().sum(-1),rate.square().sum(-1),(value*rate).sum(-1),extent,
+        relation[...,30],count[None].expand(batch,-1)/4,relation[...,27],torch.ones_like(extent)),-1)
+    # Only the currently admitted physical backend uses this extractor.
+    # New relation kinds require explicit masks and history-aware features.
+    key=(id(scene),int(getattr(scene,'topology_generation',0)),value.dtype)
+    if not hasattr(scene,'_hierarchy_material_masks'):scene._hierarchy_material_masks={}
+    if key not in scene._hierarchy_material_masks:
+        sizes=relation.new_tensor([3,3,2,6,6,1,5])
+        scene._hierarchy_material_masks[key]=(torch.arange(9,device=value.device)[None]<sizes[layout.relation_kind,None]).to(value.dtype)
+    mask=scene._hierarchy_material_masks[key]
+    return features,mask[None].expand(batch,-1,-1)
+
+
+class HierarchicalVectorResponse(VectorInverseResponse):
+    def __init__(self,width=32,*,maximum_super_tokens=128,**kwargs):
+        super().__init__(width,**kwargs)
+        self.hierarchy=HeterogeneousBackbone(width,maximum_super_tokens=maximum_super_tokens)
+        self.transport=InvariantVectorTransport(width)
+        self.hierarchy_enabled=True
+
+    def make_ports(self,scene,state,proposal,latent,relation,dt,*,unit_shapes=False):
+        raw=super().make_ports(scene,state,proposal,latent,relation,dt,unit_shapes=unit_shapes)
+        if unit_shapes or not self.hierarchy_enabled:return raw
+        transported,gain=self.transport(scene,state,proposal,latent)
+        addition=torch.zeros_like(raw)
+        # Add to already active proposal columns. Introducing a brand-new zero
+        # column would be killed by the rank mask and have no initial gradient.
+        addition[...,:3,0]=transported[...,:3]*gain[...,:1]
+        addition[...,3:,1]=transported[...,3:]*gain[...,1:]
+        return raw+addition
+
+    def encode(self,scene,state,physical,baseline,relation,dt):
+        old,features=super().encode(scene,state,physical,baseline,relation,dt)
+        if not self.hierarchy_enabled:return old,features
+        generation=int(getattr(scene,'topology_generation',0))
+        key=(id(scene),self.hierarchy.maximum_super_tokens,generation)
+        if not hasattr(scene,'_hierarchy_plans'):scene._hierarchy_plans={}
+        if key not in scene._hierarchy_plans:scene._hierarchy_plans[key]=build_plan(scene,self.hierarchy.maximum_super_tokens)
+        normalized=dimensionless_relations(scene,relation,dt)
+        rows,mask=relation_features(scene,state,normalized)
+        dtype=old.dtype
+        added=self.hierarchy(scene,features.to(dtype),rows.to(dtype),normalized[...,9:18].to(dtype),mask.to(dtype),normalized[...,27],plan=scene._hierarchy_plans[key])
+        return old+added,features

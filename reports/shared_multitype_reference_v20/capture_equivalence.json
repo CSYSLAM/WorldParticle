@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "physical_substeps": 1200,
+  "all_state_channels_bitexact": {
+    "x": 0.0,
+    "q": 0.0,
+    "v": 0.0,
+    "omega": 0.0
+  },
+  "authored_eager_seconds": 113.84471317008138,
+  "captured_recording_seconds_excluding_capture": 58.82087107398547,
+  "sources": {
+    ".local/shared_multitype_reference_v20/softbody_train_256.npz": "b114adcd893c1bfd2b3b26ef7e7fb8d521f9cc5f447b6cfcc92ce83e9820b578",
+    ".local/shared_multitype_reference_v20/capture_probe_softbody256.npz": "30c2fd4bd8481e2116988b4c2d7f3714253f5bbe34af495b79c7baf3445d7f1e"
+  },
+  "scope": "Identical complete softbody reference with every physical substep retained. Captured recording is an offline reference optimization, not learned inference."
+}

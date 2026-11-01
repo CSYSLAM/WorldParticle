@@ -1,0 +1,3783 @@
+{
+  "status": "PARAMETER_RANGES_MEASURED",
+  "training_ranges_by_demo": {
+    "basic.example_basic_dzhanibekov": {
+      "dt": {
+        "minimum": 0.004166666666666667,
+        "maximum": 0.004166666666666667
+      },
+      "kind2.inertia_eigenvalues": {
+        "minimum": 1.3618955612182617,
+        "maximum": 9.488147735595703
+      },
+      "kind2.mass": {
+        "minimum": 26.70353889465332,
+        "maximum": 26.70353889465332
+      },
+      "reference_length": {
+        "minimum": 0.10000000149011612,
+        "maximum": 0.10000000149011612
+      }
+    },
+    "mixed_replay": {
+      "attachment_stiffness": {
+        "minimum": 250.0,
+        "maximum": 4000.0
+      },
+      "bend_material[0]": {
+        "minimum": 0.0,
+        "maximum": 0.03999999910593033
+      },
+      "bend_material[1]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "dt": {
+        "minimum": 0.008333333333333333,
+        "maximum": 0.008333333333333333
+      },
+      "joint_material[0]": {
+        "minimum": 2000.0,
+        "maximum": 20000.0
+      },
+      "joint_material[1]": {
+        "minimum": 1400.0,
+        "maximum": 20000.0
+      },
+      "joint_material[2]": {
+        "minimum": 0.05000000074505806,
+        "maximum": 2000.0
+      },
+      "joint_material[3]": {
+        "minimum": 0.03500000014901161,
+        "maximum": 2000.0
+      },
+      "joint_stiffness[0]": {
+        "minimum": 1400.0,
+        "maximum": 20000.0
+      },
+      "joint_stiffness[1]": {
+        "minimum": 1400.0,
+        "maximum": 20000.0
+      },
+      "joint_stiffness[2]": {
+        "minimum": 2000.0,
+        "maximum": 20000.0
+      },
+      "joint_stiffness[3]": {
+        "minimum": 0.05000000074505806,
+        "maximum": 2000.0
+      },
+      "joint_stiffness[4]": {
+        "minimum": 0.05000000074505806,
+        "maximum": 2000.0
+      },
+      "joint_stiffness[5]": {
+        "minimum": 0.03500000014901161,
+        "maximum": 2000.0
+      },
+      "kind0.mass": {
+        "minimum": 1.3824000358581543,
+        "maximum": 1.3824000358581543
+      },
+      "kind1.mass": {
+        "minimum": 0.029999999329447746,
+        "maximum": 0.029999999329447746
+      },
+      "kind2.inertia_eigenvalues": {
+        "minimum": 0.0001875000016298145,
+        "maximum": 0.002253750106319785
+      },
+      "kind2.mass": {
+        "minimum": 0.25,
+        "maximum": 0.5
+      },
+      "kind3.inertia_eigenvalues": {
+        "minimum": 9.224499990523327e-06,
+        "maximum": 0.00010744837345555425
+      },
+      "kind3.mass": {
+        "minimum": 0.08482299000024796,
+        "maximum": 0.08482300490140915
+      },
+      "reference_length": {
+        "minimum": 0.4000000059604645,
+        "maximum": 0.4000000059604645
+      },
+      "site_mu": {
+        "minimum": 0.0,
+        "maximum": 0.800000011920929
+      },
+      "tet_material[0]": {
+        "minimum": 6000.0,
+        "maximum": 24000.0
+      },
+      "tet_material[1]": {
+        "minimum": 9000.0,
+        "maximum": 36000.0
+      },
+      "tet_material[2]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[0]": {
+        "minimum": 0.0,
+        "maximum": 110.0
+      },
+      "tri_material[1]": {
+        "minimum": 0.0,
+        "maximum": 165.0
+      },
+      "tri_material[2]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[3]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[4]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      }
+    },
+    "softbody.example_softbody_hanging": {
+      "bend_material[0]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "bend_material[1]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "dt": {
+        "minimum": 0.0016666666666666666,
+        "maximum": 0.0016666666666666666
+      },
+      "kind0.mass": {
+        "minimum": 1.0,
+        "maximum": 1.0
+      },
+      "reference_length": {
+        "minimum": 2.200000047683716,
+        "maximum": 2.200000047683716
+      },
+      "site_mu": {
+        "minimum": 1.0,
+        "maximum": 1.0
+      },
+      "tet_material[0]": {
+        "minimum": 100000.0,
+        "maximum": 125000.0
+      },
+      "tet_material[1]": {
+        "minimum": 100000.0,
+        "maximum": 125000.0
+      },
+      "tet_material[2]": {
+        "minimum": 10.0,
+        "maximum": 12500.0
+      },
+      "tri_material[0]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[1]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[2]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[3]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[4]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      }
+    },
+    "vbd.example_cable_bend_twist_analytic": {
+      "dt": {
+        "minimum": 0.0016666666666666666,
+        "maximum": 0.0016666666666666666
+      },
+      "joint_material[0]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_material[1]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_material[2]": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      },
+      "joint_material[3]": {
+        "minimum": 120.0,
+        "maximum": 1250.0
+      },
+      "joint_stiffness[0]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[1]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[2]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[3]": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      },
+      "joint_stiffness[4]": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      },
+      "joint_stiffness[5]": {
+        "minimum": 120.0,
+        "maximum": 1250.0
+      },
+      "kind3.inertia_eigenvalues": {
+        "minimum": 1.7383463273290545e-06,
+        "maximum": 3.9175683923531324e-05
+      },
+      "kind3.mass": {
+        "minimum": 0.03560468554496765,
+        "maximum": 0.035604722797870636
+      },
+      "reference_length": {
+        "minimum": 1.2999999523162842,
+        "maximum": 1.2999999523162842
+      }
+    },
+    "vbd.example_cable_twist_transfer": {
+      "dt": {
+        "minimum": 0.0016666666666666666,
+        "maximum": 0.0016666666666666666
+      },
+      "joint_material[0]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_material[1]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_material[2]": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      },
+      "joint_material[3]": {
+        "minimum": 200.0,
+        "maximum": 250.0
+      },
+      "joint_stiffness[0]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[1]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[2]": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      },
+      "joint_stiffness[3]": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      },
+      "joint_stiffness[4]": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      },
+      "joint_stiffness[5]": {
+        "minimum": 200.0,
+        "maximum": 250.0
+      },
+      "kind3.inertia_eigenvalues": {
+        "minimum": 2.8598221888387343e-06,
+        "maximum": 5.464701825985685e-05
+      },
+      "kind3.mass": {
+        "minimum": 0.04116739705204964,
+        "maximum": 0.05051276460289955
+      },
+      "reference_length": {
+        "minimum": 2.489746570587158,
+        "maximum": 2.489746570587158
+      }
+    },
+    "vbd.example_cloth_stiff_material_hanging": {
+      "bend_material[0]": {
+        "minimum": 10.0,
+        "maximum": 12.5
+      },
+      "bend_material[1]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "dt": {
+        "minimum": 0.0016666666666666666,
+        "maximum": 0.0016666666666666666
+      },
+      "kind1.mass": {
+        "minimum": 2.0824667444685474e-05,
+        "maximum": 0.0001665974996285513
+      },
+      "reference_length": {
+        "minimum": 1.499999761581421,
+        "maximum": 1.499999761581421
+      },
+      "site_mu": {
+        "minimum": 1.0,
+        "maximum": 1.0
+      },
+      "tri_material[0]": {
+        "minimum": 100000000.0,
+        "maximum": 125000000.0
+      },
+      "tri_material[1]": {
+        "minimum": 100000000.0,
+        "maximum": 125000000.0
+      },
+      "tri_material[2]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[3]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "tri_material[4]": {
+        "minimum": 0.0,
+        "maximum": 0.0
+      }
+    }
+  },
+  "episodes": [
+    {
+      "dataset": "replay_coupled/0",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_00.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 1000.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/1",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_01.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "attachment_stiffness": {
+          "minimum": 250.0,
+          "maximum": 250.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/2",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_02.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.800000011920929,
+          "maximum": 0.800000011920929
+        },
+        "attachment_stiffness": {
+          "minimum": 4000.0,
+          "maximum": 4000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/3",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_03.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 6000.0,
+          "maximum": 6000.0
+        },
+        "tet_material[1]": {
+          "minimum": 9000.0,
+          "maximum": 9000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 500.0,
+          "maximum": 500.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/4",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_04.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 24000.0,
+          "maximum": 24000.0
+        },
+        "tet_material[1]": {
+          "minimum": 36000.0,
+          "maximum": 36000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 2000.0,
+          "maximum": 2000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/5",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_05.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 44.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 66.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.01600000075995922
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 1000.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/6",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_06.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.03500000014901161,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.03500000014901161,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 1000.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/7",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/coupling_v3/data/mixed_07.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.5600000023841858,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.5600000023841858,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "attachment_stiffness": {
+          "minimum": 1000.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_coupled/8",
+      "demo": "mixed_replay",
+      "split": "validation",
+      "path": ".local/coupling_v3/data/mixed_08.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.25,
+          "maximum": 0.44999998807907104
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 15000.0,
+          "maximum": 15000.0
+        },
+        "tet_material[1]": {
+          "minimum": 22500.0,
+          "maximum": 22500.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 88.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 132.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03200000151991844
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.24500000476837158,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.24500000476837158,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.30000001192092896,
+          "maximum": 0.30000001192092896
+        },
+        "attachment_stiffness": {
+          "minimum": 1500.0,
+          "maximum": 1500.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/0",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_00.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/1",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_01.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/2",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_02.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.800000011920929,
+          "maximum": 0.800000011920929
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/3",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_03.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 6000.0,
+          "maximum": 6000.0
+        },
+        "tet_material[1]": {
+          "minimum": 9000.0,
+          "maximum": 9000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/4",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_04.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 24000.0,
+          "maximum": 24000.0
+        },
+        "tet_material[1]": {
+          "minimum": 36000.0,
+          "maximum": 36000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/5",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_05.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 44.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 66.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.01600000075995922
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.20000000298023224,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.14000000059604645,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/6",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_06.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.03500000014901161,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.05000000074505806,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.03500000014901161,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/7",
+      "demo": "mixed_replay",
+      "split": "train",
+      "path": ".local/mixed_response_v1/data/mixed_07.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 12000.0,
+          "maximum": 12000.0
+        },
+        "tet_material[1]": {
+          "minimum": 18000.0,
+          "maximum": 18000.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 110.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 165.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03999999910593033
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.5600000023841858,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.800000011920929,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.5600000023841858,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        }
+      }
+    },
+    {
+      "dataset": "replay_legacy_plane/8",
+      "demo": "mixed_replay",
+      "split": "validation",
+      "path": ".local/mixed_response_v1/data/mixed_08.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": null,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.008333333333333333,
+          "maximum": 0.008333333333333333
+        },
+        "reference_length": {
+          "minimum": 0.4000000059604645,
+          "maximum": 0.4000000059604645
+        },
+        "kind0.mass": {
+          "minimum": 1.3824000358581543,
+          "maximum": 1.3824000358581543
+        },
+        "kind1.mass": {
+          "minimum": 0.029999999329447746,
+          "maximum": 0.029999999329447746
+        },
+        "kind2.mass": {
+          "minimum": 0.44999998807907104,
+          "maximum": 0.5
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 0.0001875000016298145,
+          "maximum": 0.002253750106319785
+        },
+        "kind3.mass": {
+          "minimum": 0.08482299000024796,
+          "maximum": 0.08482300490140915
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 9.224499990523327e-06,
+          "maximum": 0.00010744837345555425
+        },
+        "tet_material[0]": {
+          "minimum": 15000.0,
+          "maximum": 15000.0
+        },
+        "tet_material[1]": {
+          "minimum": 22500.0,
+          "maximum": 22500.0
+        },
+        "tet_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 88.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 132.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.03200000151991844
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "joint_material[0]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_material[2]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 0.24500000476837158,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1400.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 2000.0,
+          "maximum": 20000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 0.3499999940395355,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 0.24500000476837158,
+          "maximum": 2000.0
+        },
+        "site_mu": {
+          "minimum": 0.30000001192092896,
+          "maximum": 0.30000001192092896
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "demo": "vbd.example_cable_twist_transfer",
+      "split": "train",
+      "path": ".local/rod_chain_v12/transfer_cpu256_full.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.0,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.489746570587158,
+          "maximum": 2.489746570587158
+        },
+        "kind3.mass": {
+          "minimum": 0.04116739705204964,
+          "maximum": 0.05051276460289955
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 2.8598221888387343e-06,
+          "maximum": 5.464701825985685e-05
+        },
+        "joint_material[0]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_material[2]": {
+          "minimum": 5000.0,
+          "maximum": 5000.0
+        },
+        "joint_material[3]": {
+          "minimum": 200.0,
+          "maximum": 200.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 5000.0,
+          "maximum": 5000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 5000.0,
+          "maximum": 5000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 200.0,
+          "maximum": 200.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "demo": "vbd.example_cable_twist_transfer",
+      "split": "train",
+      "path": ".local/refined_transfer_v14/train_extra_cpu256.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.25,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.489746570587158,
+          "maximum": 2.489746570587158
+        },
+        "kind3.mass": {
+          "minimum": 0.04116739705204964,
+          "maximum": 0.05051276460289955
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 2.8598221888387343e-06,
+          "maximum": 5.464701825985685e-05
+        },
+        "joint_material[0]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_material[2]": {
+          "minimum": 6250.0,
+          "maximum": 6250.0
+        },
+        "joint_material[3]": {
+          "minimum": 250.0,
+          "maximum": 250.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 6250.0,
+          "maximum": 6250.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 6250.0,
+          "maximum": 6250.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 250.0,
+          "maximum": 250.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "demo": "vbd.example_cable_twist_transfer",
+      "split": "validation",
+      "path": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 0.8,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.489746570587158,
+          "maximum": 2.489746570587158
+        },
+        "kind3.mass": {
+          "minimum": 0.04116739705204964,
+          "maximum": 0.05051276460289955
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 2.8598221888387343e-06,
+          "maximum": 5.464701825985685e-05
+        },
+        "joint_material[0]": {
+          "minimum": 800000.0,
+          "maximum": 800000.0
+        },
+        "joint_material[1]": {
+          "minimum": 800000.0,
+          "maximum": 800000.0
+        },
+        "joint_material[2]": {
+          "minimum": 4000.0,
+          "maximum": 4000.0
+        },
+        "joint_material[3]": {
+          "minimum": 160.0,
+          "maximum": 160.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 800000.0,
+          "maximum": 800000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 800000.0,
+          "maximum": 800000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 800000.0,
+          "maximum": 800000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 4000.0,
+          "maximum": 4000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 4000.0,
+          "maximum": 4000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 160.0,
+          "maximum": 160.0
+        }
+      }
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "demo": "softbody.example_softbody_hanging",
+      "split": "train",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.0,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.200000047683716,
+          "maximum": 2.200000047683716
+        },
+        "kind0.mass": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        },
+        "tet_material[0]": {
+          "minimum": 100000.0,
+          "maximum": 100000.0
+        },
+        "tet_material[1]": {
+          "minimum": 100000.0,
+          "maximum": 100000.0
+        },
+        "tet_material[2]": {
+          "minimum": 10.0,
+          "maximum": 10000.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "demo": "softbody.example_softbody_hanging",
+      "split": "train",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_extra_512.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.25,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.200000047683716,
+          "maximum": 2.200000047683716
+        },
+        "kind0.mass": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        },
+        "tet_material[0]": {
+          "minimum": 125000.0,
+          "maximum": 125000.0
+        },
+        "tet_material[1]": {
+          "minimum": 125000.0,
+          "maximum": 125000.0
+        },
+        "tet_material[2]": {
+          "minimum": 12.5,
+          "maximum": 12500.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_validation",
+      "demo": "softbody.example_softbody_hanging",
+      "split": "validation",
+      "path": ".local/shared_multitype_reference_v20/softbody_validation_512.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.15,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 2.200000047683716,
+          "maximum": 2.200000047683716
+        },
+        "kind0.mass": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        },
+        "tet_material[0]": {
+          "minimum": 115000.0,
+          "maximum": 115000.0
+        },
+        "tet_material[1]": {
+          "minimum": 115000.0,
+          "maximum": 115000.0
+        },
+        "tet_material[2]": {
+          "minimum": 11.5,
+          "maximum": 11500.0
+        },
+        "tri_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "split": "train",
+      "path": ".local/qualified_windows_v20/cloth_train.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.0,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.499999761581421,
+          "maximum": 1.499999761581421
+        },
+        "kind1.mass": {
+          "minimum": 2.0824667444685474e-05,
+          "maximum": 0.0001665974996285513
+        },
+        "tri_material[0]": {
+          "minimum": 100000000.0,
+          "maximum": 100000000.0
+        },
+        "tri_material[1]": {
+          "minimum": 100000000.0,
+          "maximum": 100000000.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 10.0,
+          "maximum": 10.0
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "split": "train",
+      "path": ".local/qualified_windows_v20/cloth_train_extra.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.25,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.499999761581421,
+          "maximum": 1.499999761581421
+        },
+        "kind1.mass": {
+          "minimum": 2.0824667444685474e-05,
+          "maximum": 0.0001665974996285513
+        },
+        "tri_material[0]": {
+          "minimum": 125000000.0,
+          "maximum": 125000000.0
+        },
+        "tri_material[1]": {
+          "minimum": 125000000.0,
+          "maximum": 125000000.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 12.5,
+          "maximum": 12.5
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_validation",
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "split": "validation",
+      "path": ".local/qualified_windows_v20/cloth_validation.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.15,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.499999761581421,
+          "maximum": 1.499999761581421
+        },
+        "kind1.mass": {
+          "minimum": 2.0824667444685474e-05,
+          "maximum": 0.0001665974996285513
+        },
+        "tri_material[0]": {
+          "minimum": 115000000.0,
+          "maximum": 115000000.0
+        },
+        "tri_material[1]": {
+          "minimum": 115000000.0,
+          "maximum": 115000000.0
+        },
+        "tri_material[2]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[3]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "tri_material[4]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "bend_material[0]": {
+          "minimum": 11.5,
+          "maximum": 11.5
+        },
+        "bend_material[1]": {
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "site_mu": {
+          "minimum": 1.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "demo": "basic.example_basic_dzhanibekov",
+      "split": "train",
+      "path": ".local/qualified_windows_v20/rigid_train.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.0,
+      "variant_factor_semantics": "initial angular velocity, excluded from these static ranges",
+      "parameters": {
+        "dt": {
+          "minimum": 0.004166666666666667,
+          "maximum": 0.004166666666666667
+        },
+        "reference_length": {
+          "minimum": 0.10000000149011612,
+          "maximum": 0.10000000149011612
+        },
+        "kind2.mass": {
+          "minimum": 26.70353889465332,
+          "maximum": 26.70353889465332
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 1.3618955612182617,
+          "maximum": 9.488147735595703
+        }
+      }
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "demo": "basic.example_basic_dzhanibekov",
+      "split": "train",
+      "path": ".local/qualified_windows_v20/rigid_train_extra.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.25,
+      "variant_factor_semantics": "initial angular velocity, excluded from these static ranges",
+      "parameters": {
+        "dt": {
+          "minimum": 0.004166666666666667,
+          "maximum": 0.004166666666666667
+        },
+        "reference_length": {
+          "minimum": 0.10000000149011612,
+          "maximum": 0.10000000149011612
+        },
+        "kind2.mass": {
+          "minimum": 26.70353889465332,
+          "maximum": 26.70353889465332
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 1.3618955612182617,
+          "maximum": 9.488147735595703
+        }
+      }
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_validation",
+      "demo": "basic.example_basic_dzhanibekov",
+      "split": "validation",
+      "path": ".local/qualified_windows_v20/rigid_validation.npz",
+      "data_layout": "teacher_queried_windows_v1",
+      "declared_variant_factor": 1.15,
+      "variant_factor_semantics": "initial angular velocity, excluded from these static ranges",
+      "parameters": {
+        "dt": {
+          "minimum": 0.004166666666666667,
+          "maximum": 0.004166666666666667
+        },
+        "reference_length": {
+          "minimum": 0.10000000149011612,
+          "maximum": 0.10000000149011612
+        },
+        "kind2.mass": {
+          "minimum": 26.70353889465332,
+          "maximum": 26.70353889465332
+        },
+        "kind2.inertia_eigenvalues": {
+          "minimum": 1.3618955612182617,
+          "maximum": 9.488147735595703
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "split": "train",
+      "path": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.0,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.2999999523162842,
+          "maximum": 1.2999999523162842
+        },
+        "kind3.mass": {
+          "minimum": 0.03560468554496765,
+          "maximum": 0.035604722797870636
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 1.7383463273290545e-06,
+          "maximum": 3.9175683923531324e-05
+        },
+        "joint_material[0]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_material[2]": {
+          "minimum": 400.0,
+          "maximum": 2000.0
+        },
+        "joint_material[3]": {
+          "minimum": 120.0,
+          "maximum": 1000.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 1000000.0,
+          "maximum": 1000000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 400.0,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 400.0,
+          "maximum": 2000.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 120.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "split": "train",
+      "path": ".local/refined_analytic_v20/train_extra_cpu256.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 1.25,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.2999999523162842,
+          "maximum": 1.2999999523162842
+        },
+        "kind3.mass": {
+          "minimum": 0.03560468554496765,
+          "maximum": 0.035604722797870636
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 1.7383463273290545e-06,
+          "maximum": 3.9175683923531324e-05
+        },
+        "joint_material[0]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_material[1]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_material[2]": {
+          "minimum": 500.0,
+          "maximum": 2500.0
+        },
+        "joint_material[3]": {
+          "minimum": 150.0,
+          "maximum": 1250.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 1250000.0,
+          "maximum": 1250000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 500.0,
+          "maximum": 2500.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 500.0,
+          "maximum": 2500.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 150.0,
+          "maximum": 1250.0
+        }
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "demo": "vbd.example_cable_bend_twist_analytic",
+      "split": "validation",
+      "path": ".local/refined_analytic_v20/validation_cpu256.npz",
+      "data_layout": "complete_episode",
+      "declared_variant_factor": 0.85,
+      "variant_factor_semantics": "material factor when declared",
+      "parameters": {
+        "dt": {
+          "minimum": 0.0016666666666666666,
+          "maximum": 0.0016666666666666666
+        },
+        "reference_length": {
+          "minimum": 1.2999999523162842,
+          "maximum": 1.2999999523162842
+        },
+        "kind3.mass": {
+          "minimum": 0.03560468554496765,
+          "maximum": 0.035604722797870636
+        },
+        "kind3.inertia_eigenvalues": {
+          "minimum": 1.7383463273290545e-06,
+          "maximum": 3.9175683923531324e-05
+        },
+        "joint_material[0]": {
+          "minimum": 850000.0,
+          "maximum": 850000.0
+        },
+        "joint_material[1]": {
+          "minimum": 850000.0,
+          "maximum": 850000.0
+        },
+        "joint_material[2]": {
+          "minimum": 340.0,
+          "maximum": 1700.0
+        },
+        "joint_material[3]": {
+          "minimum": 102.0,
+          "maximum": 850.0
+        },
+        "joint_stiffness[0]": {
+          "minimum": 850000.0,
+          "maximum": 850000.0
+        },
+        "joint_stiffness[1]": {
+          "minimum": 850000.0,
+          "maximum": 850000.0
+        },
+        "joint_stiffness[2]": {
+          "minimum": 850000.0,
+          "maximum": 850000.0
+        },
+        "joint_stiffness[3]": {
+          "minimum": 340.0,
+          "maximum": 1700.0
+        },
+        "joint_stiffness[4]": {
+          "minimum": 340.0,
+          "maximum": 1700.0
+        },
+        "joint_stiffness[5]": {
+          "minimum": 102.0,
+          "maximum": 850.0
+        }
+      }
+    }
+  ],
+  "validation_outside_training_ranges": [
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_material[0]",
+      "validation": {
+        "minimum": 800000.0,
+        "maximum": 800000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_material[1]",
+      "validation": {
+        "minimum": 800000.0,
+        "maximum": 800000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_material[2]",
+      "validation": {
+        "minimum": 4000.0,
+        "maximum": 4000.0
+      },
+      "training_bounds": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_material[3]",
+      "validation": {
+        "minimum": 160.0,
+        "maximum": 160.0
+      },
+      "training_bounds": {
+        "minimum": 200.0,
+        "maximum": 250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[0]",
+      "validation": {
+        "minimum": 800000.0,
+        "maximum": 800000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[1]",
+      "validation": {
+        "minimum": 800000.0,
+        "maximum": 800000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[2]",
+      "validation": {
+        "minimum": 800000.0,
+        "maximum": 800000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[3]",
+      "validation": {
+        "minimum": 4000.0,
+        "maximum": 4000.0
+      },
+      "training_bounds": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[4]",
+      "validation": {
+        "minimum": 4000.0,
+        "maximum": 4000.0
+      },
+      "training_bounds": {
+        "minimum": 5000.0,
+        "maximum": 6250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+      "parameter": "joint_stiffness[5]",
+      "validation": {
+        "minimum": 160.0,
+        "maximum": 160.0
+      },
+      "training_bounds": {
+        "minimum": 200.0,
+        "maximum": 250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_material[0]",
+      "validation": {
+        "minimum": 850000.0,
+        "maximum": 850000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_material[1]",
+      "validation": {
+        "minimum": 850000.0,
+        "maximum": 850000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_material[2]",
+      "validation": {
+        "minimum": 340.0,
+        "maximum": 1700.0
+      },
+      "training_bounds": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_material[3]",
+      "validation": {
+        "minimum": 102.0,
+        "maximum": 850.0
+      },
+      "training_bounds": {
+        "minimum": 120.0,
+        "maximum": 1250.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[0]",
+      "validation": {
+        "minimum": 850000.0,
+        "maximum": 850000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[1]",
+      "validation": {
+        "minimum": 850000.0,
+        "maximum": 850000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[2]",
+      "validation": {
+        "minimum": 850000.0,
+        "maximum": 850000.0
+      },
+      "training_bounds": {
+        "minimum": 1000000.0,
+        "maximum": 1250000.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[3]",
+      "validation": {
+        "minimum": 340.0,
+        "maximum": 1700.0
+      },
+      "training_bounds": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[4]",
+      "validation": {
+        "minimum": 340.0,
+        "maximum": 1700.0
+      },
+      "training_bounds": {
+        "minimum": 400.0,
+        "maximum": 2500.0
+      }
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+      "parameter": "joint_stiffness[5]",
+      "validation": {
+        "minimum": 102.0,
+        "maximum": 850.0
+      },
+      "training_bounds": {
+        "minimum": 120.0,
+        "maximum": 1250.0
+      }
+    }
+  ],
+  "source_manifest_sha256": "bada1ac2de0764f1b570d3ad169fa77d77a7e12f89a422c29962632f56907248",
+  "fresh_holdout_read": false,
+  "scope": "Static scalar/channel and inertia-spectrum ranges only, including physical zeros in existing relations. Missing contact/material branches are absent, not encoded as zero. No coverage of parameter combinations, new topology, velocity distributions, learned dynamics quality or interpolation is certified."
+}

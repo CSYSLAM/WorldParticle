@@ -1,0 +1,26 @@
+{
+  "status": "REFINEMENT_CHECKED",
+  "demo": "vbd.example_cable_bend_twist_analytic",
+  "episode": "train",
+  "split": "train",
+  "parameter_factor": 1.0,
+  "sources": [
+    {
+      "path": ".local/refined_analytic_v16/analytic_cpu128_full.npz",
+      "sha256": "113f2dfae85c63eee1edf744ef44bf0d4902fef47e84a1d210144e7618e4b2f1",
+      "iterations": 128,
+      "terminal_check": "PASS"
+    },
+    {
+      "path": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "sha256": "56d88f5109715507e77254df78c37eb113a7a54906e89ec5febd399bad7a66ed",
+      "iterations": 256,
+      "terminal_check": "PASS"
+    }
+  ],
+  "refinement_report": "reports/refined_analytic_v20/train_refinement.json",
+  "within_refinement_limits": true,
+  "training_admission_granted": false,
+  "config_sha256": "75d24a05cb3de8e7068acfcf5e3fe8240bd5c5c1d6f2f5614e35ef4706c8c880",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3"
+}

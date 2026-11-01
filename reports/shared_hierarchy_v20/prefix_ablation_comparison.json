@@ -1,0 +1,124 @@
+{
+  "status": "MATCHED_DEVELOPMENT_PREFIXES_COMPARED",
+  "checkpoint_sha256": "a50c0e31d047a9f46c0206706108954a26aa33c0cba1b049930f2daa383249d7",
+  "source_reports_sha256": {
+    "reports/shared_hierarchy_v20/development_prefix.json": "1187fb005ab63f957bcbb636c283fc6a412ed9e321d1fc23bbdafeae81ccc038",
+    "reports/shared_hierarchy_v20/hierarchy_ablation_prefix.json": "fae5adbce3454d1ed10b73acef8038771708bc2635af80598c3db65f237931b3"
+  },
+  "same_weights_same_physical_budgets": true,
+  "full_active_neural_parameters": 84106,
+  "ablated_active_neural_parameters": 8295,
+  "results": [
+    {
+      "demo": "mixed_replay",
+      "object": "joint",
+      "physical_seconds": 2.0,
+      "full_rms_over_L": 6.042570021236315e-06,
+      "ablated_rms_over_L": 6.042570021236315e-06,
+      "absolute_rms_change_over_L": 0.0,
+      "relative_rms_change_percent": 0.0,
+      "full_step_median_ms": 80.65956505015492,
+      "ablated_step_median_ms": 71.18101650848985
+    },
+    {
+      "demo": "mixed_replay",
+      "object": "free_box",
+      "physical_seconds": 2.0,
+      "full_rms_over_L": 0.08277411013841629,
+      "ablated_rms_over_L": 0.08277314901351929,
+      "absolute_rms_change_over_L": 9.611248970031738e-07,
+      "relative_rms_change_percent": 0.0011611554090462661,
+      "full_step_median_ms": 80.65956505015492,
+      "ablated_step_median_ms": 71.18101650848985
+    },
+    {
+      "demo": "mixed_replay",
+      "object": "softbody",
+      "physical_seconds": 2.0,
+      "full_rms_over_L": 0.0011113914661109447,
+      "ablated_rms_over_L": 0.0011114297667518258,
+      "absolute_rms_change_over_L": -3.8300640881061554e-08,
+      "relative_rms_change_percent": -0.0034460693807969456,
+      "full_step_median_ms": 80.65956505015492,
+      "ablated_step_median_ms": 71.18101650848985
+    },
+    {
+      "demo": "mixed_replay",
+      "object": "cloth",
+      "physical_seconds": 2.0,
+      "full_rms_over_L": 0.08170172572135925,
+      "ablated_rms_over_L": 0.08170078694820404,
+      "absolute_rms_change_over_L": 9.387731552124023e-07,
+      "relative_rms_change_percent": 0.0011490380818601764,
+      "full_step_median_ms": 80.65956505015492,
+      "ablated_step_median_ms": 71.18101650848985
+    },
+    {
+      "demo": "mixed_replay",
+      "object": "rod",
+      "physical_seconds": 2.0,
+      "full_rms_over_L": 0.00015287130372598767,
+      "ablated_rms_over_L": 0.00015287919086404145,
+      "absolute_rms_change_over_L": -7.887138053774834e-09,
+      "relative_rms_change_percent": -0.00515906580169645,
+      "full_step_median_ms": 80.65956505015492,
+      "ablated_step_median_ms": 71.18101650848985
+    },
+    {
+      "demo": "softbody.example_softbody_hanging",
+      "object": "softbody_0",
+      "physical_seconds": 0.39999999999999997,
+      "full_rms_over_L": 0.0020566543098539114,
+      "ablated_rms_over_L": 0.0020568957552313805,
+      "absolute_rms_change_over_L": -2.414453774690628e-07,
+      "relative_rms_change_percent": -0.011738338068667531,
+      "full_step_median_ms": 530.8660675073043,
+      "ablated_step_median_ms": 508.7332639377564
+    },
+    {
+      "demo": "softbody.example_softbody_hanging",
+      "object": "softbody_1",
+      "physical_seconds": 0.39999999999999997,
+      "full_rms_over_L": 0.0006956638535484672,
+      "ablated_rms_over_L": 0.0006955759599804878,
+      "absolute_rms_change_over_L": 8.789356797933578e-08,
+      "relative_rms_change_percent": 0.012636084775241585,
+      "full_step_median_ms": 530.8660675073043,
+      "ablated_step_median_ms": 508.7332639377564
+    },
+    {
+      "demo": "softbody.example_softbody_hanging",
+      "object": "softbody_2",
+      "physical_seconds": 0.39999999999999997,
+      "full_rms_over_L": 0.00011347699910402298,
+      "ablated_rms_over_L": 0.0001134287376771681,
+      "absolute_rms_change_over_L": 4.8261426854878664e-08,
+      "relative_rms_change_percent": 0.04254779506780437,
+      "full_step_median_ms": 530.8660675073043,
+      "ablated_step_median_ms": 508.7332639377564
+    },
+    {
+      "demo": "softbody.example_softbody_hanging",
+      "object": "softbody_3",
+      "physical_seconds": 0.39999999999999997,
+      "full_rms_over_L": 6.770364416297525e-05,
+      "ablated_rms_over_L": 6.783556455047801e-05,
+      "absolute_rms_change_over_L": -1.319203875027597e-07,
+      "relative_rms_change_percent": -0.1944708330754663,
+      "full_step_median_ms": 530.8660675073043,
+      "ablated_step_median_ms": 508.7332639377564
+    },
+    {
+      "demo": "vbd.example_cloth_stiff_material_hanging",
+      "object": "cloth_0",
+      "physical_seconds": 0.39999999999999997,
+      "full_rms_over_L": 0.04656500741839409,
+      "ablated_rms_over_L": 0.04687286913394928,
+      "absolute_rms_change_over_L": -0.00030786171555519104,
+      "relative_rms_change_percent": -0.6568015170469121,
+      "full_step_median_ms": 206.5180045319721,
+      "ablated_step_median_ms": 183.2688373979181
+    }
+  ],
+  "scope": "Mixed pilot2s, official softbody/cloth0.4s only. Ablation disables new hierarchy and carrier transport together, retaining inherited NN response. No blind test or matched-training architecture claim. Cloth full reference refinement failed; its RMS is a development difference, not certified error. Timing samples are sequential diagnostics under uncontrolled other-system load, not fair speedup acceptance."
+}

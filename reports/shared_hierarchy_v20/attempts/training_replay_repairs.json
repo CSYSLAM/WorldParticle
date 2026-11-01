@@ -1,0 +1,29 @@
+{
+  "status": "REPAIRED_BEFORE_FIRST_OPTIMIZER_UPDATE",
+  "completed_optimizer_updates_before_repairs": 0,
+  "failures": [
+    {
+      "kind": "cuda_capture_host_tensor",
+      "evidence": "attempts/initial_capture_host_tensor.json"
+    },
+    {
+      "kind": "deterministic_generic_gather_backward_not_cuda_capturable",
+      "evidence": "attempts/initial_training_backward_capture.json",
+      "repair": "Explicit inverse-permutation and frozen-tie-run adjoints; both numerical gradchecks and actual captured training checked."
+    },
+    {
+      "kind": "zero_update_nonfinite_adjoint",
+      "evidence": "attempts/rigid_anomaly.log",
+      "operation": "Trust-radius reciprocal backward; saturated float32 denominator could yield zero times infinity.",
+      "repair": "Equivalent denominator clamped to trust radius, preserving min(radius/extent,1)."
+    }
+  ],
+  "verification": "training_graph_verification.json",
+  "thresholds_data_and_optimizer_budget_unchanged": true,
+  "implementation_sha256": {
+    "mixed_solver.py": "b8bcd9e6254c6da80237ba1b6bc651776f6dd678a5e32d6fd03c405c10c2b417",
+    "heterogeneous_backbone.py": "50d65d58ef2b422e1e3b74b8e6d258444c9191403931f903ad4af12b54e94425",
+    "hierarchical_response.py": "2973bf3e3cb0b2fcfb292af81f96eb862b854447313636cd8bc66f89dfdb73cf"
+  },
+  "scope": "Actual forward/backward capture and finite adjoints on five admitted topologies. No model quality conclusion."
+}

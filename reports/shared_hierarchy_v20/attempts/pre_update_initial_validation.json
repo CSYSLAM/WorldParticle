@@ -1,0 +1,561 @@
+{
+  "optimizer_updates": 0,
+  "baseline_score": 1.0,
+  "metrics": {
+    "aggregation": "mean_per_validation_scene",
+    "scenarios": [
+      {
+        "dataset": "replay_coupled/8",
+        "score": 8.469207358746019,
+        "one_step_loss": 6.270794358442799e-06,
+        "rollout_loss": 8.46920108795166,
+        "accepted": true,
+        "rollout_steps": 240,
+        "objects": {
+          "joint": 8.489690894730728e-11,
+          "free_box": 23.995189666748047,
+          "softbody": 0.005029074847698212,
+          "cloth": 23.402976989746094,
+          "rod": 9.558094767048164e-12
+        }
+      },
+      {
+        "dataset": "replay_legacy_plane/8",
+        "score": 0.05894204827442451,
+        "one_step_loss": 4.206078543944613e-05,
+        "rollout_loss": 0.05889998748898506,
+        "accepted": true,
+        "rollout_steps": 240,
+        "objects": {
+          "joint": 8.489690894730728e-11,
+          "free_box": 0.2003980129957199,
+          "softbody": 0.005029074847698212,
+          "cloth": 0.15497107803821564,
+          "rod": 9.558094767048164e-12
+        }
+      },
+      {
+        "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+        "score": 0.002499816340354091,
+        "one_step_loss": 8.099240730559747e-08,
+        "rollout_loss": 0.0024997353479467854,
+        "accepted": true,
+        "validation_mode": "predeclared_teacher_initialized_windows",
+        "windows": [
+          {
+            "start": 0,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.00806809775531292
+          },
+          {
+            "start": 1080,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.0019305077148601413
+          },
+          {
+            "start": 2280,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 3.2661480986462266e-07
+          },
+          {
+            "start": 3780,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 9.306804216180353e-09
+          }
+        ],
+        "objects": {
+          "rod_0": 4.0400221709702144e-08,
+          "rod_1": 1.2492998179292059e-06,
+          "rod_2": 0.007997864344028827
+        }
+      },
+      {
+        "dataset": "softbody.example_softbody_hanging/refined_validation",
+        "score": 0.014650194563402061,
+        "one_step_loss": 5.890263372540503e-10,
+        "rollout_loss": 0.014650193974375725,
+        "accepted": true,
+        "rollout_steps": 240,
+        "objects": {
+          "softbody_0": 0.059021566063165665,
+          "softbody_1": 0.004306202754378319,
+          "softbody_2": 0.00011297445598756894,
+          "softbody_3": 4.3440904846647754e-05
+        }
+      },
+      {
+        "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_validation",
+        "score": 0.0033836922078561336,
+        "one_step_loss": 0.00039127567095794313,
+        "rollout_loss": 0.0029924165368981903,
+        "accepted": true,
+        "validation_mode": "predeclared_teacher_initialized_windows",
+        "windows": [
+          {
+            "start": 0,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.6220322979497723e-07
+          },
+          {
+            "start": 3,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0005872661713510752
+          },
+          {
+            "start": 6,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.00035851687425747514
+          },
+          {
+            "start": 9,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0006883451133035123
+          },
+          {
+            "start": 12,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.00745151424780488
+          },
+          {
+            "start": 15,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0006060742889530957
+          },
+          {
+            "start": 18,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0005052564083598554
+          },
+          {
+            "start": 21,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.00019764003809541464
+          },
+          {
+            "start": 24,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.00031493077403865755
+          },
+          {
+            "start": 27,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0002323990484001115
+          },
+          {
+            "start": 30,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.0008970660273917019
+          },
+          {
+            "start": 33,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.006273728329688311
+          },
+          {
+            "start": 36,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.01096495334059
+          },
+          {
+            "start": 39,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.008549196645617485
+          },
+          {
+            "start": 42,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.005001829005777836
+          },
+          {
+            "start": 45,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 0.005249686073511839
+          }
+        ],
+        "objects": {
+          "cloth_0": 0.0030534863382793986
+        }
+      },
+      {
+        "dataset": "basic.example_basic_dzhanibekov/qualified_validation",
+        "score": 6.013365660713551e-13,
+        "one_step_loss": 9.311892812906001e-14,
+        "rollout_loss": 5.082176379422951e-13,
+        "accepted": true,
+        "validation_mode": "predeclared_teacher_initialized_windows",
+        "windows": [
+          {
+            "start": 0,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.1842377122331382e-13
+          },
+          {
+            "start": 3,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.065813995219933e-12
+          },
+          {
+            "start": 6,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.0693264849981343e-12
+          },
+          {
+            "start": 9,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.641898744042137e-13
+          },
+          {
+            "start": 12,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.1387266957439977e-12
+          },
+          {
+            "start": 15,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 8.251372133304125e-13
+          },
+          {
+            "start": 18,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 7.650282465592633e-16
+          },
+          {
+            "start": 21,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.0522434663119982e-13
+          },
+          {
+            "start": 24,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 3.0444939104479207e-13
+          },
+          {
+            "start": 27,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.542574390705348e-14
+          },
+          {
+            "start": 30,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.3515800891678031e-12
+          },
+          {
+            "start": 33,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.7248364155296745e-13
+          },
+          {
+            "start": 36,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 1.0207625811097095e-15
+          },
+          {
+            "start": 39,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.225034934945358e-13
+          },
+          {
+            "start": 42,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.152693916678515e-14
+          },
+          {
+            "start": 45,
+            "steps": 2,
+            "accepted": true,
+            "endpoint_loss": 2.548847363639112e-13
+          }
+        ],
+        "objects": {
+          "rigid_0": 5.082176379422951e-13
+        }
+      },
+      {
+        "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+        "score": 0.002284476852890716,
+        "one_step_loss": 7.677422782784173e-07,
+        "rollout_loss": 0.0022837091106124377,
+        "accepted": true,
+        "validation_mode": "predeclared_teacher_initialized_windows",
+        "windows": [
+          {
+            "start": 0,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.002481955336406827
+          },
+          {
+            "start": 1080,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 0.00665288046002388
+          },
+          {
+            "start": 2280,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 3.2318517306784145e-10
+          },
+          {
+            "start": 3780,
+            "steps": 120,
+            "accepted": true,
+            "endpoint_loss": 3.2283387074727443e-10
+          }
+        ],
+        "objects": {
+          "rod_0": 0.00047774742895330576,
+          "rod_1": 0.0029042878918569383,
+          "rod_2": 0.012603468969825636,
+          "rod_3": 3.078880063400735e-08,
+          "rod_4": 1.2492550820197845e-07,
+          "rod_5": 3.02740650548472e-07
+        }
+      }
+    ],
+    "accepted": true,
+    "selection": {
+      "eligible": true,
+      "maximum_relative_increase": 0.05,
+      "absolute_floor": 0.0001,
+      "aggregation": "mean per scenario of mean per-object normalized changes",
+      "objects": [
+        {
+          "dataset": "replay_coupled/8",
+          "object": "joint",
+          "score": 8.489690894730728e-11,
+          "reference": 8.489690894730728e-11,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_coupled/8",
+          "object": "free_box",
+          "score": 23.995189666748047,
+          "reference": 23.995189666748047,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_coupled/8",
+          "object": "softbody",
+          "score": 0.005029074847698212,
+          "reference": 0.005029074847698212,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_coupled/8",
+          "object": "cloth",
+          "score": 23.402976989746094,
+          "reference": 23.402976989746094,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_coupled/8",
+          "object": "rod",
+          "score": 9.558094767048164e-12,
+          "reference": 9.558094767048164e-12,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_legacy_plane/8",
+          "object": "joint",
+          "score": 8.489690894730728e-11,
+          "reference": 8.489690894730728e-11,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_legacy_plane/8",
+          "object": "free_box",
+          "score": 0.2003980129957199,
+          "reference": 0.2003980129957199,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_legacy_plane/8",
+          "object": "softbody",
+          "score": 0.005029074847698212,
+          "reference": 0.005029074847698212,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_legacy_plane/8",
+          "object": "cloth",
+          "score": 0.15497107803821564,
+          "reference": 0.15497107803821564,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "replay_legacy_plane/8",
+          "object": "rod",
+          "score": 9.558094767048164e-12,
+          "reference": 9.558094767048164e-12,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+          "object": "rod_0",
+          "score": 4.0400221709702144e-08,
+          "reference": 4.0400221709702144e-08,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+          "object": "rod_1",
+          "score": 1.2492998179292059e-06,
+          "reference": 1.2492998179292059e-06,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_twist_transfer/refined_validation",
+          "object": "rod_2",
+          "score": 0.007997864344028827,
+          "reference": 0.007997864344028827,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "softbody.example_softbody_hanging/refined_validation",
+          "object": "softbody_0",
+          "score": 0.059021566063165665,
+          "reference": 0.059021566063165665,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "softbody.example_softbody_hanging/refined_validation",
+          "object": "softbody_1",
+          "score": 0.004306202754378319,
+          "reference": 0.004306202754378319,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "softbody.example_softbody_hanging/refined_validation",
+          "object": "softbody_2",
+          "score": 0.00011297445598756894,
+          "reference": 0.00011297445598756894,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "softbody.example_softbody_hanging/refined_validation",
+          "object": "softbody_3",
+          "score": 4.3440904846647754e-05,
+          "reference": 4.3440904846647754e-05,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_validation",
+          "object": "cloth_0",
+          "score": 0.0030534863382793986,
+          "reference": 0.0030534863382793986,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "basic.example_basic_dzhanibekov/qualified_validation",
+          "object": "rigid_0",
+          "score": 5.082176379422951e-13,
+          "reference": 5.082176379422951e-13,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_0",
+          "score": 0.00047774742895330576,
+          "reference": 0.00047774742895330576,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_1",
+          "score": 0.0029042878918569383,
+          "reference": 0.0029042878918569383,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_2",
+          "score": 0.012603468969825636,
+          "reference": 0.012603468969825636,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_3",
+          "score": 3.078880063400735e-08,
+          "reference": 3.078880063400735e-08,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_4",
+          "score": 1.2492550820197845e-07,
+          "reference": 1.2492550820197845e-07,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        },
+        {
+          "dataset": "vbd.example_cable_bend_twist_analytic/refined_validation",
+          "object": "rod_5",
+          "score": 3.02740650548472e-07,
+          "reference": 3.02740650548472e-07,
+          "normalized_change_ratio": 1.0,
+          "within_cap": true
+        }
+      ]
+    }
+  }
+}

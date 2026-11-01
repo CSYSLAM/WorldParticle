@@ -1,0 +1,12 @@
+{
+  "demo": "softbody.example_softbody_hanging",
+  "factor": 1.15,
+  "frames": 120,
+  "physical_substeps": 1200,
+  "iterations": 512,
+  "device": "cuda:0",
+  "terminal_check": "PASS",
+  "seconds": 117.49741648510098,
+  "data_sha256": "b039648683e38cbf5e576638be046d42af4cb7073d681bcb2c50bef49a38b540",
+  "training_admission_granted": false
+}

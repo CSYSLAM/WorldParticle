@@ -1,0 +1,57 @@
+{
+  "status": "PASS",
+  "checkpoint_sha256": "d0d9481d7facfd638d12ed61c02e2be9d0fbe5cda140f2ef68a6cbda9935ef69",
+  "new_optimizer_updates": 0,
+  "frozen_selection_numerical_gradient_checks": true,
+  "shared_gradient_buffers_across_topologies": true,
+  "model_parameters_unchanged": true,
+  "results": [
+    {
+      "dataset": ".local/coupling_v3/data/mixed_00.npz",
+      "nodes": 36,
+      "captured_forward_backward_accepted": true,
+      "finite_gradients": true,
+      "loss": 2.9367538445512764e-05,
+      "source_static_values_unchanged": true
+    },
+    {
+      "dataset": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "nodes": 1300,
+      "captured_forward_backward_accepted": true,
+      "finite_gradients": true,
+      "loss": 2.2945457658352097e-06,
+      "source_static_values_unchanged": true
+    },
+    {
+      "dataset": ".local/qualified_windows_v20/cloth_train.npz",
+      "nodes": 2500,
+      "captured_forward_backward_accepted": true,
+      "finite_gradients": true,
+      "loss": 9.140460315393284e-05,
+      "source_static_values_unchanged": true
+    },
+    {
+      "dataset": ".local/qualified_windows_v20/rigid_train.npz",
+      "nodes": 1,
+      "captured_forward_backward_accepted": true,
+      "finite_gradients": true,
+      "loss": 5.2590733588575e-25,
+      "source_static_values_unchanged": true
+    },
+    {
+      "dataset": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "nodes": 84,
+      "captured_forward_backward_accepted": true,
+      "finite_gradients": true,
+      "loss": 1.0337008582439466e-08,
+      "source_static_values_unchanged": true
+    }
+  ],
+  "implementation_sha256": {
+    "heterogeneous_backbone.py": "50d65d58ef2b422e1e3b74b8e6d258444c9191403931f903ad4af12b54e94425",
+    "hierarchical_response.py": "2973bf3e3cb0b2fcfb292af81f96eb862b854447313636cd8bc66f89dfdb73cf",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b"
+  },
+  "scope": "First-order frozen-selection gradients and actual CUDA training graphs. No optimizer update or dynamics-quality acceptance."
+}

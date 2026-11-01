@@ -1,0 +1,258 @@
+"""Typed, conditioned hierarchy with a full-resolution hyperedge bypass.
+
+This is a small WorldParticle research variant, not an upstream checkpoint.
+Only latent tokens merge; physical DOFs, geometry and history remain intact.
+Topology plans belong to one potential-interaction graph generation. Dynamic
+contact callers must rebuild the plan before capture when that graph changes.
+"""
+from dataclasses import dataclass
+from enum import IntEnum
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class RelationKind(IntEnum):
+    TET=0
+    MEMBRANE=1
+    BENDING=2
+    JOINT=3
+    ROD=4
+    ATTACHMENT=5
+    PLANE_CONTACT=6
+    RIGID_CONTACT=7
+    PARTICLE_SHAPE_CONTACT=8
+    VERTEX_FACE_CONTACT=9
+    EDGE_EDGE_CONTACT=10
+    JOINT_DRIVE=11
+    JOINT_LIMIT=12
+    MIMIC=13
+    EXTERNAL_EXCHANGE=14
+    SPRING=15
+
+
+def mlp(a, width, b):
+    return nn.Sequential(nn.Linear(a, width), nn.SiLU(), nn.Linear(width, b))
+
+
+class _Permutation(torch.autograd.Function):
+    """Unique per-batch gather with inverse-gather backward.
+
+    PyTorch 2.7's deterministic generic GatherBackward uses a scatter path
+    containing a host-to-device copy, which cannot be CUDA-graph captured.
+    No reductions are necessary for a permutation.
+    """
+    @staticmethod
+    def forward(ctx,value,order):
+        ctx.save_for_backward(order.argsort(dim=1))
+        return value.gather(1,order[...,None].expand_as(value))
+
+    @staticmethod
+    def backward(ctx,gradient):
+        inverse,=ctx.saved_tensors
+        return gradient.gather(1,inverse[...,None].expand_as(gradient)),None
+
+
+class _TieAverage(torch.autograd.Function):
+    """Weighted tie-run average with a fixed-selection prefix backward."""
+    @staticmethod
+    def forward(ctx,value,sizes,lower,upper):
+        def run_sum(source):
+            prefix=torch.cat((torch.zeros_like(source[:,:1]),source.double().cumsum(1)),1)
+            return prefix.gather(1,upper[...,None].expand_as(source))-prefix.gather(1,lower[...,None].expand_as(source))
+        total_mass=run_sum(sizes);tied=(upper-lower)[...,None]>1
+        averaged=run_sum(value.double()*sizes.double())/total_mass
+        out=torch.where(tied,averaged.to(value.dtype),value)
+        mass=torch.where(tied,(total_mass/(upper-lower)[...,None]).to(sizes.dtype),sizes)
+        ctx.save_for_backward(sizes.double()/total_mass,lower,upper,tied)
+        ctx.mark_non_differentiable(mass);ctx.set_materialize_grads(False)
+        return out,mass
+
+    @staticmethod
+    def backward(ctx,gradient,unused_mass_gradient):
+        if gradient is None:return None,None,None,None
+        ratio,lower,upper,tied=ctx.saved_tensors
+        prefix=torch.cat((torch.zeros_like(gradient[:,:1]),gradient.double().cumsum(1)),1)
+        total=prefix.gather(1,upper[...,None].expand_as(gradient))-prefix.gather(1,lower[...,None].expand_as(gradient))
+        return torch.where(tied,(ratio*total).to(gradient.dtype),gradient),None,None,None
+
+
+class ConditionalFFN(nn.Module):
+    def __init__(self, width, condition):
+        super().__init__()
+        self.norm = nn.LayerNorm(width)
+        self.film = mlp(condition, width, 2*width)
+        self.ffn = mlp(width, 2*width, width)
+        nn.init.zeros_(self.film[-1].weight)
+        nn.init.zeros_(self.film[-1].bias)
+
+    def forward(self, value, condition):
+        gain, bias = self.film(condition).chunk(2, -1)
+        return value + self.ffn((1+.1*gain.tanh())*self.norm(value)+.1*bias.tanh())
+
+
+class AttentionBlock(nn.Module):
+    def __init__(self, width, heads):
+        super().__init__()
+        if width % heads:raise ValueError('Head width must divide latent width')
+        self.width, self.heads = width, heads
+        self.query_norm = nn.LayerNorm(width)
+        self.context_norm = nn.LayerNorm(width)
+        self.query = nn.Linear(width, width)
+        self.key_value = nn.Linear(width, 2*width)
+        self.output = nn.Linear(width, width)
+        self.ffn_norm = nn.LayerNorm(width)
+        self.ffn = mlp(width, 2*width, width)
+
+    def forward(self, query, context, sizes):
+        def heads(value):
+            return value.reshape(len(value),-1,self.heads,self.width//self.heads).transpose(1,2)
+        q = heads(self.query(self.query_norm(query)))
+        k, v = self.key_value(self.context_norm(context)).chunk(2,-1)
+        # Multiplicity is retained after merging; no scene-wide normalization.
+        value = F.scaled_dot_product_attention(q, heads(k), heads(v), attn_mask=sizes.log().transpose(1,2)[:,None])
+        value = value.transpose(1,2).reshape_as(query)
+        updated = query + self.output(value)
+        return updated + self.ffn(self.ffn_norm(updated))
+
+
+@dataclass(frozen=True)
+class HierarchyComponent:
+    ids: torch.Tensor
+    groups: tuple[torch.Tensor, ...]
+    merge_rounds: int
+    coarse_count: int
+
+
+@dataclass(frozen=True)
+class HierarchyPlan:
+    components: tuple[HierarchyComponent, ...]
+    type_ids: tuple[torch.Tensor, ...]
+    generation: int
+    maximum_super_tokens: int
+    topology_owner: int
+
+
+def build_plan(graph, maximum_super_tokens=128):
+    if maximum_super_tokens < 1:raise ValueError('Positive token budget required')
+    components=[]
+    # Component labels are only partition identifiers, never numeric features.
+    for label in torch.unique(graph.interaction_id, sorted=True).tolist():
+        ids=torch.where((graph.interaction_id==label)&graph.movable)[0]
+        if not len(ids):continue
+        keys={}
+        for local, entity in enumerate(ids.tolist()):
+            key=(int(graph.object_id[entity]),int(graph.kind[entity]))
+            keys.setdefault(key,[]).append(local)
+        groups=tuple(torch.tensor(value,device=ids.device) for _,value in sorted(keys.items()))
+        counts=[len(group) for group in groups];rounds=0
+        while sum(counts)>maximum_super_tokens and any(n>1 for n in counts):
+            counts=[(n+1)//2 for n in counts];rounds+=1
+        # Many single-DOF objects can exceed the soft budget. Retain every
+        # object and report the actual count rather than silently dropping it.
+        components.append(HierarchyComponent(ids,groups,rounds,sum(counts)))
+    return HierarchyPlan(tuple(components),tuple(torch.where((graph.kind==kind)&graph.movable)[0] for kind in range(4)),int(getattr(graph,'topology_generation',0)),maximum_super_tokens,id(graph))
+
+
+def merge_group(value, sizes, rounds):
+    """Bounded-memory balanced pairing, selected by current invariant latent.
+
+    Ordering/selection stop gradients. A fixed scalar projection avoids an
+    N-by-N matching matrix; learned features change the assignment over time.
+    Equal-score runs use their weighted mean and redistribute multiplicity
+    evenly, so their internal ordering cannot encode arbitrary node indices.
+    """
+    width=value.shape[-1]
+    projection=torch.sin(torch.arange(1,width+1,device=value.device,dtype=value.dtype))
+    for _ in range(rounds):
+        if value.shape[1]<=1:break
+        with torch.no_grad():
+            scores=(value*projection).sum(-1)
+            order=scores.argsort(dim=1,stable=True)
+            sorted_scores=scores.gather(1,order).contiguous()
+            lower=torch.searchsorted(sorted_scores,sorted_scores,right=False)
+            upper=torch.searchsorted(sorted_scores,sorted_scores,right=True)
+        value=_Permutation.apply(value,order)
+        sizes=_Permutation.apply(sizes,order)
+        value,sizes=_TieAverage.apply(value,sizes,lower,upper)
+        pairs=value.shape[1]//2
+        a,b=value[:,:2*pairs:2],value[:,1:2*pairs:2]
+        sa,sb=sizes[:,:2*pairs:2],sizes[:,1:2*pairs:2]
+        total=sa+sb;merged=(a*sa+b*sb)/total
+        value=torch.cat((merged,value[:,2*pairs:]),1)
+        sizes=torch.cat((total,sizes[:,2*pairs:]),1)
+    return value,sizes
+
+
+class HeterogeneousBackbone(nn.Module):
+    """Four DOF tokenizers, shared FiLM/attention and typed latent readout.
+
+    Relation kind IDs include reserved rows for rigid/particle contacts,
+    vertex-face, edge-edge, joint drives and external exchange. Supplying
+    their features does not implement their physical/history operators.
+    """
+    def __init__(self,width=32,heads=4,encoder_layers=3,decoder_layers=2,maximum_super_tokens=128,relation_kinds=16):
+        super().__init__()
+        self.maximum_super_tokens=maximum_super_tokens
+        self.tokenizers=nn.ModuleList([mlp(28,width,width) for _ in range(4)])
+        self.material=ConditionalFFN(width,18)
+        self.relation_kind=nn.Embedding(relation_kinds,width)
+        self.relation_state=mlp(8,width,width)
+        self.relation_members=nn.Linear(width,width,bias=False)
+        self.relation_condition=ConditionalFFN(width,18)
+        self.local=mlp(2*width,width,width)
+        self.encoder=nn.ModuleList([AttentionBlock(width,heads) for _ in range(encoder_layers)])
+        self.decoder=nn.ModuleList([AttentionBlock(width,heads) for _ in range(decoder_layers)])
+        self.readout=nn.ModuleList([nn.Linear(width,width) for _ in range(4)])
+        for layer in self.readout:
+            nn.init.zeros_(layer.weight);nn.init.zeros_(layer.bias)
+        self.width=width
+
+    def forward(self,graph,node_features,relation_features,material,material_mask,active,*,plan):
+        # Shapes are fixed within one capture, while batch values/materials and
+        # merge choices are refreshed on every call.
+        h=node_features.new_zeros(*node_features.shape[:2],self.width)
+        for ids,tokenizer in zip(plan.type_ids,self.tokenizers):
+            if len(ids):h=h.index_copy(1,ids,tokenizer(node_features[:,ids]))
+        if plan.topology_owner!=id(graph) or plan.generation!=int(getattr(graph,'topology_generation',0)):raise ValueError('Stale interaction graph plan')
+        layout=graph.layout
+        relation_features=torch.where(active[...,None].bool(),relation_features,0.)
+        material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
+        material_mask=torch.where(active[...,None].bool(),material_mask,0.)
+        row=self.relation_state(relation_features)+self.relation_kind(layout.relation_kind)[None]
+        members=h.new_zeros(len(h),len(layout.incidence),self.width)
+        member_count=h.new_zeros(len(layout.incidence),1)
+        for rows,ids in layout.slots:
+            members=members.index_add(1,rows,h[:,ids])
+            member_count=member_count.index_add(0,rows,graph.movable[ids,None].to(h.dtype))
+        row=row+self.relation_members(members/member_count.clamp_min(1)[None])
+        row=self.relation_condition(row,torch.cat((material,material_mask),-1))
+        degree=h.new_zeros(len(h),graph.n,1);message=torch.zeros_like(h)
+        condition=h.new_zeros(len(h),graph.n,18)
+        for rows,ids in layout.slots:
+            keep=active[:,rows,None].to(h.dtype)
+            message=message.index_add(1,ids,torch.where(keep.bool(),row[:,rows],0.))
+            degree=degree.index_add(1,ids,keep)
+            condition=condition.index_add(1,ids,torch.where(keep.bool(),torch.cat((material[:,rows],material_mask[:,rows]),-1),0.))
+        bypass=message/degree.clamp_min(1)
+        h=self.material(h,condition/degree.clamp_min(1))+self.local(torch.cat((h,bypass),-1))
+        h=torch.where(graph.movable[None,:,None],h,0.)
+        decoded=torch.zeros_like(h)
+        for component in plan.components:
+            local=h[:,component.ids];features=[];counts=[]
+            for group in component.groups:
+                value=local[:,group];size=value.new_ones(len(value),len(group),1)
+                value,size=merge_group(value,size,component.merge_rounds)
+                features.append(value);counts.append(size)
+            coarse=torch.cat(features,1);sizes=torch.cat(counts,1)
+            for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
+            value=local
+            for layer in self.decoder:
+                # The unmerged hyperedge bypass is injected at every decoder.
+                value=layer(value+bypass[:,component.ids],coarse,sizes)
+            decoded=decoded.index_copy(1,component.ids,value)
+        out=torch.zeros_like(h)
+        for ids,head in zip(plan.type_ids,self.readout):
+            if len(ids):out=out.index_copy(1,ids,.25*head(decoded[:,ids]).tanh())
+        return out

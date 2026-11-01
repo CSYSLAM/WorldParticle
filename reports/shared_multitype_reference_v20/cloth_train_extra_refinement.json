@@ -1,0 +1,29 @@
+{
+  "name": "cloth_train_extra",
+  "demo": "vbd.example_cloth_stiff_material_hanging",
+  "split": "train",
+  "factor": 1.25,
+  "sources": [
+    {
+      "path": ".local/shared_multitype_reference_v20/cloth_train_extra_1024.npz",
+      "sha256": "734d4ba0140d8cc18430e861f5a579565e16af10a7c5327b8e74cdced95bdfaa",
+      "iterations": 1024,
+      "terminal_check": "PASS"
+    },
+    {
+      "path": ".local/shared_multitype_reference_v20/cloth_train_extra_2048.npz",
+      "sha256": "66b73a1cfd4f114dc9ec7e1b3458b6a713c2351f7e7a0e988d3b2ddc4f043376",
+      "iterations": 2048,
+      "terminal_check": "PASS"
+    }
+  ],
+  "same_static_and_current_inputs": true,
+  "maximum_position_difference_over_L": 0.005150122064716366,
+  "maximum_orientation_difference_rad": 0.0,
+  "finite": true,
+  "minimum_detF": null,
+  "within_refinement_limits": false,
+  "original_terminal_checks_passed": true,
+  "training_admission_granted": false,
+  "config_sha256": "23f674c7272b8149c96e413f445f02a7b00bc009a4a346d86a57df3e2d1e53bd"
+}

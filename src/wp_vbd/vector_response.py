@@ -47,6 +47,9 @@ class VectorInverseResponse(InversePortResponse):
         condition=torch.where(active,baseline,0.)
         return super().encode(scene,state,physical,condition,normalized,dt)
 
+    def make_ports(self,scene,state,proposal,latent,relation,dt,*,unit_shapes=False):
+        return self.ports(scene,state,proposal,latent,relation,dt,unit_shapes=unit_shapes)
+
     def forward(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt):
         if self.mode not in ('learned','physical_vector'):raise ValueError(self.mode)
         w=whitening.double();source=residual.double()
@@ -54,7 +57,7 @@ class VectorInverseResponse(InversePortResponse):
         if self.mode=='learned':h,_=self.encode(scene,state,physical,baseline,relation,dt)
         else:h=physical.new_zeros(len(physical),scene.n,self.width)
         # These directions contain the complementary residual's phase/sign.
-        raw=self.ports(scene,state,-local,h,relation,dt,unit_shapes=self.mode=='physical_vector')
+        raw=self.make_ports(scene,state,-local,h,relation,dt,unit_shapes=self.mode=='physical_vector')
         safe_w=w+torch.diag_embed((~scene.dof).double())[None]
         root,info=torch.linalg.cholesky_ex(baseline.double(),check_errors=False);factor=safe_w@root
         valid=(info==0).all(-1)&torch.isfinite(root).flatten(1).all(-1)

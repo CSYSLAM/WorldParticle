@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "initial_checkpoint_sha256": "d0d9481d7facfd638d12ed61c02e2be9d0fbe5cda140f2ef68a6cbda9935ef69",
+  "source_checks": [
+    "integration_cpu",
+    "backbone_cpu",
+    "backbone_cuda",
+    "runtime_initial",
+    "training_graph_verification",
+    "window_verification"
+  ],
+  "scope": "Admit one bounded shared experiment; dynamic contacts, self-contact, general joint ALM and external exchange remain unimplemented."
+}

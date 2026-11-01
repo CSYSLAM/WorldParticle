@@ -17,9 +17,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=ADMITTED,default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
+    p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
     if a.disable_learning and a.physical_vector:p.error('Choose one physical ablation')
-    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py')}
+    implementation={name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('rod_solver.py','rod_rows.py','rod_chain.py','mixed_solver.py','runtime.py','official_inference.py','protected_response.py','inverse_response.py','vector_response.py','vector_ports.py','heterogeneous_backbone.py','hierarchical_response.py','vector_transport.py','unified_graph.py')}
     import numpy as np
     import torch
     import warp as wp
@@ -33,6 +34,10 @@ def main():
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
     if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
     checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True);model=MixedSolver(stored['config']['model']).cuda().eval();model.load_state_dict(stored['model'])
+    if a.disable_hierarchy:
+        if not stored['config']['model'].get('shared_hierarchy'):p.error('Hierarchical checkpoint required')
+        if a.disable_learning or a.physical_vector:p.error('Hierarchy ablation retains the remaining neural response')
+        model.protected_response.hierarchy_enabled=False
     if a.physical_vector:
         if not stored['config']['model'].get('protected_vector_ports'):raise ValueError('Directional checkpoint required')
         model.protected_response.mode='physical_vector'
@@ -149,9 +154,11 @@ def main():
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['applied_parameters']=example.applied_material_parameters
     report['learning_enabled']=not (a.disable_learning or a.physical_vector)
-    report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned'
+    report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned_without_hierarchy' if a.disable_hierarchy else 'learned'
     active_model=model.protected_response if model.config.get('protected_learning') else model
     report['active_neural_parameters']=sum(parameter.numel() for parameter in active_model.parameters()) if not (a.disable_learning or a.physical_vector) else 0
+    if a.disable_hierarchy:report['active_neural_parameters']-=sum(p.numel() for module in (model.protected_response.hierarchy,model.protected_response.transport) for p in module.parameters())
+    if stored['config']['model'].get('shared_hierarchy'):report['hierarchy_enabled']=not a.disable_hierarchy
     if model.config.get('protected_learning'):report['stored_legacy_parameters_unused']=sum(parameter.numel() for parameter in model.parameters())-sum(parameter.numel() for parameter in active_model.parameters())
     report['implementation_sha256']=implementation
     report['checkpoint_selected_update']=stored.get('step')

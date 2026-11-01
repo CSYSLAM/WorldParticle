@@ -1,0 +1,32 @@
+{
+  "status": "UNINTEGRATED_COMPONENT_PROTOTYPE_PASS",
+  "new_optimizer_updates": 0,
+  "gpu_used": false,
+  "degree": 4,
+  "content_dimensions": 8,
+  "spatial_dimensions": 3,
+  "moment_feature_count": 1365,
+  "dense_polynomial_oracle_error": 5.412337245047638e-16,
+  "proper_rotation_error": 7.632783294297951e-16,
+  "permutation_error": 1.1102230246251565e-16,
+  "zero_net_ring_harmonic3_amplitude_ratio": 0.016460905349794237,
+  "zero_net_ring_harmonic3_correlation": 1.0,
+  "remote_initial_zero_nodes_reached": true,
+  "pointwise_polynomial_minimum_on_sample_grid": 0.2704000000000001,
+  "large_probe": {
+    "nodes": 3072,
+    "cpu_seconds": 0.08933758782222867,
+    "pair_matrix_allocated": false
+  },
+  "script_sha256": "65e393029d7e8179de65f6727fd6ae74a0392160cc36de83472d182890a947cd",
+  "scope": "Only this bounded-input CPU mathematical prototype. An even Taylor polynomial is positive on the real line, and its complete tensor expansion gives linear-in-N aggregation at fixed degree/content width. It is a different kernel from deployed softmax/Gaussian transport, requires new training and numerical/physics/runtime validation, and is not a measured GPU speedup or a universal inverse-capacity proof. Large magnitude cancellation, adaptive bandwidth, near-field detail and higher harmonics remain untested.",
+  "tensor_carrier_fields": {
+    "dense_tensor_oracle_error": 3.677613769070831e-16,
+    "proper_rotation_error": 6.245004513516506e-16,
+    "polar_axial_reflection_error": 9.159339953157541e-16,
+    "new_remote_direction_y": 0.12000000000000002,
+    "force_to_rotation_cross_direction_z": -0.12000000000000002,
+    "scalar_transport_remote_y": 0.0,
+    "dimensionless_input_protocol": true
+  }
+}
