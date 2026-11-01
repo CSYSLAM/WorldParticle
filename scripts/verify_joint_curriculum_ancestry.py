@@ -10,6 +10,7 @@ import torch
 from wp_vbd.mixed_solver import MixedSolver
 
 PARENTS={
+    'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
     'shared_joint_contacts_v28':'shared_mimic_v27',
@@ -31,7 +32,8 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    prescribed_rods=args.stage=='shared_rod_driven_v45' or retained
+    rod_memory=args.stage=='shared_rod_memory_v54'
+    prescribed_rods=args.stage=='shared_rod_driven_v45' or retained or rod_memory
     rod_branch=args.stage=='shared_rod_branch_v43' or prescribed_rods
     rod_contact=args.stage=='shared_rod_contact_v41' or rod_branch
     mixed=args.stage=='shared_mixed_contact_v33'
@@ -52,6 +54,7 @@ def main():
     allowed=['constitutive_coarse_scope'] if args.stage=='shared_joints_v26' else ['allow_internal_stall','mixed_component_batch','predictive_contact_metric'] if args.stage=='shared_mixed_bag_v36' else []
     if prescribed_rods:allowed=['rod_contact_force_ports','rod_prescribed_fresh_inputs']
     if retained:allowed.append('retain_accepted_primal_iterate');allowed.sort()
+    if rod_memory:allowed=['rod_dahl_history_features','rod_native_float64_state','rod_prescribed_removal_events']
     assert changed_config==allowed
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
@@ -127,6 +130,17 @@ def main():
         assert json.loads(old.read_text())['selected_step']==0
         result['task_scale_development_selection_policy']=policy
         result['old_zero_selection_result_preserved']=True
+    if rod_memory:
+        loaded=[s for s in samples if s['dataset']=='cable_bundle_hysteresis_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('causal_Dahl_stress_max',0)>0 and s['gradient_norm']>1e-8]
+        for phase in ('loading','holding','release','released'):
+            phase_rows=[s for s in loaded if s['rod_memory_phase']==phase]
+            assert phase_rows,phase
+            if phase in ('loading','holding'):assert any(s['active_rigid_contact_rows']>0 for s in phase_rows)
+            if phase=='release':assert any(s['explicit_geometry_removals']==4 for s in phase_rows)
+        assert selected['config']['model']['retain_accepted_primal_iterate']
+        result['selected_causal_Dahl_load_hold_release_samples']=loaded
+        result['new_geometry_event_and_material_features_add_no_neural_parameters']=True
+        result['task_scale_development_selection_policy']=manifest['development_regression_increment_budget']
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

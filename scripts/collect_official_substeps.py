@@ -48,6 +48,10 @@ def worker(args):
             raise ValueError('No VBD instance observed')
         report.update(arguments=arguments, vbd_instances=len(solvers), source_sha=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=NEWTON, text=True).strip())
         static = {}
+        controller_clock = getattr(example,'sim_time_array',None) if args.worker=='cable.example_cable_bundle_hysteresis' else None
+        if controller_clock is not None:
+            static['controller_initial__sim_time_array']=controller_clock.numpy().copy()
+            report['controller_clock_contract']='Clock sampled after pose command and clock increment, before solver; command time is the previous sampled clock, initially controller_initial__sim_time_array.'
         definitions = []
         pipelines = []
         for owner in [example] + [solver for solver, _ in solvers]:
@@ -84,6 +88,8 @@ def worker(args):
                 def collect(owner, name, function=arrays):
                     fields.update({name + '__' + key: value for key, value in function(owner).items()})
                 collect(state_in, 'input')
+                if controller_clock is not None:
+                    fields['controller_before__sim_time_array']=controller_clock.numpy().copy()
                 control = p['control'] if p['control'] is not None else _solver.model.control(clone_variables=False)
                 collect(control, 'control')
                 fields.update({'model_input__' + key: value for key, value in arrays(_solver.model, names=MUTABLE_MODEL_FIELDS).items()})
@@ -141,7 +147,7 @@ def main():
     parser.add_argument('--reports', type=Path, default=ROOT / 'reports/official_substeps/full')
     parser.add_argument('--overrides', type=Path, default=ROOT / '.local/official_ref_overrides')
     parser.add_argument('--retry-failed', action='store_true', help='Archive failed/outdated tapes before retrying; current successful tapes remain unchanged')
-    parser.add_argument('--fresh-rod-contacts', action='store_true', help='Explicit cable_twist numerical reference variant: refresh collision every physical step; keep original assets/material/control')
+    parser.add_argument('--fresh-rod-contacts', action='store_true', help='Explicit supported cable numerical reference variant: refresh collision every physical step; keep original assets/material/control')
     args = parser.parse_args()
     from wp_vbd.reference_tape import TRACE_FEATURE_SET
     if args.frames < 1 or args.chunk_steps < 1:

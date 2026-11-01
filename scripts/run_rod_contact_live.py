@@ -24,6 +24,8 @@ def main():
     parser.add_argument('--force-shaped-material-ports', action='store_true', help='Experimental six material fields shaped by the current constitutive stress/positive weight')
     parser.add_argument('--fresh-rod-inputs', action='store_true', help='Explicit prescribed-pose contract and always-fresh geometry override of source cache-reuse requests')
     parser.add_argument('--native-float64-state', action='store_true', help='Preserve accepted state precision when native buffers equal its float32 projection; serialize velocity caches for restart')
+    parser.add_argument('--bundle-release-events',action='store_true',help='Explicit authored bundle load/hold/removal adapter; no swept impulse at the release teleport')
+    parser.add_argument('--dahl-history-features',action='store_true',help='Expose normalized Dahl stress and prior strain increment to the shared relation encoder')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -47,6 +49,8 @@ def main():
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
     if args.native_float64_state:configuration['rod_native_float64_state']=True
+    if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True
+    if args.dahl_history_features:configuration['rod_dahl_history_features']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -61,6 +65,10 @@ def main():
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
     scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device)
     solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
+    if configuration.get('rod_prescribed_removal_events') and args.demo=='cable.example_cable_bundle_hysteresis':
+        from wp_vbd.rod_prescribed_events import BundleReleaseEvents
+        solver.prescribed_event_provider=BundleReleaseEvents(example,scene,wp)
+    elif args.bundle_release_events:raise ValueError('Bundle release events require the authored bundle scene')
     example.solver = solver; trajectory = []
     def record(state):
         trajectory.append((solver.steps, state.body_q.numpy().copy(), state.body_qd.numpy().copy()))
@@ -99,13 +107,16 @@ def main():
               'source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,
               'native_fixed_pose_input_contract':solver.prescribed_fresh_inputs,
               'native_float64_state_contract':solver.native_float64_state,
+              'geometry_removal_event_steps':solver.geometry_removal_event_steps,
               'physical_scene_contract': scene.metadata['contract'],
               'applied_parameters': {'stiffness_scale': args.stiffness_scale, 'damping_scale': args.damping_scale, 'friction': args.friction},
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
                                                 **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {}),
-                                                **({'rod_native_float64_state':True} if args.native_float64_state else {})},
+                                                **({'rod_native_float64_state':True} if args.native_float64_state else {}),
+                                                **({'rod_prescribed_removal_events':True} if args.bundle_release_events else {}),
+                                                **({'rod_dahl_history_features':True} if args.dahl_history_features else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     n=model.body_count;hq=solver.history['rod_previous_q'][0,:n];hx=solver.history['rod_previous_x'][0,:n]

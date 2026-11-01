@@ -30,7 +30,9 @@ def main():
     p.add_argument('--include-prescribed-rods',action='store_true')
     p.add_argument('--retain-accepted-iterate',action='store_true')
     p.add_argument('--task-scale-selection',action='store_true')
+    p.add_argument('--include-rod-memory',action='store_true')
     args=p.parse_args()
+    if args.include_rod_memory:args.include_prescribed_rods=True;args.retain_accepted_iterate=True;args.task_scale_selection=True
     if args.retain_accepted_iterate and not args.include_prescribed_rods:p.error('Iterate retention currently requires the explicit prescribed-rod curriculum')
     if args.task_scale_selection and not args.retain_accepted_iterate:p.error('Task-scale selection requires the separately named retained-iterate curriculum')
     regression_floor=20*(1e4*1e-3**2+100*math.radians(.5)**2)/3 if args.task_scale_selection else 1e-4
@@ -69,6 +71,7 @@ def main():
     if args.include_prescribed_rods:stage,parent_stage,inherited_count='shared_rod_driven_v45','shared_rod_branch_v43',26
     if args.retain_accepted_iterate:stage='shared_rod_driven_v47'
     if args.task_scale_selection:stage='shared_rod_driven_v50'
+    if args.include_rod_memory:stage,parent_stage,inherited_count='shared_rod_memory_v54','shared_rod_driven_v50',27
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -94,6 +97,7 @@ def main():
     if args.include_mixed_bag:config['model'].update(mixed_component_batch=True,predictive_contact_metric=True,allow_internal_stall=True)
     if args.include_prescribed_rods:config['model'].update(rod_contact_force_ports=True,rod_prescribed_fresh_inputs=True)
     if args.retain_accepted_iterate:config['model']['retain_accepted_primal_iterate']=True
+    if args.include_rod_memory:config['model'].update(rod_prescribed_removal_events=True,rod_dahl_history_features=True,rod_native_float64_state=True)
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     config['training']['development_regression_floor']=regression_floor
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
@@ -114,6 +118,7 @@ def main():
     if args.include_rod_contact:filenames.append('cable_initial_rest_pose_authored.npz')
     if args.include_rod_branch:filenames.append('cable_y_junction_authored.npz')
     if args.include_prescribed_rods:filenames.append('cable_twist_fresh_authored.npz')
+    if args.include_rod_memory:filenames.append('cable_bundle_fresh_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -125,13 +130,15 @@ def main():
         if filename=='soft_rigid_mix_authored.npz':path=ROOT/'.local/mixed_bag_v36/soft_rigid_mix_authored.npz'
         surface=filename in ('gripper_triangle_authored.npz','gripper_grid_authored.npz')
         if surface:path=ROOT/'.local/surface_joint_v38'/filename.removeprefix('gripper_')
-        rod_contact=filename in ('cable_initial_rest_pose_authored.npz','cable_y_junction_authored.npz','cable_twist_fresh_authored.npz')
+        rod_contact=filename in ('cable_initial_rest_pose_authored.npz','cable_y_junction_authored.npz','cable_twist_fresh_authored.npz','cable_bundle_fresh_authored.npz')
         if filename=='cable_initial_rest_pose_authored.npz':path=ROOT/'.local/rod_shape_contact_v40/initial_rest_pose_authored.npz'
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
+        if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
         scene,states=(load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
+        if filename=='cable_bundle_fresh_authored.npz':label='cable_bundle_hysteresis_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
         if surface or rod_contact:train_range=(100,int(.6*size))
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
@@ -212,7 +219,7 @@ def main():
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['prescribed_rod_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     prior_rejected=None
-    if args.retain_accepted_iterate:
+    if args.retain_accepted_iterate and not args.include_rod_memory:
         prior_directory=ROOT/'reports/shared_rod_driven_v45'
         prior_report=json.loads((prior_directory/'training.json').read_text())
         assert prior_report['status']=='FAILED' and prior_report['selected_step']==0 and prior_report['completed_updates']==45
@@ -236,6 +243,14 @@ def main():
             'scope':'A bound on development weighted-error increase, not independent absolute position/angle guarantees or long-task acceptance.'}
         protocol['selection_score']='Equal mean across datasets, using the same declared metric floor for quiet objects. Source contacts, nonzero gradients, phase sampling, geometric guards and task checks are unchanged.'
         protocol['original_strict_selection_report_sha256']=hashlib.sha256(strict.read_bytes()).hexdigest()
+    if args.include_rod_memory:
+        protocol['operator_provenance']='Direct parent is the real selected 27-demo v50 checkpoint. The same shared head trains all eighteen affected datasets. Explicit non-rod geometry removal preserves material memory; normalized Dahl stress and prior increment occupy reserved rod relation channels. No optimizer samples are imported from zero-update qualification or rejected trials.'
+        protocol['model_config_overrides']={'rod_prescribed_removal_events':True,'rod_dahl_history_features':True,'rod_native_float64_state':True}
+        protocol['rod_memory_sampling']='Cycle loading [100,599), holding [601,1199), release-crossing input1200, released [1202,train_end). All phases need nonzero causal Dahl stress, evaluated material wrenches and shared-head gradient above Adam epsilon; loading/holding need loaded contact rows, release needs four declared geometry removals.'
+        protocol['iterate_retention_policy']='Inherited unchanged from selected parent27; K=4 and five line-search scales remain fixed. Parent26 discarded-prefix replay is not applicable to this different parent and sampling schedule.'
+        paths=[ROOT/'reports/rod_memory_v52'/name for name in ('removal_lifecycle_cpu.json','removal_lifecycle_cuda.json','training_view_cpu.json','training_view_cuda.json','inherited_compatibility.json','reference_policy_comparison.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['rod_memory_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -269,12 +284,19 @@ def main():
                 index=rng.randrange(100,599) if counts[label]%2==0 else 5*(rng.randrange(600,900)//5)
             if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
                 index=20*rng.randrange(5,60) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
+            memory_phase=None
+            if scene.metadata.get('dahl_prescribed_fresh_training_schema'):
+                phase=counts[label]%4;memory_phase=('loading','holding','release','released')[phase]
+                index=(rng.randrange(100,599) if phase==0 else rng.randrange(601,1199) if phase==1 else 1200 if phase==2 else rng.randrange(1202,train_range[1]))
             optimizer.zero_grad(set_to_none=False);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
             rod_pin_rotation=0.
-            retained_iterates=0
+            retained_iterates=0;rod_memory_stress=0.;rod_geometry_removals=0
             for offset in range(2):
+                if memory_phase:
+                    rod_memory_stress=max(rod_memory_stress,float(current.history['rod_stress'].detach().abs().max()))
+                    rod_geometry_removals+=int(states['input_geometry_removal_mask'][index+offset].sum())
                 if scene.metadata.get('contract')=='elastic_shape_contact_v33':
                     mixed_motion=max(mixed_motion,float((states['input_pin_x'][index+offset:index+offset+1]-current.x[:,scene.fixed_particle_ids]).norm(dim=-1).max()))
                 if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
@@ -294,7 +316,7 @@ def main():
             optimizer.step();counts[label]+=1;samples.append({'update':update,'dataset':label,'index':index,'loss':float(objective),'gradient_norm':float(gradient)})
             if args.retain_accepted_iterate:
                 samples[-1]['retained_accepted_iterate_entities']=retained_iterates
-                if update==prior_rejected['step']:
+                if prior_rejected is not None and update==prior_rejected['step']:
                     assert all(torch.equal(value.cpu(),prior_rejected['model'][name]) for name,value in model.state_dict().items())
                     assert [(s['dataset'],s['index']) for s in samples]==[(s['dataset'],s['index']) for s in prior_report['optimization_samples']]
                     report['discarded_trial_45_update_NN_prefix_bitexact']=True
@@ -304,6 +326,7 @@ def main():
                 samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
+                if memory_phase:samples[-1].update(rod_memory_phase=memory_phase,causal_Dahl_stress_max=rod_memory_stress,explicit_geometry_removals=rod_geometry_removals)
                 if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
                     samples[-1].update(imposed_rod_pin_rotation_rad=rod_pin_rotation,prescribed_body_count=len(scene.prescribed_body_ids))
                 if scene.metadata['official_demo']=='cable.example_cable_y_junction':
@@ -332,6 +355,9 @@ def main():
                 if args.include_prescribed_rods:
                     loaded=[s for s in samples if s['dataset']=='cable_twist_train_default' and s.get('active_rigid_contact_rows',0)>0 and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('imposed_rod_pin_rotation_rad',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and bool(loaded)
+                if args.include_rod_memory:
+                    loaded=[s for s in samples if s['dataset']=='cable_bundle_hysteresis_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('causal_Dahl_stress_max',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                    eligible=eligible and all(any(s['rod_memory_phase']==phase and (s['active_rigid_contact_rows']>0 if phase in ('loading','holding') else s['explicit_geometry_removals']==4 if phase=='release' else True) for s in loaded) for phase in ('loading','holding','release','released'))
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}

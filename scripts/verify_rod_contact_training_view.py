@@ -18,6 +18,8 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
     parser.add_argument('--force-shaped-material-ports',action='store_true')
     parser.add_argument('--fresh-rod-inputs',action='store_true')
+    parser.add_argument('--bundle-release-events',action='store_true')
+    parser.add_argument('--dahl-history-features',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -38,15 +40,19 @@ def main():
     configuration=dict(stored['config']['model'])
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
+    if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True
+    if args.dahl_history_features:configuration['rod_dahl_history_features']=True
     model=MixedSolver(configuration).to(args.device).eval();model.load_state_dict(stored['model'])
     for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
     results=[];failure=None
     try:
         for index in args.indices:
             model.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
-            rows=[]
+            rows=[];history_stress=[];events=[]
             for offset in range(2):
                 current=apply_prescribed_input(scene,current,states,index+offset)
+                history_stress.append(float(current.history['rod_stress'].detach().abs().max()))
+                events.append(int(states['input_geometry_removal_mask'][index+offset].sum()) if 'input_geometry_removal_mask' in states else 0)
                 query(scene,current,wp)
                 current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index+offset,index+offset+1)))
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
@@ -55,13 +61,15 @@ def main():
             objective.backward();gradient=torch.cat([value.grad.flatten() for value in model.parameters() if value.requires_grad and value.grad is not None]).double()
             finite=bool(torch.isfinite(gradient).all())
             results.append({'index':index,'two_step_loss':float(objective.detach()),'shared_head_gradient_norm':float(gradient.norm()) if finite else None,
-                            'nonfinite_gradient_entries':int((~torch.isfinite(gradient)).sum()),'actual_evaluated_rows':rows})
+                            'nonfinite_gradient_entries':int((~torch.isfinite(gradient)).sum()),'actual_evaluated_rows':rows,
+                            'causal_input_Dahl_stress_max':history_stress,'explicit_geometry_removals':events})
             print(json.dumps(results[-1]),flush=True)
             if not finite or float(gradient.norm())<=0:raise RuntimeError('Finite nonzero shared-head gradient required')
     except Exception as error:failure=repr(error)
     report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
             'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
                                              **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
+            'explicit_geometry_removal_contract':args.bundle_release_events,'Dahl_history_features':args.dahl_history_features,
             'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},

@@ -17,6 +17,8 @@ class RodContactExampleSolver(ContactExampleSolver):
         if self.native_float64_state:
             self.history['rod_native_v']=initial.v.clone();self.history['rod_native_omega']=initial.omega.clone()
         self.source_cache_reuse_requests=0
+        self.removal_event_contract=bool(network.config.get('rod_prescribed_removal_events',False))
+        self.prescribed_event_provider=None;self.geometry_removal_event_steps=[]
         initial = self.read(native)
         self.history['rod_previous_x'] = initial.x.clone(); self.history['rod_previous_q'] = initial.q.clone()
         if self.native_float64_state:
@@ -97,6 +99,13 @@ class RodContactExampleSolver(ContactExampleSolver):
         if dt != self.dt: raise ValueError('Authored rod/contact physical timestep changed')
         if observables is not None: raise ValueError('Rod/contact wrench export requires its explicit readout contract')
         self.refresh(control); start = self.read(state_in); validate_history(self.scene, start)
+        removed=()
+        if self.prescribed_event_provider is not None:
+            removed=self.prescribed_event_provider(state_in,start)
+            if len(removed):
+                if not self.removal_event_contract:raise ValueError('Explicit prescribed geometry removal contract required')
+                from .rod_prescribed_events import rebase_removed_geometry
+                start=rebase_removed_geometry(self.scene,start,removed)
         wrench = self.wp.to_torch(state_in.body_f).double(); zero = start.x.new_zeros(1, 1, 3)
         if not bool(torch.isfinite(wrench).all()): raise ValueError('Nonfinite native rod/contact force')
         force = torch.cat((wrench[None, :, :3], zero), 1); torque = torch.cat((wrench[None, :, 3:], zero), 1)
@@ -111,5 +120,6 @@ class RodContactExampleSolver(ContactExampleSolver):
         self.history = {key: value.detach().clone() for key, value in result.history.items()}
         if self.native_float64_state:
             self.history['rod_native_v']=result.v.detach().clone();self.history['rod_native_omega']=result.omega.detach().clone()
+        if len(removed):self.geometry_removal_event_steps.append({'physical_step':self.steps+1,'bodies':torch.as_tensor(removed).cpu().tolist()})
         self.steps += 1
         if self.on_substep is not None: self.on_substep(state_out)

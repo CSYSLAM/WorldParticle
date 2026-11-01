@@ -14,7 +14,11 @@ def main():
     parser.add_argument('--tape', type=Path, required=True); parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--expected-frames', type=int, default=360)
-    parser.add_argument('--fresh-rod-inputs',action='store_true'); args = parser.parse_args()
+    parser.add_argument('--fresh-rod-inputs',action='store_true')
+    parser.add_argument('--dahl-history',action='store_true')
+    parser.add_argument('--bundle-release-events',action='store_true'); args = parser.parse_args()
+    if args.bundle_release_events and not (args.fresh_rod_inputs and args.dahl_history):
+        parser.error('Bundle release requires explicit fresh inputs and Dahl memory')
     if args.expected_frames <= 0: parser.error('--expected-frames must be positive')
     if args.output.exists() or args.report.exists(): raise FileExistsError('Preserve data qualifications')
     import numpy as np
@@ -45,11 +49,21 @@ def main():
     mobile = np.flatnonzero(scene.movable[:-1].numpy())
     fixed_pose = model.body_q.numpy()[fixed].copy()
     if args.fresh_rod_inputs: assert len(fixed)>0
-    assert not bool(scene.rod.rod_dahl_eps.any()), 'Nonzero Dahl requires explicit physical-memory import'
+    if args.dahl_history:
+        assert bool((scene.rod.rod_dahl_eps>0).any()), 'Dahl qualification needs active material memory'
+    else:assert not bool(scene.rod.rod_dahl_eps.any()), 'Nonzero Dahl requires explicit physical-memory import'
     static_path = args.tape/manifest['static']['path']
     assert hashlib.sha256(static_path.read_bytes()).hexdigest() == manifest['static']['sha256']
     with np.load(static_path, allow_pickle=False) as archive:
         source = {key.removeprefix('solver0__model__'):archive[key].copy() for key in archive.files if key.startswith('solver0__model__')}
+        if args.bundle_release_events:
+            assert manifest['id']=='cable.example_cable_bundle_hysteresis' and manifest.get('controller_clock_contract')
+            command_time=float(archive['controller_initial__sim_time_array'][0]);assert command_time==0
+    if args.bundle_release_events:
+        from wp_vbd.rod_prescribed_events import BundleReleaseEvents
+        removal=BundleReleaseEvents(example,scene,wp)
+        assert np.array_equal(fixed,removal.ids.numpy())
+        expected_removal=removal.expected.numpy();removal_masks=[];command_times=[]
     ids = scene.rod.source_joint_ids.numpy()
     def convert(pose, velocity):
         q = pose[:, 3:].astype(np.float64); q /= np.linalg.norm(q, axis=-1, keepdims=True)
@@ -69,6 +83,14 @@ def main():
         if args.fresh_rod_inputs:
             assert np.array_equal(output[0][fixed],incoming[0][fixed]), 'Source changed the prescribed pose during dynamics'
             command=convert(*incoming);pin_x.append(command['x'][fixed]);pin_q.append(command['q'][fixed])
+            if args.bundle_release_events:
+                clock=float(data['controller_before__sim_time_array'][0])
+                assert clock>command_time and np.isclose(clock-command_time,dt,rtol=2e-4,atol=1e-7)
+                prior=fixed_pose if previous is None else previous[0][fixed]
+                mask=(incoming[0][fixed]!=prior).any(-1) & (incoming[0][fixed]==expected_removal).all(-1)
+                assert not mask.any() or command_time>=example.obstacle_release_time
+                if command_time>=example.obstacle_release_time:assert np.array_equal(incoming[0][fixed],expected_removal)
+                removal_masks.append(mask);command_times.append(command_time);command_time=clock
         else:
             for pose, velocity in (incoming, output):
                 assert np.array_equal(pose[fixed], fixed_pose), 'Moving prescribed bodies need their explicit causal input preparation'
@@ -102,6 +124,10 @@ def main():
         values['v'][1:,fixed]=(values['x'][1:,fixed]-values['x'][:-1,fixed])/dt
         values['omega'][1:,fixed]=so3.log(so3.multiply(torch.as_tensor(values['q'][1:,fixed]),
                                                      so3.conjugate(torch.as_tensor(values['q'][:-1,fixed])))).numpy()/dt
+        if args.bundle_release_events:
+            mask=np.asarray(removal_masks);assert np.array_equal(mask.sum(0),np.ones(len(fixed),dtype=int))
+            for step,body in zip(*np.where(mask)):
+                values['v'][step+1,fixed[body]]=0.;values['omega'][step+1,fixed[body]]=0.
     with torch.no_grad():
         c=strain(scene,State(*(torch.as_tensor(values[key]) for key in ('x','q','v','omega'))))[...,3:]
         increment=torch.cat((torch.zeros_like(c[:1]),rod_strain_increment(c[1:],c[:-1])),0)
@@ -109,8 +135,19 @@ def main():
     # duals are imported from the source's already accepted past, never from
     # the future target. Do not reuse VBD's private previous-pose buffer.
     kappa=c.numpy().copy();kappa[0]=0.
+    stress=np.zeros_like(kappa)
+    if args.dahl_history:
+        from wp_vbd.joint_history import DahlMemory,begin_dahl,commit_dahl
+        memory=DahlMemory(torch.zeros_like(c[0]),torch.zeros_like(c[0]),torch.zeros_like(c[0]))
+        enabled=torch.ones(len(ids),dtype=torch.bool)
+        for step in range(calls):
+            frozen,_,_=begin_dahl(memory,c[step],scene.rod.joint_stiffness[:,3:],scene.rod.rod_dahl_eps,
+                                 scene.rod.rod_dahl_tau,enabled,torch.full_like(enabled,step==0))
+            memory=commit_dahl(frozen,c[step+1],scene.rod.joint_stiffness[:,3:],scene.rod.rod_dahl_eps,scene.rod.rod_dahl_tau,enabled)
+            kappa[step+1]=memory.kappa.numpy();increment[step+1]=memory.increment;stress[step+1]=memory.stress.numpy()
+        assert np.isfinite(stress).all() and np.abs(stress).max()>0
     values.update(history__rod_dual=np.asarray(duals),history__rod_kappa=kappa,
-                  history__rod_increment=increment.numpy(),history__rod_stress=np.zeros_like(kappa),
+                  history__rod_increment=increment.numpy(),history__rod_stress=stress,
                   history__rod_previous_x=values['x'].copy(),history__rod_previous_q=values['q'].copy(),
                   history__rod_initialized=np.arange(calls+1)>0,input_force=np.asarray(forces),input_torque=np.asarray(torques),
                   source_rigid_contact_candidate_count=np.asarray(candidates,np.int64))
@@ -123,18 +160,31 @@ def main():
         commanded=State(commanded_x,commanded_q,accepted.v,accepted.omega)
         angle=so3.log(so3.multiply(commanded.q,so3.conjugate(accepted.q))).norm(dim=-1)
         travel=(commanded.x-accepted.x).norm(dim=-1)+scene.body_radius*angle
+        if args.bundle_release_events:
+            # This declared non-material boundary is removed, not swept at 6000 m/s.
+            travel[:,fixed]=torch.where(torch.as_tensor(mask),0.,travel[:,fixed])
+            values.update(input_geometry_removal_mask=mask,input_controller_command_time=np.asarray(command_times))
         assert bool((travel[:,fixed]<=.05*scene.length).all())
         assert bool(path_feasible(scene,accepted,commanded).all()), 'Prescribed rod path leaves the admitted material domain'
     metadata={**scene.metadata,'teacher_frames':args.expected_frames,'teacher_substeps':calls,'teacher_iterations':configuration['iterations'],
-              'reference_final_check':'PASS','newton_sha':manifest['source_sha'],'zero_Dahl_unprescribed_training_schema':not len(fixed),
-              'zero_Dahl_stationary_training_schema':not args.fresh_rod_inputs,'stationary_body_indices':[] if args.fresh_rod_inputs else fixed.tolist(),
-              'zero_Dahl_prescribed_fresh_training_schema':args.fresh_rod_inputs,'prescribed_body_indices':fixed.tolist() if args.fresh_rod_inputs else [],
+              'reference_final_check':'PASS','newton_sha':manifest['source_sha'],'zero_Dahl_unprescribed_training_schema':not len(fixed) and not args.dahl_history,
+              'zero_Dahl_stationary_training_schema':not args.fresh_rod_inputs and not args.dahl_history,'stationary_body_indices':[] if args.fresh_rod_inputs else fixed.tolist(),
+              'zero_Dahl_prescribed_fresh_training_schema':args.fresh_rod_inputs and not args.dahl_history,
+              'prescribed_rod_training_schema':args.fresh_rod_inputs,
+              'dahl_prescribed_fresh_training_schema':args.fresh_rod_inputs and args.dahl_history,
+              'prescribed_geometry_removal_training_schema':args.bundle_release_events,
+              'prescribed_body_indices':fixed.tolist() if args.fresh_rod_inputs else [],
               'teacher_collision_policy_override':manifest.get('collision_policy_override'),
               'source_trace_manifest_sha256':hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
               'history_provenance':'COM previous pose is last accepted native output; zero-Dahl kappa/increment derived causally from accepted current/past poses. Numeric duals are the source accepted past auxiliary state, not future labels.',
               'teacher_target':'Source material, asset, control and iteration budget; explicit collision-cadence override is recorded separately. No converged-teacher or private-pose-history equivalence claim.'}
     if args.fresh_rod_inputs:
         metadata['history_provenance']+=' Fixed pose commands are recorded inputs before each source solve; history retains the prior accepted poses including the initial pose before the first command. Prescribed velocities are reconstructed causally from accepted pose differences.'
+    if args.dahl_history:
+        metadata['history_provenance']=metadata['history_provenance'].replace('zero-Dahl kappa/increment derived causally from accepted current/past poses','Dahl kappa/increment/stress replayed with this model\'s begin/commit laws from accepted current/past poses, once per physical step')
+    if args.bundle_release_events:
+        metadata['geometry_removal_events']=[{'input_index':int(i),'bodies':fixed[mask[i]].tolist(),'command_time':command_times[i]} for i in np.flatnonzero(mask.any(-1))]
+        metadata['history_provenance']+=' Explicit release events rebaseline only non-rod prescribed obstacle poses and zero their velocity; rod physical memory remains unchanged. No arbitrary teleport admission.'
     args.output.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.output,**{key:value.numpy() for key,value in scene.values.items()},
                         **{'rod__'+key:value.numpy() for key,value in vars(scene.rod).items()},
@@ -148,9 +198,11 @@ def main():
             'stationary_body_indices':metadata['stationary_body_indices'],'stationary_prescribed_pose_and_zero_velocity_exact':not args.fresh_rod_inputs,
             'prescribed_body_indices':metadata['prescribed_body_indices'],'teacher_collision_policy_override':metadata['teacher_collision_policy_override'],
             'source_contact_candidates_not_loads':sum(candidates),'causal_history_provenance':metadata['history_provenance'],
+            'Dahl_history_active':args.dahl_history,'maximum_causal_Dahl_stress':float(np.abs(stress).max()),
+            'geometry_removal_events':metadata.get('geometry_removal_events',[]),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-            'scope':'Complete zero-Dahl reference qualification with stationary/unprescribed bodies or explicit bounded pose commands. Any collision-cadence override is recorded. Actual queried losses, selected optimization and native model tasks are independent gates.'}
+            'scope':'Complete authored reference qualification with explicit causal memory and boundary inputs. Any collision-cadence or geometry-removal policy is recorded. Actual queried losses, selected optimization and native model tasks are independent gates.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 

@@ -24,7 +24,7 @@ def load_reference(path, wp, newton, device='cpu'):
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
     if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Complete qualified rod/contact data required')
-    if not any(metadata.get(name) for name in ('zero_Dahl_unprescribed_training_schema','zero_Dahl_stationary_training_schema','zero_Dahl_prescribed_fresh_training_schema')):
+    if not any(metadata.get(name) for name in ('zero_Dahl_unprescribed_training_schema','zero_Dahl_stationary_training_schema','zero_Dahl_prescribed_fresh_training_schema','dahl_prescribed_fresh_training_schema')):
         raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
@@ -40,7 +40,8 @@ def load_reference(path, wp, newton, device='cpu'):
         fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
         if fixed != metadata['stationary_body_indices']:
             raise ValueError('Stationary prescribed body ownership changed')
-    if metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+    prescribed=metadata.get('prescribed_rod_training_schema') or metadata.get('zero_Dahl_prescribed_fresh_training_schema')
+    if prescribed:
         if np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()!=metadata['prescribed_body_indices']:
             raise ValueError('Prescribed rod body ownership changed')
     for name, value in scene.values.items():
@@ -55,21 +56,34 @@ def load_reference(path, wp, newton, device='cpu'):
              'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
              'input_force', 'input_torque')
     states = {name:torch.as_tensor(values[name], device=device) for name in names}
-    if metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+    if prescribed:
         for name in ('input_pin_x','input_pin_q'):
             states[name]=torch.as_tensor(values[name],device=device)
         scene.prescribed_body_ids=torch.tensor(metadata['prescribed_body_indices'],device=device,dtype=torch.long)
+    if metadata.get('prescribed_geometry_removal_training_schema'):
+        from .rod_prescribed_events import validate_removal_bodies
+        validate_removal_bodies(scene,scene.prescribed_body_ids)
+        mask=torch.as_tensor(values['input_geometry_removal_mask'],device=device)
+        if mask.dtype!=torch.bool or mask.shape!=states['input_pin_x'].shape[:2]:
+            raise ValueError('Complete explicit geometry removal inputs required')
+        states['input_geometry_removal_mask']=mask
     if any(not bool(torch.isfinite(value).all()) for value in states.values()):
         raise ValueError('Nonfinite rod/contact state or input')
     return scene, states
 
 
 def apply_prescribed_input(scene, state, states, index):
-    if not scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):return state
+    if not (scene.metadata.get('prescribed_rod_training_schema') or scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema')):return state
     from .data import State
     x=state.x.index_copy(1,scene.prescribed_body_ids,states['input_pin_x'][index:index+1])
     q=state.q.index_copy(1,scene.prescribed_body_ids,states['input_pin_q'][index:index+1])
-    return State(x,q,state.v,state.omega,state.history)
+    result=State(x,q,state.v,state.omega,state.history)
+    if scene.metadata.get('prescribed_geometry_removal_training_schema'):
+        if len(state.x)!=1:raise ValueError('Explicit boundary-event training currently requires one sequence')
+        from .rod_prescribed_events import rebase_removed_geometry
+        ids=scene.prescribed_body_ids[states['input_geometry_removal_mask'][index]]
+        result=rebase_removed_geometry(scene,result,ids)
+    return result
 
 
 def query(scene, state, wp):

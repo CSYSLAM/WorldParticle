@@ -127,6 +127,11 @@ def relation_features(scene, state, start, context, result, feedback):
     parameter[..., 7] = spec.rod_dahl_eps; parameter[..., 8] = spec.rod_dahl_tau
     increment = torch.cat((c[..., :3]-context.rod.previous[..., :3], memory.rod_strain_increment(c[..., 3:], context.rod.previous[..., 3:])), -1)
     rate[..., :6] = increment*scaling
+    if getattr(scene,'rod_memory_features',False):
+        envelope=spec.joint_stiffness[:,3:]*spec.rod_dahl_eps[:,None]
+        active=(spec.rod_dahl_eps>0)&(spec.rod_dahl_tau>0)
+        value[...,6:9]=torch.where(active[None,:,None],context.rod.sigma/envelope.clamp_min(1e-30),0.)
+        rate[...,6:9]=torch.where(active[None,:,None],start.history['rod_increment']/spec.rod_dahl_tau[None,:,None].clamp_min(1e-30),0.)
     mass = scene.mass[spec.joints].sum(-1)
     active = (spec.joint_stiffness+spec.rod_damping).sum(-1) > 0
     feed = feedback[:, spec.joints[:, 0]]

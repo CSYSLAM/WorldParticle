@@ -3,8 +3,8 @@
 
 def refresh_every_substep(example, identifier, configurations):
     """Change the numerical detection cadence, preserving material and control."""
-    if identifier != 'cable.example_cable_twist':
-        raise ValueError('Fresh prescribed-rod policy is currently qualified for cable_twist only')
+    if identifier not in ('cable.example_cable_twist','cable.example_cable_bundle_hysteresis'):
+        raise ValueError('Fresh prescribed-rod policy requires a supported authored control adapter')
     if len(configurations) != 1 or configurations[0][1].get('rigid_contact_history'):
         raise ValueError('Persistent matched-contact memory needs its separate contract')
     original = getattr(example, 'update_step_interval', None)
