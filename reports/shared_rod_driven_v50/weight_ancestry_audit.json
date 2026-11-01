@@ -1,0 +1,481 @@
+{
+  "status": "SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED",
+  "checkpoint_sha256": "eaeb90dad958250bb01192fa86985ee6f387fe355d32da95e95322a1ec0ffefa",
+  "parent_checkpoint_sha256": "59d6ee2bc0478ea36dd1ce923b48ee63429024939725281e20e31f3dd2a7fa49",
+  "current_selected_optimizer_updates": 96,
+  "current_completed_optimizer_updates": 96,
+  "selected_ancestor_and_current_samples": 1104,
+  "current_trial_sampled_official_demos": 17,
+  "cumulative_active_trained_official_demos": 27,
+  "unchanged_non_head_model_tensors_bitexact": true,
+  "shared_head_parameter_change_norm": 0.002523065815140622,
+  "new_neural_parameters": 0,
+  "active_neural_parameters": 84139,
+  "old_model_config_changes": [
+    "retain_accepted_primal_iterate",
+    "rod_contact_force_ports",
+    "rod_prescribed_fresh_inputs"
+  ],
+  "inherited_legacy_demos_with_executed_exact_predictions": 10,
+  "all_current_datasets_have_real_nonzero_gradients": true,
+  "scope": "Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.",
+  "selected_loaded_mixed_phase_samples": [
+    {
+      "update": 11,
+      "dataset": "soft_rigid_train_default",
+      "index": 164,
+      "loss": 0.05963871253642679,
+      "gradient_norm": 0.6002614121503357,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 20
+    },
+    {
+      "update": 28,
+      "dataset": "soft_rigid_train_default",
+      "index": 755,
+      "loss": 0.6386495581791485,
+      "gradient_norm": 12.291995884213732,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 45,
+      "dataset": "soft_rigid_train_default",
+      "index": 466,
+      "loss": 0.058537304206490906,
+      "gradient_norm": 0.5875499298422957,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 62,
+      "dataset": "soft_rigid_train_default",
+      "index": 690,
+      "loss": 0.6377439118481828,
+      "gradient_norm": 12.296129732180539,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 79,
+      "dataset": "soft_rigid_train_default",
+      "index": 500,
+      "loss": 0.05852501016449552,
+      "gradient_norm": 0.5891467346025283,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 22
+    },
+    {
+      "update": 96,
+      "dataset": "soft_rigid_train_default",
+      "index": 865,
+      "loss": 0.6376065180610859,
+      "gradient_norm": 12.331444903178934,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 21
+    },
+    {
+      "update": 12,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 328,
+      "loss": 3.158489401465487,
+      "gradient_norm": 29.307886452852948,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 17
+    },
+    {
+      "update": 29,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 610,
+      "loss": 10.023912598816691,
+      "gradient_norm": 146.87932012217928,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 15
+    },
+    {
+      "update": 46,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 155,
+      "loss": 2.9478922967544188,
+      "gradient_norm": 25.551342517025226,
+      "retained_accepted_iterate_entities": 1966,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 111
+    },
+    {
+      "update": 63,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 865,
+      "loss": 9.189858091499564,
+      "gradient_norm": 135.5990024106526,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0016666650772094727,
+      "active_particle_shape_rows": 44
+    },
+    {
+      "update": 80,
+      "dataset": "soft_rigid_mix_train_default",
+      "index": 340,
+      "loss": 2.9396132372115114,
+      "gradient_norm": 28.718622485690826,
+      "retained_accepted_iterate_entities": 0,
+      "imposed_pin_motion_m": 0.0,
+      "active_particle_shape_rows": 16
+    }
+  ],
+  "selected_loaded_surface_joint_phase_samples": [
+    {
+      "update": 13,
+      "dataset": "gripper_triangle_train_default",
+      "index": 200,
+      "loss": 0.0023997498288246743,
+      "gradient_norm": 0.0007933438898563163,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 2.777576446533203e-05
+    },
+    {
+      "update": 30,
+      "dataset": "gripper_triangle_train_default",
+      "index": 2378,
+      "loss": 0.005027802247708284,
+      "gradient_norm": 0.10424718449957956,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 47,
+      "dataset": "gripper_triangle_train_default",
+      "index": 1180,
+      "loss": 0.011909287984821272,
+      "gradient_norm": 1.010965613702987,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.007500022649765015
+    },
+    {
+      "update": 64,
+      "dataset": "gripper_triangle_train_default",
+      "index": 2082,
+      "loss": 0.0017366699071366697,
+      "gradient_norm": 0.06496825857720329,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 81,
+      "dataset": "gripper_triangle_train_default",
+      "index": 300,
+      "loss": 0.0024259704967002057,
+      "gradient_norm": 0.0009173988330926471,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "joint_target_input_change": 2.7779489755630493e-05
+    },
+    {
+      "update": 14,
+      "dataset": "gripper_grid_train_default",
+      "index": 880,
+      "loss": 3.9385166273921954,
+      "gradient_norm": 57.264584364134215,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.011666655540466309
+    },
+    {
+      "update": 31,
+      "dataset": "gripper_grid_train_default",
+      "index": 2619,
+      "loss": 3.277904960052758,
+      "gradient_norm": 10.15902741339221,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 48,
+      "dataset": "gripper_grid_train_default",
+      "index": 940,
+      "loss": 3.5731112153752997,
+      "gradient_norm": 40.97922201439864,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.011666685342788696
+    },
+    {
+      "update": 65,
+      "dataset": "gripper_grid_train_default",
+      "index": 3012,
+      "loss": 2.583967330442921,
+      "gradient_norm": 9.074324599130506,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0
+    },
+    {
+      "update": 82,
+      "dataset": "gripper_grid_train_default",
+      "index": 580,
+      "loss": 9.45426578775158,
+      "gradient_norm": 14.181710375330463,
+      "retained_accepted_iterate_entities": 0,
+      "active_soft_feature_rows": {
+        "1": 0,
+        "2": 4,
+        "3": 2
+      },
+      "joint_target_input_change": 0.0010277777910232544
+    }
+  ],
+  "zero_update_operator_probes_and_failed_backward_excluded": true,
+  "imported_model_sources_match_immutable_commit": "349e4146dd6842b25e2a6b8a7b1dc723cced946a",
+  "selected_loaded_rod_contact_samples": [
+    {
+      "update": 15,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 101,
+      "loss": 0.4853806821200222,
+      "gradient_norm": 4.52910807426555,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 14,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 32,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 449,
+      "loss": 0.030583160888843212,
+      "gradient_norm": 0.25247662003879595,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 131,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 49,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 666,
+      "loss": 0.031816575458501126,
+      "gradient_norm": 0.28576133300175854,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 132,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 66,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 637,
+      "loss": 0.02792358325891487,
+      "gradient_norm": 0.26530085395224945,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 130,
+      "rod_rows_with_nonzero_wrench": 118
+    },
+    {
+      "update": 83,
+      "dataset": "cable_initial_rest_pose_train_default",
+      "index": 797,
+      "loss": 0.017041647497642365,
+      "gradient_norm": 0.15035710825732404,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 128,
+      "rod_rows_with_nonzero_wrench": 118
+    }
+  ],
+  "rod_material_and_contact_head_share_the_existing_33_parameters": true,
+  "selected_loaded_pinned_rod_branch_samples": [
+    {
+      "update": 16,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1548,
+      "loss": 11.107546798228224,
+      "gradient_norm": 104.54149602887951,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 33,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1119,
+      "loss": 18.37085906457732,
+      "gradient_norm": 172.6666431873224,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 50,
+      "dataset": "cable_y_junction_train_default",
+      "index": 2095,
+      "loss": 13.55260352811327,
+      "gradient_norm": 107.43531752998862,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 67,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1811,
+      "loss": 11.28196219632748,
+      "gradient_norm": 106.61738375275006,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    },
+    {
+      "update": 84,
+      "dataset": "cable_y_junction_train_default",
+      "index": 1568,
+      "loss": 11.042249500224276,
+      "gradient_norm": 104.49786171213006,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 0,
+      "rod_rows_with_nonzero_wrench": 59,
+      "reversed_material_integration_rows": 19,
+      "actual_branch_nodes": 1,
+      "stationary_prescribed_bodies": 1
+    }
+  ],
+  "selected_loaded_driven_rod_contact_samples": [
+    {
+      "update": 17,
+      "dataset": "cable_twist_train_default",
+      "index": 207,
+      "loss": 0.00024425203420977155,
+      "gradient_norm": 0.004474206196868754,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 279,
+      "rod_rows_with_nonzero_wrench": 189,
+      "imposed_rod_pin_rotation_rad": 0.0008333442972600744,
+      "prescribed_body_count": 3
+    },
+    {
+      "update": 34,
+      "dataset": "cable_twist_train_default",
+      "index": 1981,
+      "loss": 0.0015706224848581474,
+      "gradient_norm": 0.018487292433955464,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 214,
+      "rod_rows_with_nonzero_wrench": 189,
+      "imposed_rod_pin_rotation_rad": 0.000833354831753744,
+      "prescribed_body_count": 3
+    },
+    {
+      "update": 51,
+      "dataset": "cable_twist_train_default",
+      "index": 2115,
+      "loss": 0.0017612866030806155,
+      "gradient_norm": 0.020184588508672052,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 216,
+      "rod_rows_with_nonzero_wrench": 189,
+      "imposed_rod_pin_rotation_rad": 0.0008332996645258658,
+      "prescribed_body_count": 3
+    },
+    {
+      "update": 68,
+      "dataset": "cable_twist_train_default",
+      "index": 1492,
+      "loss": 0.001165658115100475,
+      "gradient_norm": 0.01429150291067621,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 211,
+      "rod_rows_with_nonzero_wrench": 189,
+      "imposed_rod_pin_rotation_rad": 0.0008333556343831296,
+      "prescribed_body_count": 3
+    },
+    {
+      "update": 85,
+      "dataset": "cable_twist_train_default",
+      "index": 905,
+      "loss": 0.0008190112528700152,
+      "gradient_norm": 0.011092380326962999,
+      "retained_accepted_iterate_entities": 0,
+      "active_rigid_contact_rows": 231,
+      "rod_rows_with_nonzero_wrench": 189,
+      "imposed_rod_pin_rotation_rad": 0.0008333192607359726,
+      "prescribed_body_count": 3
+    }
+  ],
+  "fresh_contact_policy_and_first_command_contract_explicit": true,
+  "revisited_exact_previously_rejected_sample": {
+    "update": 46,
+    "dataset": "soft_rigid_mix_train_default",
+    "index": 155,
+    "loss": 2.9478922967544188,
+    "gradient_norm": 25.551342517025226,
+    "retained_accepted_iterate_entities": 1966,
+    "imposed_pin_motion_m": 0.0,
+    "active_particle_shape_rows": 111
+  },
+  "discarded_trial_weights_and_samples_not_inherited": true,
+  "task_scale_development_selection_policy": {
+    "normalized_position_rms_scale": 0.001,
+    "angular_rms_scale_deg": 0.5,
+    "weighted_metric_increment": 0.005871811831555905,
+    "metric_floor": 0.11743623663111809,
+    "formula": "max(5% of reference metric, (1e4*(1e-3)^2+100*radians(0.5)^2)/3)",
+    "scope": "A bound on development weighted-error increase, not independent absolute position/angle guarantees or long-task acceptance."
+  },
+  "old_zero_selection_result_preserved": true
+}
