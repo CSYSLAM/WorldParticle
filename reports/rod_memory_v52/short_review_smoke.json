@@ -1,0 +1,83 @@
+{
+  "status": "BUNDLE_TASK_REVIEW_REQUIRED",
+  "checkpoint_sha256": "eaeb90dad958250bb01192fa86985ee6f387fe355d32da95e95322a1ec0ffefa",
+  "checks": {
+    "complete_six_second_episode": false,
+    "original_test_final_after_release": false,
+    "four_authored_pose_commands_retained": true,
+    "declared_four_body_release_once": false,
+    "whole_episode_lengths_plausible": true,
+    "load_hold_produces_visible_bending": false,
+    "all_seven_retain_plausible_final_curvature": false,
+    "nonzero_finite_accepted_Dahl_memory": true
+  },
+  "geometry": {
+    "model": {
+      "final_arc_length_ratio": [
+        1.0000000076416211,
+        1.0000000076416211,
+        1.0000000076416211,
+        1.0000000076416211,
+        1.0000000076416211,
+        1.0000000076416211,
+        1.0000000076416211
+      ],
+      "final_straightness": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "whole_episode_arc_ratio_min_max": [
+        1.0,
+        1.0000000076416211
+      ]
+    },
+    "reference": {
+      "final_arc_length_ratio": [
+        1.000000015283242,
+        1.000000015283242,
+        1.000000015283242,
+        1.000000015283242,
+        1.000000015283242,
+        1.000000015283242,
+        1.000000015283242
+      ],
+      "final_straightness": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "whole_episode_arc_ratio_min_max": [
+        1.0,
+        1.000000015283242
+      ]
+    }
+  },
+  "maximum_prescribed_position_error_m": 0.0,
+  "maximum_prescribed_rotation_error_rad": 0.0,
+  "maximum_final_Dahl_stress": 9.232614672698903e-10,
+  "body_COM_position_rms_difference_m_diagnostic": 2.96360569422884e-07,
+  "runtime_model_config_overrides": {
+    "rod_native_float64_state": true,
+    "rod_prescribed_removal_events": true,
+    "rod_dahl_history_features": true,
+    "native_contact_motion_budget": 0.02
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/rod_memory_v52/parent27_narrow_first_10_cuda.json": "363f1ff427e71d6f6fb09f6d5197994a6d0f6d5c97bc1464762555e4c5a064df",
+    "reports/rod_memory_v52/parent27_narrow_first_10_cuda.npz": "b7395c5883c147bef241c655c10b076722962a4b5e29332a123cfa266db73c49",
+    ".local/rod_memory_v52/bundle_fresh_authored.npz": "46215237b5dc3670d4812d2dfb4055aea5b51ec23bf24b40b9a0b77d3ac1f507",
+    "/home/oem/code/worldparticle/scripts/review_bundle_native.py": "f7963c186f2d7a5838775a6b3037310d5045b153c4fd94a473f7ae0fc51ca01c"
+  },
+  "scope": "Complete authored load/hold/release, prescribed geometry, material lengths and retained curvature/memory. No exact trajectory requirement, general self-contact guarantee, parameter generalization or realtime claim."
+}
