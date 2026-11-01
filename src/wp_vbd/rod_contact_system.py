@@ -93,6 +93,13 @@ def system(scene, state, start, tx, tq, context):
         stress, weight, _ = context.rod.terms(rod['coordinates'])
         profile = torch.where(weight>0,stress/weight.clamp_min(1e-30),0.).detach()
     scene._rod_material_fields, material_valid = fields(scene, rod['jacobian'].detach(), profile)
+    if getattr(scene,'rod_gravity_ports',False):
+        from .rod_gravity_ports import profile as gravity_profile
+        _,weight,_=context.rod.terms(rod['coordinates'])
+        load,load_valid=gravity_profile(scene,state,rod['jacobian'].detach(),weight.detach())
+        scene._rod_gravity_fields,field_valid=fields(scene,rod['jacobian'].detach(),load)
+        material_valid=material_valid&load_valid&field_valid
+        result['rod_gravity_material_profile']=load
     result['rod_material_profile'] = profile
     result['valid'] = torch.cat((result['valid'], rod['in_domain'], material_valid[:, None]), -1)
     result['rod_rows'] = rod; result['terms'] = [*result['terms'], term]
@@ -103,7 +110,10 @@ def coarse(scene, state):
     result = contact.coarse(scene, state)
     for ids in scene.interaction_entities:
         ids = ids[scene.movable[ids]]
-        if len(ids): result.blocks.append((SimpleNamespace(ids=ids), scene._rod_material_fields[:, ids], None, None, None))
+        if len(ids):
+            result.blocks.append((SimpleNamespace(ids=ids), scene._rod_material_fields[:, ids], None, None, None))
+            if getattr(scene,'rod_gravity_ports',False):
+                result.blocks.append((SimpleNamespace(ids=ids),scene._rod_gravity_fields[:,ids],None,None,None))
     return result
 
 

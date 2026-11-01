@@ -180,6 +180,7 @@ class MixedSolver(nn.Module):
             scene.rod_force_ports=bool(self.config.get('rod_contact_force_ports',False))
             scene.rod_prescribed_inputs=bool(self.config.get('rod_prescribed_fresh_inputs',False))
             scene.rod_memory_features=bool(self.config.get('rod_dahl_history_features',False))
+            scene.rod_gravity_ports=bool(self.config.get('rod_gravity_material_ports',False))
             if scene.metadata.get('prescribed_geometry_removal_training_schema') and not self.config.get('rod_prescribed_removal_events',False):
                 raise ValueError('Prescribed geometry-removal data requires the explicit event contract')
             if (scene.metadata.get('prescribed_rod_training_schema') or scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema')) and not scene.rod_prescribed_inputs:

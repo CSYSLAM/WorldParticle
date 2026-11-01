@@ -330,7 +330,9 @@ def protected_update(model, scene, state, metric, raw_coarse, residual, whitenin
     if getattr(scene,'component_batch',False):
         from .component_batch import BatchedRigidCoarse
         coarse=BatchedRigidCoarse(scene,metric,raw_coarse.blocks)
-    else:coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks,exact_rigid_singletons=bool(getattr(scene,'fast_rigid_contact',False)))
+    else:
+        maximum=18 if scene.metadata.get('contract')=='rod_shape_contact_com_v40' and model.config.get('rod_gravity_material_ports',False) else 12
+        coarse = ProtectedCoarse(scene, metric, raw_coarse.blocks,maximum_columns=maximum,exact_rigid_singletons=bool(getattr(scene,'fast_rigid_contact',False)))
     source = residual.double()
     coarse_r = coarse(source)
     complement = source - metric_action(metric, coarse_r)
