@@ -6,11 +6,13 @@
 
 Dahl改用已有1024预算完整参考、Michell用256预算参考，二者按时间前缀/后缀划分开发训练与验证，不冒充留出材料。其余新增场景沿用明确标注的有限作者预算数据，测试场景不进入训练。首轮多拓扑CUDA图捕获显存不足，在优化前失败、更新计数0；保留失败，改成相同数据/物理预算/回归上限下逐场景执行训练。审计见 `reports/shared_legacy_suite_v25/` 和 `reports/legacy_demo_expansion_v25/`。
 
-14项候选已实际开原生窗口30帧/150物理子步，材料/接触刚度、阻尼、摩擦面板及官方相机可见，截图为 `reports/shared_legacy_suite_v25/live_30.png`。新增五项的完整任务和四项刚体回归正在执行；**训练覆盖不是行为验收通过数**。窗口默认仍指向此前已完成四个刚体任务的9项候选：`checkpoints/shared_contact_suite_v23/shared_coverage.pt`，SHA256 `ead784d925e5ac26ffd2fe8f62775ddda989489360512d638a4ce802821cf94f`。
+14项候选已实际开原生窗口30帧/150物理子步，材料/接触刚度、阻尼、摩擦面板及官方相机可见，截图为 `reports/shared_legacy_suite_v25/live_30.png`。该候选的四项刚体回归已全部完成：容器5秒、basic_shapes 3秒、鸟/多米诺各2秒，原版终态检查均PASS，预测中0次VBD和0次教师读取；多米诺仍为18块对参考17块。CPU场景并行执行，时间仅作观测，不作隔离性能基准。
+
+新增材料映射cable已完成8.5秒/5100子步，原版严格检查PASS；末端归一化转角89.998°（目标90°），原版定义的线性分布RMS约0.00580°。全时段与同时间VBD参考的转角RMS差约0.0541°、body原点RMS差约12.1μm；曲线见 `reports/shared_legacy_suite_v25/mapping_behavior.png`，仅默认材料开发诊断，不声称留出泛化或学习因果收益。旧参考第0帧已包含第一个边界命令，离线图只对该初始固定端恢复资产rest，其他时刻/动态状态不改；原版未归一化acos指标与归一化SO(3)指标分别记录。其余四项新增场景仍在完整测试，**训练覆盖不是行为验收通过数**。
 
 此前9项候选独立完成四个刚体原版任务：六形状容器300帧/5秒，basic_shapes 300帧/3秒，平衡鸟120帧/2秒，多米诺120帧/2秒；原版终态检查均PASS。完整VBD推理调用、教师轨迹读取均为0。多米诺相同2秒内新模型推倒18块，有限预算VBD参考17块，符合粗传播量级。前5个训练demo的继承参数及行为在该9项候选保持不变；14项候选更新了共享倍率，须独立回归。原版自带检查、初版行为质量和训练覆盖分别统计，不把任务终态断言当作全轨迹精度证明。
 
-窗口入口 `./run-constitutive-official.sh --device cpu`；可加 `--demo contacts.example_domino_spiral`、`--demo contacts.example_balance_bird` 或 `--demo basic.example_basic_shapes`。刚体窗口保留官方相机、控制器和渲染，支持接触刚度比例、阻尼及摩擦编辑后重置。四个CPU完整测试约0.0195–0.0560×物理实时，未达到实时。六项旧入口与默认checkpoint未替换。
+窗口入口 `./run-constitutive-official.sh --device cpu`，现默认指向14项训练候选；可加 `--demo contacts.example_domino_spiral`、`--demo contacts.example_balance_bird` 或 `--demo basic.example_basic_shapes`。材料映射可运行 `./run-constitutive-official.sh --demo vbd.example_cable_torsion_material_mapping`（该杆后端使用CUDA）。刚体窗口保留官方相机、控制器和渲染，支持接触刚度比例、阻尼及摩擦编辑后重置。完整运行仍远低于1×物理实时；旧混合/循环入口与默认checkpoint未替换。
 
 新增接触后端包含COM双端接触、惯量支撑、摩擦能量导数、动态图加入/移除、共享反向和拒绝回滚。有限刚度允许压入；没有一般无穿透或CCD证明。记录在 `reports/rigid_contact_integration_v21/`。
 

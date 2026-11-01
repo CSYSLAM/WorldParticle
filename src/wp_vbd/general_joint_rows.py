@@ -65,4 +65,4 @@ def evaluate(spec,current,start,dt,target,target_rate,*,frozen_bound=None):
     limit_energy=.5*active_force.square()/(spec.limit_k+spec.limit_d/dt).clamp_min(1e-30)*response['has_limit']
     energy=(.5*spec.stiffness*current.structural.square()+.5*spec.damping/dt*(current.structural-start.structural).square()).sum(-1)
     energy=energy+(.5*spec.drive_k*(current.axis-clamped_target).square()+.5*spec.drive_d/dt*(current.axis-start.axis-dt*target_rate).square()+limit_energy).sum(-1)
-    return {'pair_residual':pair_residual,'jacobian':jacobian,'weight':weight,'energy':energy*spec.enabled,'bound_lower':response['bound_lower'],'valid':current.valid&start.valid,'coordinates':current}
+    return {'pair_residual':pair_residual,'jacobian':jacobian,'weight':weight,'energy':energy*spec.enabled,'bound_lower':response['bound_lower'],'valid':(current.valid&start.valid)|~spec.enabled,'coordinates':current}

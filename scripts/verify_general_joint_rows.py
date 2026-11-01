@@ -49,6 +49,8 @@ def main():
     net_force=force.sum(-2);net_moment=(torque+torch.linalg.cross(position,force)).sum(-2)
     assert float(net_force.abs().max())<1e-9 and float(net_moment.abs().max())<1e-9
     assert not bool(result['pair_residual'][:,-1].any()) and not bool(result['weight'][:,-1].any())
+    current.valid[:,-1]=False
+    assert bool(evaluate(spec,current,start,dt,target,target_rate)['valid'].all())
     # More than nine turns: principal SO(3) coordinates alone lose this state.
     rod=SimpleNamespace(**spec.__dict__)
     for key,value in spec.__dict__.items():

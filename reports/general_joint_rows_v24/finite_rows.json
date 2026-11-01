@@ -18,7 +18,7 @@
   "infinite_absent_limits_checked": true,
   "winding_radians": 59.69026041820407,
   "winding_max_error": 1.9966250874858815e-12,
-  "operator_sha256": "f80869ad29a6dbfac224427b237005815ab3fe9632d32d510a73f5b3b48e8278",
+  "operator_sha256": "389c60b6bf2ba212f916e1b683fd2869ff33e76ee34dfc2c9ec47809273885f9",
   "training_updates": 0,
   "scope": "Local objective finite-material rows only; no model export, solver integration, history commit/rollback, source discretization equivalence, native task or new training coverage claimed."
 }
