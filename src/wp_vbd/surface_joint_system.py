@@ -109,7 +109,10 @@ def merit(scene, state, start, tx, tq, context, frozen):
     mobile = scene.movable[ids] & (soft.ports.owners >= 0) & (soft.ports.weights > 0).any(1)
     count = mobile.sum(-1).clamp_min(1)
     for slot in range(ids.shape[1]):
-        energy = energy.index_add(1, ids[:, slot], pair*(mobile[:, slot]/count)[None])
+        # Bool/integer division otherwise produces FP32 fractions: three
+        # owners then allocate 1.0000000298 times the FP64 contact energy.
+        share = mobile[:, slot].to(energy.dtype)/count
+        energy = energy.index_add(1, ids[:, slot], pair*share[None])
     joint = joints.joint_rows(scene, state, context, frozen_bound=frozen['joint_rows']['bound_lower'])
     ids = scene.joint_spec.owners; mobile = scene.movable[ids]; count = mobile.sum(-1).clamp_min(1)
     for side in (0, 1): energy = energy.index_add(1, ids[:, side], joint['energy']*(mobile[:, side]/count)[None])
