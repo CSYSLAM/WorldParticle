@@ -1,0 +1,87 @@
+{
+  "status": "ROD_CONTACT_MOTION_REVIEW_REQUIRED",
+  "demo": "cable.example_cable_initial_rest_pose",
+  "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+  "checks": {
+    "complete_requested_six_second_episode": true,
+    "original_test_final": true,
+    "anchor_gap_below_quarter_segment_length": true,
+    "ground_penetration_at_task_scale": true,
+    "object_0_rest_shape_change_in_source_direction": true,
+    "object_0_material_rest_error_reduces": true,
+    "object_1_rest_shape_change_in_source_direction": true,
+    "object_1_material_rest_error_reduces": false
+  },
+  "geometry_and_shape": {
+    "model": {
+      "maximum_anchor_gap_over_rest_segment_spacing": 0.0868397194201622,
+      "maximum_ground_penetration_m": 0.044663597864762074,
+      "final_ground_penetration_m": 0.0003424153157255763,
+      "objects": [
+        {
+          "object_id": 0,
+          "initial_final_chord_over_arc": [
+            0.6142082263029492,
+            0.9949945739100823
+          ],
+          "initial_final_angular_strain_rms": [
+            0.12097174606589868,
+            0.006512841824296845
+          ]
+        },
+        {
+          "object_id": 1,
+          "initial_final_chord_over_arc": [
+            1.0,
+            0.30383190473752875
+          ],
+          "initial_final_angular_strain_rms": [
+            0.1209717505447319,
+            0.15243917224879291
+          ]
+        }
+      ]
+    },
+    "reference": {
+      "maximum_anchor_gap_over_rest_segment_spacing": 0.028973004820369373,
+      "maximum_ground_penetration_m": 0.014589078021332995,
+      "final_ground_penetration_m": 0.005050630140380492,
+      "objects": [
+        {
+          "object_id": 0,
+          "initial_final_chord_over_arc": [
+            0.6142082263029492,
+            0.9972278280078914
+          ],
+          "initial_final_angular_strain_rms": [
+            0.12097174606589868,
+            0.004827103883783004
+          ]
+        },
+        {
+          "object_id": 1,
+          "initial_final_chord_over_arc": [
+            1.0,
+            0.6280548610308184
+          ],
+          "initial_final_angular_strain_rms": [
+            0.1209717505447319,
+            0.028766530320291844
+          ]
+        }
+      ]
+    }
+  },
+  "body_COM_position_rms_difference_m_diagnostic_only": 2.5977726500257163,
+  "offline_reference_reads": 1,
+  "teacher_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/rod_shape_contact_v40/native_transfer_360_cpu.json": "963ca894696973f0e24a1ddf52197eb632660a36426cdc4ed172d38402d87efd",
+    "reports/rod_shape_contact_v40/native_transfer_360_cpu.npz": "02c7eb0c9e10e62442dceb580c3ff3568b0e36ef5733543d919ebbadd328bc0e",
+    ".local/rod_shape_contact_v40/initial_rest_pose_authored.npz": "2c4075ba3f053057dac25328cdd12758263e197eabea7f246b5eebac17940671",
+    "/home/oem/code/worldparticle/scripts/review_rod_contact_motion.py": "e1d0dd2cd726aea4102b908867f3f703f19c854938541d8f8fb1da1e98ffa27e"
+  },
+  "scope": "Extended six-second rest-shape tasks, connected anchors and ground geometry. Shape gates require task-scale change, not per-vertex trajectory agreement. This transfer review grants no selected training, other cable contract or realtime claim."
+}

@@ -2,7 +2,7 @@
 import torch
 
 
-def fields(scene, jacobian):
+def fields(scene, jacobian, profile=None):
     """Solve each child 6x6 block, then compose its affine parent map.
 
     A child tangent satisfies Jc*z_child = strain-Jp*z_parent. Parallel
@@ -16,8 +16,12 @@ def fields(scene, jacobian):
     # long chains numerically comparable before H normalization.
     length = (scene.rest_x[child]-scene.rest_x[parent]).norm(dim=-1).clamp_min(1e-12)
     size = length/scene.length
-    desired = torch.diag_embed(torch.cat((length[:, None].expand(-1, 3), size[:, None].expand(-1, 3)), -1))
-    rhs = torch.cat((-jacobian[..., 0, :], desired[None].expand(batch, -1, -1, -1)), -1)
+    if profile is None:
+        desired = torch.diag_embed(torch.cat((length[:, None].expand(-1, 3), size[:, None].expand(-1, 3)), -1))[None].expand(batch,-1,-1,-1)
+    else:
+        if profile.shape != jacobian.shape[:3]:raise ValueError('Six per-row material strain profiles required')
+        desired = torch.diag_embed(profile.detach())
+    rhs = torch.cat((-jacobian[..., 0, :], desired), -1)
     solved = torch.linalg.solve_ex(jacobian[..., 1, :], rhs, check_errors=False)
     a = torch.eye(6, device=scene.device, dtype=jacobian.dtype)[None, None].expand(batch, scene.n, -1, -1).clone()
     b = jacobian.new_zeros(batch, scene.n, 6, 6)

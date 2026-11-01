@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
     parser.add_argument('--friction', type=float); parser.add_argument('--disable-learning', action='store_true')
+    parser.add_argument('--force-shaped-material-ports', action='store_true', help='Experimental six material fields shaped by the current constitutive stress/positive weight')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -39,7 +40,9 @@ def main():
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     if args.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     raw = args.checkpoint.read_bytes(); stored = torch.load(args.checkpoint, weights_only=True, map_location=args.device)
-    network = MixedSolver(stored['config']['model']).to(args.device).eval(); network.load_state_dict(stored['model'])
+    configuration=dict(stored['config']['model'])
+    if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
+    network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     example, solvers, _ = make_example(args.demo, reference=False, preserve_defaults=True, viewer=viewer)
     if len(solvers) != 1: raise ValueError('One owned rod/contact VBD subsystem required')
@@ -90,6 +93,7 @@ def main():
               'applied_parameters': {'stiffness_scale': args.stiffness_scale, 'damping_scale': args.damping_scale, 'friction': args.friction},
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              'runtime_model_config_overrides':{'rod_contact_force_ports':True} if args.force_shaped_material_ports else {},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]),

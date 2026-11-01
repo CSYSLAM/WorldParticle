@@ -29,6 +29,7 @@ def main():
     with np.load(args.reference, allow_pickle=False) as teacher:
         metadata = json.loads(str(teacher['metadata']))
         n = metadata['particle_count']; b = metadata['body_count']; com = teacher['body_com'][n:n+b]
+        body_radius = teacher['body_radius'][n:n+b]
         steps = [int(round(second/metadata['dt'])) for second in args.seconds]
         assert all(0 <= step <= report['physical_substeps'] for step in steps)
         reference_particles = teacher['x'][steps, :n]
@@ -37,7 +38,7 @@ def main():
         reference_pose = np.concatenate((origin, q), -1).astype(np.float32)
     with np.load(args.native_report.with_suffix('.npz'), allow_pickle=False) as native:
         selected = [int(np.flatnonzero(native['physical_substep'] == step)[0]) for step in steps]
-        model_particles = native['particle_position'][selected]
+        model_particles = native['particle_position'][selected] if 'particle_position' in native else np.empty((len(selected),0,3),np.float32)
         model_pose = native['body_pose'][selected]
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device('cpu')
     viewer = newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
@@ -45,8 +46,16 @@ def main():
     example, _, _ = make_example(report['demo'], reference=False, viewer=viewer, preserve_defaults=True)
     camera = None
     if args.frame_selected_times:
-        low = np.minimum(reference_particles.min((0, 1)), model_particles.min((0, 1)))
-        high = np.maximum(reference_particles.max((0, 1)), model_particles.max((0, 1)))
+        if n:
+            low = np.minimum(reference_particles.min((0, 1)), model_particles.min((0, 1)))
+            high = np.maximum(reference_particles.max((0, 1)), model_particles.max((0, 1)))
+        else:
+            def centers(pose):
+                q=pose[...,3:].astype(np.float64);q/=np.linalg.norm(q,axis=-1,keepdims=True)
+                return pose[...,:3]+com+2*np.cross(q[...,:3],np.cross(q[...,:3],com)+q[...,3:]*com)
+            ref_centers,model_centers=centers(reference_pose),centers(model_pose)
+            low = np.minimum((ref_centers-body_radius[None,:,None]).min((0,1)),(model_centers-body_radius[None,:,None]).min((0,1)))
+            high = np.maximum((ref_centers+body_radius[None,:,None]).max((0,1)),(model_centers+body_radius[None,:,None]).max((0,1)))
         center = .5*(low+high)
         distance = max(.8, 1.5*float((high-low).max()))
         position = [float(center[0]), float(center[1]-distance), float(center[2]+distance*np.tan(np.deg2rad(20.)))]
@@ -59,7 +68,7 @@ def main():
         for index, second in enumerate(args.seconds):
             pair = []
             for particles, pose in ((reference_particles, reference_pose), (model_particles, model_pose)):
-                example.state_0.particle_q.assign(particles[index].astype(np.float32))
+                if n: example.state_0.particle_q.assign(particles[index].astype(np.float32))
                 example.state_0.body_q.assign(pose[index]); example.sim_time = second
                 example.render(); example.render()
                 pair.append(viewer.get_frame(render_ui=False).numpy().copy())

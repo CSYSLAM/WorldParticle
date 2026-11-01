@@ -14,6 +14,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', default='cpu'); parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--force-shaped-material-ports',action='store_true')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import torch
@@ -49,6 +50,7 @@ def main():
         runtime = RodContactExampleSolver(network, scene, native, dt, wp, newton, model)
         start = runtime.read(native); scene.geometry_oracle = runtime.oracle; scene.use_exact_inertia = True
         scene.component_batch = False; scene.fast_rigid_contact = False
+        scene.rod_force_ports=args.force_shaped_material_ports
         candidates = runtime.oracle.query(start); scene.candidates = candidates
         context = physics.begin(scene, start, candidates, dt); tx, tq = predictor(scene, start, dt)
         delta = torch.randn_like(torch.cat((start.x, start.omega), -1))*1e-6*scene.dof
@@ -60,13 +62,13 @@ def main():
         derivative, = torch.autograd.grad(physics.merit(scene, trial, start, tx, tq, context, frozen).sum(), variable)
         error = float((derivative*scene.dof-residual).abs().max()); scale = max(1., float(residual.abs().max()))
         assert error < 1e-8*scale, (name, error, scale)
-        jac = frozen['rod_rows']['jacobian'].detach(); modes, valid = fields(scene, jac)
+        jac = frozen['rod_rows']['jacobian'].detach(); profile=frozen['rod_material_profile'];modes, valid = fields(scene, jac, profile)
         assert bool(valid.all())
         # Independent linear-depth recurrence checks the logarithmic prefix.
         sequential = torch.zeros_like(modes)
         for row, (parent, child) in enumerate(scene.rod.joints.cpu().tolist()):
             length = float((scene.rest_x[child]-scene.rest_x[parent]).norm())
-            target = torch.diag(jac.new_tensor([length]*3+[length/scene.length]*3))
+            target = torch.diag(jac.new_tensor([length]*3+[length/scene.length]*3)) if profile is None else torch.diag_embed(profile[:,row])
             rhs = target-jac[:, row, :, 0]@sequential[:, parent]
             sequential[:, child] = torch.linalg.solve(jac[:, row, :, 1], rhs)
         sequential *= scene.dof[None, :, :, None]
@@ -95,7 +97,7 @@ def main():
                         'matrix_free_H_symmetry_relative_error':symmetry, 'positive_H_probe':float((a*ha).sum()),
                         'actual_loaded_contact_rows':int(frozen['active'].sum())})
         print(json.dumps(results[-1]), flush=True)
-    report = {'status':'PASS', 'device':args.device, 'results':results,
+    report = {'status':'PASS', 'device':args.device, 'force_shaped_material_ports':args.force_shaped_material_ports,'results':results,
               'new_optimizer_updates':0, 'new_training_admissions':0, 'full_vbd_prediction_calls':0,
               'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

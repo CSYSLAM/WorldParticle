@@ -83,7 +83,12 @@ def system(scene, state, start, tx, tq, context):
     residual = residual.index_add(1, scene.rod.joints.flatten(), rod['residual'].flatten(1, 2))*scene.dof
     term = MetricTerm(scene.rod.joints, rod['jacobian'].detach(), context.rod.terms(rod['coordinates'])[1].detach())
     from .rod_material_ports import fields
-    scene._rod_material_fields, material_valid = fields(scene, rod['jacobian'].detach())
+    profile = None
+    if getattr(scene,'rod_force_ports',False):
+        stress, weight, _ = context.rod.terms(rod['coordinates'])
+        profile = torch.where(weight>0,stress/weight.clamp_min(1e-30),0.).detach()
+    scene._rod_material_fields, material_valid = fields(scene, rod['jacobian'].detach(), profile)
+    result['rod_material_profile'] = profile
     result['valid'] = torch.cat((result['valid'], rod['in_domain'], material_valid[:, None]), -1)
     result['rod_rows'] = rod; result['terms'] = [*result['terms'], term]
     return residual, contact.ContactMetric(metric.local, result['terms'], scene.dof), result
