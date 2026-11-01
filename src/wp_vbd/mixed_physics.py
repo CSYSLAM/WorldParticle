@@ -213,6 +213,18 @@ def residual_system(scene,state,start,target_x,target_q,dt,linearize=True,batche
     return (*result,metric_base+contact_metric) if return_metric_base else result
 
 
+def energy_owner(scene,ids):
+    """Assign a structural potential to a participating mobile endpoint.
+
+    Mixed contact graphs keep fixed nodes outside dynamic components. Their
+    incident material energy must still enter the mobile component's trial
+    merit. Older static-object backends retain their existing distribution.
+    """
+    if not getattr(scene,'redistribute_structural_energy',False):return ids[:,0]
+    mobile=scene.movable[ids]
+    return ids.gather(1,mobile.long().argmax(-1,keepdim=True)).squeeze(-1)
+
+
 def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
     """Per-entity incremental model with Coulomb normal loads frozen per trial.
 
@@ -245,7 +257,7 @@ def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
             determinant=(torch.linalg.cross(f[...,0],f[...,1]).square().sum(-1)+1e-20).sqrt()
             measure=scene.tri_area
         term=measure*(.5*mu*f.square().sum((-1,-2))+.5*lam*(determinant-1-mu/lam.clamp_min(1e-20)).square())
-        energy=energy.index_add(1,ids[:,0],term)
+        energy=energy.index_add(1,energy_owner(scene,ids),term)
     ids=scene.bend_edges[scene.bending_indices]
     if len(ids):
         p=state.x[:,ids]
@@ -255,7 +267,7 @@ def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
         theta=torch.atan2((torch.linalg.cross(n1,n2)*edge).sum(-1),(n1*n2).sum(-1))
         valid=scene.bending_indices
         term=.5*scene.bend_material[valid,0]*scene.bend_length[valid]*(theta-scene.bend_angle[valid]).square()
-        energy=energy.index_add(1,ids[:,0],term)
+        energy=energy.index_add(1,energy_owner(scene,ids),term)
     c=joint_coordinates(scene,state.x[:,scene.joints],state.q[:,scene.joints])
     term=.5*(scene.joint_stiffness*c.square()).sum(-1)
     energy=energy.index_add(1,scene.joints[:,1],term)

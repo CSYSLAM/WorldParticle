@@ -38,6 +38,8 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         candidate=move(scene,current,update,torch.full_like(used,alpha))
         feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
         if physics is not None:candidate,feasible=physics.retract(scene,candidate)
+        if physics is not None and hasattr(physics,'path_feasible'):
+            feasible=feasible&physics.path_feasible(scene,current,candidate)
         motion_ok,_=oracle.motion(start,candidate)
         motion_ok=motion_ok&feasible
         with torch.no_grad():value=energy(scene,candidate,start,tx,tq,context,frozen)
@@ -69,6 +71,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     scene.component_batch=bool(model.config.get('rigid_component_batch',False))
     scene.fast_rigid_contact=bool(model.config.get('rigid_contact_singleton_fast_path',False)) if physics is None else bool(model.config.get('general_joint_singleton_fast_path',False))
     scene.fast_rigid_contact=scene.fast_rigid_contact or scene.component_batch
+    if physics is not None and not getattr(physics,'supports_rigid_component_batch',True):
+        scene.component_batch=False;scene.fast_rigid_contact=False
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
@@ -145,6 +149,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
     diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    if hasattr(context.contacts,'source_kind'):
+        particle_shape=context.contacts.source_kind==1
+        diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())
+        diagnostic['active_particle_shape_rows']=int((updated['active']&particle_shape[None]).sum())
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its
         # tangent multiplier is advanced. Re-evaluation would add a dual step.

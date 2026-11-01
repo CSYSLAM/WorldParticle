@@ -1,0 +1,210 @@
+{
+  "status": "PROFILE_CAPTURED",
+  "device": "cpu",
+  "native_report": "reports/mixed_contact_v33/native_first_current.json",
+  "profile_sha256": "dba4bccb54dd65685fca2df3e513cae02604e43e8a085bf503162c1e59e9be19",
+  "total_instrumented_seconds": 56.777137323999796,
+  "largest_cumulative_rows": [
+    {
+      "file": "src/wp_vbd/mixed_contact_runtime.py",
+      "line": 74,
+      "function": "step",
+      "calls": 5,
+      "self_seconds": 0.0009811540000000001,
+      "cumulative_seconds": 51.788455353
+    },
+    {
+      "file": "src/wp_vbd/mixed_solver.py",
+      "line": 178,
+      "function": "forward",
+      "calls": 5,
+      "self_seconds": 0.012600718,
+      "cumulative_seconds": 51.485790400000006
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_solver.py",
+      "line": 62,
+      "function": "step",
+      "calls": 5,
+      "self_seconds": 0.773649013,
+      "cumulative_seconds": 51.472680542000006
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 329,
+      "function": "protected_update",
+      "calls": 20,
+      "self_seconds": 0.005013166,
+      "cumulative_seconds": 46.418657549
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 91,
+      "function": "__init__",
+      "calls": 20,
+      "self_seconds": 0.227172693,
+      "cumulative_seconds": 25.850560628
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 40,
+      "function": "topology",
+      "calls": 20,
+      "self_seconds": 6.784848092000001,
+      "cumulative_seconds": 25.141228637
+    },
+    {
+      "file": "src/wp_vbd/vector_response.py",
+      "line": 53,
+      "function": "forward",
+      "calls": 20,
+      "self_seconds": 0.14063804900000001,
+      "cumulative_seconds": 19.890341865
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 23,
+      "function": "metric_action",
+      "calls": 280,
+      "self_seconds": 0.007801347,
+      "cumulative_seconds": 10.553780383000001
+    },
+    {
+      "file": "src/wp_vbd/mixed_metric.py",
+      "line": 104,
+      "function": "__call__",
+      "calls": 280,
+      "self_seconds": 0.683088947,
+      "cumulative_seconds": 10.545647218000001
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 71,
+      "function": "<genexpr>",
+      "calls": 191452064,
+      "self_seconds": 7.639390004000001,
+      "cumulative_seconds": 7.639390004000001
+    },
+    {
+      "file": "src/wp_vbd/inverse_response.py",
+      "line": 14,
+      "function": "energy_gram",
+      "calls": 240,
+      "self_seconds": 0.538717505,
+      "cumulative_seconds": 3.5827421800000003
+    },
+    {
+      "file": "src/wp_vbd/hierarchical_response.py",
+      "line": 51,
+      "function": "encode",
+      "calls": 20,
+      "self_seconds": 0.001626756,
+      "cumulative_seconds": 2.8024705080000003
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 166,
+      "function": "__call__",
+      "calls": 280,
+      "self_seconds": 0.37546539100000004,
+      "cumulative_seconds": 2.654692711
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_solver.py",
+      "line": 25,
+      "function": "choose",
+      "calls": 25,
+      "self_seconds": 0.042483587,
+      "cumulative_seconds": 2.058645298
+    },
+    {
+      "file": "src/wp_vbd/vector_response.py",
+      "line": 42,
+      "function": "encode",
+      "calls": 20,
+      "self_seconds": 0.0031675180000000002,
+      "cumulative_seconds": 1.751222147
+    },
+    {
+      "file": "src/wp_vbd/inverse_response.py",
+      "line": 75,
+      "function": "encode",
+      "calls": 20,
+      "self_seconds": 0.436034181,
+      "cumulative_seconds": 1.694171349
+    },
+    {
+      "file": "src/wp_vbd/official.py",
+      "line": 12,
+      "function": "make_example",
+      "calls": 1,
+      "self_seconds": 0.001574943,
+      "cumulative_seconds": 1.5360330670000002
+    },
+    {
+      "file": "src/wp_vbd/mixed_contact_system.py",
+      "line": 58,
+      "function": "merit",
+      "calls": 150,
+      "self_seconds": 0.002100105,
+      "cumulative_seconds": 1.231837064
+    },
+    {
+      "file": "src/wp_vbd/mixed_contact_system.py",
+      "line": 40,
+      "function": "system",
+      "calls": 20,
+      "self_seconds": 0.0033152790000000004,
+      "cumulative_seconds": 1.0958307710000001
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 210,
+      "function": "encode",
+      "calls": 20,
+      "self_seconds": 0.318610149,
+      "cumulative_seconds": 1.049937088
+    },
+    {
+      "file": "src/wp_vbd/mixed_physics.py",
+      "line": 228,
+      "function": "incremental_objective",
+      "calls": 300,
+      "self_seconds": 0.124643739,
+      "cumulative_seconds": 0.9612576220000001
+    },
+    {
+      "file": "src/wp_vbd/heterogeneous_backbone.py",
+      "line": 215,
+      "function": "forward",
+      "calls": 20,
+      "self_seconds": 0.07379046900000001,
+      "cumulative_seconds": 0.8567186080000001
+    },
+    {
+      "file": "src/wp_vbd/unified_graph.py",
+      "line": 32,
+      "function": "build_topology",
+      "calls": 31,
+      "self_seconds": 0.371556048,
+      "cumulative_seconds": 0.602022405
+    },
+    {
+      "file": "src/wp_vbd/mixed_solver.py",
+      "line": 15,
+      "function": "relation_inputs",
+      "calls": 40,
+      "self_seconds": 0.13173321200000002,
+      "cumulative_seconds": 0.5820634060000001
+    },
+    {
+      "file": "src/wp_vbd/mixed_contact_system.py",
+      "line": 64,
+      "function": "acceptance_groups",
+      "calls": 25,
+      "self_seconds": 0.04929874,
+      "cumulative_seconds": 0.5474595640000001
+    }
+  ],
+  "scope": "Instrumented one-frame timing with concurrent separate jobs, not a paired speedup or realtime benchmark. About half of step time is in repeated generic protected topology construction, including scans over fixed pin components."
+}

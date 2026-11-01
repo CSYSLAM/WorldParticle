@@ -77,6 +77,7 @@ def damping_system(scene,x,previous,dt):
 
 
 def damping_potential(scene,x,previous,dt):
+    from .mixed_physics import energy_owner
     energy=x.new_zeros(x.shape[:2])
     for enabled,key in zip(scene.material_damping_flags[:2],('tets','triangles')):
         if not enabled:continue
@@ -84,10 +85,10 @@ def damping_potential(scene,x,previous,dt):
         mat=scene.tet_material if key=='tets' else scene.tri_material
         measure=scene.tet_volume if key=='tets' else scene.tri_area
         term=.5*mat[None,:,2]*measure[None]/dt*(value-old).square().sum(-1)
-        energy=energy.index_add(1,getattr(scene,key)[:,0],term)
+        energy=energy.index_add(1,energy_owner(scene,getattr(scene,key)),term)
     if scene.material_damping_flags[2]:
         selected=scene.bending_indices;ids=scene.bend_edges[selected]
         delta=dihedral(x[:,ids])-dihedral(previous[:,ids])
         term=.5*scene.bend_material[selected,1]*scene.bend_length[selected]/dt*delta.square()
-        energy=energy.index_add(1,ids[:,0],term)
+        energy=energy.index_add(1,energy_owner(scene,ids),term)
     return energy

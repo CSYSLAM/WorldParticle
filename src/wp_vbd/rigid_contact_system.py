@@ -95,10 +95,11 @@ def relation_features(scene,state,start,context,contact,feedback):
     return torch.cat((value,parameter,rate,scalar),-1)
 
 
-def merit(scene,state,start,tx,tq,context,frozen):
+def merit(scene,state,start,tx,tq,context,frozen,*,include_inertia=True):
     dt=context.dt;c=context.contacts
     angle=so3.log(so3.multiply(so3.conjugate(state.q),tq))
     energy=.5*scene.mass[None]/dt**2*(state.x-tx).square().sum(-1)+.5*(angle*(scene.inertia@angle[...,None])[...,0]).sum(-1)/dt**2
+    if not include_inertia:energy=torch.zeros_like(energy)
     _,_,skeleton,surface,raw=c.geometry(scene,state);_,_,old_skeleton,old_surface,_=c.geometry(scene,getattr(context,'material_start',start))
     alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*context.depth0)
     pair=.5*c.material[None]*effective.clamp_min(0).square()

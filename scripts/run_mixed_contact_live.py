@@ -1,0 +1,113 @@
+"""Experimental native mixed-contact inference using one shared checkpoint."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'src'), '/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--demo', default='vbd.example_vbd_soft_rigid_contact')
+    parser.add_argument('--checkpoint', type=Path, default=ROOT / 'checkpoints/shared_urdf_contact_v32/shared_coverage.pt')
+    parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--frames', type=int, default=300); parser.add_argument('--test-final', action='store_true')
+    parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--disable-learning', action='store_true')
+    for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
+        parser.add_argument('--' + name, type=float)
+    args = parser.parse_args()
+    if args.report.exists(): raise FileExistsError(args.report)
+    for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale'):
+        value = getattr(args, name)
+        if value is not None and (not __import__('math').isfinite(value) or value < 0): parser.error(name + ' must be finite and nonnegative')
+    implementation = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT / 'src/wp_vbd').glob('*.py')}
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.mixed_contact_scene import export_model
+    from wp_vbd.mixed_contact_runtime import MixedContactExampleSolver
+    torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
+    wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
+    raw = args.checkpoint.read_bytes(); stored = torch.load(io.BytesIO(raw), weights_only=True, map_location=args.device)
+    network = MixedSolver(stored['config']['model']).to(args.device).eval(); network.load_state_dict(stored['model'])
+    viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
+    if not args.headless:
+        viewer.renderer.set_title('WorldParticle | shared elastic contact | ' + args.demo)
+        viewer.gui.ui.io.set_ini_filename(str(ROOT / '.local/mixed_contact_v33/viewer.ini'))
+    example, configurations, _ = make_example(args.demo, reference=False, viewer=viewer, preserve_defaults=True)
+    if len(configurations) != 1: raise ValueError('A single owned mixed subsystem is required')
+    if getattr(example.contacts, '_enable_rigid_soft_full_surface_contact', False): raise ValueError('Source full-surface contact requires a barycentric operator; particle-only replacement is not admitted')
+    model = example.model; configuration = configurations[0][1]
+    for argument, soft_name, shape_name in (('friction', 'soft_contact_mu', 'shape_material_mu'), ('contact_stiffness', 'soft_contact_ke', 'shape_material_ke'), ('contact_damping', 'soft_contact_kd', 'shape_material_kd')):
+        value = getattr(args, argument)
+        if value is not None:
+            setattr(model, soft_name, value); array = getattr(model, shape_name); array.assign(np.full(array.shape, value, np.float32))
+    if args.elastic_scale is not None:
+        for name in ('tet_materials', 'tri_materials'):
+            array = getattr(model, name, None)
+            if array is not None:
+                values = array.numpy(); values[:, :2] *= args.elastic_scale; array.assign(values)
+        array = model.edge_bending_properties
+        if array is not None:
+            values = array.numpy(); values[:, 0] *= args.elastic_scale; array.assign(values)
+    def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in mixed prediction')
+    newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
+    scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device)
+    solver = MixedContactExampleSolver(network, scene, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
+    example.solver = solver
+    stream = wp.stream_from_torch(torch.cuda.current_stream()) if args.device.startswith('cuda') else None
+    def scope(): return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
+    trajectory = []; contact_counts = []; diagnostic = None
+    def record(state):
+        trajectory.append((solver.steps, state.particle_q.numpy().copy(), state.body_q.numpy().copy()))
+        if solver.last_diagnostic is not None: contact_counts.append(solver.last_diagnostic['contacts'])
+        if not args.headless and viewer.is_running():
+            previous = example.state_0; clock = example.sim_time; example.state_0 = state; example.sim_time = solver.steps * example.sim_dt
+            try: example.render()
+            finally: example.state_0 = previous; example.sim_time = clock
+    record(example.state_0); solver.on_substep = record
+    begin = time.perf_counter(); frames = 0; failure = None; final = 'NOT_RUN'
+    try:
+        while viewer.is_running() and frames < args.frames:
+            try:
+                with scope():
+                    if viewer.should_step(): example.step(); frames += 1
+                    example.render()
+                if frames % 10 == 0: print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}', flush=True)
+            except (RuntimeError, ValueError) as error:
+                failure = str(error); break
+        if args.test_final and failure is None:
+            try: example.test_final(); final = 'PASS'
+            except Exception as error: final = 'FAIL: ' + str(error)
+        if args.screenshot and not args.headless:
+            from PIL import Image
+            args.screenshot.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
+    finally: viewer.close()
+    samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {}))
+    result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
+    label = {'vbd.example_vbd_soft_rigid_contact': 'soft_rigid_train_default'}.get(args.demo)
+    result['current_mixed_training_samples'] = stored.get('sampled_updates', {}).get(label, 0)
+    result['active_weight_mixed_training_samples'] = samples.get(label, 0)
+    result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
+    result['scope'] = 'One shared checkpoint and native asset/control/render. Actual selected training, complete mixed task behavior and physical realtime are separate checks.'
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]))
+    args.report.write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps({key: result[key] for key in ('status', 'frames', 'physical_substeps', 'failure', 'original_test_final', 'seconds')}, indent=2), flush=True)
+    if failure: sys.exit(1)
+
+
+if __name__ == '__main__': main()
