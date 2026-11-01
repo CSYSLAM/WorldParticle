@@ -30,7 +30,9 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     full=move(scene,current,update,torch.ones_like(current.x[...,0]))
     _,travel=oracle.motion(current,full)
     fast=bool(getattr(scene,'fast_rigid_contact',False))
-    groups=grouping(scene,c,frozen['raw_depth'],travel,labels=fast)
+    group_options={}
+    if 'topology_active' in frozen:group_options['metric_active']=frozen['topology_active']
+    groups=grouping(scene,c,frozen['raw_depth'],travel,labels=fast,**group_options)
     if fast:old_group=before.new_zeros(before.shape).index_add(1,groups,before)
     selected=torch.zeros_like(current.x[...,0],dtype=torch.bool);chosen=current
     used=torch.zeros_like(current.x[...,0])

@@ -67,8 +67,12 @@ def merit(scene, state, start, tx, tq, context, frozen):
     return elastic + contact.merit(scene, state, start, tx, tq, context, frozen, include_inertia=False)
 
 
-def acceptance_groups(scene, candidates, depth, travel, *, labels=False):
+def acceptance_groups(scene, candidates, depth, travel, *, labels=False, metric_active=None):
     possible = (depth[0] + travel[0, candidates.owners].sum(-1) >= 0) & (candidates.material > 0)
+    # A positive anticipatory metric couples two endpoints even before they
+    # touch. Its protected response guarantees descent for that component;
+    # splitting it during selection can turn a descent into a partial ascent.
+    if metric_active is not None:possible = possible | metric_active[0]
     owners, kinds, enabled = scene.all_relations(candidates.owners, possible)
     graph = build_topology(scene.kind, scene.movable, scene.object_id, owners, kinds, potential_active=enabled)
     if labels: return graph.interaction_id

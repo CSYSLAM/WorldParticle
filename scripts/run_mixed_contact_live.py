@@ -79,7 +79,8 @@ def main():
     def scope(): return wp.ScopedStream(stream) if stream is not None else wp.ScopedDevice('cpu')
     trajectory = []; contact_counts = []; diagnostic = None
     def record(state):
-        trajectory.append((solver.steps, state.particle_q.numpy().copy(), state.body_q.numpy().copy()))
+        trajectory.append((solver.steps, state.particle_q.numpy().copy(), state.body_q.numpy().copy(),
+                           state.particle_qd.numpy().copy(), state.body_qd.numpy().copy()))
         if solver.last_diagnostic is not None: contact_counts.append(solver.last_diagnostic['contacts'])
         if not args.headless and viewer.is_running():
             previous = example.state_0; clock = example.sim_time; example.state_0 = state; example.sim_time = solver.steps * example.sim_dt
@@ -106,7 +107,8 @@ def main():
     finally: viewer.close()
     samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {}))
     result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
-    label = {'vbd.example_vbd_soft_rigid_contact': 'soft_rigid_train_default'}.get(args.demo)
+    label = {'vbd.example_vbd_soft_rigid_contact': 'soft_rigid_train_default',
+             'vbd.example_vbd_soft_rigid_mix_contact': 'soft_rigid_mix_train_default'}.get(args.demo)
     result['current_mixed_training_samples'] = stored.get('sampled_updates', {}).get(label, 0)
     result['active_weight_mixed_training_samples'] = samples.get(label, 0)
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
@@ -115,7 +117,8 @@ def main():
     if args.predictive_contact_metric:result['runtime_model_config_overrides']['predictive_contact_metric']=True
     if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]))
+    np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]), particle_position=np.stack([r[1] for r in trajectory]), body_pose=np.stack([r[2] for r in trajectory]), particle_velocity=np.stack([r[3] for r in trajectory]), body_velocity=np.stack([r[4] for r in trajectory]))
+    result['native_recording_includes_velocities']=True
     args.report.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps({key: result[key] for key in ('status', 'frames', 'physical_substeps', 'failure', 'original_test_final', 'seconds')}, indent=2), flush=True)
     if failure: sys.exit(1)

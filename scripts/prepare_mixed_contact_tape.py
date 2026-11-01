@@ -71,7 +71,7 @@ def main():
         trajectory.append(state(*output)); pin_history.append(output[0][pins].astype(np.float64)); initialized.append(True)
         previous = output; calls += 1
     assert calls == manifest['physical_vbd_calls'] and calls == manifest['frames_completed'] * example.sim_substeps
-    if args.demo == 'vbd.example_vbd_soft_rigid_contact':
+    if args.demo in ('vbd.example_vbd_soft_rigid_contact', 'vbd.example_vbd_soft_rigid_mix_contact'):
         assert manifest['frames_completed'] >= example.params['settle_frames'] + example.params['lift_frames'] and moving_inputs >= example.params['lift_frames']
     for name, value in zip(('particle_q', 'particle_qd', 'body_q', 'body_qd'), previous): getattr(example.state_0, name).assign(value)
     example.sim_time = calls * example.sim_dt; example.test_final()

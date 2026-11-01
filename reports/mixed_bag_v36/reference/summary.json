@@ -1,0 +1,682 @@
+{
+  "candidate_count": 1,
+  "processed": 1,
+  "ready": 1,
+  "training_count_from_this_collector": 0,
+  "results": [
+    {
+      "id": "vbd.example_vbd_soft_rigid_mix_contact",
+      "status": "PHYSICAL_SUBSTEP_TRACE_READY",
+      "frames_requested": 300,
+      "frames_completed": 300,
+      "training_admission": false,
+      "capture_preserved": false,
+      "authored_physics_preserved": true,
+      "trace_feature_set": 3,
+      "collector_sha256": "051c1637568883650f14acfe14919882b921323efe443c5133d7a549767f830d",
+      "tape_module_sha256": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+      "environment": {
+        "python": "/home/oem/code/engine/newton/.venv/bin/python3",
+        "warp": "1.17.0",
+        "numpy": "2.5.0",
+        "mujoco": "3.16.0",
+        "mujoco_warp": "3.16.0",
+        "overrides": "/home/oem/code/worldparticle/.local/official_ref_overrides"
+      },
+      "arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 300,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "seed": 42,
+        "solver": "vbd"
+      },
+      "vbd_instances": 1,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "solvers": [
+        {
+          "slot": 0,
+          "particle_count": 2041,
+          "body_count": 5,
+          "joint_count": 5,
+          "configuration": {
+            "iterations": 15,
+            "friction_epsilon": 0.01,
+            "dat_conservative_bound_relaxation": 0.85,
+            "integrate_with_external_rigid_solver": false,
+            "particle_enable_self_contact": false,
+            "particle_self_contact_radius": null,
+            "particle_self_contact_margin": 0.003,
+            "particle_self_contact_gap": 0.003,
+            "particle_conservative_bound_relaxation": null,
+            "particle_vertex_contact_buffer_size": 32,
+            "particle_edge_contact_buffer_size": 64,
+            "particle_collision_detection_interval": null,
+            "particle_edge_parallel_epsilon": 1e-05,
+            "particle_enable_tile_solve": true,
+            "particle_topological_contact_filter_threshold": 3,
+            "particle_rest_shape_contact_exclusion_radius": 0.0,
+            "particle_external_vertex_contact_filtering_map": null,
+            "particle_external_edge_contact_filtering_map": null,
+            "rigid_compliant_alm": true,
+            "rigid_avbd_alpha": null,
+            "rigid_avbd_joint_alpha": null,
+            "rigid_avbd_contact_alpha": null,
+            "rigid_avbd_beta": null,
+            "rigid_avbd_linear_beta": null,
+            "rigid_avbd_angular_beta": null,
+            "rigid_avbd_gamma": 0.999,
+            "rigid_contact_hard": null,
+            "rigid_contact_history": false,
+            "rigid_contact_stick_motion_eps": null,
+            "rigid_contact_stick_freeze_translation_eps": null,
+            "rigid_contact_stick_freeze_angular_eps": null,
+            "rigid_contact_k_start": null,
+            "rigid_body_contact_buffer_size": 512,
+            "rigid_body_particle_contact_buffer_size": 1024,
+            "rigid_soft_contact_use_log_barrier": false,
+            "rigid_joint_linear_ke": 100000.0,
+            "rigid_joint_angular_ke": 100000.0,
+            "rigid_joint_linear_k_start": null,
+            "rigid_joint_angular_k_start": null,
+            "rigid_joint_linear_kd": 0.0,
+            "rigid_joint_angular_kd": 0.0,
+            "tendon_max_sweeps": 256,
+            "tendon_settle_tol": 0.001,
+            "tendon_activation_tol": 0.002,
+            "rigid_soft_enable_dat": false,
+            "rigid_soft_dat_use_interval_arithmetic": false,
+            "deterministic": null,
+            "collision_frequency": null,
+            "collision_frequency_type": null
+          }
+        }
+      ],
+      "static": {
+        "path": "static.npz",
+        "sha256": "54a6930298cffaeb7c0c056a6111ff73dd0773bfce1c9287ebb5ec850e7c033c",
+        "fields": 208
+      },
+      "seconds": 64.17888041189872,
+      "scope": "Offline per-call data with explicit owner/timing. External coupling schedule, self-contact candidates and restart completeness still require dedicated admission checks; never a training or acceptance claim.",
+      "schema": "newton_vbd_substep_trace_v1",
+      "physical_vbd_calls": 1500,
+      "chunks": [
+        {
+          "path": "chunk_000000.npz",
+          "steps": 16,
+          "bytes": 775353,
+          "sha256": "32b0efda47f36c25dd58bfdcb7d4fd0a26a1397ea8984df8fdad0b74fbeba29b"
+        },
+        {
+          "path": "chunk_000001.npz",
+          "steps": 16,
+          "bytes": 960326,
+          "sha256": "7dfa3a5cb5c9648d206def1fb34e79ed9b025115727117256807954b27bcede1"
+        },
+        {
+          "path": "chunk_000002.npz",
+          "steps": 16,
+          "bytes": 1050169,
+          "sha256": "e07448245e9b444e7e53ac4f6e41c140efd07b3acf91a077839dc50a8ab017c9"
+        },
+        {
+          "path": "chunk_000003.npz",
+          "steps": 16,
+          "bytes": 1135255,
+          "sha256": "a659fd3c0bb77b48627f50bc6fcb734b0856de80773e5927994d8b5da91be080"
+        },
+        {
+          "path": "chunk_000004.npz",
+          "steps": 16,
+          "bytes": 1140953,
+          "sha256": "3a72bfd809c289483496e8c9673018acb42516c286d2b29cf152482784fae385"
+        },
+        {
+          "path": "chunk_000005.npz",
+          "steps": 16,
+          "bytes": 1117121,
+          "sha256": "7cccfd1079460934b6b1e088aff5175e14fe32edced8c77b0998af99e43ce714"
+        },
+        {
+          "path": "chunk_000006.npz",
+          "steps": 16,
+          "bytes": 1099476,
+          "sha256": "3b4fa691fe1f31e91d608d25f8d3bd8f1a8a3f9a23eade58c89076705d87d27d"
+        },
+        {
+          "path": "chunk_000007.npz",
+          "steps": 16,
+          "bytes": 1094826,
+          "sha256": "b086042d804acce8d2f40aeb37027c9fc9f5c223e00ce4f56db87c55c0fdb846"
+        },
+        {
+          "path": "chunk_000008.npz",
+          "steps": 16,
+          "bytes": 1142874,
+          "sha256": "bfe826403c6f24ad522c0e988e8e224fbb3b01c3b82e6eeb3c486d2c1e62f26e"
+        },
+        {
+          "path": "chunk_000009.npz",
+          "steps": 16,
+          "bytes": 1139812,
+          "sha256": "51314f970e33810d42dbbdc9785b6af86b70c3c6a9ba908e2298cdba2b2a1a5d"
+        },
+        {
+          "path": "chunk_000010.npz",
+          "steps": 16,
+          "bytes": 1138527,
+          "sha256": "564a8c942b1aa9e75158f3f574880d86dbeb14b05363d5887785c33a23fb72e2"
+        },
+        {
+          "path": "chunk_000011.npz",
+          "steps": 16,
+          "bytes": 1118175,
+          "sha256": "64f6d03476c4d13f0260c69e53b8253918438b83d3dea6054cb0ee24dade4cc3"
+        },
+        {
+          "path": "chunk_000012.npz",
+          "steps": 16,
+          "bytes": 1146276,
+          "sha256": "0b62585cb2f3ee85fddd59ad10246e3cf17fcb6b3c2d1d10b624fdc22133e56c"
+        },
+        {
+          "path": "chunk_000013.npz",
+          "steps": 16,
+          "bytes": 1132168,
+          "sha256": "a33892258133dd4cf2f15e8c7ff7589677063d6993ba4ff8aa01be4fca499b8d"
+        },
+        {
+          "path": "chunk_000014.npz",
+          "steps": 16,
+          "bytes": 1148893,
+          "sha256": "a92965c2e383c8367273e59d3dde3212d5b46906486fa5cb410cf792edde3b33"
+        },
+        {
+          "path": "chunk_000015.npz",
+          "steps": 16,
+          "bytes": 1156274,
+          "sha256": "c8022af8f430e43e06942c374b508b1aa729794d13edeca6a2ce4ae9bcdee451"
+        },
+        {
+          "path": "chunk_000016.npz",
+          "steps": 16,
+          "bytes": 1150491,
+          "sha256": "d8ddd0052b846dd5dac012e9ef756475a9431f4dfd226c2940af8e5b612376ad"
+        },
+        {
+          "path": "chunk_000017.npz",
+          "steps": 16,
+          "bytes": 1150373,
+          "sha256": "4a31223ae32460c1d746257dec394c9c257e6877fc8d6f9597b55d49bf7dcba2"
+        },
+        {
+          "path": "chunk_000018.npz",
+          "steps": 16,
+          "bytes": 1131742,
+          "sha256": "b09aecf7f9109d9e19fc8573ec54cb5eb19be8ddf66eacdabb91a87b574bb870"
+        },
+        {
+          "path": "chunk_000019.npz",
+          "steps": 16,
+          "bytes": 1129644,
+          "sha256": "fb881d19355c62806dddc38a5014f721d0b8612dd9cb106eefe8a61d36471c06"
+        },
+        {
+          "path": "chunk_000020.npz",
+          "steps": 16,
+          "bytes": 1134763,
+          "sha256": "6b7856f54845490482a5efe4302e1bcff7970311e7fb4167a8fb58871f15d7c9"
+        },
+        {
+          "path": "chunk_000021.npz",
+          "steps": 16,
+          "bytes": 1160363,
+          "sha256": "39764c442f141f068d34158f6ac72ddb3d5ba93c6770193c03e08539a03e7413"
+        },
+        {
+          "path": "chunk_000022.npz",
+          "steps": 16,
+          "bytes": 1166457,
+          "sha256": "874ff21f6279bb02fecfd209c1a24e8b4543e6d7024a053eff7be66e18056fc3"
+        },
+        {
+          "path": "chunk_000023.npz",
+          "steps": 16,
+          "bytes": 1151797,
+          "sha256": "f957df285f1e670c2c476f738df5a75a9dea49e90c44e78b12d9faa0bc9020e5"
+        },
+        {
+          "path": "chunk_000024.npz",
+          "steps": 16,
+          "bytes": 1146555,
+          "sha256": "4a0936b2d48ae7c104c31123ddbaa79eae62db1e855748cd4a05edae9965e335"
+        },
+        {
+          "path": "chunk_000025.npz",
+          "steps": 16,
+          "bytes": 1144725,
+          "sha256": "e052fca147a292e0f31fa3e9f01a5862b000d1c0b98c7086c1aab9224d831010"
+        },
+        {
+          "path": "chunk_000026.npz",
+          "steps": 16,
+          "bytes": 1158981,
+          "sha256": "0346445b3d7363b2ced018a400ef4af37adc3fe9450929b809be87aac93cdd23"
+        },
+        {
+          "path": "chunk_000027.npz",
+          "steps": 16,
+          "bytes": 1157605,
+          "sha256": "bdebf0b8dc1d00c3a978c72bc3772c501d6b3ca85f09f60f7ad6b985fe405497"
+        },
+        {
+          "path": "chunk_000028.npz",
+          "steps": 16,
+          "bytes": 1148254,
+          "sha256": "d0d0e57fc659c9a278e14f6a9ba9a48654c20eda0ef0fa7cd8159a1650f5f254"
+        },
+        {
+          "path": "chunk_000029.npz",
+          "steps": 16,
+          "bytes": 1122250,
+          "sha256": "68d21c1976d14ba7bb1a7e8e754a3e152d9b4db2c70af68beaa8b7b8af047a89"
+        },
+        {
+          "path": "chunk_000030.npz",
+          "steps": 16,
+          "bytes": 1144179,
+          "sha256": "cb09535efe08fd33a2ad1b544b46b21cec050e232f7bc430a726fcfc8a5cb2db"
+        },
+        {
+          "path": "chunk_000031.npz",
+          "steps": 16,
+          "bytes": 1154782,
+          "sha256": "587cc5ad3e114e6b8868a9e93b15cb503936226cecb8ad4ff1f5da01ea0d626e"
+        },
+        {
+          "path": "chunk_000032.npz",
+          "steps": 16,
+          "bytes": 1153599,
+          "sha256": "68fa978e1c3cca2355bd0d946d19bbfac24dad5725a6ae0dd4f3dfa336e36d95"
+        },
+        {
+          "path": "chunk_000033.npz",
+          "steps": 16,
+          "bytes": 1152206,
+          "sha256": "32a27e564ea6f80e56d2c9a81f54e0c642c19c370e9f5e74d64f58c7f5ebfc80"
+        },
+        {
+          "path": "chunk_000034.npz",
+          "steps": 16,
+          "bytes": 1137448,
+          "sha256": "76216bef4c64d6912b1690b1038b900ef1fb6924dfe487669035240d12527255"
+        },
+        {
+          "path": "chunk_000035.npz",
+          "steps": 16,
+          "bytes": 1155130,
+          "sha256": "e691f2b4ea7b6756efce13ccea347e025d5694b9d474c8e4155f4888de1142c1"
+        },
+        {
+          "path": "chunk_000036.npz",
+          "steps": 16,
+          "bytes": 1166943,
+          "sha256": "ff218146d0950b5949b9d420123b9e3d5c16a3545d31c27618890a959f82e5eb"
+        },
+        {
+          "path": "chunk_000037.npz",
+          "steps": 16,
+          "bytes": 1218233,
+          "sha256": "bf53d524fef2d4c51219f9a5a656519428abecbe497b90e9456f0f5adc689d80"
+        },
+        {
+          "path": "chunk_000038.npz",
+          "steps": 16,
+          "bytes": 1233163,
+          "sha256": "f119a9d64a6dab1a4899ea360d1a1449c161734dd41ab5fb0d5dd05a66b4fc34"
+        },
+        {
+          "path": "chunk_000039.npz",
+          "steps": 16,
+          "bytes": 1258498,
+          "sha256": "b4b241b0b20420cd8603734be1d9045195b52a4db6e3ea92c9e6bb4cd4e32342"
+        },
+        {
+          "path": "chunk_000040.npz",
+          "steps": 16,
+          "bytes": 1260079,
+          "sha256": "a5cbd50a0f1665305562d855e3dbe95706bf577258102a40f593ad0afb135fdf"
+        },
+        {
+          "path": "chunk_000041.npz",
+          "steps": 16,
+          "bytes": 1254894,
+          "sha256": "bd9727a2d9e8fdc09bca3372e452a1d161abc595fb90b8aa1e614cb79cbccdf8"
+        },
+        {
+          "path": "chunk_000042.npz",
+          "steps": 16,
+          "bytes": 1247588,
+          "sha256": "5c69202fe064087fbad1a8cb9978fb62348f877d38a3a157f95bf8597cdd2a04"
+        },
+        {
+          "path": "chunk_000043.npz",
+          "steps": 16,
+          "bytes": 1253980,
+          "sha256": "e3c5e15a2f2ab0068c71192143888f0e0598fcb88c0dcfede4f0642bdfb288ab"
+        },
+        {
+          "path": "chunk_000044.npz",
+          "steps": 16,
+          "bytes": 1274064,
+          "sha256": "cb54f6211a0f77059034fa66ff6754bce6399b0697247debb543d64892b345fd"
+        },
+        {
+          "path": "chunk_000045.npz",
+          "steps": 16,
+          "bytes": 1263848,
+          "sha256": "6eec0a6a08b77e9e5fd9f7ff8a3795d16b7c0b2d747d8c217eb4ca6383e4930f"
+        },
+        {
+          "path": "chunk_000046.npz",
+          "steps": 16,
+          "bytes": 1253581,
+          "sha256": "b6dc4da97167d0897133bd29d14f5829c11308c77f4b3665a51b9db9f093ab9f"
+        },
+        {
+          "path": "chunk_000047.npz",
+          "steps": 16,
+          "bytes": 1242294,
+          "sha256": "b879f423b96f1f04913b5ba1f8f2cee5325e69c533408bdffac2d42b0bbca006"
+        },
+        {
+          "path": "chunk_000048.npz",
+          "steps": 16,
+          "bytes": 1235063,
+          "sha256": "6904f08aa09925338226c3bd6b48801d7a3d1eda882549392c992e201648aa0d"
+        },
+        {
+          "path": "chunk_000049.npz",
+          "steps": 16,
+          "bytes": 1241624,
+          "sha256": "f24335c0826a627701dcb28c2c97a5e0bf214c7c2f56fc2c4fbf7b733cbfa3d5"
+        },
+        {
+          "path": "chunk_000050.npz",
+          "steps": 16,
+          "bytes": 1256815,
+          "sha256": "a6e0e04e464d993e9664c20ceb861fd593161e1d9dafb921d7c0291a107e4261"
+        },
+        {
+          "path": "chunk_000051.npz",
+          "steps": 16,
+          "bytes": 1262432,
+          "sha256": "ebab82c723800e45eb0b7c795a35cb4a08a0a05ba0bcd5709fe0c11936806212"
+        },
+        {
+          "path": "chunk_000052.npz",
+          "steps": 16,
+          "bytes": 1245288,
+          "sha256": "8484644c40eb0f851b37f24ecd93b23cf62be7ae902b2585165de83003b4bac4"
+        },
+        {
+          "path": "chunk_000053.npz",
+          "steps": 16,
+          "bytes": 1259834,
+          "sha256": "2e8e41a0ce052e702e769d8323cc03d741c08cc28993fefaec7b8fffe645e155"
+        },
+        {
+          "path": "chunk_000054.npz",
+          "steps": 16,
+          "bytes": 1254648,
+          "sha256": "7a6389154c97b6b487b2defa019383ac970c11b4a7be2d7135a7d80351f7d34a"
+        },
+        {
+          "path": "chunk_000055.npz",
+          "steps": 16,
+          "bytes": 1261098,
+          "sha256": "32e59c9130e112a0618d47b5c27c1bc49f88a9b3c9235766e64a74e746cac67b"
+        },
+        {
+          "path": "chunk_000056.npz",
+          "steps": 16,
+          "bytes": 1240604,
+          "sha256": "cb40630049d2fc34813e159b4dbed9317143dc2e84a83f18cca71b23f8c474a0"
+        },
+        {
+          "path": "chunk_000057.npz",
+          "steps": 16,
+          "bytes": 1241197,
+          "sha256": "051bc79264039b4cc2107cf1ea87e7b07d763772082ff45ec8401f7283254e93"
+        },
+        {
+          "path": "chunk_000058.npz",
+          "steps": 16,
+          "bytes": 1246779,
+          "sha256": "e25e20ef4f423c1078ce05da1933a5bb2033951622e50d32b1edd3f871a79d49"
+        },
+        {
+          "path": "chunk_000059.npz",
+          "steps": 16,
+          "bytes": 1244813,
+          "sha256": "18cd61543f6f293cd6555503e63ffa6122fbbd4674da2c3b89b079c4796e52e1"
+        },
+        {
+          "path": "chunk_000060.npz",
+          "steps": 16,
+          "bytes": 1263529,
+          "sha256": "3fbb3a50218054ee3b37de89854f3c0ac24032e0efa304ef9ee3a62777e9cd75"
+        },
+        {
+          "path": "chunk_000061.npz",
+          "steps": 16,
+          "bytes": 1258166,
+          "sha256": "440aead71df2db6779f66f3973c1224851fc7c49cc60db9bb9c50da6d69107ef"
+        },
+        {
+          "path": "chunk_000062.npz",
+          "steps": 16,
+          "bytes": 1252308,
+          "sha256": "b145121c308ff4ca158afaa2f6bffe93b99b4191b66700b5bb84f841b87f0bf6"
+        },
+        {
+          "path": "chunk_000063.npz",
+          "steps": 16,
+          "bytes": 1258351,
+          "sha256": "21232c58d3665ec93718f202bee0a0c5de6edbf7100b30279f323fa15068c1b7"
+        },
+        {
+          "path": "chunk_000064.npz",
+          "steps": 16,
+          "bytes": 1267837,
+          "sha256": "eeb0f2b2cad1c3df925134a9c5a28dc4f0aaf5c7592d0ad91ef5853f5972db09"
+        },
+        {
+          "path": "chunk_000065.npz",
+          "steps": 16,
+          "bytes": 1266651,
+          "sha256": "a084cc508aef14edfac133a6241ff16d1459b6e5bb5fd28a314d8c54355381ca"
+        },
+        {
+          "path": "chunk_000066.npz",
+          "steps": 16,
+          "bytes": 1263181,
+          "sha256": "1cf13b38b3ccbc90fe069930a723d831a3464b9b06af0cbede0b239a0f1f83f9"
+        },
+        {
+          "path": "chunk_000067.npz",
+          "steps": 16,
+          "bytes": 1247401,
+          "sha256": "23f0556bf13e58ebad98a34b7d6854391b60b60a0f3602a3d819549a19d44cb9"
+        },
+        {
+          "path": "chunk_000068.npz",
+          "steps": 16,
+          "bytes": 1262009,
+          "sha256": "7c414c2f94c7bceb83257a4a5993c6dd3e9a1f33bee3528c0942e0866130dc56"
+        },
+        {
+          "path": "chunk_000069.npz",
+          "steps": 16,
+          "bytes": 1263755,
+          "sha256": "f39f3d09b67c3335208bf10e2db06c3cf871b77cd3195c21ad927db8177fd346"
+        },
+        {
+          "path": "chunk_000070.npz",
+          "steps": 16,
+          "bytes": 1262384,
+          "sha256": "120f626c356d981c45e5afbb50b73373125370c20124abcfd7e5c8c643f770f3"
+        },
+        {
+          "path": "chunk_000071.npz",
+          "steps": 16,
+          "bytes": 1249745,
+          "sha256": "6a8b594bc2e598d77e1a80caff4436dece23743a6393a314e7cfd404fcc42a30"
+        },
+        {
+          "path": "chunk_000072.npz",
+          "steps": 16,
+          "bytes": 1236987,
+          "sha256": "4194bd6871c83dccdf4d47e426c93cc69d045047dde82e0e1807d16a8c23165c"
+        },
+        {
+          "path": "chunk_000073.npz",
+          "steps": 16,
+          "bytes": 1253292,
+          "sha256": "bb060bf32ba8cdcd59378bbcd39e7371e8797115e5f3c68c3573fd1b5b0c1324"
+        },
+        {
+          "path": "chunk_000074.npz",
+          "steps": 16,
+          "bytes": 1256768,
+          "sha256": "3cab2a27a7fdfa2a95e20f6b095affd1c281d5d021a6d15d6b0ef9466bc13e10"
+        },
+        {
+          "path": "chunk_000075.npz",
+          "steps": 16,
+          "bytes": 1255304,
+          "sha256": "b80b4fe093ead4159fb06b14f97c9cb780d48554ebca17060ff1c79bf42fc324"
+        },
+        {
+          "path": "chunk_000076.npz",
+          "steps": 16,
+          "bytes": 1244527,
+          "sha256": "039aac5cfb5e4887849f96b651ed90a505c1662a087503d96083565cb5eeadb7"
+        },
+        {
+          "path": "chunk_000077.npz",
+          "steps": 16,
+          "bytes": 1237567,
+          "sha256": "4eee109dcbd136532bfd326952e4cdd9776f0b23b482ac12f0e00ba79c684a31"
+        },
+        {
+          "path": "chunk_000078.npz",
+          "steps": 16,
+          "bytes": 1253584,
+          "sha256": "3d06e4b6e52345ffedba59210f0cc550bea12e106c6034752f5b9ab91ca1b934"
+        },
+        {
+          "path": "chunk_000079.npz",
+          "steps": 16,
+          "bytes": 1256184,
+          "sha256": "c6e6301e62b9a62a62d0bda151e7dd49ce3f4cdcc68baac3d3f78fe8654e6e90"
+        },
+        {
+          "path": "chunk_000080.npz",
+          "steps": 16,
+          "bytes": 1249810,
+          "sha256": "9f45c3ecb81b2a52b85430edd6bb3fba65d5273573e9140a7e8a00219bed01be"
+        },
+        {
+          "path": "chunk_000081.npz",
+          "steps": 16,
+          "bytes": 1232128,
+          "sha256": "b3c6bae0ed1dd9bee21cafa963a0b3ddf3ddc29c3401a0404e11bafff54a3786"
+        },
+        {
+          "path": "chunk_000082.npz",
+          "steps": 16,
+          "bytes": 1231020,
+          "sha256": "b1f824f79ae7a986ba60d756ab1ccde44c06652334dc8a0c955368892da77040"
+        },
+        {
+          "path": "chunk_000083.npz",
+          "steps": 16,
+          "bytes": 1247308,
+          "sha256": "2c5a538e7425d9243964ee72dd2a13301f0fd491c639d905a7ba61eeda3da8cd"
+        },
+        {
+          "path": "chunk_000084.npz",
+          "steps": 16,
+          "bytes": 1247121,
+          "sha256": "5594047c6d4a67d100f2d8f6ac034b7d57b751b8e080233a12deccdce4ea38b6"
+        },
+        {
+          "path": "chunk_000085.npz",
+          "steps": 16,
+          "bytes": 1243954,
+          "sha256": "ea92dba539b5657ad1f044e9f3d3e7288638aee1bebd37d7b31850efcc52f251"
+        },
+        {
+          "path": "chunk_000086.npz",
+          "steps": 16,
+          "bytes": 1224086,
+          "sha256": "2fa24ec24535a4f738b80781d6ef121b699f2ed582121d6e85d4823728091966"
+        },
+        {
+          "path": "chunk_000087.npz",
+          "steps": 16,
+          "bytes": 1234369,
+          "sha256": "603ad94a5c5688e5c6d16e7d4c79dce4a37bf378ca6aaa35031440fdf061741a"
+        },
+        {
+          "path": "chunk_000088.npz",
+          "steps": 16,
+          "bytes": 1242238,
+          "sha256": "4583f39b0e6fa4a3366f3b1208f64707011924c60152fddba49e50a577386049"
+        },
+        {
+          "path": "chunk_000089.npz",
+          "steps": 16,
+          "bytes": 1251133,
+          "sha256": "e2442be4518ded80d6bf99a6c698b0d8957b77c8d08500039d0d5f390d9583c8"
+        },
+        {
+          "path": "chunk_000090.npz",
+          "steps": 16,
+          "bytes": 1235643,
+          "sha256": "8c8506633682674d4312896384e35c4427850b66cc9402fe882b823edbb09ae8"
+        },
+        {
+          "path": "chunk_000091.npz",
+          "steps": 16,
+          "bytes": 1215409,
+          "sha256": "5b2a25622ccf31165fc8379807595f6ac2853b876ba6e3273b37c5c593cb7e26"
+        },
+        {
+          "path": "chunk_000092.npz",
+          "steps": 16,
+          "bytes": 1231452,
+          "sha256": "a121b227a4602ece1439690f1bcafde60545b81378fdec7bc7a758a3968522b1"
+        },
+        {
+          "path": "chunk_000093.npz",
+          "steps": 12,
+          "bytes": 944427,
+          "sha256": "a206a3aa9bfe61599e706aae448fe035b9075e2a398e6e7581d4f528f783f6d6"
+        }
+      ],
+      "compressed_bytes": 112504810
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "status": "MIXED_TEACHER_DATA_ADMITTED",
+  "demo": "vbd.example_vbd_soft_rigid_mix_contact",
+  "path": ".local/mixed_bag_v36/soft_rigid_mix_authored.npz",
+  "sha256": "cde3443df1aa2a27689700cd2f41bcd419a4afbe71cae1621b1cfa23984f7f02",
+  "teacher_frames": 300,
+  "teacher_substeps": 1500,
+  "source_final_check": "PASS",
+  "particle_count": 2041,
+  "body_count": 5,
+  "pinned_particle_count": 80,
+  "moving_pin_command_calls": 180,
+  "maximum_source_contact_candidates": 824,
+  "static_geometry_and_material_boundary_checked": true,
+  "derived_static_roundoff_restored": {
+    "body_mass": 3.725290298461914e-09,
+    "body_inv_mass": 0.0081787109375,
+    "body_com": 1.3271346688270569e-08,
+    "body_inertia": 2.1671553440683056e-13,
+    "body_inv_inertia": 172.0
+  },
+  "chunk_hashes_checked": true,
+  "dynamic_state_continuity_exact": true,
+  "external_pin_commands_and_accepted_history_explicit": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Data qualification only; no mixed training count, autonomous model behavior or realtime claim."
+}

@@ -25,6 +25,9 @@ def main():
     if 'vbd.example_vbd_soft_rigid_contact' in frozen['trained_official_demos']:
         if args.skip_mixed:pending.append('vbd.example_vbd_soft_rigid_contact')
         else:cases.append(('mixed_contact_300','run_mixed_contact_live.py','vbd.example_vbd_soft_rigid_contact',300,[]))
+    if 'vbd.example_vbd_soft_rigid_mix_contact' in frozen['trained_official_demos']:
+        if args.skip_mixed:pending.append('vbd.example_vbd_soft_rigid_mix_contact')
+        else:cases.append(('mixed_bag_300','run_mixed_contact_live.py','vbd.example_vbd_soft_rigid_mix_contact',300,[]))
     separately_pending=pending.copy()
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
     for name,script,demo,frames,extra in cases:

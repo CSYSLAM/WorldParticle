@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--device', default='cuda:0'); parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--indices', type=int, nargs='+', default=[160, 600, 900, 1200])
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_urdf_contact_v32/shared_coverage.pt')
+    parser.add_argument('--data', type=Path, default=ROOT / '.local/mixed_contact_v33/soft_rigid_authored.npz')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import torch
@@ -28,7 +29,7 @@ def main():
     from wp_vbd.mixed_contact_data import load_reference, apply_pin_input, query
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
-    data = ROOT / '.local/mixed_contact_v33/soft_rigid_authored.npz'
+    data = args.data
     scene, states = load_reference(data, wp, newton, args.device)
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in supervised mixed prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
@@ -44,12 +45,13 @@ def main():
             current = apply_pin_input(scene, current, states, index+offset); query(scene, current, wp)
             contacts.append(len(scene.candidates.owners))
             current, diagnostic = model(scene, current, scene.metadata['dt'], **external_inputs(states, slice(index+offset, index+offset+1)))
+            active.append(diagnostic.get('active_particle_shape_rows', 0))
             assert bool(diagnostic['accepted'].all()), (index, offset, diagnostic['iterations'])
             objective = objective + loss(scene, current, select(states, slice(index+offset+1, index+offset+2))) / 2
         assert bool(torch.isfinite(objective)); objective.backward()
         gradient = torch.cat([p.grad.flatten() for p in model.parameters() if p.requires_grad and p.grad is not None]).double()
         assert bool(torch.isfinite(gradient).all()) and float(gradient.norm()) > 0
-        results.append({'index': index, 'two_step_loss': float(objective.detach()), 'head_gradient_norm': float(gradient.norm()), 'contact_rows': contacts, 'prescribed_pin_motion_m': float((states['input_pin_x'][index] - fixed_before[0]).norm(dim=-1).max()), 'all_native_particles': scene.metadata['particle_count'], 'all_native_bodies': scene.metadata['body_count']})
+        results.append({'index': index, 'two_step_loss': float(objective.detach()), 'head_gradient_norm': float(gradient.norm()), 'contact_rows': contacts, 'active_particle_shape_rows': active, 'prescribed_pin_motion_m': float((states['input_pin_x'][index] - fixed_before[0]).norm(dim=-1).max()), 'all_native_particles': scene.metadata['particle_count'], 'all_native_bodies': scene.metadata['body_count']})
         print(json.dumps(results[-1]), flush=True)
     report = {'status': 'PASS', 'device': args.device, 'data_sha256': hashlib.sha256(data.read_bytes()).hexdigest(), 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'results': results, 'seconds': time.perf_counter()-begin, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT / 'src/wp_vbd').glob('*.py')}, 'scope': 'Actual complete-asset supervised forward/backward across contact and lifting phases; no optimizer, selected training or autonomous full-demo quality claim.'}
     args.report.parent.mkdir(parents=True, exist_ok=True); args.report.write_text(json.dumps(report, indent=2) + '\n')
