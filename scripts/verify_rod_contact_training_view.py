@@ -1,0 +1,65 @@
+"""Real two-step supervised rod/contact gradients with loaded-row evidence."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--data', type=Path, required=True);parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--device', default='cpu');parser.add_argument('--indices', type=int, nargs='+', default=[100,400,900,1500])
+    args=parser.parse_args()
+    if args.report.exists():raise FileExistsError(args.report)
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.rod_contact_data import load_reference,query
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.mixed_experiment import select,loss,external_inputs
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    scene,states=load_reference(args.data,wp,newton,args.device)
+    def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden in rod/contact predictions')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    checkpoint=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt'
+    stored=torch.load(checkpoint,weights_only=True,map_location=args.device)
+    model=MixedSolver(stored['config']['model']).to(args.device).eval();model.load_state_dict(stored['model'])
+    for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
+    results=[];failure=None
+    try:
+        for index in args.indices:
+            model.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
+            rows=[]
+            for offset in range(2):
+                query(scene,current,wp)
+                current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index+offset,index+offset+1)))
+                if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
+                objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))/2
+                rows.append({key:diagnostic[key] for key in ('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')})
+            objective.backward();gradient=torch.cat([value.grad.flatten() for value in model.parameters() if value.requires_grad and value.grad is not None]).double()
+            finite=bool(torch.isfinite(gradient).all())
+            results.append({'index':index,'two_step_loss':float(objective.detach()),'shared_head_gradient_norm':float(gradient.norm()) if finite else None,
+                            'nonfinite_gradient_entries':int((~torch.isfinite(gradient)).sum()),'actual_evaluated_rows':rows})
+            print(json.dumps(results[-1]),flush=True)
+            if not finite or float(gradient.norm())<=0:raise RuntimeError('Finite nonzero shared-head gradient required')
+    except Exception as error:failure=repr(error)
+    report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
+            'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+            'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
+            'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
+            'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            'scope':'Full authored asset, causal current/past history and actual two-step backpropagation. Row counts are from the already evaluated final constitutive rows. No selected training, complete autonomous task or realtime claim.'}
+    args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')
+    if failure:raise SystemExit(failure)
+
+
+if __name__ == '__main__':main()

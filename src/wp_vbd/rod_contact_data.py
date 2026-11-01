@@ -1,0 +1,60 @@
+"""Qualified owned rod/contact data with causal COM and material history."""
+import json
+
+import numpy as np
+import torch
+
+from .rod_contact_scene import CONTRACT, export_model
+from .rigid_contact_runtime import CollisionOracle
+
+SOURCE_FIELDS = ('body_q', 'body_mass', 'body_inv_mass', 'body_inertia', 'body_inv_inertia', 'body_com',
+                 'body_flags', 'body_world', 'gravity', 'joint_type', 'joint_parent', 'joint_child',
+                 'joint_X_p', 'joint_X_c', 'joint_axis', 'joint_q_start', 'joint_qd_start', 'joint_enabled',
+                 'joint_target_q', 'joint_target_qd', 'joint_target_ke', 'joint_target_kd',
+                 'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_margin', 'shape_gap',
+                 'shape_collision_radius', 'shape_world', 'shape_flags', 'shape_material_ke', 'shape_material_kd',
+                 'shape_material_mu', 'shape_collision_filter_pairs')
+
+
+def load_reference(path, wp, newton, device='cpu'):
+    from .official import make_example
+    from .reference_tape import arrays
+    with np.load(path, allow_pickle=False) as archive:
+        metadata = json.loads(str(archive['metadata']))
+        values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
+    if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
+        raise ValueError('Complete qualified rod/contact data required')
+    if not metadata.get('zero_Dahl_unprescribed_training_schema'):
+        raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
+    example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
+    if len(solvers) != 1: raise ValueError('One owned source subsystem required')
+    source = arrays(example.model)
+    for name in SOURCE_FIELDS:
+        if 'source__'+name not in values:
+            if name in source: raise ValueError('Source field appeared: '+name)
+            continue
+        if name not in source or not np.array_equal(source[name], values['source__'+name]):
+            raise ValueError('Authored rod/contact source changed: '+name)
+    scene = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device)
+    for name, value in scene.values.items():
+        recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
+        if not torch.equal(recorded, value): raise ValueError('Derived rod/contact asset changed: '+name)
+    for name, value in vars(scene.rod).items():
+        recorded = torch.as_tensor(values['rod__'+name], device=device, dtype=value.dtype)
+        if not torch.equal(recorded, value): raise ValueError('Derived rod/contact material changed: '+name)
+    scene.metadata = metadata
+    scene.geometry_oracle = CollisionOracle(example.model, scene, wp, newton)
+    names = ('x', 'q', 'v', 'omega', 'history__rod_dual', 'history__rod_kappa', 'history__rod_increment',
+             'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
+             'input_force', 'input_torque')
+    states = {name:torch.as_tensor(values[name], device=device) for name in names}
+    if any(not bool(torch.isfinite(value).all()) for value in states.values()):
+        raise ValueError('Nonfinite rod/contact state or input')
+    return scene, states
+
+
+def query(scene, state, wp):
+    def run(): scene.candidates = scene.geometry_oracle.query(state)
+    if state.x.is_cuda:
+        with wp.ScopedStream(wp.stream_from_torch(torch.cuda.current_stream())): run()
+    else: run()

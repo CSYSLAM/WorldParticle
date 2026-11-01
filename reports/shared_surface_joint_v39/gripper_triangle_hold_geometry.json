@@ -1,0 +1,164 @@
+{
+  "status": "RECORDED_HOLD_GEOMETRY_PASS",
+  "demo": "vbd.example_vbd_gripper_soft_triangle",
+  "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+  "checks": {
+    "loaded_gripper_contact_at_all_eleven_hold_snapshots": true,
+    "contact_capacity_exceeds_weight_at_all_snapshots": true
+  },
+  "mesh_particle_count": 3,
+  "mesh_weight_N": 0.9800001066923159,
+  "results": [
+    {
+      "physical_substep": 6000,
+      "physical_seconds": 5.0,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757386606414311,
+      "vertical_contact_capacity_upper_bound_N": 13.757446096543894,
+      "capacity_over_mesh_weight": 14.038208774260092
+    },
+    {
+      "physical_substep": 6120,
+      "physical_seconds": 5.1,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757397582768,
+      "vertical_contact_capacity_upper_bound_N": 13.757457188933383,
+      "capacity_over_mesh_weight": 14.038220093023645
+    },
+    {
+      "physical_substep": 6240,
+      "physical_seconds": 5.199999999999999,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757428078672838,
+      "vertical_contact_capacity_upper_bound_N": 13.757488984887097,
+      "capacity_over_mesh_weight": 14.03825253787084
+    },
+    {
+      "physical_substep": 6360,
+      "physical_seconds": 5.3,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757425828442035,
+      "vertical_contact_capacity_upper_bound_N": 13.757486859074405,
+      "capacity_over_mesh_weight": 14.03825036867445
+    },
+    {
+      "physical_substep": 6480,
+      "physical_seconds": 5.3999999999999995,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757410651379978,
+      "vertical_contact_capacity_upper_bound_N": 13.757471798959454,
+      "capacity_over_mesh_weight": 14.03823500121189
+    },
+    {
+      "physical_substep": 6600,
+      "physical_seconds": 5.5,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757320661578298,
+      "vertical_contact_capacity_upper_bound_N": 13.757381796370765,
+      "capacity_over_mesh_weight": 14.038143161845674
+    },
+    {
+      "physical_substep": 6720,
+      "physical_seconds": 5.6,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.758027556140231,
+      "vertical_contact_capacity_upper_bound_N": 13.758120878071583,
+      "capacity_over_mesh_weight": 14.038897326764404
+    },
+    {
+      "physical_substep": 6840,
+      "physical_seconds": 5.699999999999999,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.757358498475956,
+      "vertical_contact_capacity_upper_bound_N": 13.757419609757246,
+      "capacity_over_mesh_weight": 14.03818174692972
+    },
+    {
+      "physical_substep": 6960,
+      "physical_seconds": 5.8,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.765607264300685,
+      "vertical_contact_capacity_upper_bound_N": 13.76571356078913,
+      "capacity_over_mesh_weight": 14.04664496134699
+    },
+    {
+      "physical_substep": 7080,
+      "physical_seconds": 5.8999999999999995,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.760225855390386,
+      "vertical_contact_capacity_upper_bound_N": 13.760323469893692,
+      "capacity_over_mesh_weight": 14.041144869195335
+    },
+    {
+      "physical_substep": 7200,
+      "physical_seconds": 6.0,
+      "loaded_gripper_rows": 2,
+      "loaded_feature_rows": {
+        "1": 0,
+        "2": 0,
+        "3": 2
+      },
+      "normal_load_sum_N": 13.776344483167346,
+      "vertical_contact_capacity_upper_bound_N": 13.77644561150486,
+      "capacity_over_mesh_weight": 14.057596032313658
+    }
+  ],
+  "offline_geometry_queries": 11,
+  "offline_reference_reads": 0,
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "a77f8522701a9abb8df20bc08646703a33273fe61f6fc89064bb6c7428de4079",
+  "native_report_sha256": "e481290e07a983cc279cbe5e3e1bd6b57fd70bd32de5748ebe6ce676188334ac",
+  "scope": "Independent geometry/material reconstruction at eleven points in the last second. Confirms actual positive normal gripper loads and sufficient friction capacity, not exact reconstructed tangent forces, complete force balance or continuous contact at every unobserved time."
+}

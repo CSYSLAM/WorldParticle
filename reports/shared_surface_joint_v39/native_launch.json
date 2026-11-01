@@ -13,7 +13,10 @@
     "requested_frames": 360,
     "requested_substeps": 7200,
     "device": "cpu",
-    "pid": 2829910
+    "pid": 2829910,
+    "terminal_report_status": "INFERENCE_EXECUTED",
+    "completed_physical_substeps": 7200,
+    "original_test_final": "PASS"
   },
   "gripper_grid": {
     "session": 51406,
@@ -22,7 +25,10 @@
     "requested_frames": 360,
     "requested_substeps": 7200,
     "device": "cpu",
-    "pid": 2829909
+    "pid": 2829909,
+    "terminal_report_status": "INFERENCE_EXECUTED",
+    "completed_physical_substeps": 7200,
+    "original_test_final": "PASS"
   },
   "development_revalidation": {
     "session": 90537,
@@ -58,7 +64,8 @@
       "/tmp/wp-v39-mixed-bag-full.log"
     ],
     "session": 58102,
-    "first_pid": 2832657
+    "first_pid": 2832657,
+    "first_terminal_status": "INFERENCE_EXECUTED_ORIGINAL_TEST_PASS"
   },
   "live_triangle_short": {
     "session": 40595,

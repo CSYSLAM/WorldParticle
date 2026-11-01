@@ -167,6 +167,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if hasattr(context.contacts,'soft_feature_size'):
         diagnostic['active_soft_feature_rows']={str(size):int((updated['active']&(context.contacts.soft_feature_size==size)[None]).sum()) for size in (1,2,3)}
     if physics is not None and hasattr(physics,'contact_safety'):diagnostic['contact_safety']=physics.contact_safety
+    if physics is not None and hasattr(physics,'diagnostics'):diagnostic.update(physics.diagnostics(scene,updated))
     if allow_stall:diagnostic['internal_stalls_allowed_with_final_selection_required']=True
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its

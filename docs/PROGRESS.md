@@ -4,11 +4,13 @@
 
 **最新真实训练覆盖24/51，剩余27项；完整抓取行为与物理实时仍未完成。** `checkpoints/shared_surface_joint_v39/shared_strict.pt`，SHA256 `0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9`。十二条受影响旧数据与新三角形/网格gripper联合完成96次优化，选用通过全部逐对象开发上限的第48次；第96次未通过，原结果保留，不导入其样本。新增两个场景各有3条真实选中样本，均有承载面/边、驱动改变与保持目标阶段及非零共享head梯度。累计816+48=864条活跃谱系样本；只改同一33参数共享head，其他NN张量和旧十项材料/杆的实际预测逐比特继承。均衡开发分数0.999827183，不能据此声称显著收益或全网络新训练。
 
-训练使用不可变源码 `496348a`，所有实际导入模型文件与该commit逐项核对，活跃权重祖先审计通过。随后独立修复接受能量分配中三方1/3的FP32舍入；物理残差与H不变，完整组合导数CPU/CUDA最大差约4e-13/5e-13，H对称/正性通过。完整native与开发上限复验使用另一个不可变源码 `864c992`，不在优化过程中替换。修复后CPU开发集同时通过原训练基线和当前源码父权重的逐对象上限。当前24项权重已直接完成旧十个完整native案例，全部原断言PASS，所有模块哈希对应864c992；两个7200步/6秒抓取任务、新权重的URDF及两个混合长任务仍在运行，启动不等于通过。详细计数、选择失败、源码及启动记录在 `reports/shared_surface_joint_v39/`。默认稳定窗口暂保持v31，尚不将实验gripper当作已通过新入口。
+训练使用不可变源码 `496348a`，所有实际导入模型文件与该commit逐项核对，活跃权重祖先审计通过。随后独立修复接受能量分配中三方1/3的FP32舍入；物理残差与H不变，完整组合导数CPU/CUDA最大差约4e-13/5e-13，H对称/正性通过。完整native与开发上限复验使用另一个不可变源码 `864c992`，不在优化过程中替换。修复后CPU开发集同时通过原训练基线和当前源码父权重的逐对象上限。当前24项权重已直接完成旧十个完整native案例，全部原断言PASS，所有模块哈希对应864c992；两个7200步/6秒抓取任务及六袋完整5秒均已PASS，当前共13个完整native案例/12个唯一demo；新权重URDF和多体同袋仍在运行，启动不等于通过。详细计数、选择失败、源码及启动记录在 `reports/shared_surface_joint_v39/`。默认稳定窗口暂保持v31，尚不将实验gripper当作已通过新入口。
+
+完整gripper任务：三角面与网格各360帧/7200步/6秒，原断言与任务复查全PASS；末态平均高度0.40252m/0.49449m，对照0.40113m/0.51063m。最后1秒的11个离线几何快照均有真实夹爪正法向载荷，摩擦承载上界足以支撑重量；这不等于重建全部切向力或连续力平衡。离线同相机图显示两者均夹持并提升，但面片转动姿态差异明显，明确保留为TASK_PASS_WITH_RECORDED_ORIENTATION_DIFFERENCES，不把逐点RMS当通用门槛。完整推理耗时1051.14s/1148.60s，仍非物理实时。图与独立保持检查在 `reports/shared_surface_joint_v39/gripper_{triangle,grid}_{framed_comparison,hold_geometry}.*`。
 
 同一24项权重已真实开窗运行三角形gripper90帧/1800步/1.5秒，完成闭合和提起，平均上升0.17765m，末态平均高度0.40765m；相同时间源参考0.39674m只作诊断。原生截图 `reports/shared_surface_joint_v39/live_gripper_triangle_90.png` 已目视确认三角面仍在夹持，无教师预测读取或完整VBD调用。窗口短测耗时270.64秒，原终态检查NOT_RUN，不能冒充完整6秒保持通过或物理实时。显式实验命令：`.venv/bin/python scripts/run_mixed_contact_live.py --checkpoint checkpoints/shared_surface_joint_v39/shared_strict.pt --demo vbd.example_vbd_gripper_soft_triangle --surface-joints --device cpu --frames 360 --test-final --report .local/manual-gripper-v39-01.json`；默认稳定脚本尚未升级。
 
-下一项动态接触rod的两个完整6秒源参考已完成：initial_rest_pose和twist原检查PASS。twist存在3240个缓存碰撞子步和三个持续旋转端点，不能直接套无历史入口。尚无新rod/contact模型算子或新增训练，仍24/51；设计与真实边界见[architecture_v14_rod_contact_composition.md](architecture_v14_rod_contact_composition.md)。
+下一项动态接触rod的两个完整6秒源参考已完成：initial_rest_pose和twist原检查PASS。twist存在3240个缓存碰撞子步和三个持续旋转端点，不能直接套无历史入口。新的COM rod/contact与并行材料前缀方向已实现，CPU组合数学、Dahl/重启/回滚、四个完整数据时刻的真实反传均PASS，旧24项157个数组的实际预测兼容通过。完整1800步数据资格已通过；下一轮准备以CPU回放旧14条与新rod共15条，完整6秒迁移仍在运行。尚无新增训练，仍24/51；设计与真实边界见[architecture_v14_rod_contact_composition.md](architecture_v14_rod_contact_composition.md)。
 
 **以下22项权重为父阶段，完整行为证据仅认证该权重。** `checkpoints/shared_mixed_bag_v36/shared_strict.pt`，SHA256 `c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d`。十条旧关节/接触、旧六袋和新多体同袋共十二条实际联合更新96次，选中96次。两个混合场景均有静止与提起阶段的实际承载接触、有效梯度；旧十项材料/杆实际预测与父权重逐比特一致。仍只校准共享33参数head，不能据此声称全网络或跨材料泛化的新学习收益。完整训练、活跃谱系与51项清单见 `reports/shared_mixed_bag_v36/`；训练源码锁定 `98fa3d4`。默认稳定窗口仍为v31。
 

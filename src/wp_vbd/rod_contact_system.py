@@ -148,6 +148,13 @@ def update_internal(scene, current, context, result):
     context.rod = context.rod.numeric_trial(result['rod_rows']['coordinates'])
 
 
+def diagnostics(scene, result):
+    # These are the already evaluated rows before the final internal dual
+    # update. Re-evaluation with the advanced dual would report another force.
+    return {'active_rigid_contact_rows':int(result['active'].sum()),
+            'rod_rows_with_nonzero_wrench':int((result['rod_rows']['residual'].abs().amax((-1,-2)) > 1e-12).sum())}
+
+
 def valid_state(scene, state):
     spec = scene.rod; ids = spec.joints
     a = so3.multiply(state.q[:, ids[:, 0]], spec.anchor_qp); b = so3.multiply(state.q[:, ids[:, 1]], spec.anchor_qc)

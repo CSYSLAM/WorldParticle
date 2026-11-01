@@ -33,6 +33,8 @@ def main():
         if args.skip_surface:pending.append(demo)
         else:cases.append((name,'run_mixed_contact_live.py',demo,360,['--surface-joints']))
     separately_pending=pending.copy()
+    if 'cable.example_cable_initial_rest_pose' in frozen['trained_official_demos']:
+        cases.append(('rod_initial_rest_360','run_rod_contact_live.py','cable.example_cable_initial_rest_pose',360,[]))
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
     for name,script,demo,frames,extra in cases:
         path=directory/(name+'.json')

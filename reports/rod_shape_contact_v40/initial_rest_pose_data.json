@@ -1,0 +1,20 @@
+{
+  "status": "ROD_CONTACT_TEACHER_DATA_QUALIFIED",
+  "demo": "cable.example_cable_initial_rest_pose",
+  "path": ".local/rod_shape_contact_v40/initial_rest_pose_authored.npz",
+  "sha256": "2c4075ba3f053057dac25328cdd12758263e197eabea7f246b5eebac17940671",
+  "teacher_frames": 360,
+  "teacher_substeps": 1800,
+  "body_count": 120,
+  "rod_count": 118,
+  "original_source_final_check": "PASS",
+  "native_state_and_past_dual_continuity_exact": true,
+  "chunk_hashes_verified": true,
+  "source_contact_candidates_not_loads": 971011,
+  "causal_history_provenance": "COM previous pose is last accepted native output; zero-Dahl kappa/increment derived causally from accepted current/past poses. Numeric duals are the source accepted past auxiliary state, not future labels.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "cb6eecce91525b9cc5294aba2676ab5daa9a4d894dddb08552364d012a03fd38",
+  "scope": "Complete source qualification for zero-Dahl, unprescribed, fresh-contact rods only. Actual queried losses, selected optimization and native model task behavior are independent gates."
+}

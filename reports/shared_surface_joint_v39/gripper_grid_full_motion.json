@@ -1,0 +1,53 @@
+{
+  "status": "FULL_SURFACE_JOINT_MOTION_REVIEW_PASS",
+  "demo": "vbd.example_vbd_gripper_soft_grid",
+  "checkpoint_sha256": "0c96319d5afc51111882796dd6d73da1904db09da7d131387a275f6f16d759f9",
+  "physical_seconds": 6.0,
+  "checks": {
+    "complete_authored_episode": true,
+    "original_test_final": true,
+    "mesh_actually_rises_by_at_least_0p1m": true,
+    "mesh_stays_above_original_0p3m_height_during_last_second": true,
+    "intended_face_or_edge_rows_really_loaded": true,
+    "no_final_edge_collapse_or_fourfold_stretch": true
+  },
+  "model_mesh_mean_height_initial_final_m": [
+    0.23000000417232513,
+    0.49449295550584793
+  ],
+  "reference_mesh_mean_height_initial_final_m": [
+    0.23000000417232513,
+    0.5106293261051178
+  ],
+  "model_last_second_mean_height_range_m": [
+    0.49449295550584793,
+    0.505569688975811
+  ],
+  "model_mesh_mean_rise_m": 0.2644929513335228,
+  "reference_mesh_mean_rise_m": 0.28062932193279266,
+  "model_final_edge_length_ratio_range": [
+    0.997448214445801,
+    1.01015651112631
+  ],
+  "reference_final_edge_length_ratio_range": [
+    0.5818759519055864,
+    1.0060159203131551
+  ],
+  "particle_position_rms_difference_m_diagnostic_only": 0.10381391746298953,
+  "maximum_active_soft_feature_rows": {
+    "1": 0,
+    "2": 4,
+    "3": 4
+  },
+  "offline_reference_reads": 1,
+  "teacher_trajectory_reads_during_native_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_surface_joint_v39/gripper_grid_360.json": "15693b5a709be91561aabe7f16b228e71d1ac8f555fbf40c446903938a8b7baa",
+    "reports/shared_surface_joint_v39/gripper_grid_360.npz": "7f9a29c744825e930c9900a106476e53b43048c2562b6d3ed8b1175d6938a155",
+    ".local/surface_joint_v38/grid_authored.npz": "c65f2e3bea1337c1cff94f1bb0e713f42771c10856d3cbb899f27ac25d37d446",
+    "/home/oem/code/worldparticle/scripts/review_surface_joint_motion.py": "21fcba9e965ef98740e75675fecbf8c00f64ef9be27ae449b4420e11b815e630"
+  },
+  "scope": "Complete task-scale gripper lifting and continued holding. Broad edge limits only exclude gross collapse or explosion; same-camera deformation review is separate. No exact-trajectory gate, general contact guarantee or physical realtime claim."
+}
