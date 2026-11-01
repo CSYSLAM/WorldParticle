@@ -10,8 +10,8 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage='shared_joints_v26' if args.stage=='shared_mimic_v27' else 'shared_legacy_suite_v25'
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27'}[args.stage]
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());training=json.loads((directory/'training.json').read_text());manifest=json.loads((directory/'data_manifest.json').read_text())
     path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/'shared_strict.pt'
     assert hashlib.sha256(path.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
@@ -26,7 +26,7 @@ def main():
     delta=sum(float((selected['model'][name].double()-value.double()).square().sum()) for name,value in before['model'].items() if name.startswith(prefix))**.5;assert delta>0
     model=MixedSolver(selected['config']['model']);model.load_state_dict(selected['model'])
     changed_config=[key for key in before['config']['model'] if before['config']['model'][key]!=selected['config']['model'].get(key)]
-    assert changed_config==([] if args.stage=='shared_mimic_v27' else ['constitutive_coarse_scope'])
+    assert changed_config==(['constitutive_coarse_scope'] if args.stage=='shared_joints_v26' else [])
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
         assert sum(s['dataset']==label for s in samples)==count
@@ -37,6 +37,8 @@ def main():
     ancestry=sum(r['updates'] for r in frozen['selected_checkpoint_datasets']);assert ancestry==sum(r['updates'] for r in parent_report['selected_checkpoint_datasets'])+selected['step']
     demos={r['official_demo'] for r in frozen['selected_checkpoint_datasets'] if r['official_demo']};assert demos==set(frozen['trained_official_demos']) and len(demos)==parent_report['trained_official_demo_count']+1
     for row in manifest['current_optimization_scenes']:assert hashlib.sha256((ROOT/row['path']).read_bytes()).hexdigest()==row['sha256']
+    snapshot=directory/'training_script.py'
+    if snapshot.exists():assert hashlib.sha256(snapshot.read_bytes()).hexdigest()==manifest['training_script_sha256']
     result={'status':'SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED','checkpoint_sha256':frozen['checkpoint_sha256'],'parent_checkpoint_sha256':frozen['parent_checkpoint_sha256'],'current_selected_optimizer_updates':selected['step'],'current_completed_optimizer_updates':training['completed_updates'],'selected_ancestor_and_current_samples':ancestry,'current_trial_sampled_official_demos':len(manifest['current_optimization_scenes']),'cumulative_active_trained_official_demos':len(demos),'unchanged_non_head_model_tensors_bitexact':unchanged,'shared_head_parameter_change_norm':delta,'new_neural_parameters':0,'active_neural_parameters':sum(p.numel() for p in model.protected_response.parameters()),'old_model_config_changes':changed_config,'inherited_legacy_demos_with_executed_exact_predictions':10,'all_current_datasets_have_real_nonzero_gradients':True,'scope':'Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.'}
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 

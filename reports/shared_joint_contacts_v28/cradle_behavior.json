@@ -1,0 +1,33 @@
+{
+  "status": "PENDULUM_TRANSFER_MEASURED",
+  "checkpoint_sha256": "4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9",
+  "physical_seconds": 2.0,
+  "original_workspace_test": "PASS",
+  "per_ball_angle_rms_difference_rad": [
+    0.0009208712284090431,
+    0.0007276224252418458,
+    0.0008173257043803239,
+    0.00026760395094833884,
+    0.0006871859283552146
+  ],
+  "model_per_ball_peak_angle_rad": [
+    0.7853982448577881,
+    0.1921948939561844,
+    0.1621493101119995,
+    0.25358811020851135,
+    0.3416289985179901
+  ],
+  "reference_per_ball_peak_angle_rad": [
+    0.785398183011901,
+    0.19243755364382525,
+    0.16284906557698864,
+    0.2532172967223362,
+    0.3404102496640968
+  ],
+  "model_final_kinetic_gravity_over_initial": 0.21505131709623362,
+  "reference_final_kinetic_gravity_over_initial": 0.21528887850024164,
+  "reference_sha256": "abd8da5411b3265b341110dfd4216d54a06cccba71ded81f6cfbf8957be7f57e",
+  "full_vbd_prediction_calls": 0,
+  "teacher_reads_during_prediction": 0,
+  "scope": "Offline same-time development behavior diagnostic. Workspace PASS alone is not a proof of correct transfer. Angle differences are diagnostic, not a demand for identical VBD trajectories; energy proxy excludes constraint/contact energy and uses native finite differences. No additional training count."
+}

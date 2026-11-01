@@ -14,7 +14,7 @@ class JointExampleSolver(ContactExampleSolver):
         self.history={key:value.clone() for key,value in initial.history.items()}
         self.configuration=scene.metadata['solver_configuration']
         self.last_input=None;self.last_output=None
-        self.asset_snapshot={name:getattr(source_model,name).numpy().copy() for name in ('body_mass','body_inertia','body_inv_inertia','body_inv_mass','body_com','body_q','shape_type','shape_body','shape_transform','shape_scale','shape_margin','shape_collision_radius','shape_flags')}
+        self.asset_snapshot={name:getattr(source_model,name).numpy().copy() for name in ('body_mass','body_inertia','body_inv_inertia','body_inv_mass','body_com','body_flags','body_q','shape_type','shape_body','shape_transform','shape_scale','shape_margin','shape_collision_radius','shape_flags')}
 
     def read(self,state):
         current=super().read(state)

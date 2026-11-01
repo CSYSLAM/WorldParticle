@@ -15,6 +15,7 @@ def main():
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());checkpoint=ROOT/frozen['checkpoint']
     assert hashlib.sha256(checkpoint.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
     cases=[('rigid_300','run_rigid_contact_live.py','vbd.example_vbd_rigid_rigid_contact',300,[]),('basic_shapes_300','run_rigid_contact_live.py','basic.example_basic_shapes',300,[]),('bird_120','run_rigid_contact_live.py','contacts.example_balance_bird',120,[]),('domino_120','run_rigid_contact_live.py','contacts.example_domino_spiral',120,[]),('basic_joints_120','run_general_joint_live.py','basic.example_basic_joints',120,[]),('mimic_default_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,[]),('mimic_negative_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,['--pitch','-1.2'])]
+    if 'contacts.example_newton_cradle' in frozen['trained_official_demos']:cases.append(('cradle_120','run_general_joint_live.py','contacts.example_newton_cradle',120,[]))
     environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
     for name,script,demo,frames,extra in cases:
         path=directory/(name+'.json')

@@ -2,7 +2,21 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**最新冻结候选实际训练16/51，剩余35项。** `checkpoints/shared_mimic_v27/shared_strict.pt`，SHA256 `404582fa2d0bb96538a31dd0ae68525710ac7bdb004923565b2e555929a9ded9`。在同一84139活跃参数模型中加入理想mimic的双侧质量切向响应PBPᵀ，使用既有四body关系MIMIC=13，无新增神经参数或每demo网络。单轴PRISMATIC/REVOLUTE先开放，D6 mimic和超过6行的耦合组明确拒绝。
+**最新冻结候选实际训练17/51，剩余34项。** 文件 `checkpoints/shared_joint_contacts_v28/shared_strict.pt`，SHA256 `4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9`。新增Newton cradle以同一个共享模型处理五球关节与接触传递；没有增加神经参数或按demo换网络。
+
+本轮旧6条数据加cradle共同训练96次，选48次；cradle选中6次，其他各7次，每条均有非零梯度。只有33参数共享head改变，其他权重及旧十项材料/杆预测逐比特继承。累计真实选中谱系样本336条，清单保留全部51项。均衡分数0.999999273，改善很小，不能据此声称显著学习收益。审计和清单在 `reports/shared_joint_contacts_v28/`。
+
+同一17项权重直接完成八项完整原生任务且原断言全PASS：四个刚体、basic_joints 1.2秒、默认/负螺距丝杠各6秒、cradle 2秒/1200步。cradle各球角度RMS差约0.00027–0.00092rad，传递和摆动曲线接近；动能+重力势能的末态/初态比0.21505，对照0.21529，该量不含弹性能。用户初版按大致相近的行为验收，以上误差只作诊断，不设逐帧复现门槛。**训练17项不是全部17项的完整行为验收已完成。**
+
+窗口已实跑30帧/300子步，截图 `reports/shared_joint_contacts_v28/live_cradle_30.png`。命令 `./run-constitutive-official.sh --demo contacts.example_newton_cradle --device cpu`；同一入口仍支持丝杠、四种刚体和已开放的材料场景。默认权重已升级到17项候选，物理实时速度仍未达到。
+
+先前cloth stretch的短测保留FAIL；随后在15项候选上完整执行360帧/6秒，200帧加载及保持全部完成，原10%面积检查PASS。五组泊松比相对面积误差约0.93%、0.16%、1.95%、4.33%、4.87%；记录 `reports/shared_joints_v26/stretch_full_360.json`。该完整运行的直接checkpoint是15项，并未冒充17项的直接执行证据。其余Dahl原阈值FAIL及高预算比较仍按下文分别保留。
+
+传送带的规定运动和接触力观测尚需新契约。正逆质量不等于动态所有权：当前关节入口拒绝KINEMATIC/代理标记，修改body_flags需要重建。真实ModelBuilder门禁测试已通过；该项不增加覆盖计数。
+
+以下16项及更早记录为历史阶段，以顶部17项为准。
+
+**16项阶段候选实际训练16/51，剩余35项。** `checkpoints/shared_mimic_v27/shared_strict.pt`，SHA256 `404582fa2d0bb96538a31dd0ae68525710ac7bdb004923565b2e555929a9ded9`。在同一84139活跃参数模型中加入理想mimic的双侧质量切向响应PBPᵀ，使用既有四body关系MIMIC=13，无新增神经参数或每demo网络。单轴PRISMATIC/REVOLUTE先开放，D6 mimic和超过6行的耦合组明确拒绝。
 
 本轮6条受影响数据（旧4接触、basic_joints、新丝杠）真实训练96次、选48次，每条选中8次且有非零梯度。只有共享head的33参数改变；旧10项材料/杆预测逐比特保留。审计累计288条选中训练谱系样本，逐项清单保留全部51项。均衡分数0.999991594，改善很小，不声称显著学习收益；证据在 `reports/shared_mimic_v27/{checkpoint,weight_ancestry_audit,registry}.json`。
 
@@ -24,7 +38,7 @@
 
 同一窗口入口现可运行 `./run-constitutive-official.sh --demo basic.example_basic_joints --device cpu`，面板包含有单位的线性/角向ke、kd、摩擦和参数重置。CLI也支持 `--joint-linear-ke`、`--joint-angular-ke`、`--joint-linear-kd`、`--joint-angular-kd`。最新窗口默认为上述15项候选；旧混合/循环入口未替换，当前速度仍远低于物理实时。
 
-此前14项候选的新增材料任务已执行：mapping 8.5秒、Michell 6秒、bend stiffness 8秒原断言PASS；Dahl完整14秒但原挠度阈值FAIL，保持原结论。与同参数1024预算参考的弯曲轨迹RMS为1.08mm/0.482mm（约各自峰值5.0%/6.3%），Dahl扭转反力RMS约0.026%峰值，滞回可见；`reports/shared_legacy_suite_v25/dahl_behavior.png`同时显示低预算参考，不能把该开发比较写成原测试PASS。cloth stretch先前120帧只有2秒，未完成200帧加载，面积断言FAIL；已延长至360帧/6秒，当前在15项候选上执行，不降低原10%面积上限。
+此前14项候选的新增材料任务已执行：mapping 8.5秒、Michell 6秒、bend stiffness 8秒原断言PASS；Dahl完整14秒但原挠度阈值FAIL，保持原结论。与同参数1024预算参考的弯曲轨迹RMS为1.08mm/0.482mm（约各自峰值5.0%/6.3%），Dahl扭转反力RMS约0.026%峰值，滞回可见；`reports/shared_legacy_suite_v25/dahl_behavior.png`同时显示低预算参考，不能把该开发比较写成原测试PASS。cloth stretch先前120帧只有2秒，未完成200帧加载，面积断言FAIL；之后在15项候选完成360帧/6秒并通过原10%面积上限，完整报告见顶部。
 
 以下保留14项阶段的训练和行为记录，最新状态以上述15项为准。
 
@@ -58,7 +72,7 @@ v20基线结果见[统一层次主干](architecture_v5_unified.md)及 `reports/s
 | P1 | RUNNING | 五类混合场景的有限弹性/平面摩擦契约、参数数据、64/128 教师对照已完成；默认 ALM/历史/完整清单未完成 |
 | P2 | RUNNING | 惯性/材料/joint/rod/接触/跨类型附件残差、耦合 6×6 块与新学习响应已接通；完整关节和历史未覆盖 |
 | P3 | RUNNING | tet 前缀防反转、节点和旋转 BOX/CAPSULE 平面路径通过受限检查；一般接触/自接触 DAT 未完成 |
-| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖16/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
+| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖17/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
 | P5 | NOT_STARTED | 已有新结构设计与算子探针；未满足正式结构定型入口 |
 | P6 | NOT_STARTED | 独立长期推进 |
 | P7 | NOT_STARTED | 固定范围内刚体/关节完整行为 |

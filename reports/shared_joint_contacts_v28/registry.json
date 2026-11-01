@@ -1,0 +1,2112 @@
+{
+  "status": "TRAINING_COVERAGE_DERIVED_FROM_FROZEN_CHECKPOINT",
+  "candidate_count": 51,
+  "target_training_count": 51,
+  "active_architecture": "shared_constitutive_v21",
+  "actual_active_trained_demo_count": 17,
+  "sample_count_scope": "Cumulative real optimizer samples in selected active-weight ancestry plus this selected trial. Parent counts are never presented as new updates; data eligibility grants no count.",
+  "wave_counts": {
+    "0": 10,
+    "1": 19,
+    "2": 4,
+    "3": 5,
+    "4": 13
+  },
+  "architecture_requirement": "One typed/conditioned hierarchical backbone and full-resolution hyperedge bypass; physics/history/geometry admission is a separate gate, never a per-demo weight file.",
+  "scope": "A complete integration queue, not a training manifest. No raw authored-budget trace is promoted to converged supervision. Multiple solver slots keep separate state owners and explicit exchange; only VBD-owned dynamics is replaced.",
+  "examples": [
+    {
+      "id": "basic.example_basic_conveyor",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 19,
+          "joint_types": {
+            "REVOLUTE": 1,
+            "FREE": 18
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "CYLINDER": 1,
+            "MESH": 3,
+            "BOX": 6,
+            "CAPSULE": 6,
+            "SPHERE": 6
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 1,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "f9acd24b3c8b756ef7a1c4476cb8a5bb9833c44c8c10295b90911c5722baf179",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "basic.example_basic_conveyor_forces",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 13,
+          "joint_types": {
+            "FREE": 12,
+            "REVOLUTE": 1
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "BOX": 22,
+            "MESH": 4
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 4,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 240,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "b8b6b1085fdbf8713770f462da36a7cf3d8d1bc7a6812f2db4618dccd83397bc",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "basic.example_basic_dzhanibekov",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 1,
+          "joint_types": {
+            "FREE": 1
+          },
+          "shape_types": {
+            "CYLINDER": 2,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 4,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 480,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "7c67b48ff6baba709d539bc9bf2017350ac3b050b5918003c6e6eff00b5bccbb",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 5,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "basic.example_basic_joints",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 6,
+          "joint_types": {
+            "FIXED": 3,
+            "REVOLUTE": 1,
+            "PRISMATIC": 1,
+            "BALL": 1
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "BOX": 5,
+            "SPHERE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 2,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "2462ab57870ab721f117b01d196d4fd3a197a1b77d13b6dc7977ec04381ec52f",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 24,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "basic.example_basic_mimic_joint",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 2,
+          "joint_types": {
+            "REVOLUTE": 1,
+            "PRISMATIC": 1
+          },
+          "shape_types": {
+            "CYLINDER": 1,
+            "BOX": 6,
+            "SPHERE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 2,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 120,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "b4330a7e8124c6f52c988f7d672229f6b03b0a56c8596e7a6d1d85f68fd64f0e",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 15,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "basic.example_basic_shapes",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 7,
+          "joint_types": {
+            "FREE": 7
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "SPHERE": 1,
+            "ELLIPSOID": 1,
+            "CAPSULE": 1,
+            "CYLINDER": 1,
+            "BOX": 1,
+            "MESH": 1,
+            "CONE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "be75ef2c97ec28e5e1ef84b1454b735119526c1a38af0d3432a35d66c2704a6e",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 42,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "basic.example_basic_urdf",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 1300,
+          "joint_types": {
+            "FREE": 100,
+            "REVOLUTE": 1200
+          },
+          "shape_types": {
+            "CYLINDER": 1300,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 2,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "c5308d2a2347d7391666ad1ec08d0822d2475404b7bb5126f49a930dbd989129",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_bundle_hysteresis",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "dahl_material_history",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 284,
+          "joint_types": {
+            "FREE": 11,
+            "ROD": 273
+          },
+          "shape_types": {
+            "CAPSULE": 284,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "4fd51eb9c112d5b46831c949b5d9e62e543f4dff3f51c58b3f983965004f2a39",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_cross_slide_table",
+      "target_training": true,
+      "integration_wave": 2,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "matched_contact_history",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 115,
+          "joint_types": {
+            "PRISMATIC": 2,
+            "REVOLUTE": 5,
+            "ROD": 105,
+            "BALL": 2
+          },
+          "shape_types": {
+            "BOX": 3,
+            "SPHERE": 12,
+            "CYLINDER": 21,
+            "CAPSULE": 106,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "6b28864e16e7273e13407f5dd3c0325c220ac19be6b2b4b296e3a0f0a83ddef2",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "contact_identity_and_history",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_initial_rest_pose",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 120,
+          "joint_types": {
+            "FREE": 2,
+            "ROD": 118
+          },
+          "shape_types": {
+            "CAPSULE": 120,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "da8c10a3ac9494c60de7d9c569aff3e96faa7da4441266cb4d8cb43ba80bdd01",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_pile",
+      "target_training": true,
+      "integration_wave": 2,
+      "required_capabilities": [
+        "matched_contact_history",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 4000,
+          "joint_types": {
+            "FREE": 100,
+            "ROD": 3900
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "CAPSULE": 4000
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "28cab6f475259bd9299cf01801113cb12f79121fc6661d147691b3d4f8deafee",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "contact_identity_and_history",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_plectoneme",
+      "target_training": true,
+      "integration_wave": 2,
+      "required_capabilities": [
+        "matched_contact_history",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 80,
+          "joint_types": {
+            "ROD": 79
+          },
+          "shape_types": {
+            "CAPSULE": 80
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 20,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 960,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "35907bb45ac5be53e0215c023f1214ac395cd3c94494e30e3c6a0b32aaa68aa6",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "contact_identity_and_history",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_twist",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 192,
+          "joint_types": {
+            "FREE": 3,
+            "ROD": 189
+          },
+          "shape_types": {
+            "CAPSULE": 192,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "cdb16bc0c6982a531e0a8f13a0b7a9942661597448f93f0b6d176a5eda1c857f",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cable.example_cable_y_junction",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 60,
+          "joint_types": {
+            "FREE": 1,
+            "ROD": 59
+          },
+          "shape_types": {
+            "CAPSULE": 60,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 2400,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "ad09a234982f56997c5e3bce81dd16e74d5285f31b45768bc166b348621d961e",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_bending",
+      "target_training": true,
+      "integration_wave": 3,
+      "required_capabilities": [
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 14,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "e213df1d88285432b7af4dbe5b1a191a008b65d9e04c21ce3e30f3893cb16c21",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "self_contact_candidates_and_motion_path",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_franka",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "joint_alm_drives_limits_mimic",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 6436,
+          "bodies": 9,
+          "joint_types": {
+            "REVOLUTE": 7,
+            "PRISMATIC": 2
+          },
+          "shape_types": {
+            "MESH": 46,
+            "BOX": 9,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": true,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "9503bfefa3a1ca100200c3a50e7b384b3c8e00960fe3e486582f123c64e013f1",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_hanging",
+      "target_training": true,
+      "integration_wave": 3,
+      "required_capabilities": [
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2145,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "b79e244a5b17894fc5c3779f8aa5b9fc64043064e408d569bb99086274c3c48b",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "self_contact_candidates_and_motion_path",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_poker_cards",
+      "target_training": true,
+      "integration_wave": 3,
+      "required_capabilities": [
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 1820,
+          "bodies": 2,
+          "joint_types": {
+            "FREE": 2
+          },
+          "shape_types": {
+            "BOX": 1,
+            "SPHERE": 1,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 2400,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "d0533f1d7b04eb1618526b4abedee89b40c1d680bf1be92bd976cef66943ca34",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "self_contact_candidates_and_motion_path",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_rollers",
+      "target_training": true,
+      "integration_wave": 3,
+      "required_capabilities": [
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 5824,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 12,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "4c323adb8d70e57e141324780dba285e35192f904ce6d8d47500a2c77b60645e",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "self_contact_candidates_and_motion_path",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "cloth.example_cloth_twist",
+      "target_training": true,
+      "integration_wave": 3,
+      "required_capabilities": [
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2500,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 4,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "88a754b48b7e59287b63d813ffb2b66b1adabdc4951491f1eec8e438502b286f",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "self_contact_candidates_and_motion_path",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "contacts.example_balance_bird",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 1,
+          "joint_types": {
+            "FREE": 1
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "MESH": 1,
+            "SPHERE": 3,
+            "BOX": 3
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "07b335224a5d6341492fa413c4c41a73c872da4715fcbcf840e8bd8c4fb6f3e4",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 39,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "contacts.example_contacts_rj45_plug",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 37,
+          "joint_types": {
+            "D6": 1,
+            "REVOLUTE": 1,
+            "FREE": 1,
+            "ROD": 34
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "MESH": 3,
+            "CAPSULE": 35
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 12,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 720,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "7ad747f8eee763ae33276f8b33396636302c46d9443b2129cf94b96f17cb43c9",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "contacts.example_domino_spiral",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 30,
+          "joint_types": {
+            "FREE": 30
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "BOX": 30
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "821d8f15562135c5adc087a0a770d75b632b19b7486fd189f6e72deef9de3a3d",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 36,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "contacts.example_newton_cradle",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 5,
+          "joint_types": {
+            "REVOLUTE": 5
+          },
+          "shape_types": {
+            "SPHERE": 5,
+            "CAPSULE": 5,
+            "BOX": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "5b01242e3ae1fdeac286a349089de4f77aa066a4e855c62b05459157643789f1",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 6,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 6
+    },
+    {
+      "id": "multiphysics.example_franka_cable_ik_pick_place",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 23,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 20,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "33f61e48aa2b88fed951346d07200547e8f1dbb51bc3500ed6f7e1f62b39b075",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 88,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 8,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 9600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "af89ded6d6b00453860b7b2937b137c024e9598dbb8d3717a3a608bc673013e9",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_admm_solver",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 144,
+          "bodies": 1,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 8,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1920,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "2d358695cb7320533bba55593b28f13885343c8ce24ba77d332206515ed4b2c2",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_coupled_solver",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "joint_alm_drives_limits_mimic",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 1115,
+          "bodies": 6,
+          "joint_types": {
+            "FREE": 3,
+            "REVOLUTE": 3
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "BOX": 6
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 960,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "76b9b0a0653278d38fcbad4e48a3b23b7cd7b2a628bafa853ee399681cd7e84e",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_proxy_joint_gripper",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 32,
+          "bodies": 3,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 30,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 720,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "08698af2df0e0f463910af655bad0e34ba1543a2e467b855200285b726cca81f",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_rigid_soft_contact",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2541,
+          "bodies": 1,
+          "joint_types": {
+            "FREE": 1
+          },
+          "shape_types": {
+            "PLANE": 1,
+            "SPHERE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 3840,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "fe48c44e8bf2529ea6c7cc4c7e6d8f4477c25ab3b50e23bf80ee93fdcf9c55f3",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_softbody_dropping_to_cloth",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 1877,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "f77937c8ef20557873211aba4af9cdcbd8b1566e1d269e0af731f5a9d7ae5168",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_softbody_gift",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 1512,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 15,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "c642df181f1801be225a656dd1766f6c22fc1095ba066b2c33f4b54a3abd9173",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_vbd_dat_rigid_soft",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "self_contact_vf_ee_motion_guard"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2357,
+          "bodies": 6,
+          "joint_types": {
+            "FREE": 6
+          },
+          "shape_types": {
+            "SPHERE": 2,
+            "CAPSULE": 3,
+            "BOX": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 8,
+          "external_rigid_solver": false,
+          "self_contact": true
+        }
+      ],
+      "raw_trace_calls": 480,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "d7864e515458f85477d40caa906d81a4d98fc07f3cb216bab54a4f1ed0f5f443",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_vbd_mpm_coupled_solver",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 12153,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {},
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 8,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1440,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "multiphysics.example_xpbd_vbd_coupled_solver",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "particle_materials",
+        "spring_relations"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 300,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 1176,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 8,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 960,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "3695bc91849298267eacd236627cdce23741d13bcb359d1de438d8a51d166a81",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "softbody.example_softbody_franka",
+      "target_training": true,
+      "integration_wave": 4,
+      "required_capabilities": [
+        "external_solver_exchange",
+        "joint_alm_drives_limits_mimic",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2734,
+          "bodies": 9,
+          "joint_types": {
+            "REVOLUTE": 7,
+            "PRISMATIC": 2
+          },
+          "shape_types": {
+            "MESH": 46,
+            "BOX": 9,
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": true,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "6c6c1439002c85a679ae55bd7e0ae9aec008d656dd30ba60db867fb89c2d76b1",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "external_solver_state_control_reaction_exchange",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "softbody.example_softbody_hanging",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "particle_materials"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 1300,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "a8e288d9e217bf796b2f89d65858f43706a922f6b7b985b27460df17396298ba",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 9,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_bend_stiffness",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 48,
+          "joint_types": {
+            "FREE": 3,
+            "ROD": 45
+          },
+          "shape_types": {
+            "CAPSULE": 48
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 20,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "ef475caaf33332b33e3393e19a81674f6e07c856a96015069c3cc76566a4c9bb",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 8,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_bend_twist_analytic",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 84,
+          "joint_types": {
+            "ROD": 78
+          },
+          "shape_types": {
+            "CAPSULE": 84
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "14153f62fbfc14f308212ade8708841ae510e6cfd48d14f9d6772430585860cd",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 5,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_dahl_hysteresis",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 64,
+          "joint_types": {
+            "FREE": 4,
+            "ROD": 60
+          },
+          "shape_types": {
+            "CAPSULE": 64
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "1db6439ffd755393d5c93816d8a23353d55f6d93dff90ac0f152daa0e2df1ded",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 3,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_michell_threshold",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 336,
+          "joint_types": {
+            "FREE": 7,
+            "ROD": 336
+          },
+          "shape_types": {
+            "CAPSULE": 336
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 28,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 960,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "faf94abf9a29168540d342750a0f5ea17c65ad2fd0c37803970e298c1da1b419",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 5,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_torsion_material_mapping",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 24,
+          "joint_types": {
+            "FREE": 1,
+            "ROD": 23
+          },
+          "shape_types": {
+            "CAPSULE": 24
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "d8bcd51ac6a56bfe38128753e97715fdc2b678b94df11d8d09843c09e3c8bf5b",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 15,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_twist_buckling",
+      "target_training": true,
+      "integration_wave": 2,
+      "required_capabilities": [
+        "matched_contact_history",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 64,
+          "joint_types": {
+            "ROD": 63
+          },
+          "shape_types": {
+            "CAPSULE": 64
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 720,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "8c28d2908d2587a5ac0aea1314965e12eacea49ea011bc3daa5f2100a18775d4",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "contact_identity_and_history",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cable_twist_transfer",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "rigid_inertia",
+        "rod_compliant_history"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 96,
+          "joint_types": {
+            "ROD": 93
+          },
+          "shape_types": {
+            "CAPSULE": 96
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "9d1fa02170c405e184433b49b00ce14ab7cc4cc9bfcf706b4eba0de619bf89d5",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 5,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_hanging",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "particle_materials"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2500,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 10,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "23e8f4a5f98e85b0388b323f5bbf116fdc8421c9be8bd6c6d1f2015673cc3d87",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 7,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_stretch",
+      "target_training": true,
+      "integration_wave": 0,
+      "required_capabilities": [
+        "particle_materials"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2205,
+          "bodies": 0,
+          "joint_types": {},
+          "shape_types": {
+            "PLANE": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 20,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 1200,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "1ba1b8954c2de11fae2b5ccec85403ff123b0f78485a9bf994a98a0f78d41a27",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 9,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_grid",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 4,
+          "bodies": 4,
+          "joint_types": {
+            "PRISMATIC": 4
+          },
+          "shape_types": {
+            "BOX": 2
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 2400,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "e5d6c8e78194a9fa84f6af90d172dc7c504a199a02d84d63fb1601dd518efbe8",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_triangle",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "joint_alm_drives_limits_mimic",
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 3,
+          "bodies": 4,
+          "joint_types": {
+            "PRISMATIC": 4
+          },
+          "shape_types": {
+            "BOX": 2
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 5,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 2400,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "66e4fc5cf3709f5c27be88344e5da97978512c6e1088bd630b717198b0d84b66",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_vbd_rigid_rigid_contact",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 6,
+          "joint_types": {
+            "FREE": 6
+          },
+          "shape_types": {
+            "BOX": 6,
+            "MESH": 1,
+            "CONE": 1,
+            "SPHERE": 1,
+            "CAPSULE": 1,
+            "CYLINDER": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 15,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "d99b511b2d7b36686ab2afec5a51bbf25d0e9e184631e1284f3615c6091ec0d4",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 38,
+      "current_training_status": "SAMPLED_IN_SELECTED_SHARED_CHECKPOINT",
+      "next_gate": "complete_native_behavior_and_parameter_review; realtime_performance",
+      "current_trial_optimizer_samples": 7
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_contact",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 3126,
+          "bodies": 6,
+          "joint_types": {
+            "FREE": 6
+          },
+          "shape_types": {
+            "MESH": 1,
+            "CONE": 1,
+            "SPHERE": 1,
+            "BOX": 1,
+            "CAPSULE": 1,
+            "CYLINDER": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 15,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "001a170c38397e1264212fe53e6849284020c78190ee7f6ef6f2378992cb4045",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_mix_contact",
+      "target_training": true,
+      "integration_wave": 1,
+      "required_capabilities": [
+        "particle_materials",
+        "rigid_and_particle_shape_contact",
+        "rigid_inertia"
+      ],
+      "solver_slots": [
+        {
+          "slot": 0,
+          "particles": 2041,
+          "bodies": 5,
+          "joint_types": {
+            "FREE": 5
+          },
+          "shape_types": {
+            "MESH": 1,
+            "CONE": 1,
+            "SPHERE": 1,
+            "BOX": 1,
+            "CYLINDER": 1
+          },
+          "additional_relation_counts": {
+            "spring_count": 0,
+            "tendon_count": 0,
+            "attachment_particle_body_count": 0
+          },
+          "original_iterations": 15,
+          "external_rigid_solver": false,
+          "self_contact": false
+        }
+      ],
+      "raw_trace_calls": 600,
+      "raw_trace_feature_set": 3,
+      "source_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+      "static_sha256": "54a6930298cffaeb7c0c056a6111ff73dd0773bfce1c9287ebb5ec850e7c033c",
+      "raw_trace_training_admission": false,
+      "active_checkpoint_optimizer_samples": 0,
+      "current_training_status": "PENDING_QUALIFIED_INTEGRATION",
+      "next_gate": "dynamic_contact_and_joint_alm",
+      "current_trial_optimizer_samples": 0
+    }
+  ],
+  "checkpoint": "checkpoints/shared_joint_contacts_v28/shared_strict.pt",
+  "checkpoint_sha256": "4062bb91643cd0b6068b66b8e213101a321ee62488b42747d7a238c2ce8955c9",
+  "current_trial_sampled_demo_count": 7,
+  "physical_contact_adapters": {
+    "vbd.example_vbd_rigid_rigid_contact": "stateless rigid-only; trained and native window task executed",
+    "contacts.example_balance_bird": "stateless rigid-only; trained; native task recorded separately",
+    "contacts.example_domino_spiral": "stateless rigid-only; trained; native propagation recorded separately",
+    "basic.example_basic_shapes": "stateless rigid-only; finite-budget data admitted; actual optimizer count comes only from this registry"
+  }
+}

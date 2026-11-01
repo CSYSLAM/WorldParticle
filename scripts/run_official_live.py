@@ -11,7 +11,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact','contacts.example_balance_bird','contacts.example_domino_spiral','basic.example_basic_shapes')
-GENERAL_JOINT_DEMOS=('basic.example_basic_joints','basic.example_basic_mimic_joint')
+GENERAL_JOINT_DEMOS=('basic.example_basic_joints','basic.example_basic_mimic_joint','contacts.example_newton_cradle')
 RIGID_BACKENDS=(*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS)
 
 
@@ -271,7 +271,7 @@ def main():
         report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
     if a.demo in GENERAL_JOINT_DEMOS:
-        label='mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
+        label='newton_cradle_train_default' if a.demo=='contacts.example_newton_cradle' else 'mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
         report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get(label,0)
         report['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if report['joint_training_samples_in_selected_trial'] else 'UNTRAINED_JOINT_TRANSFER'
         report['joint_history_contract']=solver.scene.metadata['joint_history_contract'];report['joint_angle_prev']=solver.history['joint_angle_prev'].cpu().tolist();report['collision_queries']=solver.oracle.queries

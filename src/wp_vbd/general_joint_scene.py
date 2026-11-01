@@ -16,6 +16,7 @@ from .unified_graph import build_topology
 def export_model(model,configuration,identifier,newton,dt,device='cpu'):
     if model.particle_count or model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):raise ValueError('General joint prototype currently requires rigid-only assets without tendons')
     if configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:raise ValueError('Persistent contact and external ownership have separate admission gates')
+    if np.any(model.body_flags.numpy()!=int(newton.BodyFlags.DYNAMIC)):raise ValueError('Prescribed/disabled body motion needs a separate kinematic path; inverse mass alone does not define ownership')
     from .mimic_constraint import export_spec as export_mimic
     spec=export_spec(model,configuration,newton,device,allow_mimic=True)
     mimic=export_mimic(model,spec,newton,device)
