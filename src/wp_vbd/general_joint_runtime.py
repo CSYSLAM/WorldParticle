@@ -54,7 +54,11 @@ class JointExampleSolver(ContactExampleSolver):
         if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Joint proposal rejected at substep {self.steps}: {diagnostic["iterations"]}')
         prepared=readout.prepare(self,diagnostic,contacts,observables)
         n=self.scene.world;pose=self.wp.to_torch(state_out.body_q);velocity=self.wp.to_torch(state_out.body_qd)
+        prescribed_pose=self.wp.to_torch(state_in.body_q)[self.scene.prescribed_ids].clone() if self.scene.metadata.get('prescribed_pose_history') else None
         pose[:,:3].copy_(output.x[0,:n]-so3.rotate(output.q[0,:n],self.scene.body_com[:n]));pose[:,3:].copy_(output.q[0,:n])
+        if self.scene.metadata.get('prescribed_pose_history'):
+            ids=self.scene.prescribed_ids
+            pose[ids]=prescribed_pose
         velocity[:,:3].copy_(output.v[0,:n]);velocity[:,3:].copy_(output.omega[0,:n])
         readout.commit(self,prepared,contacts,observables)
         self.history={key:value.clone() for key,value in output.history.items()};self.steps+=1

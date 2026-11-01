@@ -1,0 +1,149 @@
+{
+  "status": "APPROXIMATE_TRANSPORT_TASK_PASS",
+  "checkpoint_sha256": "7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e",
+  "physical_seconds": 1.2,
+  "original_test_final": "PASS",
+  "dynamic_body_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "all_bodies_transport_in_commanded_direction": true,
+  "minimum_angular_motion_used_to_exclude_freeze_rad": 0.01,
+  "behavior": {
+    "model": {
+      "final_angular_travel_by_body_rad": [
+        0.4633893956919858,
+        0.45355336137561064,
+        0.23228429982496435,
+        0.4625914947858618,
+        0.45352840140803163,
+        0.22894666803409747,
+        0.46309457532049336,
+        0.4542958269332278,
+        0.2314297064756179,
+        0.4602894693360944,
+        0.45441228876894524,
+        0.2351015039054447,
+        0.4637014157302639,
+        0.45231505346618794,
+        0.2299540865587557,
+        0.46391512375469934,
+        0.4555607742143795,
+        0.2315589078781567
+      ],
+      "final_mean_angular_travel_rad": 0.38277346408126767,
+      "positive_travel_body_count": 18,
+      "radius_range_m": [
+        1.6799555425858352,
+        1.9299034193364453
+      ]
+    },
+    "recorded_vbd": {
+      "final_angular_travel_by_body_rad": [
+        0.4619893424434025,
+        0.4592626041379999,
+        0.24298561384745776,
+        0.46380068963984855,
+        0.4603374424565756,
+        0.24373870434148914,
+        0.46345373641560705,
+        0.45998610438144816,
+        0.239395681350846,
+        0.4617198790906807,
+        0.45870252528323485,
+        0.24036186023156025,
+        0.4601147423028573,
+        0.4598307938770301,
+        0.2397672869569616,
+        0.4624480855051415,
+        0.46034070832619917,
+        0.2390808846218635
+      ],
+      "final_mean_angular_travel_rad": 0.3876287047339002,
+      "positive_travel_body_count": 18,
+      "radius_range_m": [
+        1.6799182056650692,
+        1.9298697438807169
+      ]
+    }
+  },
+  "final_belt_angle_rad": {
+    "model": 0.49958334665961157,
+    "recorded_vbd": 0.49958333373069763
+  },
+  "dynamic_com_position_rms_difference_m": 0.007109490597075963,
+  "angular_travel_rms_difference_rad": 0.003365313293655722,
+  "inputs_sha256": {
+    "native_report": "7fc55ae365708795922409d7c8d541aff8de41c59ce933e278616cdcd08fd319",
+    "native_poses": "ef4696e9bf64b915937ddb7ed7066b839f14ef6d23c0f5b40e62983335fc0f47",
+    "recorded_reference": "dcfbdb1cd5ed659df7a3a2b9a426942057ed528d1db2eca707c314692d931b97"
+  },
+  "reference_reads_in_this_offline_analysis": 1,
+  "teacher_trajectory_reads_during_native_prediction": 0,
+  "scope": "Equal-time task and motion review. Approximate physical behavior is the user acceptance target; trajectory differences do not impose exact matching. This short authored setting does not establish generalization or realtime.",
+  "separate_parameter_probes": {
+    "zero_belt_30": {
+      "physical_seconds": 0.3,
+      "applied_parameters": {
+        "material_scale": 1.0,
+        "lambda_scale": 1.0,
+        "damping_scale": 1.0,
+        "friction_override": null,
+        "contact_damping_override": null,
+        "contact_stiffness_override": null,
+        "belt_speed_scale": 0.0,
+        "belt_angular_speed_rad_per_s": 0.0,
+        "joint_linear_ke": 100000.0,
+        "joint_angular_ke": 100000.0,
+        "joint_linear_kd": 0.0,
+        "joint_angular_kd": 0.0
+      },
+      "default_mean_angular_travel_rad": 0.06372154382967904,
+      "probe_mean_angular_travel_rad": 6.058324396110233e-06,
+      "maximum_body_origin_position_difference_m": 0.15778854069346035,
+      "original_test_final": "PASS",
+      "probe_report_sha256": "b656432a624ee4f0b2c2517d5540651f652c3b67cc42ce981293467f59998abd",
+      "motion_reduced_when_drive_or_friction_removed": true
+    },
+    "zero_friction_30": {
+      "physical_seconds": 0.3,
+      "applied_parameters": {
+        "material_scale": 1.0,
+        "lambda_scale": 1.0,
+        "damping_scale": 1.0,
+        "friction_override": 0.0,
+        "contact_damping_override": null,
+        "contact_stiffness_override": null,
+        "belt_speed_scale": 1.0,
+        "belt_angular_speed_rad_per_s": 0.41666666666666663,
+        "joint_linear_ke": 100000.0,
+        "joint_angular_ke": 100000.0,
+        "joint_linear_kd": 0.0,
+        "joint_angular_kd": 0.0
+      },
+      "default_mean_angular_travel_rad": 0.06372154382967904,
+      "probe_mean_angular_travel_rad": 0.00020211389112219727,
+      "maximum_body_origin_position_difference_m": 0.15799432685290613,
+      "original_test_final": "PASS",
+      "probe_report_sha256": "7b52fedecf0cc005eab133e61617c89191513aa21287a9d0be3478cdcf9e4348",
+      "motion_reduced_when_drive_or_friction_removed": true
+    }
+  },
+  "parameter_response_review": "PASS"
+}

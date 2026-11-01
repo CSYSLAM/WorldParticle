@@ -13,10 +13,12 @@ from .rigid_contact_scene import RigidContactScene
 from .unified_graph import build_topology
 
 
-def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_contact_export=False):
+def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_contact_export=False,prescribed_motion=False):
     if model.particle_count or model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):raise ValueError('General joint prototype currently requires rigid-only assets without tendons')
     if configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:raise ValueError('Persistent contact and external ownership have separate admission gates')
-    if np.any(model.body_flags.numpy()!=int(newton.BodyFlags.DYNAMIC)):raise ValueError('Prescribed/disabled body motion needs a separate kinematic path; inverse mass alone does not define ownership')
+    flags=model.body_flags.numpy()
+    if not prescribed_motion and np.any(flags!=int(newton.BodyFlags.DYNAMIC)):raise ValueError('Prescribed/disabled body motion needs a separate kinematic path; inverse mass alone does not define ownership')
+    if prescribed_motion and np.any(~np.isin(flags,[int(newton.BodyFlags.DYNAMIC),int(newton.BodyFlags.KINEMATIC)])):raise ValueError('Proxy/external body ownership has a separate admission gate')
     from .mimic_constraint import export_spec as export_mimic
     spec=export_spec(model,configuration,newton,device,allow_mimic=True)
     mimic=export_mimic(model,spec,newton,device)
@@ -33,6 +35,8 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu',*,native_
     metadata={'contract':'rigid_joint_contact_finite_v26','family':'mixed','official_demo':identifier,'dt':dt,'particle_count':0,'body_count':model.body_count,'contact_alpha':alpha,'friction_epsilon':configuration['friction_epsilon'],'solver_configuration':configuration,'contacts':'rigid_shape','body_position_representation':'com','cross_step_contact_history':False,'joint_history_contract':'single_axis_winding_v26','scope':'Experimental objective finite joint constitutive fixed point, stateless Coulomb contacts; source linear projection/damping approximation differs.'}
     if len(mimic.pairs):metadata['ideal_mimic_contract']='scalar_mass_tangent_v27'
     if native_contact_export:metadata['native_contact_export']='expanded_rigid_stateless_v29'
+    if prescribed_motion and np.any(flags==int(newton.BodyFlags.KINEMATIC)):
+        metadata['prescribed_pose_history']='accepted_com_pose_v30';values['body_flags']=flags.copy()
     return JointContactScene(values,metadata,spec,device,mimic_spec=mimic if len(mimic.pairs) else None)
 
 
@@ -40,6 +44,9 @@ class JointContactScene(RigidContactScene):
     def __init__(self,values,metadata,spec,device,*,mimic_spec=None):
         self.joint_spec=spec;self.mimic_spec=mimic_spec
         super().__init__(values,metadata,device)
+        if metadata.get('prescribed_pose_history'):
+            from .prescribed_motion import configure
+            configure(self)
 
     def joint_potential(self):
         s=self.joint_spec
@@ -47,7 +54,9 @@ class JointContactScene(RigidContactScene):
         structural=(linear&((s.stiffness[:,:3]+s.damping[:,:3]).sum(-1)>0))|(angular&((s.stiffness[:,3:]+s.damping[:,3:]).sum(-1)>0))
         drive=(s.drive_k+s.drive_d).sum(-1)>0
         limit=((s.limit_k>0)&((s.lower>-1e10)|(s.upper<1e10))).any(-1)
-        return torch.cat((structural&s.enabled,drive&s.enabled,limit&s.enabled))
+        enabled=s.enabled
+        if self.metadata.get('prescribed_pose_history'):enabled=enabled&self.movable[s.owners].any(-1)
+        return torch.cat((structural&enabled,drive&enabled,limit&enabled))
 
     def all_relations(self,contact_owners,contact_active):
         s=self.joint_spec;owners=torch.cat((contact_owners,s.owners.repeat(3,1)))
@@ -79,4 +88,8 @@ class JointContactScene(RigidContactScene):
     def initial_state(self,model,wp):
         state=super().initial_state(model,wp);previous=self.joint_spec.coordinate_offset[None,:,3]
         value=self.joint_coordinates(state,previous).axis[...,3]
-        return State(state.x,state.q,state.v,state.omega,{'joint_angle_prev':torch.where(self.joint_spec.angular_mode==1,value,0.)})
+        history={'joint_angle_prev':torch.where(self.joint_spec.angular_mode==1,value,0.)}
+        if self.metadata.get('prescribed_pose_history'):
+            from .prescribed_motion import initialize
+            history.update(initialize(self,state))
+        return State(state.x,state.q,state.v,state.omega,history)

@@ -1,5 +1,6 @@
 """Finite joint rows combined with the independent rigid contact residual."""
 import math
+from types import SimpleNamespace
 import torch
 from . import math3d as so3
 from .data import State
@@ -11,19 +12,24 @@ from .general_joint_rows import evaluate
 
 def begin(scene,start,candidates,dt):
     context=contact.begin(scene,start,candidates,dt)
-    if start.history is None or set(start.history)!={'joint_angle_prev'}:raise ValueError('Joint winding history is required and must be restored on restart')
+    from . import prescribed_motion as prescribed
+    expected={'joint_angle_prev'}|(prescribed.HISTORY_KEYS if prescribed.enabled(scene) else set())
+    if start.history is None or set(start.history)!=expected:raise ValueError('Complete joint/prescribed pose history is required and must be restored on restart')
     context.previous_angle=start.history['joint_angle_prev']
     if context.previous_angle.shape!=(len(start.x),len(scene.joint_spec.owners)) or not bool(torch.isfinite(context.previous_angle).all()):raise ValueError('Invalid committed joint winding history')
-    context.joint_start=scene.joint_coordinates(start,context.previous_angle)
+    context.material_start=prescribed.previous(scene,start) if prescribed.enabled(scene) else start
+    context.joint_start=scene.joint_coordinates(context.material_start,context.previous_angle)
     context.targets,context.target_rates,context.efforts=scene.joint_controls
     return context
 
 
 def joint_rows(scene,state,context,*,frozen_bound=None):
     current=scene.joint_coordinates(state,context.previous_angle)
-    result=evaluate(scene.joint_spec,current,context.joint_start,context.dt,context.targets,context.target_rates,frozen_bound=frozen_bound)
+    spec=scene.joint_spec
+    if scene.metadata.get('prescribed_pose_history'):spec=SimpleNamespace(**{**vars(spec),'enabled':spec.enabled&scene.movable[spec.owners].any(-1)})
+    result=evaluate(spec,current,context.joint_start,context.dt,context.targets,context.target_rates,frozen_bound=frozen_bound)
     # Scalar joint efforts perform virtual work in the same objective axes.
-    enabled=scene.joint_spec.enabled[None,:,None]
+    enabled=spec.enabled[None,:,None]
     effort=context.efforts*enabled
     result['pair_residual']=result['pair_residual']-torch.einsum('bjcsi,bjc->bjsi',current.axis_jacobian,effort)
     result['energy']=result['energy']-(effort*current.axis).sum(-1)
@@ -100,7 +106,7 @@ def acceptance_groups(scene,c,depth,travel,*,labels=False):
     return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
 
 
-def predictor_domain(scene,start,forecast,config):
+def predictor_domain(scene,start,forecast,config,*,dt=None):
     """Reserve enough single-axis angular travel for every bounded correction.
 
     Each body correction has angle <= trust_radius * relaxation. Summing
@@ -110,10 +116,16 @@ def predictor_domain(scene,start,forecast,config):
     ids=scene.joint_spec.owners;single=scene.joint_spec.angular_mode==1
     angle=so3.log(so3.multiply(forecast.q,so3.conjugate(start.q))).norm(dim=-1)
     bound=angle[:,ids].sum(-1)+scene.movable[ids].sum(-1)*config.get('unroll',4)*config.get('trust_radius',.1)*config.get('relaxation',.8)
+    prescribed_valid=torch.ones(len(start.x),device=start.x.device,dtype=torch.bool)
+    if scene.metadata.get('prescribed_pose_history'):
+        from .prescribed_motion import domain
+        _,prescribed_valid,turn=domain(scene,start,scene.metadata['dt'] if dt is None else dt)
+        full=angle.new_zeros(angle.shape).index_copy(1,scene.prescribed_ids,turn)
+        bound=bound+full[:,ids].sum(-1)
     if scene.mimic_spec is not None:
         # Reserve both bounded retractions for warm start and all K steps.
         bound=bound+scene.movable[ids].sum(-1)*.2*(config.get('unroll',4)+1)
-    return ((bound<torch.pi-1e-6)|~single).all(-1)&torch.isfinite(bound).all(-1)
+    return ((bound<torch.pi-1e-6)|~single).all(-1)&torch.isfinite(bound).all(-1)&prescribed_valid
 
 
 def tangent(scene,state):
@@ -141,4 +153,7 @@ def finish(scene,start,output,context,accepted):
     history={'joint_angle_prev':torch.where(accepted[:,None],committed,context.previous_angle)}
     velocity=torch.where(scene.movable[None,:,None],output.v,start.v)
     omega=torch.where(scene.movable[None,:,None],output.omega,start.omega)
+    if scene.metadata.get('prescribed_pose_history'):
+        from .prescribed_motion import commit
+        history,velocity,omega=commit(scene,start,output,context,accepted,history,velocity,omega)
     return State(output.x,output.q,velocity,omega,history)

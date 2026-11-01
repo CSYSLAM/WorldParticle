@@ -70,7 +70,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     valid,_=oracle.motion(start,forecast)
-    if physics is not None:valid=valid&physics.predictor_domain(scene,start,forecast,model.config)
+    if physics is not None:valid=valid&physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
     context=begin_rows(scene,start,scene.candidates,dt)
     current=start;feedback=torch.ones_like(start.x[...,0]);roots=torch.zeros_like(feedback,dtype=torch.bool)
     frozen=evaluate_rows(scene,current,start,context)

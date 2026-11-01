@@ -2,13 +2,14 @@
 
 import importlib
 import inspect
+from contextlib import nullcontext
 from pathlib import Path
 import sys
 
 NEWTON_ROOT=Path('/home/oem/code/engine/newton')
 
 
-def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False):
+def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False,host_scalar_compat=False):
     sys.path.insert(0,str(NEWTON_ROOT))
     import newton
     import newton.examples
@@ -52,7 +53,11 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
         for name in dir(cls):
             if not allow_capture and 'capture' in name and callable(getattr(cls,name)):
                 replaced.append((name,getattr(cls,name)));setattr(cls,name,no_capture)
-        example=cls(viewer,args)
+        context=nullcontext()
+        if host_scalar_compat:
+            from .host_scalar_compat import warp_host_scalars
+            context=warp_host_scalars(module,wp)
+        with context:example=cls(viewer,args)
         return example,configurations,vars(args)
     finally:
         newton.solvers.SolverVBD=original

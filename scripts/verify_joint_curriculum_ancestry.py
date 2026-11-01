@@ -10,8 +10,8 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29'}[args.stage]
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());training=json.loads((directory/'training.json').read_text());manifest=json.loads((directory/'data_manifest.json').read_text())
     path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/'shared_strict.pt'
     assert hashlib.sha256(path.read_bytes()).hexdigest()==frozen['checkpoint_sha256']

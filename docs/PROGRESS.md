@@ -2,7 +2,21 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**最新冻结候选实际训练18/51，剩余33项。** `checkpoints/shared_contact_observables_v29/shared_strict.pt`，SHA256 `c10c405a00742fad463f50a1cb9755ed12b85ed60636bf8eb0606ad9f6760aa6`。新增basic_conveyor_forces：13个动态body（含铰链）由原控制器读取新模型接触力并驱动搬运，不调用完整VBD预测或读取教师轨迹。
+**最新冻结候选实际训练19/51，剩余32项。** `checkpoints/shared_prescribed_v30/shared_strict.pt`，SHA256 `7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e`。新增basic_conveyor的正逆质量KINEMATIC旋转belt与18个动态物体；规定体不参与动态响应，上一接受位姿显式进入摩擦/阻尼，首次重基准和拒绝回滚均处理。原控制器和原生渲染保留，预测时0次完整VBD、0次教师轨迹读取。
+
+本轮9条受影响数据共同真实训练96次、选中96次，每条均有非零梯度；只改变33参数共享head，旧十项材料/杆的实际状态/历史预测逐比特继承。累计528条选中谱系样本，均衡分数0.999534190，不将微小开发改善解释为显著学习收益。训练、逐项清单及祖先审计在`reports/shared_prescribed_v30/`，全部51项继续保留。
+
+同一19项权重完成10项完整native任务，原断言全PASS。新旋转belt完整120帧/1200步/1.2秒，18个物体均沿驱动方向移动；末态平均行程0.38277rad，源0.38763rad。动态COM位置RMS差7.11mm只作诊断，不作为逐轨迹匹配门槛；同时间曲线和同相机图为`conveyor_behavior.png`、`conveyor_same_camera_1p2s.png`。原检查只约束有限和环带内位置，因此额外确认真实搬运，没有用冻结运动取得稳定。离线比较读取参考，与预测0教师读取分开报告。
+
+在相同0.3秒分别关闭带速或shape摩擦，平均角行程由默认0.06372rad降至0.00000606rad和0.000202rad，二者独立生效。统一原生窗口已执行30帧/300步，截图`live_conveyor_30.png`；此窗口短测没有执行原终态断言，完整120帧断言由上述native任务另行验证。入口`./run-constitutive-official.sh --demo basic.example_basic_conveyor --device cpu`，支持`--belt-speed-scale`、`--friction`、接触Ke及joint Ke/Kd；默认共享权重已升级19项。
+
+规定体零响应、约200N牵引、多圈7.2rad、相同外部命令下40+50步重启、过大跳变整步回滚均经CPU/CUDA验证；八种旧受影响native路径在接入前后逐比特一致。源资产只有两个FREE quaternion分量出现1.19e-7 host构造差异，恢复限定在FREE quaternion分量与1e-6内，其他坐标严格核对；非有限坐标明确拒绝。Newton tracked源码未修改。材料Dahl及严格解析cable的既有FAIL继续保留，不因本轮接触任务通过改写。
+
+**尚未完成物理实时和其余32项。** 新场景CPU1.2秒耗时约437秒，开窗0.3秒约105秒，不能称实时。20步cProfile显示主要开销在共享响应和粗空间重复小运算，18个动态分量均为单体；下一步优先批量处理完整六DOF单体空间，再继续一般软体/布料/杆接触、自接触、外部交换及全部demo训练。一般控制器时钟/状态保存也尚未完成。性能画像在`reports/prescribed_motion_v30/native_profile.json`，不是隔离基准或加速证明。
+
+以下18项及更早记录为历史阶段，以顶部19项状态为准。训练覆盖与每项完整行为验收继续分开。
+
+**18项阶段候选实际训练18/51，剩余33项。** `checkpoints/shared_contact_observables_v29/shared_strict.pt`，SHA256 `c10c405a00742fad463f50a1cb9755ed12b85ed60636bf8eb0606ad9f6760aa6`。新增basic_conveyor_forces：13个动态body（含铰链）由原控制器读取新模型接触力并驱动搬运，不调用完整VBD预测或读取教师轨迹。
 
 本轮8条受影响数据真实训练96次、选96次，每条选中12次且均有非零梯度。只改变33参数共享head，旧十项材料/杆实际预测逐比特继承；累计432条真实选中谱系样本，全部51项保留在清单中。均衡分数0.999969864，改善仍很小，不声称显著学习收益。审计位于 `reports/shared_contact_observables_v29/`。
 

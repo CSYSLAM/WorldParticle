@@ -1,0 +1,18 @@
+{
+  "status": "SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED",
+  "checkpoint_sha256": "7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e",
+  "parent_checkpoint_sha256": "c10c405a00742fad463f50a1cb9755ed12b85ed60636bf8eb0606ad9f6760aa6",
+  "current_selected_optimizer_updates": 96,
+  "current_completed_optimizer_updates": 96,
+  "selected_ancestor_and_current_samples": 528,
+  "current_trial_sampled_official_demos": 9,
+  "cumulative_active_trained_official_demos": 19,
+  "unchanged_non_head_model_tensors_bitexact": true,
+  "shared_head_parameter_change_norm": 0.001039877970869138,
+  "new_neural_parameters": 0,
+  "active_neural_parameters": 84139,
+  "old_model_config_changes": [],
+  "inherited_legacy_demos_with_executed_exact_predictions": 10,
+  "all_current_datasets_have_real_nonzero_gradients": true,
+  "scope": "Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate."
+}

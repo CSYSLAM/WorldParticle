@@ -20,7 +20,8 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');p.add_argument('--include-cradle',action='store_true');p.add_argument('--include-conveyor',action='store_true');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');p.add_argument('--include-cradle',action='store_true');p.add_argument('--include-conveyor',action='store_true');p.add_argument('--include-prescribed',action='store_true');args=p.parse_args()
+    if args.include_prescribed:args.include_conveyor=True
     if args.include_conveyor:args.include_cradle=True
     if args.include_cradle:args.include_mimic=True
     import numpy as np
@@ -31,13 +32,13 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_experiment import select,external_inputs,controlled_start,load_sample,loss,clip_gradient_norm_fp64
     from wp_vbd.rigid_contact_data import load_reference as load_contact,query
-    from wp_vbd.general_joint_data import load_reference as load_joint,set_controls
+    from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
-    stage='shared_contact_observables_v29' if args.include_conveyor else 'shared_joint_contacts_v28' if args.include_cradle else 'shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
-    parent_stage='shared_joint_contacts_v28' if args.include_conveyor else 'shared_mimic_v27' if args.include_cradle else 'shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
-    inherited_count=17 if args.include_conveyor else 16 if args.include_cradle else 15 if args.include_mimic else 14
+    stage='shared_prescribed_v30' if args.include_prescribed else 'shared_contact_observables_v29' if args.include_conveyor else 'shared_joint_contacts_v28' if args.include_cradle else 'shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
+    parent_stage='shared_contact_observables_v29' if args.include_prescribed else 'shared_joint_contacts_v28' if args.include_conveyor else 'shared_mimic_v27' if args.include_cradle else 'shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
+    inherited_count=18 if args.include_prescribed else 17 if args.include_conveyor else 16 if args.include_cradle else 15 if args.include_mimic else 14
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -59,11 +60,13 @@ def main():
     if args.include_mimic:filenames.append('mimic_default.npz')
     if args.include_cradle:filenames.append('newton_cradle_authored.npz')
     if args.include_conveyor:filenames.append('conveyor_forces_authored.npz')
+    if args.include_prescribed:filenames.append('conveyor_authored.npz')
     for filename in filenames:
-        joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
+        joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
         if filename=='newton_cradle_authored.npz':path=ROOT/'.local/general_joint_v28/newton_cradle_authored.npz'
         if filename=='conveyor_forces_authored.npz':path=ROOT/'.local/contact_observables_v29/conveyor_forces_authored.npz'
+        if filename=='conveyor_authored.npz':path=ROOT/'.local/prescribed_motion_v30/conveyor_authored.npz'
         scene,states=(load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
@@ -73,7 +76,9 @@ def main():
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD forbidden in shared curriculum predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     def advance(scene,state,states,index,joint):
-        if joint:set_controls(scene,states,index)
+        if joint:
+            set_controls(scene,states,index)
+            state=apply_prescribed_input(scene,state,states,index)
         query(scene,state,wp)
         return model(scene,state,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
     def validate():

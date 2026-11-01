@@ -1,0 +1,24 @@
+{
+  "status": "PROMOTED_FOR_INITIAL_NATIVE_DEMO_USE",
+  "checkpoint": "checkpoints/shared_prescribed_v30/shared_strict.pt",
+  "checkpoint_sha256": "7c88841cb3ba5d8a4058bb1a7f42228b6262d8d8ded287c9efcf5793edf64c4e",
+  "active_trained_official_demos": 19,
+  "target_official_demos": 51,
+  "remaining_official_demos": 32,
+  "same_weight_native_checks_pass": 10,
+  "approximate_transport_task": "PASS",
+  "separate_belt_speed_and_friction_probes": "PASS",
+  "live_native_steps": 300,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads_during_prediction": 0,
+  "evidence_sha256": {
+    "checkpoint.json": "54422b4ea69a17058ac2226b55ec97638f946724bdd0321218cff5a92842641c",
+    "weight_ancestry_audit.json": "0f452210c18a7753cfeb5bfc0cbcaa3efd33ff98c01afb5c829d1daeb45d18a1",
+    "affected_native_summary.json": "dfb9bd93c6b5ebf5bff6b9f9e77b05ddadaba0df3ff7a7b88551a6e5ae1f3b8a",
+    "conveyor_behavior.json": "2eab63d0dce1f2f150e9e8b9ace35d10dd3c459f537c0d79cb47c4ec5f6ea3c2",
+    "conveyor_same_camera_1p2s.json": "a4f7a96be2d865e5159422b1a252358a7e674c119808287205bd1f6464e9dba1",
+    "live_conveyor_30.json": "a7f79efd11d7944ecbe6aa06ebbf6a29a2a012f80d4e69c58facf17ee16a1163"
+  },
+  "post_launch_boundary_guard_validation": "reports/prescribed_motion_v30/final_boundary_check.json",
+  "scope": "Default research entrypoint promotion based on these actual tasks and approximate physical behavior. Does not certify all 19 full material tasks on this artifact, all 51 demos, held-out parameter generalization, arbitrary controller restart or realtime."
+}

@@ -26,7 +26,7 @@ def rows(scene,state,start,context):
     c=context.contacts;origin,q,skeleton,surface,raw=c.geometry(scene,state)
     if not len(c.owners):
         empty=raw;return {'residual':state.x.new_zeros(len(state.x),scene.n,6),'terms':[],'active':empty.bool(),'raw_depth':raw,'effective_depth':raw,'normal_load':empty,'tangent_residual':surface[:,:,0],'tangent_force':surface[:,:,0],'valid':empty.new_ones(empty.shape,dtype=torch.bool),'damping_active':empty}
-    previous_origin,previous_q,old_skeleton,old_surface,_=c.geometry(scene,start)
+    previous_origin,previous_q,old_skeleton,old_surface,_=c.geometry(scene,getattr(context,'material_start',start))
     alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*context.depth0)
     normal_load=c.material[None]*effective.clamp_min(0)
     # At the finite normal ALM fixed point lambda_n=K*C. Inserting it into
@@ -92,7 +92,7 @@ def merit(scene,state,start,tx,tq,context,frozen):
     dt=context.dt;c=context.contacts
     angle=so3.log(so3.multiply(so3.conjugate(state.q),tq))
     energy=.5*scene.mass[None]/dt**2*(state.x-tx).square().sum(-1)+.5*(angle*(scene.inertia@angle[...,None])[...,0]).sum(-1)/dt**2
-    _,_,skeleton,surface,raw=c.geometry(scene,state);_,_,old_skeleton,old_surface,_=c.geometry(scene,start)
+    _,_,skeleton,surface,raw=c.geometry(scene,state);_,_,old_skeleton,old_surface,_=c.geometry(scene,getattr(context,'material_start',start))
     alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*context.depth0)
     pair=.5*c.material[None]*effective.clamp_min(0).square()
     normal_displacement=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)
