@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "face_edge_results": [
+    {
+      "demo": "vbd.example_vbd_gripper_soft_triangle",
+      "active_rows": 2,
+      "gradient_merit_max_error": 1.7763568394002505e-15,
+      "sparse_metric_energy": 730268.4190562489,
+      "zero_material_force_metric_energy_exactly_zero": true,
+      "parameter_max_residual_changes": {
+        "stiffness": 7.141123282470113,
+        "damping": 5.322320523043491,
+        "friction": 6.383793458833385
+      }
+    },
+    {
+      "demo": "vbd.example_vbd_gripper_soft_grid",
+      "active_rows": 6,
+      "gradient_merit_max_error": 7.105427357601002e-15,
+      "sparse_metric_energy": 3500046.422886681,
+      "zero_material_force_metric_energy_exactly_zero": true,
+      "parameter_max_residual_changes": {
+        "stiffness": 29.63000708914459,
+        "damping": 14.106739781254191,
+        "friction": 47.72931657231115
+      }
+    }
+  ],
+  "vertex_result": {
+    "active_rows": 1,
+    "gradient_merit_max_error": 0.0,
+    "sparse_metric_energy": 3702.9889690990262,
+    "zero_material_force_metric_energy_exactly_zero": true,
+    "parameter_max_residual_changes": {
+      "stiffness": 9.139009366512713,
+      "damping": 1.1125673475786861,
+      "friction": 0.01123977237722639
+    }
+  },
+  "vertex_residual_difference": 0.0,
+  "vertex_metric_apply_difference": 0.0,
+  "vertex_merit_matches_existing_contract": true,
+  "new_optimizer_updates": 0,
+  "empty_contacts_have_zero_force_and_empty_metric": true,
+  "negative_inverse_mass_rejected": true,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "scripts/verify_surface_contact_rows.py": "14c4398a089c61009ad1a37c1411fa4a9f08edc93eb2bac0f0d9f50c19b2aa76",
+    "src/wp_vbd/contact_ports.py": "69ba02220ec81bb9c983fa5242e39e9fe631e87bf87113ba8adeedd2e80b71e3",
+    "src/wp_vbd/soft_surface_ports.py": "07afe0cb3371a00cfb59082aaa6d4f717ee634213a145c78d6dc78d2b590049b",
+    "src/wp_vbd/surface_contact_rows.py": "229c5c9db84c31e7647a7258aa9ac1ddf73deebd02fab8aad6b459a28b58e083"
+  },
+  "scope": "Analytic shape local constitutive assembly and derivative/metric checks. This adds no full mixed solver route, mesh force-eligibility filter, motion guard, gripper training or autonomous task acceptance."
+}

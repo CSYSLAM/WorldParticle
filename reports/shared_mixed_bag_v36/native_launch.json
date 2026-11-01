@@ -20,5 +20,14 @@
       "vbd.example_vbd_soft_rigid_mix_contact"
     ]
   },
-  "scope": "Launch provenance only. Check process state and terminal reports before reporting completion."
+  "scope": "Launch provenance only. Check process state and terminal reports before reporting completion.",
+  "urdf_native": {
+    "pid": 2751156,
+    "exec_session": 79260,
+    "device": "cpu",
+    "requested_frames": 600,
+    "report": "reports/shared_mixed_bag_v36/urdf_600.json",
+    "log": "/tmp/wp-v36-urdf-full-600.log",
+    "scope": "Actual new 22-demo checkpoint, all 100 worlds and 1300 bodies, complete six-second request; launch is not acceptance."
+  }
 }
