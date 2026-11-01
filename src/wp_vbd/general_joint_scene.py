@@ -1,7 +1,7 @@
 """Experimental rigid COM scene with structural/drive/limit graph rows.
 
 This separate admission path leaves the already trained contact adapter
-unchanged. ROD, particles, mimic, tendons and external ownership fail closed.
+unchanged. ROD, particles, tendons and external ownership fail closed.
 """
 import numpy as np
 import torch
@@ -16,7 +16,9 @@ from .unified_graph import build_topology
 def export_model(model,configuration,identifier,newton,dt,device='cpu'):
     if model.particle_count or model.spring_count or model.attachment_particle_body_count or getattr(model,'tendon_count',0):raise ValueError('General joint prototype currently requires rigid-only assets without tendons')
     if configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:raise ValueError('Persistent contact and external ownership have separate admission gates')
-    spec=export_spec(model,configuration,newton,device)
+    from .mimic_constraint import export_spec as export_mimic
+    spec=export_spec(model,configuration,newton,device,allow_mimic=True)
+    mimic=export_mimic(model,spec,newton,device)
     values={name:getattr(model,source).numpy().copy() for name,source in [('mass','body_mass'),('inertia','body_inertia'),('inverse_inertia','body_inv_inertia'),('body_com','body_com'),('rest_pose','body_q'),('inverse_mass','body_inv_mass'),('gravity','gravity')]}
     gravity=values['gravity'].reshape(-1,3)
     if len(gravity)!=1:raise ValueError('Packed multi-world state is not implemented')
@@ -28,12 +30,13 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu'):
     alpha=configuration.get('rigid_avbd_contact_alpha')
     if alpha is None:alpha=configuration.get('rigid_avbd_alpha') or 0.
     metadata={'contract':'rigid_joint_contact_finite_v26','family':'mixed','official_demo':identifier,'dt':dt,'particle_count':0,'body_count':model.body_count,'contact_alpha':alpha,'friction_epsilon':configuration['friction_epsilon'],'solver_configuration':configuration,'contacts':'rigid_shape','body_position_representation':'com','cross_step_contact_history':False,'joint_history_contract':'single_axis_winding_v26','scope':'Experimental objective finite joint constitutive fixed point, stateless Coulomb contacts; source linear projection/damping approximation differs.'}
-    return JointContactScene(values,metadata,spec,device)
+    if len(mimic.pairs):metadata['ideal_mimic_contract']='scalar_mass_tangent_v27'
+    return JointContactScene(values,metadata,spec,device,mimic_spec=mimic if len(mimic.pairs) else None)
 
 
 class JointContactScene(RigidContactScene):
-    def __init__(self,values,metadata,spec,device):
-        self.joint_spec=spec
+    def __init__(self,values,metadata,spec,device,*,mimic_spec=None):
+        self.joint_spec=spec;self.mimic_spec=mimic_spec
         super().__init__(values,metadata,device)
 
     def joint_potential(self):
@@ -48,6 +51,12 @@ class JointContactScene(RigidContactScene):
         s=self.joint_spec;owners=torch.cat((contact_owners,s.owners.repeat(3,1)))
         kinds=torch.cat((torch.full((len(contact_owners),),7,device=self.device,dtype=torch.long),torch.tensor([3,11,12],device=self.device).repeat_interleave(len(s.owners))))
         active=torch.cat((contact_active,self.joint_potential()))
+        if self.mimic_spec is not None:
+            from .mimic_constraint import relation
+            ids,enabled=relation(self)
+            owners=torch.cat((torch.nn.functional.pad(owners,(0,2),value=-1),ids))
+            kinds=torch.cat((kinds,torch.full((len(ids),),13,device=self.device,dtype=torch.long)))
+            active=torch.cat((active,enabled))
         return owners,kinds,active
 
     def update_graph(self,owners,active):
@@ -55,7 +64,7 @@ class JointContactScene(RigidContactScene):
         signature=(tuple(map(tuple,owners.tolist())),tuple(active.tolist()))
         if self._graph_signature==signature:return
         self._graph_signature=signature;self.topology_generation+=1
-        graph=build_topology(self.kind,self.movable,self.object_id,torch.nn.functional.pad(owners,(0,2),value=-1),kinds,potential_active=active,generation=self.topology_generation)
+        graph=build_topology(self.kind,self.movable,self.object_id,torch.nn.functional.pad(owners,(0,4-owners.shape[1]),value=-1),kinds,potential_active=active,generation=self.topology_generation)
         self.layout=graph.layout;self.layout.legacy_kind=torch.where(kinds==7,6,3)
         self.interaction_id=graph.interaction_id;self.interaction_entities=[torch.where(self.interaction_id==i)[0] for i in torch.unique(self.interaction_id).tolist()]
         for key in ('_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):

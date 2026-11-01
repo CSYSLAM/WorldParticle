@@ -20,7 +20,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--updates',type=int,default=96);p.add_argument('--validation-interval',type=int,default=48);p.add_argument('--learning-rate',type=float,default=1e-5);p.add_argument('--device',default='cpu');p.add_argument('--include-mimic',action='store_true');args=p.parse_args()
     import numpy as np
     import torch
     import warp as wp
@@ -33,15 +33,19 @@ def main():
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
-    directory=ROOT/'reports/shared_joints_v26';checkpoints=ROOT/'checkpoints/shared_joints_v26'
+    stage='shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
+    parent_stage='shared_joints_v26' if args.include_mimic else 'shared_legacy_suite_v25'
+    inherited_count=15 if args.include_mimic else 14
+    directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
+    directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
-    parent=ROOT/'checkpoints/shared_legacy_suite_v25/shared_strict.pt';parent_raw=parent.read_bytes();parent_sha=hashlib.sha256(parent_raw).hexdigest()
-    parent_frozen=json.loads((ROOT/'reports/shared_legacy_suite_v25/checkpoint.json').read_text());assert parent_frozen['checkpoint_sha256']==parent_sha and parent_frozen['trained_official_demo_count']==14
-    parent_report=json.loads((ROOT/'reports/shared_legacy_suite_v25/training.json').read_text());assert parent_report['status']=='TRAINING_COMPLETED' and parent_report['selected_step']==parent_frozen['selected_new_updates']
+    parent=ROOT/'checkpoints'/parent_stage/'shared_strict.pt';parent_raw=parent.read_bytes();parent_sha=hashlib.sha256(parent_raw).hexdigest()
+    parent_frozen=json.loads((ROOT/'reports'/parent_stage/'checkpoint.json').read_text());assert parent_frozen['checkpoint_sha256']==parent_sha and parent_frozen['trained_official_demo_count']==inherited_count
+    parent_report=json.loads((ROOT/'reports'/parent_stage/'training.json').read_text());assert parent_report['status']=='TRAINING_COMPLETED' and parent_report['selected_step']==parent_frozen['selected_new_updates']
     parent_stored=torch.load(parent,weights_only=True,map_location='cpu');assert parent_stored['sampled_updates']==parent_report['selected_checkpoint_sampled_updates']
-    initial=checkpoints/'architecture_probe.pt';initial_raw=initial.read_bytes();stored=torch.load(initial,weights_only=True,map_location='cpu')
-    assert stored['new_optimizer_updates']==0 and stored['parent_checkpoint_sha256']==parent_sha
-    config=copy.deepcopy(stored['config']);config.update(name='shared_joints_v26',report_dir=str(directory),checkpoint_dir=str(checkpoints),initialize_from=str(initial))
+    initial=parent if args.include_mimic else checkpoints/'architecture_probe.pt';initial_raw=initial.read_bytes();stored=torch.load(initial,weights_only=True,map_location='cpu')
+    if not args.include_mimic:assert stored['new_optimizer_updates']==0 and stored['parent_checkpoint_sha256']==parent_sha
+    config=copy.deepcopy(stored['config']);config.update(name=stage,report_dir=str(directory),checkpoint_dir=str(checkpoints),initialize_from=str(initial))
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
@@ -49,8 +53,11 @@ def main():
     assert sum(p.numel() for p in model.parameters() if p.requires_grad)==33
     optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=args.learning_rate,weight_decay=1e-4)
     episodes=[];rows=[]
-    for filename in ('rigid_contact_128.npz','balance_bird_authored.npz','domino_spiral_authored.npz','basic_shapes_authored.npz','basic_joints_authored.npz'):
-        joint=filename=='basic_joints_authored.npz';path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
+    filenames=['rigid_contact_128.npz','balance_bird_authored.npz','domino_spiral_authored.npz','basic_shapes_authored.npz','basic_joints_authored.npz']
+    if args.include_mimic:filenames.append('mimic_default.npz')
+    for filename in filenames:
+        joint=filename in ('basic_joints_authored.npz','mimic_default.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
+        if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
         scene,states=(load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
@@ -80,11 +87,11 @@ def main():
                         by_object.setdefault(str(obj),[]).append(float((1e4*position[:,mask].square()+100*angle[:,mask].square()).mean()))
                 for obj,values in by_object.items():metrics[label+'/'+obj]=sum(values)/len(values)
         model.train();return metrics
-    protocol={'status':'PASS','config':config,'current_optimization_scenes':rows,'parent_checkpoint_sha256':parent_sha,'initial_checkpoint_sha256':hashlib.sha256(initial_raw).hexdigest(),'parent_selected_training_report_sha256':hashlib.sha256((ROOT/'reports/shared_legacy_suite_v25/training.json').read_bytes()).hexdigest(),'inherited_training_evidence':parent_frozen['selected_checkpoint_datasets'],'inherited_demo_count':14,'trainable_parameters':33,'inheritance_rule':'Only coarse readout parameters change. Legacy kinds 0..6 outside finite-joint contract have gain one for every readout weight; all their other active parameters remain bitexact. All affected old rigid-contact datasets are replayed. Audit one actual step per inherited legacy demo after selecting weights.','selection':'First fully sampled trained candidate within unchanged per-object 5% caps and loss floor 1e-4, then minimize mean relative loss among eligible trained candidates. No exact-trajectory acceptance gate.','validation_scope':'Temporal suffix of default authored episodes, development only; no held-out material claim.','training_script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'command_line':sys.argv}
+    protocol={'status':'PASS','config':config,'current_optimization_scenes':rows,'parent_checkpoint_sha256':parent_sha,'initial_checkpoint_sha256':hashlib.sha256(initial_raw).hexdigest(),'parent_selected_training_report_sha256':hashlib.sha256((ROOT/'reports'/parent_stage/'training.json').read_bytes()).hexdigest(),'inherited_training_evidence':parent_frozen['selected_checkpoint_datasets'],'inherited_demo_count':inherited_count,'trainable_parameters':33,'inheritance_rule':'Only coarse readout parameters change. Legacy kinds 0..6 outside finite-joint contract have gain one for every readout weight; all their other active parameters remain bitexact. All affected old rigid-contact and joint datasets are replayed. Audit one actual step per inherited legacy demo after selecting weights.','selection':'First fully sampled trained candidate within unchanged per-object 5% caps and loss floor 1e-4, then minimize mean relative loss among eligible trained candidates. No exact-trajectory acceptance gate.','validation_scope':'Temporal suffix of default authored episodes, development only; no held-out material claim.','training_script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),'command_line':sys.argv}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
     frozen={n:v.clone() for n,v in model.state_dict().items() if not n.startswith('protected_response.coarse_response.')}
-    report={'status':'RUNNING','reference_validation':reference,'optimization_samples':samples,'history':history,'config':config,'current_stage_trainable_parameters':33,'inherited_active_training_demos':14,'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')}}
+    report={'status':'RUNNING','reference_validation':reference,'optimization_samples':samples,'history':history,'config':config,'current_stage_trainable_parameters':33,'inherited_active_training_demos':inherited_count,'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')}}
     def save(step,name):
         torch.save({'architecture':model.architecture_id,'config':config,'model':model.state_dict(),'step':step,'parent_checkpoint_sha256':parent_sha,'initial_checkpoint_sha256':hashlib.sha256(initial_raw).hexdigest(),'sampled_updates':counts.copy(),'data_manifest_sha256':hashlib.sha256((directory/'data_manifest.json').read_bytes()).hexdigest()},checkpoints/name)
     def progress(status,completed):
@@ -147,7 +154,7 @@ def main():
     for row in rows:
         key=row['dataset_id'];old=lineage.get(key,{'dataset':key,'updates':0,'official_demo':row['demo']})
         lineage[key]={**old,'ancestor_selected_updates':old['updates'],'current_selected_updates':selected_counts[key],'updates':old['updates']+selected_counts[key]}
-    demos=sorted({r['official_demo'] for r in lineage.values() if r['official_demo']});assert len(demos)==15
+    demos=sorted({r['official_demo'] for r in lineage.values() if r['official_demo']});assert len(demos)==inherited_count+1
     evidence={'status':'CANDIDATE_FROZEN_FOR_TASK_CHECKS','checkpoint':str(target.relative_to(ROOT)),'checkpoint_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'parent_checkpoint_sha256':parent_sha,'selected_new_updates':selected,'completed_current_trial_updates':args.updates,'trained_official_demo_count':len(demos),'trained_official_demos':demos,'current_stage_optimizer_datasets':selected_counts,'current_stage_nonzero_gradient_updates':nonzero,'selected_checkpoint_datasets':list(lineage.values()),'count_scope':'Cumulative real optimizer samples in selected active-weight ancestry plus this selected trial. Parent counts are never presented as new updates; data eligibility grants no count.','inherited_legacy_behavior_audit':audited,'frozen_active_parameters_bitexact':True,'trainable_parameter_names':[n for n,p in model.named_parameters() if p.requires_grad],'candidate_relative_validation_score':best,'all_object_validation_caps_passed':True,'full_vbd_prediction_calls':0,'scope':'One shared 84139-parameter model, same coarse head for contacts and finite joints. Newly sampled joint is now actually trained; complete native tasks, other 36 demos, self-contact, mixed external exchange and realtime remain separate gates.'}
     (directory/'checkpoint.json').write_text(json.dumps(evidence,indent=2)+'\n');print(json.dumps({k:evidence[k] for k in ('status','checkpoint_sha256','selected_new_updates','trained_official_demo_count','candidate_relative_validation_score')},indent=2),flush=True)
 

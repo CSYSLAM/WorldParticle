@@ -36,7 +36,10 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     used=torch.zeros_like(current.x[...,0])
     for alpha in alphas:
         candidate=move(scene,current,update,torch.full_like(used,alpha))
+        feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
+        if physics is not None:candidate,feasible=physics.retract(scene,candidate)
         motion_ok,_=oracle.motion(start,candidate)
+        motion_ok=motion_ok&feasible
         with torch.no_grad():value=energy(scene,candidate,start,tx,tq,context,frozen)
         if fast:
             new_group=value.new_zeros(value.shape).index_add(1,groups,value)
@@ -79,13 +82,17 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     iterations=[]
     for _ in range(model.config.get('unroll',4)):
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
+        tangent=None if physics is None else physics.tangent(scene,current)
+        if tangent is not None:residual=tangent.dual(residual);valid=valid&tangent.valid
         scene.update_graph(context.contacts.owners,contact['active'][0])
         blocks=metric.diagonal;white=w@blocks.detach()@w+torch.diag_embed((~scene.dof).to(w.dtype))[None]+1e-6*eye
         inverse=torch.linalg.inv_ex(white,check_errors=False);baseline=inverse.inverse.detach()
         physical=-(w@baseline@w@residual[...,None])[...,0];last_physical=physical
+        if tangent is not None:physical=tangent.primal(physical);last_physical=physical
         relation=encode_relations(scene,current,start,context,contact,feedback)
         response_residual=residual.detach() if model.config.get('frozen_residual_backward') and torch.is_grad_enabled() else residual
         update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+        if tangent is not None:update=tangent.primal(update);coarse_r=tangent.primal(coarse_r)
         valid=valid&ok&(inverse.info==0).all(-1)&contact['valid'].all(-1)
         extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1)
         radius=model.config.get('trust_radius',.1)
@@ -126,6 +133,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
+    if physics is not None:valid=valid&physics.valid_state(scene,result)
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']

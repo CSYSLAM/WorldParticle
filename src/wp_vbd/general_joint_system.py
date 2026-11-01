@@ -75,6 +75,17 @@ def relation_features(scene,state,start,context,result,feedback):
         rate=torch.zeros_like(value);rate[...,:6]=rates[group]*scale
         scalar=torch.stack((active[group][None].expand(b,-1).to(value.dtype),value.new_full((b,n),math.log(dt)),torch.log1p(mass)[None].expand(b,-1),scalar_feedback,torch.ones_like(scalar_feedback)),-1)
         features.append(torch.cat((value,parameter,rate,scalar),-1))
+    if scene.mimic_spec is not None:
+        from .mimic_constraint import rows as mimic_rows
+        m=mimic_rows(scene,state);s=scene.mimic_spec;r=len(s.pairs)
+        value=state.x.new_zeros(b,r,9);value[...,0]=m.value
+        value[...,1]=s.coefficients[:,0]*torch.where(s.linear[:,0],1/scene.length,1.)
+        coordinate_scale=torch.where(s.linear,1/scene.length,1.)
+        value[...,2]=s.coefficients[:,1]*coordinate_scale[:,0]/coordinate_scale[:,1]
+        value[...,3]=s.linear[:,0];value[...,4]=s.linear[:,1]&(s.coefficients[:,1]!=0);value[...,8]=1.
+        parameter=torch.zeros_like(value);rate=torch.zeros_like(value)
+        scalar=value.new_zeros(b,r,5);scalar[...,0]=m.enabled;scalar[...,1]=math.log(dt);scalar[...,4]=1.
+        features.append(torch.cat((value,parameter,rate,scalar),-1))
     return torch.cat((base,*features),1)
 
 
@@ -99,7 +110,29 @@ def predictor_domain(scene,start,forecast,config):
     ids=scene.joint_spec.owners;single=scene.joint_spec.angular_mode==1
     angle=so3.log(so3.multiply(forecast.q,so3.conjugate(start.q))).norm(dim=-1)
     bound=angle[:,ids].sum(-1)+scene.movable[ids].sum(-1)*config.get('unroll',4)*config.get('trust_radius',.1)*config.get('relaxation',.8)
+    if scene.mimic_spec is not None:
+        # Reserve both bounded retractions for warm start and all K steps.
+        bound=bound+scene.movable[ids].sum(-1)*.2*(config.get('unroll',4)+1)
     return ((bound<torch.pi-1e-6)|~single).all(-1)&torch.isfinite(bound).all(-1)
+
+
+def tangent(scene,state):
+    if scene.mimic_spec is None:return None
+    from .mimic_constraint import Tangent
+    return Tangent(scene,state)
+
+
+def retract(scene,state):
+    if scene.mimic_spec is None:return state,torch.ones(len(state.x),device=state.x.device,dtype=torch.bool)
+    from .mimic_constraint import retract as project
+    return project(scene,state)
+
+
+def valid_state(scene,state):
+    if scene.mimic_spec is None:return torch.ones(len(state.x),device=state.x.device,dtype=torch.bool)
+    from .mimic_constraint import rows as mimic_rows
+    current=mimic_rows(scene,state)
+    return current.valid.all(-1)&torch.isfinite(current.value).all(-1)&(current.value.abs()<=1e-9).all(-1)
 
 
 def finish(scene,start,output,context,accepted):

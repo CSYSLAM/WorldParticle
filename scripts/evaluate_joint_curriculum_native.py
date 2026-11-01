@@ -1,0 +1,45 @@
+"""Run full affected rigid/joint native tasks on one frozen shared artifact."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--stage',default='shared_mimic_v27');args=p.parse_args()
+    directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());checkpoint=ROOT/frozen['checkpoint']
+    assert hashlib.sha256(checkpoint.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
+    cases=[('rigid_300','run_rigid_contact_live.py','vbd.example_vbd_rigid_rigid_contact',300,[]),('basic_shapes_300','run_rigid_contact_live.py','basic.example_basic_shapes',300,[]),('bird_120','run_rigid_contact_live.py','contacts.example_balance_bird',120,[]),('domino_120','run_rigid_contact_live.py','contacts.example_domino_spiral',120,[]),('basic_joints_120','run_general_joint_live.py','basic.example_basic_joints',120,[]),('mimic_default_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,[]),('mimic_negative_360','run_general_joint_live.py','basic.example_basic_mimic_joint',360,['--pitch','-1.2'])]
+    environment={**os.environ,'CUDA_VISIBLE_DEVICES':'','OPENBLAS_NUM_THREADS':'1'};running=[];begin=time.monotonic()
+    for name,script,demo,frames,extra in cases:
+        path=directory/(name+'.json')
+        if path.exists():raise FileExistsError(path)
+        command=[sys.executable,'-u',str(ROOT/'scripts'/script),'--checkpoint',str(checkpoint),'--demo',demo,'--device','cpu','--headless','--frames',str(frames),'--test-final','--report',str(path),*extra]
+        log=(directory/(name+'.log')).open('w');process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,cwd=ROOT,env=environment)
+        running.append((name,process,log,path));print('started '+name,flush=True)
+    results=[]
+    while running:
+        pending=[]
+        for name,process,log,path in running:
+            if process.poll() is None:pending.append((name,process,log,path));continue
+            log.close();report=json.loads(path.read_text()) if path.exists() else {}
+            check=report.get('test_final',report.get('original_test_final'))
+            passed=process.returncode==0 and report.get('status')=='INFERENCE_EXECUTED' and check=='PASS'
+            assert report.get('checkpoint_sha256')==frozen['checkpoint_sha256']
+            assert report.get('full_vbd_calls',report.get('full_vbd_prediction_calls'))==0
+            assert report.get('trajectory_files_read',report.get('teacher_trajectory_reads'))==0
+            results.append({'name':name,'demo':report.get('demo'),'passed':passed,'frames':report.get('frames'),'physical_substeps':report.get('physical_substeps'),'physical_seconds':report.get('physical_seconds'),'original_test_final':check,'failure':report.get('failure')})
+            print('completed '+name+' '+str(passed),flush=True)
+        running=pending
+        if running:time.sleep(5)
+    result={'status':'ALL_AFFECTED_NATIVE_TASKS_PASS' if all(r['passed'] for r in results) else 'NATIVE_TASK_FAILURE','checkpoint_sha256':frozen['checkpoint_sha256'],'actual_trained_official_demos':frozen['trained_official_demo_count'],'cases':results,'seconds':time.monotonic()-begin,'full_vbd_prediction_calls':0,'teacher_trajectory_reads_during_prediction':0,'timing_conditions':'Concurrent single-thread CPU native tasks alongside serial GPU material task. No isolated performance benchmark.','scope':'Requested native tasks on the same trained weights; negative pitch is an additional parameter probe. Does not certify all 51, general D6 mimic or realtime.'}
+    (directory/'affected_native_summary.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2),flush=True)
+    if result['status']!='ALL_AFFECTED_NATIVE_TASKS_PASS':sys.exit(1)
+
+
+if __name__=='__main__':main()

@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "infeasible_zero_motion_state_rejected": true,
+  "native_state_history_and_steps_unchanged": true,
+  "accepted_diagnostic": false,
+  "full_vbd_prediction_calls": 0,
+  "new_training_admissions": 0
+}

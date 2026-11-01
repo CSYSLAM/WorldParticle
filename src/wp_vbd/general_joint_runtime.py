@@ -26,12 +26,17 @@ class JointExampleSolver(ContactExampleSolver):
         gravity=self.wp.to_torch(self.source_model.gravity).reshape(-1,3)
         if len(gravity)!=1 or not bool(torch.isfinite(gravity).all()):raise ValueError('Invalid single-world gravity')
         self.scene.gravity=gravity[0].double();self.scene.values['gravity']=self.scene.gravity
-        spec=export_spec(self.source_model,self.configuration,self.newton,str(self.scene.device))
+        spec=export_spec(self.source_model,self.configuration,self.newton,str(self.scene.device),allow_mimic=self.scene.mimic_spec is not None)
         # A topology/frame/axis mutation needs a new asset initialization;
         # retaining an angle measured in another coordinate would be wrong.
         for key in ('owners','frames','angular_mode','linear_axes','angular_axes','coordinate_offset','rest_parent','rest_child'):
             if not torch.equal(getattr(spec,key),getattr(self.scene.joint_spec,key)):raise ValueError(f'Joint coordinate property {key} changed; rebuild the scene/history')
         self.scene.joint_spec=spec
+        if self.scene.mimic_spec is not None:
+            from .mimic_constraint import export_spec as export_mimic
+            mimic=export_mimic(self.source_model,spec,self.newton,str(self.scene.device))
+            if not torch.equal(mimic.pairs,self.scene.mimic_spec.pairs):raise ValueError('Mimic ownership changed; rebuild the scene')
+            self.scene.mimic_spec=mimic
         self.scene.joint_controls=read_controls(spec,control)
 
     @torch.no_grad()

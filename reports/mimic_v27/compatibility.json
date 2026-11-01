@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "dataset": "rigid_contact_128.npz",
+      "index": 160,
+      "state_and_history_bitexact": true
+    },
+    {
+      "dataset": "balance_bird_authored.npz",
+      "index": 160,
+      "state_and_history_bitexact": true
+    },
+    {
+      "dataset": "domino_spiral_authored.npz",
+      "index": 600,
+      "state_and_history_bitexact": true
+    },
+    {
+      "dataset": "basic_shapes_authored.npz",
+      "index": 160,
+      "state_and_history_bitexact": true
+    },
+    {
+      "dataset": "basic_joints_authored.npz",
+      "index": 160,
+      "state_and_history_bitexact": true
+    }
+  ],
+  "parent_commit": "68db018",
+  "original_loop_sha256": "8ebc2eff1cb064b236be47d0c3bcd346374d57dfa1de9ed427f82ad247c20fa0",
+  "original_joint_physics_sha256": "03a2afb6cd52b252a955c28b110bbbc5aaa9b18f65775fe54cab683f3538d45a",
+  "current_loop_sha256": "057c5d46158a1970c8af62f4e156a0e1691ce4e2117d60a127a27f0e46efa467",
+  "full_vbd_prediction_calls": 0,
+  "scope": "One actual snapshot per affected old contract under identical 15-demo weights. Default material/rod solver paths are not modified. Does not claim new training or complete native tasks."
+}

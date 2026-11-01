@@ -11,7 +11,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 RIGID_CONTACT_DEMOS=('vbd.example_vbd_rigid_rigid_contact','contacts.example_balance_bird','contacts.example_domino_spiral','basic.example_basic_shapes')
-GENERAL_JOINT_DEMOS=('basic.example_basic_joints',)
+GENERAL_JOINT_DEMOS=('basic.example_basic_joints','basic.example_basic_mimic_joint')
 RIGID_BACKENDS=(*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS)
 
 
@@ -20,12 +20,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',choices=(*ADMITTED,*RIGID_CONTACT_DEMOS,*GENERAL_JOINT_DEMOS),default='softbody.example_softbody_hanging');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_cycle_v10/shared_strict.pt');p.add_argument('--frames',type=int);p.add_argument('--headless',action='store_true');p.add_argument('--material-scale',type=float,default=1.);p.add_argument('--lambda-scale',type=float,default=1.);p.add_argument('--damping-scale',type=float,default=1.);p.add_argument('--friction',type=float);p.add_argument('--report',type=Path);p.add_argument('--test-final',action='store_true');p.add_argument('--screenshot',type=Path)
     for name,unit in [('joint-linear-ke','N/m'),('joint-angular-ke','Nm/rad'),('joint-linear-kd','Ns/m'),('joint-angular-kd','Nms/rad')]:p.add_argument('--'+name,type=float,help='Absolute finite joint material override in '+unit)
     p.add_argument('--contact-damping',type=float,help='Absolute shape kd override for the rigid-contact research backend')
+    p.add_argument('--pitch',type=float,help='Lead-screw pitch in m/revolution for basic_mimic_joint')
     p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference supports the rigid contact/joint research backends')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
+    if a.pitch is not None and a.demo!='basic.example_basic_mimic_joint':p.error('--pitch requires the lead-screw mimic demo')
     if a.trajectory_output and not a.headless:p.error('--trajectory-output currently requires headless inference without parameter resets')
     if a.trajectory_output and a.trajectory_output.exists():raise FileExistsError('Diagnostic trajectories are immutable')
     if a.device=='cpu' and a.demo not in RIGID_BACKENDS:p.error('--device cpu currently requires a rigid contact/joint research backend')
@@ -39,7 +41,9 @@ def main():
     if a.demo in RIGID_BACKENDS:
         implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('rigid_contact*.py')})
         implementation['rigid_collision.py']=hashlib.sha256((ROOT/'src/wp_vbd/rigid_collision.py').read_bytes()).hexdigest()
-    if a.demo in GENERAL_JOINT_DEMOS:implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('general_joint*.py')})
+    if a.demo in GENERAL_JOINT_DEMOS:
+        implementation.update({path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('general_joint*.py')})
+        implementation['mimic_constraint.py']=hashlib.sha256((ROOT/'src/wp_vbd/mimic_constraint.py').read_bytes()).hexdigest()
     import numpy as np
     import torch
     import warp as wp
@@ -64,6 +68,13 @@ def main():
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(a.device)
     viewer=newton.viewer.ViewerNull(num_frames=a.frames or 120) if a.headless else newton.viewer.ViewerGL(width=1920,height=1080,vsync=False)
     if not a.headless:viewer.renderer.set_title('WorldParticle | '+('physical vector subspace' if a.physical_vector else 'physical ablation' if a.disable_learning else 'shared inference')+' | '+a.demo)
+    if not a.headless and a.demo=='basic.example_basic_mimic_joint':
+        # Leave room for the mechanism; the native plots remain expandable.
+        logger=viewer._plot_logger;draw_plots=logger.draw
+        def compact_plots(ui):
+            if logger._scalar_buffers or logger._array_buffers:ui.imgui.set_next_window_collapsed(True,ui.imgui.Cond_.once)
+            draw_plots(ui)
+        logger.draw=compact_plots
     original_init=newton.solvers.SolverVBD.__init__;original_step=newton.solvers.SolverVBD.step
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD is forbidden in learned inference')
     def build_live(scale,friction,lambda_scale=1.,damping_scale=1.):
@@ -72,7 +83,8 @@ def main():
         # Restore signatures for constructor argument introspection. The
         # helper substitutes InferenceOnly before constructing the Example.
         newton.solvers.SolverVBD.__init__=original_init;newton.solvers.SolverVBD.step=original_step
-        try:fresh,solvers,_=make_example(a.demo,reference=False,viewer=viewer)
+        arguments=('--pitch',str(a.pitch)) if a.pitch is not None else ()
+        try:fresh,solvers,_=make_example(a.demo,reference=False,viewer=viewer,arguments=arguments)
         finally:newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
         for name in ('tet_materials','tri_materials','edge_bending_properties'):
             array=getattr(fresh.model,name,None)
@@ -159,15 +171,21 @@ def main():
     pending_contact_damping=a.contact_damping if a.contact_damping is not None else 0.
     friction_override_requested=a.friction is not None;contact_damping_override_requested=a.contact_damping is not None
     pending_joint={name:solver.scene.metadata['solver_configuration']['rigid_'+name] for name in joint_overrides} if a.demo in GENERAL_JOINT_DEMOS else {}
+    pending_pitch=getattr(example,'pitch',0.)
     joint_override_requested={name:value is not None for name,value in joint_overrides.items()}
     if not a.headless:
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/official-viewer.ini'))
         def ui(imgui):
-            nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,pending_contact_damping,friction_override_requested,contact_damping_override_requested,needs_reset
+            nonlocal pending_scale,pending_friction,pending_lambda,pending_damping,pending_contact_damping,pending_pitch,friction_override_requested,contact_damping_override_requested,needs_reset
             imgui.text('Physical vector subspace' if a.physical_vector else 'Physical ablation: neural response disabled' if a.disable_learning else 'Shared learned inference')
             imgui.text_wrapped(a.demo)
             imgui.text(f'Physical time: {example.sim_time:.3f} s; substeps: {solver.steps}')
             imgui.text(f'Authored h: {example.sim_dt:g}')
+            if a.demo=='basic.example_basic_mimic_joint':
+                imgui.set_next_item_width(260)
+                _,pending_pitch=imgui.input_float('Screw pitch [m/rev]',pending_pitch,.1,0.,'%.3f')
+                imgui.text(f'Nut travel: {example.nut_travel:.3f} m')
+                imgui.text(f'Screw angle: {example.screw_angle:.3f} rad')
             imgui.set_next_item_width(260)
             _,pending_scale=imgui.input_float('Contact stiffness scale' if a.demo in RIGID_CONTACT_DEMOS else 'Joint stiffness scale' if a.demo in GENERAL_JOINT_DEMOS else 'Material scale',pending_scale,.05,0.,'%.3f')
             if a.demo in GENERAL_JOINT_DEMOS:
@@ -197,6 +215,7 @@ def main():
             if needs_reset:
                 try:
                     if contact_damping_override_requested:a.contact_damping=pending_contact_damping
+                    if a.demo=='basic.example_basic_mimic_joint':a.pitch=pending_pitch
                     for name,requested in joint_override_requested.items():
                         if requested:setattr(a,name,pending_joint[name])
                     example,solver=build_live(pending_scale,pending_friction if friction_override_requested and len(solver.scene.site_mu) else None,pending_lambda,pending_damping);failure=None;resets+=1
@@ -252,9 +271,13 @@ def main():
         report['contact_damping_override']=example.applied_material_parameters.get('contact_damping_override')
         report['contact_safety']='Expanded collision detection with a bounded surface-motion envelope; finite material penetration remains allowed. No global nonpenetration or CCD certificate.'
     if a.demo in GENERAL_JOINT_DEMOS:
-        report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get('basic_joints_train_default',0)
+        label='mimic_default.npz_train_default' if a.demo=='basic.example_basic_mimic_joint' else 'basic_joints_train_default'
+        report['joint_training_samples_in_selected_trial']=stored.get('sampled_updates',{}).get(label,0)
         report['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if report['joint_training_samples_in_selected_trial'] else 'UNTRAINED_JOINT_TRANSFER'
         report['joint_history_contract']=solver.scene.metadata['joint_history_contract'];report['joint_angle_prev']=solver.history['joint_angle_prev'].cpu().tolist();report['collision_queries']=solver.oracle.queries
+        if a.demo=='basic.example_basic_mimic_joint':
+            report['ideal_mimic_contract']=solver.scene.metadata['ideal_mimic_contract']
+            report['mimic_task']={name:getattr(example,name) for name in ('pitch','coupling_ratio','max_abs_screw_angle','max_abs_coupling_error','screw_angle','nut_travel')}
     report['response_mode']='physical_vector' if a.physical_vector else 'physical' if a.disable_learning else 'learned_without_hierarchy' if a.disable_hierarchy else 'learned'
     active_model=model.protected_response if model.config.get('protected_learning') else model
     report['active_neural_parameters']=sum(parameter.numel() for parameter in active_model.parameters()) if not (a.disable_learning or a.physical_vector) else 0

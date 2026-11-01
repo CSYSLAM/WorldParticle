@@ -2,7 +2,21 @@
 
 总研究目标以 [v4.1 方案](plans/WorldParticle_VBD_Replacement_Plan_v4.1.md) 为准；跨类型共享模型等目标不变。用户已将初版完成明确为 [相关 VBD demo 的新模型推理效果验收](acceptance_v1.md)，严格研究指标保留为后续正式验收。状态更新时间：2026-11-01。
 
-**最新冻结候选累计实际训练15/51，剩余36项。** 文件 `checkpoints/shared_joints_v26/shared_strict.pt`，SHA256 `ff3a009f568ee5093631a8df0737cbcc1dbec52e7be3dfdf95394e278b19e320`。同一84139活跃参数模型的共享粗响应扩展到有限关节契约，新增0个神经参数；96次校准选48次，当前5条关节/接触数据均实际采样并有非零梯度，所有对象5%回归上限通过，均衡分数0.999999052，改善很小。
+**最新冻结候选实际训练16/51，剩余35项。** `checkpoints/shared_mimic_v27/shared_strict.pt`，SHA256 `404582fa2d0bb96538a31dd0ae68525710ac7bdb004923565b2e555929a9ded9`。在同一84139活跃参数模型中加入理想mimic的双侧质量切向响应PBPᵀ，使用既有四body关系MIMIC=13，无新增神经参数或每demo网络。单轴PRISMATIC/REVOLUTE先开放，D6 mimic和超过6行的耦合组明确拒绝。
+
+本轮6条受影响数据（旧4接触、basic_joints、新丝杠）真实训练96次、选48次，每条选中8次且有非零梯度。只有共享head的33参数改变；旧10项材料/杆预测逐比特保留。审计累计288条选中训练谱系样本，逐项清单保留全部51项。均衡分数0.999991594，改善很小，不声称显著学习收益；证据在 `reports/shared_mimic_v27/{checkpoint,weight_ancestry_audit,registry}.json`。
+
+同一冻结权重完成七项原生完整运行：四个刚体任务、basic_joints 1.2秒、默认和负螺距丝杠各6秒，全部原断言PASS；预测时0次完整VBD、0次教师轨迹读取。默认丝杠行程RMS差约2.07mm（参考峰值0.46%），运动反向与螺距联动清楚，开发比较图为 `reports/shared_mimic_v27/mimic_behavior.png`；不将其变成逐帧相同的验收门槛或学习收益证明。
+
+真实窗口30帧已执行，截图 `reports/shared_mimic_v27/live_compact_30.png`。入口 `./run-constitutive-official.sh --demo basic.example_basic_mimic_joint --device cpu`，可加 `--pitch -1.2`；面板支持螺距、带单位Ke/Kd、摩擦及重置，图表默认折叠，保留原生控制/渲染。当前仍低于物理实时。
+
+理想约束新发现并修复一个边界问题：零驱动力但offset冲突时，数值根曾旁路可行性检查；保留 `reports/mimic_v27/feasibility_before.json` 的FAIL，修复后同例拒绝且pose/速度/历史/步数全部不提交。修复后的两种螺距完整6秒再次PASS。局部导数、坐标变换、重复owner交叉项、半正定、正负/零倍率与不一致秩亏拒绝通过；旧五种受影响契约各一帧在加mimic前后逐比特一致。
+
+下一项Newton cradle已用该权重完成2秒/1200步迁移运行，原断言PASS，五球运动/能量传递开发曲线接近原参考；数据已校验但尚未进入选中训练，因此仍只计16项。准备证据在 `reports/joint_contact_v28/`，不把数据准备或迁移运行计成第17项。
+
+以下保留15项阶段及更早记录，以顶部16项状态为准。
+
+**15项阶段候选累计实际训练15/51，剩余36项。** 文件 `checkpoints/shared_joints_v26/shared_strict.pt`，SHA256 `ff3a009f568ee5093631a8df0737cbcc1dbec52e7be3dfdf95394e278b19e320`。同一84139活跃参数模型的共享粗响应扩展到有限关节契约，新增0个神经参数；96次校准选48次，当前5条关节/接触数据均实际采样并有非零梯度，所有对象5%回归上限通过，均衡分数0.999999052，改善很小。
 
 本轮只改33参数共享粗读出，旧十项材料/rod契约的增益对任意该head权重恒为1，其他模型参数逐比特继承，并逐demo执行当前状态/历史预测确认完全一致。所有受影响的旧4个刚体接触场景都重新参与训练与验证；累计15项来自已冻结且仍活跃的父权重训练谱系和本轮真实样本，不来自trace准备状态。本轮选中48次、加父选中192次合计240条样本，明确区别于本轮全部96次；审计在 `reports/shared_joints_v26/weight_ancestry_audit.json`，逐项51清单在该目录 `registry.json`。
 
@@ -44,7 +58,7 @@ v20基线结果见[统一层次主干](architecture_v5_unified.md)及 `reports/s
 | P1 | RUNNING | 五类混合场景的有限弹性/平面摩擦契约、参数数据、64/128 教师对照已完成；默认 ALM/历史/完整清单未完成 |
 | P2 | RUNNING | 惯性/材料/joint/rod/接触/跨类型附件残差、耦合 6×6 块与新学习响应已接通；完整关节和历史未覆盖 |
 | P3 | RUNNING | tet 前缀防反转、节点和旋转 BOX/CAPSULE 平面路径通过受限检查；一般接触/自接触 DAT 未完成 |
-| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖15/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
+| P4 | RUNNING | 四类tokenizer、材料/关系FiLM、层次super-token、全分辨率旁路和共享接触/有限关节粗响应已接入统一网络；冻结训练谱系覆盖16/51项及五类混合回放。正式结构定型及其余算子/训练未完成 |
 | P5 | NOT_STARTED | 已有新结构设计与算子探针；未满足正式结构定型入口 |
 | P6 | NOT_STARTED | 独立长期推进 |
 | P7 | NOT_STARTED | 固定范围内刚体/关节完整行为 |

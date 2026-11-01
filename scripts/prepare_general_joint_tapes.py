@@ -1,4 +1,5 @@
 """Convert complete authored joint tapes into explicit COM/history/control inputs."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -15,8 +16,11 @@ def main():
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import read_tape
     from wp_vbd.general_joint_scene import export_model
-    identifier='basic.example_basic_joints';tape=ROOT/'.local/official_substeps_v1'/identifier
-    out=ROOT/'.local/general_joint_v26/basic_joints_authored.npz';reports=ROOT/'reports/general_joint_rows_v24';report=reports/'tape_admission.json'
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--demo',choices=('basic.example_basic_joints','contacts.example_newton_cradle'),default='basic.example_basic_joints');args=parser.parse_args()
+    identifier=args.demo;tape=ROOT/'.local/official_substeps_v1'/identifier
+    cradle=identifier=='contacts.example_newton_cradle'
+    out=ROOT/('.local/general_joint_v28/newton_cradle_authored.npz' if cradle else '.local/general_joint_v26/basic_joints_authored.npz')
+    reports=ROOT/('reports/joint_contact_v28' if cradle else 'reports/general_joint_rows_v24');reports.mkdir(parents=True,exist_ok=True);report=reports/'tape_admission.json'
     if out.exists() or report.exists():raise FileExistsError('Keep joint tape admission immutable')
     manifest_path=tape/'manifest.json';manifest=json.loads(manifest_path.read_text());assert manifest['status']=='PHYSICAL_SUBSTEP_TRACE_READY' and manifest['vbd_instances']==1 and manifest['source_sha']=='25298aea1691e060c86f95e8d2b773c898c006d3'
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu');torch.set_num_threads(1)

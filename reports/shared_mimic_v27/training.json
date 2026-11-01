@@ -1,0 +1,1087 @@
+{
+  "status": "TRAINING_COMPLETED",
+  "reference_validation": {
+    "rigid_contact_train_default/0": 2.316876206441885e-08,
+    "rigid_contact_train_default/1": 5.255312943814547e-11,
+    "rigid_contact_train_default/2": 1.0639399604776191e-12,
+    "rigid_contact_train_default/3": 1.5633580656667838e-12,
+    "rigid_contact_train_default/4": 1.2111638343270568e-12,
+    "rigid_contact_train_default/5": 2.021495216856052e-11,
+    "balance_bird_train_default/0": 5.622986738108325e-08,
+    "domino_spiral_train_default/0": 3.074822756926356e-07,
+    "domino_spiral_train_default/1": 2.386402233189043e-07,
+    "domino_spiral_train_default/2": 2.0793421373257846e-07,
+    "domino_spiral_train_default/3": 4.090326729657548e-07,
+    "domino_spiral_train_default/4": 4.334953197814039e-07,
+    "domino_spiral_train_default/5": 4.6970587913358474e-07,
+    "domino_spiral_train_default/6": 4.006182588066687e-07,
+    "domino_spiral_train_default/7": 7.028867162135777e-07,
+    "domino_spiral_train_default/8": 5.1185370673364e-07,
+    "domino_spiral_train_default/9": 7.007822280516489e-07,
+    "domino_spiral_train_default/10": 8.769977574643843e-07,
+    "domino_spiral_train_default/11": 2.251902349771777e-06,
+    "domino_spiral_train_default/12": 4.5159678121212775e-06,
+    "domino_spiral_train_default/13": 2.718365718035005e-06,
+    "domino_spiral_train_default/14": 1.0911779839961166e-06,
+    "domino_spiral_train_default/15": 6.364664198684177e-07,
+    "domino_spiral_train_default/16": 8.683056302219476e-06,
+    "domino_spiral_train_default/17": 3.8440113116090233e-07,
+    "domino_spiral_train_default/18": 1.1531498256177013e-07,
+    "domino_spiral_train_default/19": 6.834669900731367e-08,
+    "domino_spiral_train_default/20": 4.801085701496722e-08,
+    "domino_spiral_train_default/21": 6.503088273187342e-11,
+    "domino_spiral_train_default/22": 2.1218503614800963e-11,
+    "domino_spiral_train_default/23": 4.000782505849799e-11,
+    "domino_spiral_train_default/24": 3.051874305424078e-11,
+    "domino_spiral_train_default/25": 3.2580717870499556e-11,
+    "domino_spiral_train_default/26": 4.4297004388185605e-12,
+    "domino_spiral_train_default/27": 6.827796368325925e-11,
+    "domino_spiral_train_default/28": 2.3715136049258373e-11,
+    "domino_spiral_train_default/29": 1.7193281581208445e-11,
+    "basic_shapes_train_default/0": 4.339290005877695e-12,
+    "basic_shapes_train_default/1": 6.561358336301681e-11,
+    "basic_shapes_train_default/2": 4.997380345241231e-12,
+    "basic_shapes_train_default/3": 1.733976913335056e-11,
+    "basic_shapes_train_default/4": 1.3199264855804601e-09,
+    "basic_shapes_train_default/5": 1.5842330548241975e-09,
+    "basic_shapes_train_default/6": 3.6374698878644384e-09,
+    "basic_joints_train_default/1": 6.400932627675587e-12,
+    "basic_joints_train_default/3": 1.2465598927022e-12,
+    "basic_joints_train_default/5": 5.459380581790374e-12,
+    "mimic_default.npz_train_default/0": 3.167420871861636e-05,
+    "mimic_default.npz_train_default/1": 1.5972558835544906e-05
+  },
+  "optimization_samples": [
+    {
+      "update": 1,
+      "dataset": "rigid_contact_train_default",
+      "index": 854,
+      "loss": 7.10820482688549e-07,
+      "gradient_norm": 1.8834617261805446e-06
+    },
+    {
+      "update": 2,
+      "dataset": "balance_bird_train_default",
+      "index": 193,
+      "loss": 5.2190993703022875e-05,
+      "gradient_norm": 0.01011354962286548
+    },
+    {
+      "update": 3,
+      "dataset": "domino_spiral_train_default",
+      "index": 218,
+      "loss": 8.296712246407328e-07,
+      "gradient_norm": 1.9041760628882063e-05
+    },
+    {
+      "update": 4,
+      "dataset": "basic_shapes_train_default",
+      "index": 301,
+      "loss": 1.5710345208978682e-07,
+      "gradient_norm": 4.229327820719903e-06
+    },
+    {
+      "update": 5,
+      "dataset": "basic_joints_train_default",
+      "index": 161,
+      "loss": 3.724187364513261e-09,
+      "gradient_norm": 8.021219974021632e-07
+    },
+    {
+      "update": 6,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 188,
+      "loss": 2.0942331684738343e-10,
+      "gradient_norm": 7.939384626310441e-11
+    },
+    {
+      "update": 7,
+      "dataset": "rigid_contact_train_default",
+      "index": 144,
+      "loss": 8.11315489467391e-05,
+      "gradient_norm": 0.0020535856239271228
+    },
+    {
+      "update": 8,
+      "dataset": "balance_bird_train_default",
+      "index": 151,
+      "loss": 6.742165968108313e-08,
+      "gradient_norm": 0.0002686842498325664
+    },
+    {
+      "update": 9,
+      "dataset": "domino_spiral_train_default",
+      "index": 324,
+      "loss": 8.442504668950228e-06,
+      "gradient_norm": 0.00013599410573373753
+    },
+    {
+      "update": 10,
+      "dataset": "basic_shapes_train_default",
+      "index": 240,
+      "loss": 1.2388018157160953e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 11,
+      "dataset": "basic_joints_train_default",
+      "index": 437,
+      "loss": 1.1438053608405507e-08,
+      "gradient_norm": 1.0448114170779829e-05
+    },
+    {
+      "update": 12,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 116,
+      "loss": 9.14242978255676e-07,
+      "gradient_norm": 4.0264451796863843e-07
+    },
+    {
+      "update": 13,
+      "dataset": "rigid_contact_train_default",
+      "index": 245,
+      "loss": 5.367606803973892e-07,
+      "gradient_norm": 5.600345414746876e-06
+    },
+    {
+      "update": 14,
+      "dataset": "balance_bird_train_default",
+      "index": 557,
+      "loss": 2.831492016930233e-06,
+      "gradient_norm": 0.0014391395109274346
+    },
+    {
+      "update": 15,
+      "dataset": "domino_spiral_train_default",
+      "index": 673,
+      "loss": 4.513180238415426e-05,
+      "gradient_norm": 0.00016182356574731983
+    },
+    {
+      "update": 16,
+      "dataset": "basic_shapes_train_default",
+      "index": 350,
+      "loss": 2.0283354288251326e-07,
+      "gradient_norm": 3.271151978498273e-06
+    },
+    {
+      "update": 17,
+      "dataset": "basic_joints_train_default",
+      "index": 193,
+      "loss": 4.31985674242285e-09,
+      "gradient_norm": 4.22624819644474e-06
+    },
+    {
+      "update": 18,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 117,
+      "loss": 9.022638702000408e-07,
+      "gradient_norm": 3.9764321532212845e-07
+    },
+    {
+      "update": 19,
+      "dataset": "rigid_contact_train_default",
+      "index": 739,
+      "loss": 5.435295753325644e-07,
+      "gradient_norm": 5.289984022792111e-06
+    },
+    {
+      "update": 20,
+      "dataset": "balance_bird_train_default",
+      "index": 101,
+      "loss": 1.573997044533205e-05,
+      "gradient_norm": 0.005174850426895188
+    },
+    {
+      "update": 21,
+      "dataset": "domino_spiral_train_default",
+      "index": 462,
+      "loss": 1.7376557634132576e-05,
+      "gradient_norm": 4.55284014607871e-05
+    },
+    {
+      "update": 22,
+      "dataset": "basic_shapes_train_default",
+      "index": 113,
+      "loss": 9.530097877111656e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 23,
+      "dataset": "basic_joints_train_default",
+      "index": 603,
+      "loss": 4.366847015581085e-09,
+      "gradient_norm": 3.919345395951947e-06
+    },
+    {
+      "update": 24,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 149,
+      "loss": 3.903503509466397e-07,
+      "gradient_norm": 1.7212471881235364e-07
+    },
+    {
+      "update": 25,
+      "dataset": "rigid_contact_train_default",
+      "index": 205,
+      "loss": 6.282419500240302e-07,
+      "gradient_norm": 5.288093487493382e-06
+    },
+    {
+      "update": 26,
+      "dataset": "balance_bird_train_default",
+      "index": 607,
+      "loss": 1.5415370073750387e-06,
+      "gradient_norm": 0.0006611647113328143
+    },
+    {
+      "update": 27,
+      "dataset": "domino_spiral_train_default",
+      "index": 106,
+      "loss": 2.0493362844192537e-06,
+      "gradient_norm": 1.695693080500309e-05
+    },
+    {
+      "update": 28,
+      "dataset": "basic_shapes_train_default",
+      "index": 195,
+      "loss": 1.1980978368946004e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 29,
+      "dataset": "basic_joints_train_default",
+      "index": 211,
+      "loss": 5.928763411445323e-09,
+      "gradient_norm": 3.073305513384274e-06
+    },
+    {
+      "update": 30,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 180,
+      "loss": 1.600064953317261e-08,
+      "gradient_norm": 7.1473558089768936e-09
+    },
+    {
+      "update": 31,
+      "dataset": "rigid_contact_train_default",
+      "index": 437,
+      "loss": 8.145936331926005e-07,
+      "gradient_norm": 8.228311420162746e-06
+    },
+    {
+      "update": 32,
+      "dataset": "balance_bird_train_default",
+      "index": 353,
+      "loss": 7.583272484879818e-09,
+      "gradient_norm": 2.8198708350998243e-05
+    },
+    {
+      "update": 33,
+      "dataset": "domino_spiral_train_default",
+      "index": 287,
+      "loss": 8.157692243882115e-06,
+      "gradient_norm": 8.466103377544775e-05
+    },
+    {
+      "update": 34,
+      "dataset": "basic_shapes_train_default",
+      "index": 257,
+      "loss": 2.2501600645468535e-11,
+      "gradient_norm": 9.460531477027787e-09
+    },
+    {
+      "update": 35,
+      "dataset": "basic_joints_train_default",
+      "index": 433,
+      "loss": 6.6460279160000944e-09,
+      "gradient_norm": 4.95976241235176e-06
+    },
+    {
+      "update": 36,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 198,
+      "loss": 3.592673791027644e-08,
+      "gradient_norm": 1.5642986450018757e-08
+    },
+    {
+      "update": 37,
+      "dataset": "rigid_contact_train_default",
+      "index": 129,
+      "loss": 4.281592193346396e-05,
+      "gradient_norm": 0.0011822208334785495
+    },
+    {
+      "update": 38,
+      "dataset": "balance_bird_train_default",
+      "index": 260,
+      "loss": 1.9923713197758187e-08,
+      "gradient_norm": 0.0001781143006090254
+    },
+    {
+      "update": 39,
+      "dataset": "domino_spiral_train_default",
+      "index": 344,
+      "loss": 5.758298718722121e-06,
+      "gradient_norm": 8.54261810270418e-05
+    },
+    {
+      "update": 40,
+      "dataset": "basic_shapes_train_default",
+      "index": 311,
+      "loss": 3.2349226764692164e-07,
+      "gradient_norm": 5.656300449185115e-06
+    },
+    {
+      "update": 41,
+      "dataset": "basic_joints_train_default",
+      "index": 404,
+      "loss": 6.3189849890588435e-09,
+      "gradient_norm": 6.4428652375469535e-06
+    },
+    {
+      "update": 42,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 143,
+      "loss": 4.956164666260185e-07,
+      "gradient_norm": 2.1853261237803052e-07
+    },
+    {
+      "update": 43,
+      "dataset": "rigid_contact_train_default",
+      "index": 354,
+      "loss": 8.133072190550014e-07,
+      "gradient_norm": 2.6445493086562604e-06
+    },
+    {
+      "update": 44,
+      "dataset": "balance_bird_train_default",
+      "index": 570,
+      "loss": 1.0581428870016134e-08,
+      "gradient_norm": 6.734249421328888e-05
+    },
+    {
+      "update": 45,
+      "dataset": "domino_spiral_train_default",
+      "index": 518,
+      "loss": 2.1514667842705556e-05,
+      "gradient_norm": 2.6902722268153757e-05
+    },
+    {
+      "update": 46,
+      "dataset": "basic_shapes_train_default",
+      "index": 124,
+      "loss": 9.530097877111656e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 47,
+      "dataset": "basic_joints_train_default",
+      "index": 715,
+      "loss": 2.3576537938251786e-09,
+      "gradient_norm": 3.492892524773796e-06
+    },
+    {
+      "update": 48,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 107,
+      "loss": 9.911152533702894e-07,
+      "gradient_norm": 4.365311302014641e-07
+    },
+    {
+      "update": 49,
+      "dataset": "rigid_contact_train_default",
+      "index": 557,
+      "loss": 5.022017915057989e-07,
+      "gradient_norm": 5.23131252351834e-06
+    },
+    {
+      "update": 50,
+      "dataset": "balance_bird_train_default",
+      "index": 554,
+      "loss": 3.0630136516892326e-06,
+      "gradient_norm": 0.0015032691692014471
+    },
+    {
+      "update": 51,
+      "dataset": "domino_spiral_train_default",
+      "index": 263,
+      "loss": 2.70348436020169e-06,
+      "gradient_norm": 6.164884898955673e-05
+    },
+    {
+      "update": 52,
+      "dataset": "basic_shapes_train_default",
+      "index": 271,
+      "loss": 3.0034861916981107e-06,
+      "gradient_norm": 6.812271517940239e-05
+    },
+    {
+      "update": 53,
+      "dataset": "basic_joints_train_default",
+      "index": 598,
+      "loss": 3.021895993321509e-09,
+      "gradient_norm": 1.2400950942761564e-06
+    },
+    {
+      "update": 54,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 202,
+      "loss": 6.68598270694857e-08,
+      "gradient_norm": 2.9194432164263358e-08
+    },
+    {
+      "update": 55,
+      "dataset": "rigid_contact_train_default",
+      "index": 288,
+      "loss": 5.321771032486661e-07,
+      "gradient_norm": 1.0166082327616376e-06
+    },
+    {
+      "update": 56,
+      "dataset": "balance_bird_train_default",
+      "index": 608,
+      "loss": 6.150383169090061e-07,
+      "gradient_norm": 0.00022648807024780324
+    },
+    {
+      "update": 57,
+      "dataset": "domino_spiral_train_default",
+      "index": 568,
+      "loss": 1.0560868323899375e-05,
+      "gradient_norm": 0.00018984141416367536
+    },
+    {
+      "update": 58,
+      "dataset": "basic_shapes_train_default",
+      "index": 155,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 59,
+      "dataset": "basic_joints_train_default",
+      "index": 485,
+      "loss": 5.7778233827554685e-09,
+      "gradient_norm": 4.187619859623752e-06
+    },
+    {
+      "update": 60,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 208,
+      "loss": 1.2919833213498836e-07,
+      "gradient_norm": 5.6553540204082296e-08
+    },
+    {
+      "update": 61,
+      "dataset": "rigid_contact_train_default",
+      "index": 246,
+      "loss": 5.32975141137008e-07,
+      "gradient_norm": 1.0133654845718945e-06
+    },
+    {
+      "update": 62,
+      "dataset": "balance_bird_train_default",
+      "index": 666,
+      "loss": 6.899868568801972e-07,
+      "gradient_norm": 2.6186295656230755e-06
+    },
+    {
+      "update": 63,
+      "dataset": "domino_spiral_train_default",
+      "index": 598,
+      "loss": 9.896953542907492e-06,
+      "gradient_norm": 7.813422310743878e-06
+    },
+    {
+      "update": 64,
+      "dataset": "basic_shapes_train_default",
+      "index": 351,
+      "loss": 2.312674918311937e-07,
+      "gradient_norm": 3.945683121080787e-06
+    },
+    {
+      "update": 65,
+      "dataset": "basic_joints_train_default",
+      "index": 699,
+      "loss": 4.052329468283466e-09,
+      "gradient_norm": 8.0180056548548e-06
+    },
+    {
+      "update": 66,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 181,
+      "loss": 1.189321718087423e-08,
+      "gradient_norm": 5.327688431200721e-09
+    },
+    {
+      "update": 67,
+      "dataset": "rigid_contact_train_default",
+      "index": 837,
+      "loss": 5.598787491990793e-07,
+      "gradient_norm": 5.692511545079769e-06
+    },
+    {
+      "update": 68,
+      "dataset": "balance_bird_train_default",
+      "index": 104,
+      "loss": 6.8793470812005405e-06,
+      "gradient_norm": 0.0033128226822587183
+    },
+    {
+      "update": 69,
+      "dataset": "domino_spiral_train_default",
+      "index": 217,
+      "loss": 8.32783268073885e-07,
+      "gradient_norm": 1.9529316997774956e-05
+    },
+    {
+      "update": 70,
+      "dataset": "basic_shapes_train_default",
+      "index": 176,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 71,
+      "dataset": "basic_joints_train_default",
+      "index": 649,
+      "loss": 5.410256485515987e-09,
+      "gradient_norm": 6.201895502083582e-06
+    },
+    {
+      "update": 72,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 119,
+      "loss": 8.790118440212747e-07,
+      "gradient_norm": 3.8729746573978216e-07
+    },
+    {
+      "update": 73,
+      "dataset": "rigid_contact_train_default",
+      "index": 705,
+      "loss": 7.571277986063665e-07,
+      "gradient_norm": 6.795667233307128e-06
+    },
+    {
+      "update": 74,
+      "dataset": "balance_bird_train_default",
+      "index": 581,
+      "loss": 1.1155528006527245e-06,
+      "gradient_norm": 0.0008203903295527622
+    },
+    {
+      "update": 75,
+      "dataset": "domino_spiral_train_default",
+      "index": 314,
+      "loss": 0.0003000113255995663,
+      "gradient_norm": 0.001046350419235399
+    },
+    {
+      "update": 76,
+      "dataset": "basic_shapes_train_default",
+      "index": 347,
+      "loss": 1.9559854579602681e-07,
+      "gradient_norm": 3.3920833979946415e-06
+    },
+    {
+      "update": 77,
+      "dataset": "basic_joints_train_default",
+      "index": 575,
+      "loss": 5.3603530569695126e-09,
+      "gradient_norm": 5.031157109687454e-06
+    },
+    {
+      "update": 78,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 122,
+      "loss": 8.400449953881665e-07,
+      "gradient_norm": 3.700983133216748e-07
+    },
+    {
+      "update": 79,
+      "dataset": "rigid_contact_train_default",
+      "index": 320,
+      "loss": 4.6842715112659326e-07,
+      "gradient_norm": 5.096231647376054e-07
+    },
+    {
+      "update": 80,
+      "dataset": "balance_bird_train_default",
+      "index": 639,
+      "loss": 1.280921040876989e-06,
+      "gradient_norm": 0.0003350314025400741
+    },
+    {
+      "update": 81,
+      "dataset": "domino_spiral_train_default",
+      "index": 137,
+      "loss": 4.663262458743141e-06,
+      "gradient_norm": 4.045928292630539e-05
+    },
+    {
+      "update": 82,
+      "dataset": "basic_shapes_train_default",
+      "index": 185,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 83,
+      "dataset": "basic_joints_train_default",
+      "index": 395,
+      "loss": 6.061513047353145e-09,
+      "gradient_norm": 5.8228016408465e-06
+    },
+    {
+      "update": 84,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 150,
+      "loss": 3.7326616050458203e-07,
+      "gradient_norm": 1.645385273964203e-07
+    },
+    {
+      "update": 85,
+      "dataset": "rigid_contact_train_default",
+      "index": 637,
+      "loss": 5.375631302598246e-07,
+      "gradient_norm": 5.4691311377863215e-06
+    },
+    {
+      "update": 86,
+      "dataset": "balance_bird_train_default",
+      "index": 527,
+      "loss": 5.969413886833086e-06,
+      "gradient_norm": 0.0030800570425977554
+    },
+    {
+      "update": 87,
+      "dataset": "domino_spiral_train_default",
+      "index": 448,
+      "loss": 0.0014041751073000193,
+      "gradient_norm": 0.0018351945538537901
+    },
+    {
+      "update": 88,
+      "dataset": "basic_shapes_train_default",
+      "index": 130,
+      "loss": 9.45469148976264e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 89,
+      "dataset": "basic_joints_train_default",
+      "index": 225,
+      "loss": 5.3401190108219296e-09,
+      "gradient_norm": 4.0711399277746755e-06
+    },
+    {
+      "update": 90,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 123,
+      "loss": 8.263007581151534e-07,
+      "gradient_norm": 3.640106863591605e-07
+    },
+    {
+      "update": 91,
+      "dataset": "rigid_contact_train_default",
+      "index": 358,
+      "loss": 6.572545273598142e-07,
+      "gradient_norm": 1.797780372349262e-06
+    },
+    {
+      "update": 92,
+      "dataset": "balance_bird_train_default",
+      "index": 410,
+      "loss": 6.817846310725775e-08,
+      "gradient_norm": 0.0003177554542886641
+    },
+    {
+      "update": 93,
+      "dataset": "domino_spiral_train_default",
+      "index": 431,
+      "loss": 2.315138875594992e-05,
+      "gradient_norm": 9.749408983062483e-05
+    },
+    {
+      "update": 94,
+      "dataset": "basic_shapes_train_default",
+      "index": 107,
+      "loss": 9.530097877111656e-11,
+      "gradient_norm": 0.0
+    },
+    {
+      "update": 95,
+      "dataset": "basic_joints_train_default",
+      "index": 677,
+      "loss": 3.7111864647749152e-09,
+      "gradient_norm": 6.416295753935879e-06
+    },
+    {
+      "update": 96,
+      "dataset": "mimic_default.npz_train_default",
+      "index": 138,
+      "loss": 5.845241981165934e-07,
+      "gradient_norm": 2.575194889947994e-07
+    }
+  ],
+  "history": [
+    {
+      "update": 48,
+      "score": 0.9999915938920659,
+      "eligible": true,
+      "metrics": {
+        "rigid_contact_train_default/0": 2.316885462276155e-08,
+        "rigid_contact_train_default/1": 5.255671222618806e-11,
+        "rigid_contact_train_default/2": 1.0638665202491788e-12,
+        "rigid_contact_train_default/3": 1.5634084056026035e-12,
+        "rigid_contact_train_default/4": 1.211222664628404e-12,
+        "rigid_contact_train_default/5": 2.021533773468867e-11,
+        "balance_bird_train_default/0": 1.3624853076137288e-08,
+        "domino_spiral_train_default/0": 3.073629756157167e-07,
+        "domino_spiral_train_default/1": 2.385780698624707e-07,
+        "domino_spiral_train_default/2": 2.079128563092107e-07,
+        "domino_spiral_train_default/3": 4.0910124276604213e-07,
+        "domino_spiral_train_default/4": 4.3338411366526574e-07,
+        "domino_spiral_train_default/5": 4.6971504414060913e-07,
+        "domino_spiral_train_default/6": 4.003295020947157e-07,
+        "domino_spiral_train_default/7": 7.024039980747629e-07,
+        "domino_spiral_train_default/8": 5.121659935187517e-07,
+        "domino_spiral_train_default/9": 7.013694826791849e-07,
+        "domino_spiral_train_default/10": 8.767199885742838e-07,
+        "domino_spiral_train_default/11": 2.2530654596107076e-06,
+        "domino_spiral_train_default/12": 4.517728019197768e-06,
+        "domino_spiral_train_default/13": 2.718746882078264e-06,
+        "domino_spiral_train_default/14": 1.0901815018629985e-06,
+        "domino_spiral_train_default/15": 6.363452515891277e-07,
+        "domino_spiral_train_default/16": 8.682636707950341e-06,
+        "domino_spiral_train_default/17": 3.844402449224329e-07,
+        "domino_spiral_train_default/18": 1.1537989971350377e-07,
+        "domino_spiral_train_default/19": 6.834980788879286e-08,
+        "domino_spiral_train_default/20": 4.800825919293006e-08,
+        "domino_spiral_train_default/21": 6.503216543532552e-11,
+        "domino_spiral_train_default/22": 2.1218731976332735e-11,
+        "domino_spiral_train_default/23": 4.000534633743151e-11,
+        "domino_spiral_train_default/24": 3.051933971736135e-11,
+        "domino_spiral_train_default/25": 3.25802598299657e-11,
+        "domino_spiral_train_default/26": 4.430551981445652e-12,
+        "domino_spiral_train_default/27": 6.82743729793271e-11,
+        "domino_spiral_train_default/28": 2.371615317607768e-11,
+        "domino_spiral_train_default/29": 1.719573801935778e-11,
+        "basic_shapes_train_default/0": 4.339020936066086e-12,
+        "basic_shapes_train_default/1": 6.561021393173647e-11,
+        "basic_shapes_train_default/2": 4.9970718025381464e-12,
+        "basic_shapes_train_default/3": 1.7338928869005078e-11,
+        "basic_shapes_train_default/4": 1.3198842507036853e-09,
+        "basic_shapes_train_default/5": 1.5898140350177862e-09,
+        "basic_shapes_train_default/6": 3.5573997344486803e-09,
+        "basic_joints_train_default/1": 6.41683826889866e-12,
+        "basic_joints_train_default/3": 1.245257214924751e-12,
+        "basic_joints_train_default/5": 5.4818777458485235e-12,
+        "mimic_default.npz_train_default/0": 3.167421117463149e-05,
+        "mimic_default.npz_train_default/1": 1.597256007392941e-05
+      }
+    },
+    {
+      "update": 96,
+      "score": 0.9999915965565157,
+      "eligible": true,
+      "metrics": {
+        "rigid_contact_train_default/0": 2.316927517706427e-08,
+        "rigid_contact_train_default/1": 5.255621120549371e-11,
+        "rigid_contact_train_default/2": 1.063877455315493e-12,
+        "rigid_contact_train_default/3": 1.5634014427533605e-12,
+        "rigid_contact_train_default/4": 1.2112139259767659e-12,
+        "rigid_contact_train_default/5": 2.0215281752143788e-11,
+        "balance_bird_train_default/0": 1.3619711020937186e-08,
+        "domino_spiral_train_default/0": 3.075343571000719e-07,
+        "domino_spiral_train_default/1": 2.3870155367183123e-07,
+        "domino_spiral_train_default/2": 2.0790992688421702e-07,
+        "domino_spiral_train_default/3": 4.089081350690419e-07,
+        "domino_spiral_train_default/4": 4.333138667587841e-07,
+        "domino_spiral_train_default/5": 4.6969004471457067e-07,
+        "domino_spiral_train_default/6": 4.0034208746610566e-07,
+        "domino_spiral_train_default/7": 7.024366730061249e-07,
+        "domino_spiral_train_default/8": 5.121757356571428e-07,
+        "domino_spiral_train_default/9": 7.013665832469049e-07,
+        "domino_spiral_train_default/10": 8.7665022100839e-07,
+        "domino_spiral_train_default/11": 2.2531973874136174e-06,
+        "domino_spiral_train_default/12": 4.517592068017936e-06,
+        "domino_spiral_train_default/13": 2.7186759215869766e-06,
+        "domino_spiral_train_default/14": 1.0901530916403382e-06,
+        "domino_spiral_train_default/15": 6.363562020397886e-07,
+        "domino_spiral_train_default/16": 8.682763129553225e-06,
+        "domino_spiral_train_default/17": 3.844503831047277e-07,
+        "domino_spiral_train_default/18": 1.1536920001284441e-07,
+        "domino_spiral_train_default/19": 6.834927835121125e-08,
+        "domino_spiral_train_default/20": 4.800820164720206e-08,
+        "domino_spiral_train_default/21": 6.503198483427556e-11,
+        "domino_spiral_train_default/22": 2.1218700041019962e-11,
+        "domino_spiral_train_default/23": 4.000570016986709e-11,
+        "domino_spiral_train_default/24": 3.051925537566461e-11,
+        "domino_spiral_train_default/25": 3.2580326255409036e-11,
+        "domino_spiral_train_default/26": 4.43043110409009e-12,
+        "domino_spiral_train_default/27": 6.8274886537992e-11,
+        "domino_spiral_train_default/28": 2.3716009101286838e-11,
+        "domino_spiral_train_default/29": 1.719538917245349e-11,
+        "basic_shapes_train_default/0": 4.339062231594334e-12,
+        "basic_shapes_train_default/1": 6.561073056780816e-11,
+        "basic_shapes_train_default/2": 4.99711918295139e-12,
+        "basic_shapes_train_default/3": 1.733905233466906e-11,
+        "basic_shapes_train_default/4": 1.3198904173435914e-09,
+        "basic_shapes_train_default/5": 1.589220280426656e-09,
+        "basic_shapes_train_default/6": 3.557536176436817e-09,
+        "basic_joints_train_default/1": 6.414520505707587e-12,
+        "basic_joints_train_default/3": 1.2454370412101366e-12,
+        "basic_joints_train_default/5": 5.478696138624105e-12,
+        "mimic_default.npz_train_default/0": 3.16742108335495e-05,
+        "mimic_default.npz_train_default/1": 1.5972559901948375e-05
+      }
+    }
+  ],
+  "config": {
+    "name": "shared_mimic_v27",
+    "seed": 20261101,
+    "newton_root": "/home/oem/code/engine/newton",
+    "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "asset": "assets/live/mixed_attached.json",
+    "contract": "finite_elastic_plane_attachment_v1",
+    "dt": 0.008333333333333333,
+    "steps": 240,
+    "teacher_iterations": 64,
+    "convergence_iterations": 128,
+    "convergence_tolerance_over_L": 0.002,
+    "data_dir": ".local/official_v5",
+    "report_dir": "/home/oem/code/worldparticle/reports/shared_mimic_v27",
+    "checkpoint_dir": "/home/oem/code/worldparticle/checkpoints/shared_mimic_v27",
+    "model": {
+      "width": 64,
+      "rank": 2,
+      "unroll": 4,
+      "relaxation": 0.8,
+      "trust_radius": 0.1,
+      "response_gain": 1.0,
+      "line_search": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0625
+      ],
+      "root_tolerance": [
+        5e-07,
+        2e-06
+      ],
+      "coarse_mode": "bending",
+      "learned_coarse": true,
+      "coarse_composition": "balanced",
+      "coupled_attachments": true,
+      "material_film": true,
+      "coarse_metric": "objective",
+      "guard_predictor_merit": true,
+      "collective_retraction": true,
+      "coarse_gain_mode": "centered",
+      "exact_inertia": true,
+      "require_coarse_root": true,
+      "frozen_residual_backward": true,
+      "coarse_velocity_predictor": true,
+      "joint_history": true,
+      "rod_unroll": 4,
+      "rod_cycle_modes": true,
+      "rod_cycle_velocity": true,
+      "rod_boundary_lift": true,
+      "rod_material_twist_modes": true,
+      "rod_material_velocity": true,
+      "rod_chain_shear_modes": true,
+      "rod_curvature_ports": true,
+      "rod_geometry_fp64": true,
+      "rod_curvature_flexure": true,
+      "protected_learning": true,
+      "protected_width": 32,
+      "protected_factor_bound": 0.4,
+      "protected_inverse_replacement": true,
+      "protected_inverse_ridge": 1e-08,
+      "protected_vector_ports": true,
+      "shared_hierarchy": true,
+      "maximum_super_tokens": 128,
+      "shared_constitutive_coarse": true,
+      "constitutive_coarse_scope": "active_contact_or_finite_joint",
+      "rigid_contact_singleton_fast_path": true
+    },
+    "training": {
+      "steps": 96,
+      "batch_size": 1,
+      "horizon": 2,
+      "learning_rate": 1e-05,
+      "validation_interval": 48,
+      "validation_steps": 240,
+      "gradient_clip": 1.0,
+      "max_seconds": 3600,
+      "batch_seed": 20261108,
+      "validation_batch_size": 1,
+      "official_sampling_weight": 1,
+      "normalize_acceleration_loss": true,
+      "fp64_gradient_norm": true,
+      "ensure_initial_coverage": true,
+      "trainable_prefixes": [
+        "protected_response.coarse_response."
+      ],
+      "validation_steps_by_demo": {
+        "vbd.example_cable_twist_transfer": 600
+      },
+      "validation_cyclic_shape": false,
+      "validation_windows_by_demo": {
+        "vbd.example_cable_twist_transfer": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        },
+        "vbd.example_cable_bend_twist_analytic": {
+          "starts": [
+            0,
+            1080,
+            2280,
+            3780
+          ],
+          "steps": 120
+        }
+      },
+      "validation_selection": {
+        "maximum_relative_increase": 0.05,
+        "absolute_floor": 0.0001
+      },
+      "record_sample_history": true
+    },
+    "scope": {
+      "coupling": "Finite particle-body attachments connect cloth and free rigid; other objects independently contact the plane",
+      "self_contact": false,
+      "default_alm_semantics": "Finite-material rod compliant ALM only; persistent numeric duals and Dahl history are explicit state",
+      "interobject_contact": false,
+      "attachment_damping": 0.0,
+      "official_coverage": "Derived from this run and selected-checkpoint sampling counts. All 51 demos are integration targets; unsupported operators are never silently removed.",
+      "material_damping": "Objective C-rate tet/membrane and dihedral bending",
+      "teacher_target": "Qualified same-h multi-type and analytic rod reference pairs listed in data_manifest.json, plus prior transfer and finite mixed replay. Preliminary trajectory admission, not full P1 certification.",
+      "prescribed_boundaries": "Original step controls; explicit fixed-entity-only input arrays for training, original controller for native inference",
+      "backward": "Frozen physical H and physical coarse Q; scalar encoder and factor gradients are retained. Not an exact full-physics derivative.",
+      "bending_coarse": "Six intrinsic bending modes on detected planar grids with a fully pinned edge; other geometries keep general modes",
+      "collective_predictor": "Mass-projected existing velocity transported along guarded bending arcs; no future state or added dynamic solve",
+      "state_positions": "COM for legacy scenes; authored origin poses for history rod scenes",
+      "training_curriculum": "Development follow-up to the 64-update full-response validation regression: preserve every inherited v19 parameter and train only the new hierarchy and carrier transport. Same data, 128 updates, seed, window selection and frozen per-object 5% caps. Start again from the untrained zero augmentation; no blind test observed.",
+      "closed_ring_modes": "Six geometry-derived shear-null bending/twist modes plus exact current rigid modes; per-component trust and mass-metric separation. No extra neural parameters.",
+      "closed_ring_velocity": "One guarded mass-metric projection of current coarse velocity before K=4 force updates; no reference state",
+      "cyclic_validation": "Declare 2-second free-ring covariance-spectrum validation before training; retain raw world pose loss and use original full-duration task check independently",
+      "operator_probe": "Calibrate already trained shared weights with refined complete transfer episodes and previous coupled/plane replay. No new demos claimed.",
+      "validation_scope": "Four predeclared 0.2s transfer windows cover startup, ramp end, hold and terminal phases; 12 single-step checks span the full validation episode. Full autoregressive tasks and held-out material are separate.",
+      "protected_response": "Six directional proposal/propagation/velocity columns, per-column inverse-metric scaling, rank mask and shared projected inverse gate.",
+      "factor_budget": "At most 6x6 projected inverse solves and local factors; physical Q has at most 12 columns. No global dynamics matrix or convergence loop.",
+      "experimental_comparison": "Sequential architecture/curriculum development; prior full-response attempt must be archived and total optimizer usage reported separately. No matched-total-budget architecture claim.",
+      "acceptance": "Architecture expansion experiment. Reserved dynamic relation kinds do not admit missing physics/history/geometry or external solver operators.",
+      "input_normalization": "Material energy divided by local mobile mass times L^2/dt^2; inverse conditioning already dimensionless because W=h M^-1/2. Inactive numerical padding excluded. Encoding covariance is separate from whole-solver covariance.",
+      "validation_selection": "Per-object mixed/new-official endpoint or mean of the four rod-window endpoints, with predeclared 5% regression caps. No individual-window or full-trajectory guarantee.",
+      "physical_vector_control": "Same six vector columns with unit shapes and prescribed near-unit metric gate, no NN calls. Compare separately from zero-gate physical baseline.",
+      "test_isolation": "Old material1.33 and mixed09 are development. Newly frozen held-out materials are separate from optimizer and selection.",
+      "default_promoted": false,
+      "shared_hierarchy": "Four type tokenizers, material/relation FiLM, three shared coarse attention blocks and two full-resolution cross decoders with hyperedge bypass. Only latent features merge; inherited physical/vector response budgets remain unchanged.",
+      "vector_transport": "Invariant tiled full-resolution carrier attention adds remote directions into existing nonzero port columns, with zero-initialized bounded polar/axial gains. Same root-preserving inverse and <=6x6 solve budget. Quadratic pair arithmetic is reported, not claimed linear.",
+      "completed_updates": 128,
+      "selected_update": 64
+    },
+    "initialize_from": "/home/oem/code/worldparticle/checkpoints/shared_joints_v26/shared_strict.pt",
+    "loss_reference_dt": 0.008333333333333333,
+    "initialize_reset_coarse_head": false
+  },
+  "current_stage_trainable_parameters": 33,
+  "inherited_active_training_demos": 15,
+  "parent_checkpoint_sha256": "ff3a009f568ee5093631a8df0737cbcc1dbec52e7be3dfdf95394e278b19e320",
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": {
+    "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "heterogeneous_backbone.py": "1c14279b8ca723da22f430d12a4b46dca873dca5e6a7967f3694d896611df3a7",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+    "general_joint_rows.py": "389c60b6bf2ba212f916e1b683fd2869ff33e76ee34dfc2c9ec47809273885f9",
+    "reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "official.py": "9bdc1206216866b7bdc09f3d118ef9c3f0641e375c6b6662693d094d1da4e356",
+    "hierarchical_response.py": "9c3498ffef95d3f8e89371711d4e98baf42ae97e882eb3a4e5b46971706b45ed",
+    "general_joint_system.py": "5289fe32fc109a6afbcd0423f8b68f70d181088362071c619d601cf7e08ed1b2",
+    "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "official_inference.py": "d262d6c72cfdc6109547389d944619b00ece5ea9f35f109d40f3cb50bc447e9e",
+    "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "vector_response.py": "a4c7d4985dc9bf3afbf9d4c67702c59a666e4ccc3a823cbcbff370db4499da10",
+    "vector_transport.py": "c8cac2b885a19aa3f1cacf0627dfc4546d00542bb56a8c6092aeef11f8a6c2b4",
+    "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "mixed_metric.py": "612cae862a647b6dee1d86b3071b04617d8b6ec9963a4398b42ea7f226b30c16",
+    "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "mixed_state.py": "5add57f653476bb387ae95bb70a8dfc769d7cfed7f09c528de0df1c15cbc7939",
+    "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "rigid_contact_runtime.py": "0cb9229b419dc9c396e342b0a2943a5c8932acd072efbbc0de390c9fd27c71b9",
+    "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+    "rod_adapter.py": "f80c6782a0f5c3aff6ad3568985f690cf01639d4f89170ac6104979256e25550",
+    "rigid_contact_system.py": "c6c6e82a5c860ab62ae967baa0fe230e125efb55f75372995da86a23b295e16d",
+    "general_joint_runtime.py": "6d5bbceb383c13dae37977b7c795d9ab12af929ca7354971a00dff1ffe5fa18e",
+    "constitutive_coarse.py": "4172874026a25eaff547d6aefea9fc61154ec0902fbe251f4ec6dc636042a34a",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "mixed_solver.py": "66ad7e1b4d2a53f830f68e49cfd4b55e9baafb1734a3f02ee60dd369f6e22e3e",
+    "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "rigid_contact_scene.py": "e794ebb5627684fdec9cdacbf347ad97c7178d0f8b64cafb5bc06af449724a8b",
+    "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+    "general_joint_data.py": "f64ee7e62d83c4b08855d42f7df8b5483b5fde78ed8a4534cd9fe6c48c0950b1",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "material_damping.py": "0085c123f875fc51682e49a777489ab4c03552c51bf5875ef8e141c6021b3a15",
+    "general_joint_scene.py": "72d7a2f4414f9fa392ec170dad4d2adbfaffa5537b9c8e68677d9f3553d53497",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "joint_coordinates.py": "3318bacb7d0f29a6e8315825389294bc6d15f0812aa5c12169c1678f823b2ba4",
+    "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "adapters.py": "45d0f50529d43eae5f2d8477611dd5a715be272852c8b35c5a170dd725ade462",
+    "mimic_constraint.py": "05b86ad4e2123722e9b016d0efaa0287e4cbf9bc42cd43248ad419965531da1e",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+    "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_collision.py": "8c09420703f70a987597f27ab66904d370621046f837521671f0e732acfefcf1",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+    "general_joint_export.py": "23edefec12ce8ab17b16a834cdb5036608be228091e1a17f418942b1c9556bc0",
+    "rigid_contact_solver.py": "3365f27306090364ba8b0c49170bd18f3a20c8de8384eb4964f70ba7aa352db5",
+    "math3d.py": "3c51bf6b357723e1897927514cb52250050fd302494e66ae268b681a817d99a6",
+    "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "protected_response.py": "302765b9a2626ead40ba2ccc559ab424ce790cc6a0159adbe1b7ad41383d89eb",
+    "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "inverse_response.py": "7d077b2c5b6c8104e87d909a8428978d4aac47e74435e065bad13dbe7e037ec0",
+    "mixed_physics.py": "38eae86f2b27d4c48a4fb4faf18c0687a184eb381212e319eed2662a3f74510e"
+  },
+  "completed_updates": 96,
+  "selected_step": 48,
+  "sampled_updates": {
+    "rigid_contact_train_default": 16,
+    "balance_bird_train_default": 16,
+    "domino_spiral_train_default": 16,
+    "basic_shapes_train_default": 16,
+    "basic_joints_train_default": 16,
+    "mimic_default.npz_train_default": 16
+  },
+  "selected_checkpoint_sampled_updates": {
+    "rigid_contact_train_default": 8,
+    "balance_bird_train_default": 8,
+    "domino_spiral_train_default": 8,
+    "basic_shapes_train_default": 8,
+    "basic_joints_train_default": 8,
+    "mimic_default.npz_train_default": 8
+  },
+  "seconds": 46.34692600904964,
+  "best_relative_validation_score": 0.9999915938920659,
+  "frozen_active_parameters_bitexact": true
+}

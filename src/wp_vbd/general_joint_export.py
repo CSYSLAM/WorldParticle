@@ -10,13 +10,13 @@ import torch
 from . import math3d as so3
 
 
-def export_spec(model,configuration,newton,device='cpu'):
+def export_spec(model,configuration,newton,device='cpu',*,allow_mimic=False):
     if not configuration['rigid_compliant_alm']:raise ValueError('Only finite compliant joint material is implemented')
     alpha=configuration.get('rigid_avbd_joint_alpha')
     if alpha is None:alpha=configuration.get('rigid_avbd_alpha') or 0.
     if alpha!=0:raise ValueError('Nonzero joint stabilization requires an explicit C0 lifecycle')
     mimic=getattr(model,'joint_mimic_joint',None)
-    if mimic is not None and np.any(mimic.numpy()>=0):raise ValueError('Mimic projection has a separate admission gate')
+    if not allow_mimic and mimic is not None and np.any(mimic.numpy()>=0):raise ValueError('Mimic projection has a separate admission gate')
     jt=model.joint_type.numpy();free=int(newton.JointType.FREE)
     admitted={int(getattr(newton.JointType,name)) for name in ('BALL','FIXED','REVOLUTE','PRISMATIC','D6','FREE')}
     if any(int(value) not in admitted for value in jt):raise ValueError('ROD and unsupported joint types require their dedicated constitutive contract')

@@ -13,7 +13,7 @@ def load_reference(path,wp,newton,device='cuda:0'):
     with np.load(path,allow_pickle=False) as archive:
         values={key:archive[key].copy() for key in archive.files if key!='metadata'};metadata=json.loads(str(archive['metadata']))
     if metadata['reference_final_check']!='PASS' or metadata['contract']!='rigid_joint_contact_finite_v26':raise ValueError('Admitted finite-joint reference required')
-    example,solvers,_=make_example(metadata['official_demo'],reference=False,preserve_defaults=metadata.get('native_preserve_defaults',False))
+    example,solvers,_=make_example(metadata['official_demo'],reference=False,preserve_defaults=metadata.get('native_preserve_defaults',False),arguments=metadata.get('authored_arguments',()))
     for key,recorded in values.items():
         if not key.startswith('source__'):continue
         name=key.removeprefix('source__');current_value=getattr(example.model,name).numpy()
@@ -39,7 +39,15 @@ def load_reference(path,wp,newton,device='cuda:0'):
             if not same:raise ValueError('Joint coordinate or material mismatch: '+key)
             spec[key]=recorded
     metadata['groups']=[{'name':f'body_{i}','family':'rigid','body_start':i,'body_count':1} for i in range(metadata['body_count'])]
-    scene=JointContactScene({key:values[key] for key in current.values},metadata,SimpleNamespace(**spec),device)
+    mimic=None
+    if current.mimic_spec is not None:
+        mimic={}
+        for key,value in vars(current.mimic_spec).items():
+            recorded=torch.as_tensor(values['mimic__'+key],device=device)
+            if not torch.equal(value,recorded):raise ValueError('Mimic static property mismatch: '+key)
+            mimic[key]=recorded
+        mimic=SimpleNamespace(**mimic)
+    scene=JointContactScene({key:values[key] for key in current.values},metadata,SimpleNamespace(**spec),device,mimic_spec=mimic)
     scene.current_device_static_roundoff=roundoff;scene.geometry_oracle=CollisionOracle(example.model,scene,wp,newton)
     states={}
     for key in ('x','q','v','omega'):

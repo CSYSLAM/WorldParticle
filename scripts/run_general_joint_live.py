@@ -13,7 +13,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',default='basic.example_basic_joints');p.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_joints_v26/shared_strict.pt');p.add_argument('--device',default='cpu');p.add_argument('--headless',action='store_true');p.add_argument('--frames',type=int,default=120);p.add_argument('--test-final',action='store_true');p.add_argument('--report',type=Path,required=True);p.add_argument('--screenshot',type=Path);p.add_argument('--disable-learning',action='store_true')
-    for name in ('joint-linear-ke','joint-angular-ke','joint-linear-kd','joint-angular-kd','friction'):p.add_argument('--'+name,type=float)
+    for name in ('joint-linear-ke','joint-angular-ke','joint-linear-kd','joint-angular-kd','friction','pitch'):p.add_argument('--'+name,type=float)
     args=p.parse_args()
     import numpy as np
     import torch
@@ -32,7 +32,8 @@ def main():
     if not args.headless:
         viewer.renderer.set_title('WorldParticle | shared joint inference | '+args.demo)
         viewer.gui.ui.io.set_ini_filename(str(ROOT/'.local/general_joint_v26/viewer.ini'))
-    example,configurations,_=make_example(args.demo,reference=False,viewer=viewer)
+    arguments=('--pitch',str(args.pitch)) if args.pitch is not None else ()
+    example,configurations,_=make_example(args.demo,reference=False,viewer=viewer,arguments=arguments)
     configuration=configurations[0][1]
     for name in ('joint_linear_ke','joint_angular_ke','joint_linear_kd','joint_angular_kd'):
         value=getattr(args,name)
@@ -72,11 +73,16 @@ def main():
             args.screenshot.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     finally:viewer.close()
     result={'status':'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED','demo':args.demo,'frames':frames,'requested_frames':args.frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'seconds':time.perf_counter()-begin,'checkpoint_sha256':hashlib.sha256(raw).hexdigest(),'failure':failure,'original_test_final':final,'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'learning_enabled':not args.disable_learning,'new_training_updates':0,'single_axis_history':solver.history['joint_angle_prev'].cpu().tolist(),'collision_queries':solver.oracle.queries,'source_controls_and_render_preserved':True,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')},'scope':'Untrained joint-contract transfer unless separately documented. Finite objective joint law differs from the source linear projection approximation; no all-demo or realtime claim.'}
-    result['current_trial_joint_training_samples']=stored.get('sampled_updates',{}).get('basic_joints_train_default',0)
+    label='mimic_default.npz_train_default' if scene.mimic_spec is not None else 'basic_joints_train_default'
+    result['current_trial_joint_training_samples']=stored.get('sampled_updates',{}).get(label,0)
     result['joint_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if result['current_trial_joint_training_samples'] else 'UNTRAINED_JOINT_TRANSFER'
     result.pop('new_training_updates');result['optimizer_updates_during_inference']=0;result['checkpoint_selected_trial_updates']=stored.get('step',0) if stored.get('new_optimizer_updates')!=0 else 0
     result['applied_parameters']={name:configuration['rigid_'+name] for name in ('joint_linear_ke','joint_angular_ke','joint_linear_kd','joint_angular_kd')};result['applied_parameters']['friction_override']=args.friction
     result['scope']='One shared checkpoint, objective finite joint/contact law and original native asset/control/render. Current training samples and actual native quality are separate; no all-demo or realtime claim.'
+    if scene.mimic_spec is not None:
+        result['mimic_training_status']='SAMPLED_IN_SELECTED_SHARED_CURRICULUM' if result['current_trial_joint_training_samples'] else 'UNTRAINED_MIMIC_TRANSFER'
+        result['ideal_mimic_contract']=scene.metadata['ideal_mimic_contract']
+        result['mimic_task']={name:getattr(example,name) for name in ('pitch','coupling_ratio','max_abs_screw_angle','max_abs_coupling_error','screw_angle','nut_travel')}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'),physical_substep=np.asarray([r[0] for r in trajectory]),body_pose=np.stack([r[1] for r in trajectory]),joint_angle_prev=np.stack([r[2] for r in trajectory]))
     args.report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({key:result[key] for key in ('status','frames','physical_substeps','failure','original_test_final','seconds')},indent=2),flush=True)
