@@ -45,8 +45,13 @@ def strain(scene, state):
 def begin(scene, start, candidates, dt):
     validate_history(scene, start); spec = scene.rod; h = start.history
     initialized = h['rod_initialized'][:, None, None]
-    previous = State(torch.where(initialized, h['rod_previous_x'], start.x),
-                     torch.where(initialized, h['rod_previous_q'], start.q), start.v, start.omega)
+    use_previous = initialized
+    if getattr(scene,'rod_prescribed_inputs',False):
+        # The first external pose command is motion from the accepted native
+        # initial pose too; it must contribute damping and contact velocity.
+        use_previous = initialized | ~scene.movable[None,:,None]
+    previous = State(torch.where(use_previous, h['rod_previous_x'], start.x),
+                     torch.where(use_previous, h['rod_previous_q'], start.q), start.v, start.omega)
     context = contact.begin(scene, start, candidates, dt); context.material_start = previous
     previous_c = strain(scene, previous)
     enabled = torch.ones_like(previous_c[..., 0], dtype=torch.bool)
@@ -173,6 +178,8 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
     angle = so3.log(so3.multiply(start.q, so3.conjugate(old.q))).norm(dim=-1)
     travel = (start.x-old.x).norm(dim=-1)+scene.body_radius*angle
     changed = ((travel[:, fixed] <= scene.geometry_oracle.motion_budget) & (angle[:, fixed] < torch.pi-1e-6)).all(-1)
+    if getattr(scene,'rod_prescribed_inputs',False):
+        return path_feasible(scene, start, forecast) & changed & path_feasible(scene, old, start)
     return path_feasible(scene, start, forecast) & (changed | ~start.history['rod_initialized'])
 
 

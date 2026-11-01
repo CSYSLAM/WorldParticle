@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "checks": {
+    "source_asset_material_arrays_bitexact": true,
+    "same_complete_episode": true,
+    "same_iteration_budget": true,
+    "prescribed_commands_bitexact": true,
+    "fresh_source_final_check": true,
+    "original_spacing_within_source_ten_percent_tolerance": true,
+    "fresh_spacing_within_source_ten_percent_tolerance": true
+  },
+  "details": {
+    "authored_cadence": {
+      "maximum_segment_origin_spacing_ratio": 1.0044761696590314,
+      "final_mean_body_origin_height_m": 0.07684834143340898,
+      "final_origin_bounds_m": [
+        [
+          -1.600000023841858,
+          -3.0000128746032715,
+          0.019934387877583504
+        ],
+        [
+          1.5500141382217407,
+          4.619603157043457,
+          0.6179092526435852
+        ]
+      ]
+    },
+    "fresh_cadence": {
+      "maximum_segment_origin_spacing_ratio": 1.0043821631336423,
+      "final_mean_body_origin_height_m": 0.07687594368083712,
+      "final_origin_bounds_m": [
+        [
+          -1.600000023841858,
+          -3.0001132488250732,
+          0.019934212788939476
+        ],
+        [
+          1.5501106977462769,
+          4.620338439941406,
+          0.6179923415184021
+        ]
+      ]
+    }
+  },
+  "policy_override": {
+    "policy": "every_physical_substep",
+    "source_refresh_interval": 10,
+    "reference_refresh_interval": 1,
+    "authored_collision_cadence_preserved": false,
+    "physical_material_asset_control_preserved": true
+  },
+  "body_COM_position_rms_difference_m_diagnostic_only": 0.0005130680736735518,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "learned_model_prediction_calls": 0,
+  "source_sha256": {
+    ".local/rod_shape_contact_v40/reference_cpu/cable.example_cable_twist/manifest.json": "38acbc3aa975b122d0e997f9a3f1132854b282b134f542b3c78e4077b6cfcf64",
+    ".local/rod_prescribed_v44/twist_fresh_authored.npz": "1f0e806254b1d3be630c3a8023427fe1fb2bc9d226cd53fed780bc6c8f250853",
+    "/home/oem/code/worldparticle/scripts/compare_rod_reference_policy.py": "d90160f38764e496a38ae16870d022c86ec1d19b0390b2e6b852d34c8cc9b238"
+  },
+  "scope": "Explicit reference-policy comparison: unchanged assets/material/commands and source connectivity tolerance. Trajectory differences are diagnostics, not exact-match gates. Original task qualification and full learned-model behavior remain separate."
+}

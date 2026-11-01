@@ -26,7 +26,9 @@ def main():
     p.add_argument('--include-surface-joints',action='store_true')
     p.add_argument('--include-rod-contact',action='store_true')
     p.add_argument('--include-rod-branch',action='store_true')
+    p.add_argument('--include-prescribed-rods',action='store_true')
     args=p.parse_args()
+    if args.include_prescribed_rods:args.include_rod_branch=True
     if args.include_rod_branch:args.include_rod_contact=True
     if args.include_rod_contact:args.include_surface_joints=True
     if args.include_surface_joints:args.include_mixed_bag=True
@@ -47,7 +49,7 @@ def main():
     from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.surface_joint_data import load_reference as load_surface
-    from wp_vbd.rod_contact_data import load_reference as load_rod_contact,query as query_rod_contact
+    from wp_vbd.rod_contact_data import load_reference as load_rod_contact,query as query_rod_contact,apply_prescribed_input as apply_rod_input
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -58,6 +60,7 @@ def main():
     if args.include_surface_joints:stage,parent_stage,inherited_count='shared_surface_joint_v39','shared_mixed_bag_v36',22
     if args.include_rod_contact:stage,parent_stage,inherited_count='shared_rod_contact_v41','shared_surface_joint_v39',24
     if args.include_rod_branch:stage,parent_stage,inherited_count='shared_rod_branch_v43','shared_rod_contact_v41',25
+    if args.include_prescribed_rods:stage,parent_stage,inherited_count='shared_rod_driven_v45','shared_rod_branch_v43',26
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -81,6 +84,7 @@ def main():
     config=copy.deepcopy(stored['config']);config.update(name=stage,report_dir=str(directory),checkpoint_dir=str(checkpoints),initialize_from=str(initial))
     if args.include_urdf:config['model'].update(rigid_component_batch=True,general_joint_singleton_fast_path=True)
     if args.include_mixed_bag:config['model'].update(mixed_component_batch=True,predictive_contact_metric=True,allow_internal_stall=True)
+    if args.include_prescribed_rods:config['model'].update(rod_contact_force_ports=True,rod_prescribed_fresh_inputs=True)
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
@@ -99,6 +103,7 @@ def main():
     if args.include_surface_joints:filenames.extend(('gripper_triangle_authored.npz','gripper_grid_authored.npz'))
     if args.include_rod_contact:filenames.append('cable_initial_rest_pose_authored.npz')
     if args.include_rod_branch:filenames.append('cable_y_junction_authored.npz')
+    if args.include_prescribed_rods:filenames.append('cable_twist_fresh_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -110,11 +115,13 @@ def main():
         if filename=='soft_rigid_mix_authored.npz':path=ROOT/'.local/mixed_bag_v36/soft_rigid_mix_authored.npz'
         surface=filename in ('gripper_triangle_authored.npz','gripper_grid_authored.npz')
         if surface:path=ROOT/'.local/surface_joint_v38'/filename.removeprefix('gripper_')
-        rod_contact=filename in ('cable_initial_rest_pose_authored.npz','cable_y_junction_authored.npz')
+        rod_contact=filename in ('cable_initial_rest_pose_authored.npz','cable_y_junction_authored.npz','cable_twist_fresh_authored.npz')
         if filename=='cable_initial_rest_pose_authored.npz':path=ROOT/'.local/rod_shape_contact_v40/initial_rest_pose_authored.npz'
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
+        if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         scene,states=(load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
+        if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
         if surface or rod_contact:train_range=(100,int(.6*size))
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
@@ -124,6 +131,7 @@ def main():
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     def advance(scene,state,states,index,joint):
         if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
+            state=apply_rod_input(scene,state,states,index)
             query_rod_contact(scene,state,wp)
             return model(scene,state,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
         if scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38'):
@@ -186,6 +194,13 @@ def main():
         paths=[ROOT/'reports/rod_branch_v43'/name for name in ('reroot_system_cpu.json','training_view_cpu.json','inherited_compatibility.json')]
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['rod_branch_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if args.include_prescribed_rods:
+        protocol['operator_provenance']='Direct parent is the real selected 26-demo v43 checkpoint. Explicit fresh prescribed-pose and force-shaped material operators add no neural parameters or optimizer ancestry. Replay all sixteen affected older datasets and the driven twist episode.'
+        protocol['model_config_overrides']={'rod_contact_force_ports':True,'rod_prescribed_fresh_inputs':True}
+        protocol['prescribed_rod_selection']='Selected twist samples require actual nonzero endpoint rotation commands, loaded queried contact rows, evaluated rod wrenches and shared-head gradient above Adam epsilon. Reference cadence is explicitly changed from ten substeps to one; original-cadence comparison remains independent.'
+        paths=[ROOT/'reports/rod_prescribed_v44'/name for name in ('lifecycle_cpu.json','lifecycle_cuda.json','training_view_cpu.json','training_view_cuda.json','inherited_compatibility.json','reference_policy_comparison.json')]
+        for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
+        protocol['prescribed_rod_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -222,9 +237,14 @@ def main():
             optimizer.zero_grad(set_to_none=False);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
+            rod_pin_rotation=0.
             for offset in range(2):
                 if scene.metadata.get('contract')=='elastic_shape_contact_v33':
                     mixed_motion=max(mixed_motion,float((states['input_pin_x'][index+offset:index+offset+1]-current.x[:,scene.fixed_particle_ids]).norm(dim=-1).max()))
+                if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+                    ids=scene.prescribed_body_ids
+                    command=states['input_pin_q'][index+offset:index+offset+1]
+                    rod_pin_rotation=max(rod_pin_rotation,float(so3.log(so3.multiply(command,so3.conjugate(current.q[:,ids]))).norm(dim=-1).max()))
                 current,d=advance(scene,current,states,index+offset,joint)
                 mixed_active=max(mixed_active,d.get('active_particle_shape_rows',0))
                 for key,value in d.get('active_soft_feature_rows',{}).items():surface_active[key]=max(surface_active[key],value)
@@ -241,6 +261,8 @@ def main():
                 samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
+                if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+                    samples[-1].update(imposed_rod_pin_rotation_rad=rod_pin_rotation,prescribed_body_count=len(scene.prescribed_body_ids))
                 if scene.metadata['official_demo']=='cable.example_cable_y_junction':
                     degree=torch.bincount(scene.rod.joints.flatten(),minlength=scene.n)
                     samples[-1].update(reversed_material_integration_rows=int((scene.rod_integration_child_role==0).sum()),
@@ -263,6 +285,9 @@ def main():
                     eligible=eligible and bool(loaded)
                 if args.include_rod_branch:
                     loaded=[s for s in samples if s['dataset']=='cable_y_junction_train_default' and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('reversed_material_integration_rows',0)>0 and s.get('actual_branch_nodes',0)>0 and s.get('stationary_prescribed_bodies',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                    eligible=eligible and bool(loaded)
+                if args.include_prescribed_rods:
+                    loaded=[s for s in samples if s['dataset']=='cable_twist_train_default' and s.get('active_rigid_contact_rows',0)>0 and s.get('rod_rows_with_nonzero_wrench',0)>0 and s.get('imposed_rod_pin_rotation_rad',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and bool(loaded)
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],1e-4) for k in metrics)/len(metrics)
                 if args.include_urdf:

@@ -41,7 +41,7 @@ def main():
     from wp_vbd.general_joint_data import load_reference as load_joint, set_controls, apply_prescribed_input
     from wp_vbd.mixed_contact_data import load_reference as load_mixed, apply_pin_input, query as query_mixed
     from wp_vbd.surface_joint_data import load_reference as load_surface
-    from wp_vbd.rod_contact_data import load_reference as load_rod, query as query_rod
+    from wp_vbd.rod_contact_data import load_reference as load_rod, query as query_rod, apply_prescribed_input as apply_rod_input
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device('cpu')
     directory = ROOT/'reports'/args.stage; frozen = json.loads((directory/'checkpoint.json').read_text())
@@ -78,6 +78,7 @@ def main():
             if contract == 'elastic_surface_joint_contact_v38': set_controls(scene, states, index)
             current = apply_pin_input(scene, current, states, index); query_mixed(scene, current, wp)
         elif contract == 'rod_shape_contact_com_v40':
+            current=apply_rod_input(scene,current,states,index)
             query_rod(scene, current, wp)
         elif modern:
             if contract == 'rigid_joint_contact_finite_v26':

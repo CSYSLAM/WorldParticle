@@ -178,6 +178,9 @@ class MixedSolver(nn.Module):
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
         if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
             scene.rod_force_ports=bool(self.config.get('rod_contact_force_ports',False))
+            scene.rod_prescribed_inputs=bool(self.config.get('rod_prescribed_fresh_inputs',False))
+            if scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema') and not scene.rod_prescribed_inputs:
+                raise ValueError('Prescribed rod data requires its explicit fresh-input model configuration')
             from .rigid_contact_solver import step
             from . import rod_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)

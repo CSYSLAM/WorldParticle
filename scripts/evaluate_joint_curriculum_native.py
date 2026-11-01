@@ -32,7 +32,7 @@ def main():
         if demo not in frozen['trained_official_demos']:continue
         if args.skip_surface:pending.append(demo)
         else:cases.append((name,'run_mixed_contact_live.py',demo,360,['--surface-joints']))
-    for name,demo,frames in (('rod_initial_rest_360','cable.example_cable_initial_rest_pose',360),('rod_y_junction_180','cable.example_cable_y_junction',180)):
+    for name,demo,frames in (('rod_initial_rest_360','cable.example_cable_initial_rest_pose',360),('rod_y_junction_180','cable.example_cable_y_junction',180),('rod_twist_360','cable.example_cable_twist',360)):
         if demo not in frozen['trained_official_demos']:continue
         if args.skip_rod:pending.append(demo)
         else:cases.append((name,'run_rod_contact_live.py',demo,frames,[]))

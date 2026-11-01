@@ -1,0 +1,13 @@
+# Prescribed rod inputs and explicit fresh contact policy
+
+The authored cable twist scene spins three zero-mass endpoints by pose commands before every physical step. It refreshes collision every ten substeps and calls `set_rigid_history_update(False)` between refreshes. The pinned source setter retains contact rows, C0 and numerical contact state; this request cannot be silently treated as fresh geometry.
+
+The new opt-in `rod_prescribed_fresh_inputs` contract uses the same assets, material coefficients, external forces and controller, with its own fresh expanded collision query on every physical step. Native reuse requests are counted as explicit policy overrides. Persistent matched contact history remains rejected by scene export. This is not an implementation of the source contact cache.
+
+For an aligned offline reference, `collect_official_substeps.py --fresh-rod-contacts` changes only the twist example's numerical collision interval from ten to one, with original interval, changed interval and policy recorded in the tape. The unmodified-cadence reference remains separate. This also changes the finite-budget contact initialization, so native task quality and comparison against the original reference are still required; successful data collection alone establishes neither.
+
+Data keeps accepted poses separately from the next prescribed endpoint command. Every command is recorded before the source solve. Movable-state and past-dual continuity are exact, and the source must preserve the command during its solve. Zero-Dahl history is derived from accepted current/past states. Endpoint velocity is reconstructed from accepted poses, including the initial pose before the first command. No future label, source private previous-pose buffer or VBD prediction call is required.
+
+The physics context uses the prior accepted endpoint pose even on the first step, so its first displacement contributes rod damping and contact velocity. The complete commanded path must stay inside the motion budget and nonsingular rod material domain. On failure, output buffers, physical history and accepted-step count remain unchanged. Restart retains all seven existing history arrays; no new neural parameter or persistent physical field is introduced.
+
+Default old checkpoints retain their old input contract. The new flag and force-shaped material fields are explicit configuration changes. Shared training must replay all affected old datasets, qualify actual loaded contacts/material forces and nonzero head gradients on the driven scene, and count only selected real optimization. Task-level acceptance allows different trajectories and poses, while retaining fixed boundary motion, connected cable geometry and broadly comparable behavior.

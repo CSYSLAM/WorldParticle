@@ -39,6 +39,11 @@ def worker(args):
     begin = time.perf_counter()
     try:
         example, solvers, arguments = make_example(args.worker, reference=True, allow_capture=False, preserve_defaults=True)
+        report['collision_refresh_policy'] = 'authored'
+        if args.fresh_rod_contacts:
+            from wp_vbd.rod_input_policy import refresh_every_substep
+            report['collision_policy_override'] = refresh_every_substep(example, args.worker, solvers)
+            report['collision_refresh_policy'] = 'every_physical_substep'
         if not solvers:
             raise ValueError('No VBD instance observed')
         report.update(arguments=arguments, vbd_instances=len(solvers), source_sha=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=NEWTON, text=True).strip())
@@ -136,6 +141,7 @@ def main():
     parser.add_argument('--reports', type=Path, default=ROOT / 'reports/official_substeps/full')
     parser.add_argument('--overrides', type=Path, default=ROOT / '.local/official_ref_overrides')
     parser.add_argument('--retry-failed', action='store_true', help='Archive failed/outdated tapes before retrying; current successful tapes remain unchanged')
+    parser.add_argument('--fresh-rod-contacts', action='store_true', help='Explicit cable_twist numerical reference variant: refresh collision every physical step; keep original assets/material/control')
     args = parser.parse_args()
     from wp_vbd.reference_tape import TRACE_FEATURE_SET
     if args.frames < 1 or args.chunk_steps < 1:
@@ -172,7 +178,8 @@ def main():
             # Earlier collectors always used cuda:0 and did not store the
             # device. A ready CPU tape must not satisfy a later CUDA request.
             requested_device = row.get('environment', {}).get('device', 'cuda:0') == args.device
-            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device:
+            requested_policy = row.get('collision_refresh_policy', 'authored') == ('every_physical_substep' if args.fresh_rod_contacts else 'authored')
+            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device and requested_policy:
                 results.append(row)
                 persist_summary()
                 continue
@@ -191,6 +198,7 @@ def main():
         if (args.output / identifier).exists():
             raise ValueError(f'Existing partial/short tape retained; use a fresh output path or archive it explicitly: {identifier}')
         command = ['uv', 'run', '--no-sync', '--offline', '--project', str(NEWTON), 'python', str(Path(__file__).resolve()), '--worker', identifier, '--device', args.device, '--frames', str(args.frames), '--chunk-steps', str(args.chunk_steps), '--max-gb', str(args.max_gb), '--output', str(args.output), '--reports', str(args.reports)]
+        if args.fresh_rod_contacts: command.append('--fresh-rod-contacts')
         with (args.reports / (identifier + '.log')).open('w') as log:
             process = subprocess.Popen(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             active_worker = process

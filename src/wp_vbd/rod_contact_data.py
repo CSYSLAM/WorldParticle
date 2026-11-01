@@ -24,7 +24,7 @@ def load_reference(path, wp, newton, device='cpu'):
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
     if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Complete qualified rod/contact data required')
-    if not (metadata.get('zero_Dahl_unprescribed_training_schema') or metadata.get('zero_Dahl_stationary_training_schema')):
+    if not any(metadata.get(name) for name in ('zero_Dahl_unprescribed_training_schema','zero_Dahl_stationary_training_schema','zero_Dahl_prescribed_fresh_training_schema')):
         raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
@@ -40,6 +40,9 @@ def load_reference(path, wp, newton, device='cpu'):
         fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
         if fixed != metadata['stationary_body_indices']:
             raise ValueError('Stationary prescribed body ownership changed')
+    if metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+        if np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()!=metadata['prescribed_body_indices']:
+            raise ValueError('Prescribed rod body ownership changed')
     for name, value in scene.values.items():
         recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
         if not torch.equal(recorded, value): raise ValueError('Derived rod/contact asset changed: '+name)
@@ -52,9 +55,21 @@ def load_reference(path, wp, newton, device='cpu'):
              'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
              'input_force', 'input_torque')
     states = {name:torch.as_tensor(values[name], device=device) for name in names}
+    if metadata.get('zero_Dahl_prescribed_fresh_training_schema'):
+        for name in ('input_pin_x','input_pin_q'):
+            states[name]=torch.as_tensor(values[name],device=device)
+        scene.prescribed_body_ids=torch.tensor(metadata['prescribed_body_indices'],device=device,dtype=torch.long)
     if any(not bool(torch.isfinite(value).all()) for value in states.values()):
         raise ValueError('Nonfinite rod/contact state or input')
     return scene, states
+
+
+def apply_prescribed_input(scene, state, states, index):
+    if not scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema'):return state
+    from .data import State
+    x=state.x.index_copy(1,scene.prescribed_body_ids,states['input_pin_x'][index:index+1])
+    q=state.q.index_copy(1,scene.prescribed_body_ids,states['input_pin_q'][index:index+1])
+    return State(x,q,state.v,state.omega,state.history)
 
 
 def query(scene, state, wp):

@@ -17,13 +17,14 @@ def main():
     parser.add_argument('--device', default='cpu');parser.add_argument('--indices', type=int, nargs='+', default=[100,400,900,1500])
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
     parser.add_argument('--force-shaped-material-ports',action='store_true')
+    parser.add_argument('--fresh-rod-inputs',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
     import warp as wp
     import newton
     import newton.viewer
-    from wp_vbd.rod_contact_data import load_reference,query
+    from wp_vbd.rod_contact_data import load_reference,query,apply_prescribed_input
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_experiment import select,loss,external_inputs
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
@@ -36,6 +37,7 @@ def main():
     stored=torch.load(checkpoint,weights_only=True,map_location=args.device)
     configuration=dict(stored['config']['model'])
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
+    if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
     model=MixedSolver(configuration).to(args.device).eval();model.load_state_dict(stored['model'])
     for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
     results=[];failure=None
@@ -44,6 +46,7 @@ def main():
             model.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
             rows=[]
             for offset in range(2):
+                current=apply_prescribed_input(scene,current,states,index+offset)
                 query(scene,current,wp)
                 current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index+offset,index+offset+1)))
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
@@ -57,7 +60,8 @@ def main():
             if not finite or float(gradient.norm())<=0:raise RuntimeError('Finite nonzero shared-head gradient required')
     except Exception as error:failure=repr(error)
     report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
-            'runtime_model_config_overrides':{'rod_contact_force_ports':True} if args.force_shaped_material_ports else {},
+            'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
+                                             **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
             'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},

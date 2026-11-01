@@ -12,6 +12,8 @@ class RodContactExampleSolver(ContactExampleSolver):
         initial = scene.initial_state(source_model, wp)
         super().__init__(network, scene, initial, dt, wp, newton, source_model, learned=learned)
         self.history = {key: value.clone() for key, value in initial.history.items()}
+        self.prescribed_fresh_inputs=bool(network.config.get('rod_prescribed_fresh_inputs',False))
+        self.source_cache_reuse_requests=0
         initial = self.read(native)
         self.history['rod_previous_x'] = initial.x.clone(); self.history['rod_previous_q'] = initial.q.clone()
         names = ('body_mass', 'body_inv_mass', 'body_inertia', 'body_inv_inertia', 'body_com', 'body_flags',
@@ -21,6 +23,14 @@ class RodContactExampleSolver(ContactExampleSolver):
                  'joint_q_start', 'joint_qd_start', 'joint_target_q', 'joint_target_qd', 'joint_enabled')
         self.static_source = {name: wp.to_torch(getattr(source_model, name)).clone() for name in names
                               if getattr(source_model, name, None) is not None}
+
+    def set_rigid_history_update(self, update):
+        if not self.prescribed_fresh_inputs:
+            return super().set_rigid_history_update(update)
+        # An explicit policy override: this solver still queries fresh geometry
+        # every physical step and owns no retained source contact row state.
+        # Matched persistent contact history remains rejected by scene export.
+        self.source_cache_reuse_requests += int(not bool(update))
 
     def read(self, native):
         if not bool((self.wp.to_torch(native.body_q)[:, 3:].norm(dim=-1) > 1e-12).all()):

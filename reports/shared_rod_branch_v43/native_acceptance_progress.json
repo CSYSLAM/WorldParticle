@@ -1,0 +1,123 @@
+{
+  "status": "TEN_COMPLETE_PRIOR_NATIVE_CASES_PASS_LONG_TASKS_PENDING",
+  "checkpoint_sha256": "59d6ee2bc0478ea36dd1ce923b48ee63429024939725281e20e31f3dd2a7fa49",
+  "actual_trained_official_demos": 26,
+  "actual_complete_native_cases": 10,
+  "unique_official_demos_in_these_cases": 9,
+  "cases": [
+    {
+      "name": "conveyor_forces_180",
+      "demo": "basic.example_basic_conveyor_forces",
+      "passed": true,
+      "frames": 180,
+      "physical_substeps": 360,
+      "physical_seconds": 3.0,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "mimic_default_360",
+      "demo": "basic.example_basic_mimic_joint",
+      "passed": true,
+      "frames": 360,
+      "physical_substeps": 360,
+      "physical_seconds": 6.0,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "mimic_negative_360",
+      "demo": "basic.example_basic_mimic_joint",
+      "passed": true,
+      "frames": 360,
+      "physical_substeps": 360,
+      "physical_seconds": 6.0,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "bird_120",
+      "demo": "contacts.example_balance_bird",
+      "passed": true,
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "domino_120",
+      "demo": "contacts.example_domino_spiral",
+      "passed": true,
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "rigid_300",
+      "demo": "vbd.example_vbd_rigid_rigid_contact",
+      "passed": true,
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 5.0,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "basic_shapes_300",
+      "demo": "basic.example_basic_shapes",
+      "passed": true,
+      "frames": 300,
+      "physical_substeps": 1500,
+      "physical_seconds": 3.0,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "basic_joints_120",
+      "demo": "basic.example_basic_joints",
+      "passed": true,
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.2,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "cradle_120",
+      "demo": "contacts.example_newton_cradle",
+      "passed": true,
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.9999999999999998,
+      "original_test_final": "PASS",
+      "failure": null
+    },
+    {
+      "name": "conveyor_120",
+      "demo": "basic.example_basic_conveyor",
+      "passed": true,
+      "frames": 120,
+      "physical_substeps": 1200,
+      "physical_seconds": 1.2,
+      "original_test_final": "PASS",
+      "failure": null
+    }
+  ],
+  "separately_pending_native_tasks": [
+    "basic.example_basic_urdf",
+    "vbd.example_vbd_soft_rigid_contact",
+    "vbd.example_vbd_soft_rigid_mix_contact",
+    "vbd.example_vbd_gripper_soft_triangle",
+    "vbd.example_vbd_gripper_soft_grid",
+    "cable.example_cable_initial_rest_pose",
+    "cable.example_cable_y_junction"
+  ],
+  "source_commit": "33bafcab553f8d2e4d27144274cba0950131e13a",
+  "all_reported_module_hashes_match": true,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads_during_prediction": 0,
+  "scope": "Only actual complete tasks on the named twenty-six-demo checkpoint. Parent results are not copied. Long rod tasks and remaining native cases are independent."
+}

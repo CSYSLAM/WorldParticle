@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
     parser.add_argument('--friction', type=float); parser.add_argument('--disable-learning', action='store_true')
     parser.add_argument('--force-shaped-material-ports', action='store_true', help='Experimental six material fields shaped by the current constitutive stress/positive weight')
+    parser.add_argument('--fresh-rod-inputs', action='store_true', help='Explicit prescribed-pose contract and always-fresh geometry override of source cache-reuse requests')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -42,6 +43,7 @@ def main():
     raw = args.checkpoint.read_bytes(); stored = torch.load(args.checkpoint, weights_only=True, map_location=args.device)
     configuration=dict(stored['config']['model'])
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
+    if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -91,11 +93,14 @@ def main():
               'active_weight_rod_contact_training_samples': samples, 'training_status': 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if samples else 'UNTRAINED_ROD_CONTACT_TRANSFER',
               'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'new_optimizer_updates': 0,
               'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,
+              'source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,
+              'native_fixed_pose_input_contract':solver.prescribed_fresh_inputs,
               'physical_scene_contract': scene.metadata['contract'],
               'applied_parameters': {'stiffness_scale': args.stiffness_scale, 'damping_scale': args.damping_scale, 'friction': args.friction},
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              'runtime_model_config_overrides':{'rod_contact_force_ports':True} if args.force_shaped_material_ports else {},
+              'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
+                                                **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]),

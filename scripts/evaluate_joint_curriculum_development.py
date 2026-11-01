@@ -30,7 +30,7 @@ def main():
     from wp_vbd.general_joint_data import load_reference as load_joint, set_controls, apply_prescribed_input
     from wp_vbd.mixed_contact_data import load_reference as load_mixed, apply_pin_input, query as query_mixed
     from wp_vbd.surface_joint_data import load_reference as load_surface
-    from wp_vbd.rod_contact_data import load_reference as load_rod, query as query_rod
+    from wp_vbd.rod_contact_data import load_reference as load_rod, query as query_rod, apply_prescribed_input as apply_rod_input
     from wp_vbd import math3d as so3
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
@@ -57,7 +57,8 @@ def main():
     begin = time.perf_counter()
     def validate(checkpoint):
         stored = torch.load(checkpoint, weights_only=True, map_location=args.device)
-        model = MixedSolver(stored['config']['model']).to(args.device).eval(); model.load_state_dict(stored['model'])
+        configuration={**stored['config']['model'],**manifest.get('model_config_overrides',{})}
+        model = MixedSolver(configuration).to(args.device).eval(); model.load_state_dict(stored['model'])
         metrics = {}
         with torch.no_grad():
             for label, scene, states, starts in episodes:
@@ -66,7 +67,8 @@ def main():
                     current = select(states, slice(index, index+1))
                     for offset in range(2):
                         step = index+offset
-                        if contract == 'rod_shape_contact_com_v40': query_rod(scene, current, wp)
+                        if contract == 'rod_shape_contact_com_v40':
+                            current=apply_rod_input(scene,current,states,step);query_rod(scene, current, wp)
                         elif contract in ('elastic_shape_contact_v33', 'elastic_surface_joint_contact_v38'):
                             if contract == 'elastic_surface_joint_contact_v38': set_controls(scene, states, step)
                             current = apply_pin_input(scene, current, states, step); query_mixed(scene, current, wp)
