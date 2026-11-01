@@ -29,14 +29,16 @@
     "report": "reports/shared_surface_joint_v39/current_operator_development.json",
     "log": "/tmp/wp-v39-development-current.log",
     "device": "cpu",
-    "pid": 2829911
+    "pid": 2829911,
+    "terminal_status": "CURRENT_OPERATOR_DEVELOPMENT_CAPS_PASS"
   },
   "scope": "Startup only. Selected training coverage is separate from current-operator full task quality and physical realtime.",
   "prior_native_suite": {
     "session": 38098,
     "log": "/tmp/wp-v39-prior-native-suite.log",
     "scope": "Ten prior cases, long URDF/mixed/surface tasks separately pending",
-    "pid": 2831825
+    "pid": 2831825,
+    "terminal_status": "ALL_TEN_REQUESTED_PRIOR_CASES_PASS"
   },
   "urdf_native": {
     "session": 80178,
@@ -57,5 +59,16 @@
     ],
     "session": 58102,
     "first_pid": 2832657
+  },
+  "live_triangle_short": {
+    "session": 40595,
+    "log": "/tmp/wp-v39-live-gripper-triangle-90.log",
+    "report": "reports/shared_surface_joint_v39/live_gripper_triangle_90.json",
+    "screenshot": "reports/shared_surface_joint_v39/live_gripper_triangle_90.png",
+    "requested_frames": 90,
+    "requested_physical_seconds": 1.5,
+    "device": "cpu",
+    "scope": "Actual GL window prediction, short interval only; complete 6-second task is separate.",
+    "pid": 2840148
   }
 }

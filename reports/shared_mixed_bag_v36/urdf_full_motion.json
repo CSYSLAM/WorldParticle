@@ -1,0 +1,29 @@
+{
+  "status": "FULL_NATIVE_TASK_AND_MOTION_REVIEW_PASS",
+  "checkpoint_sha256": "c4894a10a7e64caab61899414c5c62d2cecc32de0427f04d3e792583d5bd838d",
+  "physical_seconds": 6.0,
+  "world_count": 100,
+  "body_count": 1300,
+  "model_root_height_final_range_m": [
+    0.4583972990512848,
+    0.4583972990512848
+  ],
+  "reference_root_height_final_range_m": [
+    0.45837587118148804,
+    0.45837587118148804
+  ],
+  "all_worlds_fall_then_remain_at_standing_scale": true,
+  "dynamic_com_position_rms_difference_m": 0.035370572822324135,
+  "root_height_rms_difference_m": 0.0054269565941239585,
+  "original_test_final": "PASS",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "offline_reference_reads": 1,
+  "teacher_trajectory_reads_during_native_prediction": 0,
+  "source_sha256": {
+    "native_report": "1837da6fe9a8f0f39e589889ab7f6c7e537d026878d40b233afe37708ea061a9",
+    "native_poses": "e1577f5584dbea1bc08b6b381b232427fc9b13bb6e320eb92dba67c4053438c8",
+    "reference": "20656ce11f93510b3a8531d372f896901a023b560bfcdebb4ebb9907ab1943fc"
+  },
+  "scope": "Complete six-second 100-world/1300-body native task on the explicitly named checkpoint. Trajectory differences are offline diagnostics, not exact-match gates. This does not certify a later checkpoint, all 51 demos or physical realtime."
+}

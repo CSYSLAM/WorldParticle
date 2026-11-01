@@ -1,0 +1,62 @@
+{
+  "status": "REFERENCE_TASK_REVIEW_PASS",
+  "results": [
+    {
+      "demo": "cable.example_cable_initial_rest_pose",
+      "source_final_check": "PASS",
+      "physical_substeps": 1800,
+      "physical_seconds": 6.0,
+      "body_count": 120,
+      "rod_relation_count": 118,
+      "dynamic_body_count": 120,
+      "prescribed_body_ids": [],
+      "prescribed_pose_changed_substeps": 0,
+      "control_target_changed_substeps": 0,
+      "mutable_model_fields_different_from_static": [],
+      "source_cached_collision_history_substeps": 0,
+      "source_contact_candidate_occurrences_not_loads": 971011,
+      "maximum_source_contact_candidates": 572,
+      "minimum_adjacent_material_tangent_cosine": 0.9221612175523697,
+      "inside_existing_rod_row_domain_cos_gt_minus_0p9": true,
+      "maximum_body_origin_norm_m": 2.293652296066284,
+      "final_body_origin_displacement_rms_m": 0.6512284874916077,
+      "manifest_sha256": "fe5ceaeff23bc320f6f9cefba7f8d0e2ded6eecb89fcaa9f05b00837e2e0860f",
+      "static_sha256": "4f75779f2dc37382ce6816286fa0a5f0606df67db3af4ba1864996ef41cd6203",
+      "chunk_hashes_verified": true,
+      "original_source_iterations": 5
+    },
+    {
+      "demo": "cable.example_cable_twist",
+      "source_final_check": "PASS",
+      "physical_substeps": 3600,
+      "physical_seconds": 6.0,
+      "body_count": 192,
+      "rod_relation_count": 189,
+      "dynamic_body_count": 189,
+      "prescribed_body_ids": [
+        0,
+        64,
+        128
+      ],
+      "prescribed_pose_changed_substeps": 3599,
+      "control_target_changed_substeps": 0,
+      "mutable_model_fields_different_from_static": [],
+      "source_cached_collision_history_substeps": 3240,
+      "source_contact_candidate_occurrences_not_loads": 2865360,
+      "maximum_source_contact_candidates": 889,
+      "minimum_adjacent_material_tangent_cosine": -0.007196698977956065,
+      "inside_existing_rod_row_domain_cos_gt_minus_0p9": true,
+      "maximum_body_origin_norm_m": 4.854163646697998,
+      "final_body_origin_displacement_rms_m": 0.15025131404399872,
+      "manifest_sha256": "38acbc3aa975b122d0e997f9a3f1132854b282b134f542b3c78e4077b6cfcf64",
+      "static_sha256": "15e6fd1c2ab51548433f5fd4756a7cc78a99a054b0b7420d8c1dc6331bdf5999",
+      "chunk_hashes_verified": true,
+      "original_source_iterations": 5
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "f5fd97a8098c7cd422e162a2b0e7aa830b109422ed5d689d5c88490023cb9634",
+  "scope": "Offline authored source tasks and integration hazards only. Cached collision history and prescribed pose changes are retained as requirements. Candidate records are not actual loads. No new model operator, training admission, native inference or realtime claim."
+}
