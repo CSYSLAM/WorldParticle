@@ -101,7 +101,14 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
     ids = scene.fixed_particle_ids
     travel = (start.x[:, ids] - start.history['pin_x_prev']).norm(dim=-1)
     imposed = (travel <= scene.geometry_oracle.motion_budget).all(-1) | ~start.history['pin_initialized']
-    return imposed & path_feasible(scene, start, start)
+    return imposed & imposed_path_feasible(scene,start)
+
+
+def imposed_path_feasible(scene,start):
+    ids=scene.fixed_particle_ids
+    previous=torch.where(start.history['pin_initialized'][:,None,None],start.history['pin_x_prev'],start.x[:,ids])
+    baseline=State(start.x.index_copy(1,ids,previous),start.q,start.v,start.omega)
+    return path_feasible(scene,baseline,start)
 
 
 def tangent(scene, state): return None

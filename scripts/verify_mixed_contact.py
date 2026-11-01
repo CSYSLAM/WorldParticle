@@ -67,6 +67,9 @@ def main():
     assert bool(((candidates.owners[:, 0] == scene.world) & (candidates.owners[:, 1] == ground_particle)).any())
     assert bool((candidates.relation_kind == 8).all())
     _, _, skeleton, _, depth = candidates.geometry(scene, start)
+    physical_separation=candidates.physical_margin[None]-depth
+    true_particle_separation=((skeleton[:,:,1]-skeleton[:,:,0])*candidates.normal).sum(-1)-torch.as_tensor(asset.particle_radius.numpy(),device=args.device)[candidates.owners[:,1]]
+    assert float((physical_separation-true_particle_separation).abs().max())<1e-12
     expected = candidates.material[None] * depth.clamp_min(0)
     force = result['force']; normal_force = (force[:, :, 1] * candidates.normal).sum(-1)
     normal_error = float((normal_force - expected).abs().max())
@@ -120,6 +123,10 @@ def main():
         collapsed[:, ids[1:3]] = 2 * start.x[:, ids[:1]] - start.x[:, ids[1:3]]
     end = State(collapsed, start.q, start.v, start.omega, start.history)
     assert bool(physics.valid_state(scene, end).all()) and not bool(physics.path_feasible(scene, start, end).any())
+    pin_history={key:value.clone() for key,value in start.history.items()};pin_history['pin_initialized'].fill_(True)
+    reversed_pin=start.x.clone();reversed_pin[:,tri[0],:2]=start.x[:,tri[1],:2]+start.x[:,tri[2],:2]-start.x[:,tri[0],:2]
+    pin_endpoint=State(reversed_pin,start.q,start.v,start.omega,pin_history)
+    assert bool(physics.valid_state(scene,pin_endpoint).all()) and not bool(physics.imposed_path_feasible(scene,pin_endpoint).any())
     # Moving a pinned particle transfers friction to a dynamic rigid body.
     asset.soft_contact_mu = .8; asset.shape_material_mu.fill_(.5)
     moved = start.x.clone(); moved[:, active_pin, 0] += .0003
@@ -198,7 +205,7 @@ def main():
         asset.soft_contact_ke, asset.soft_contact_mu = saved_soft
         for name, value in saved_shape.items(): getattr(asset, name).assign(value)
     report = {'status': 'PASS', 'device': args.device, 'finite_normal_material_force_max_error_N': normal_error, 'reciprocal_pair_forces_exact': True, 'off_center_COM_torque_max_error_Nm': torque_error, 'particle_rotation_DOFs_and_inverse_inertia_zero': True, 'static_world_owner_and_contact_kind8_correct': True, 'owned_snapshot_immutable': True, 'overflow_edge_face_and_invalid_geometry_rejected': True, 'complete_material_contact_merit_gradient_error': gradient_error, 'pinned_first_vertex_energy_is_in_mobile_acceptance': True, 'sparse_metric_symmetry_relative_error': symmetry_error, 'positive_energy_probe': float((u * hu).sum()), 'interior_tet_and_triangle_collapse_rejected_with_valid_endpoints': True, 'imposed_pin_friction_traction_N': traction, 'Coulomb_cone_bound_respected': True, 'native_pins_exact': True, 'restart_6_plus_6_steps_bitexact': True, 'oversized_pin_jump_static_radius_and_nonfinite_force_reject_before_query_with_full_rollback': True, 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'source_sha256_at_start': source, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'scope': 'Controlled tet/cloth/rigid fixture with finite particle/shape laws, one shared network and explicit accepted pin history. No full-surface mesh, self-contact, mixed general-joint, selected mixed training, full demo quality or realtime claim.'}
-    report.update(physical_rejection_after_query_rolls_back_output_history_and_steps=True,friction_contact_stiffness_and_elasticity_change_native_model_outputs=parameter_differences)
+    report.update(physical_rejection_after_query_rolls_back_output_history_and_steps=True,friction_contact_stiffness_and_elasticity_change_native_model_outputs=parameter_differences,particle_radius_is_physical_geometry_in_separation_diagnostic=True,imposed_pin_path_checks_interior_and_orientation=True)
     args.report.parent.mkdir(parents=True, exist_ok=True); args.report.write_text(json.dumps(report, indent=2) + '\n'); print(json.dumps(report, indent=2))
 
 

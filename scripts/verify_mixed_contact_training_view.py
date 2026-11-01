@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', default='cuda:0'); parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--indices', type=int, nargs='+', default=[160, 600, 900, 1200])
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_urdf_contact_v32/shared_coverage.pt')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import torch
@@ -31,7 +32,7 @@ def main():
     scene, states = load_reference(data, wp, newton, args.device)
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in supervised mixed prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
-    checkpoint = ROOT / 'checkpoints/shared_urdf_contact_v32/shared_coverage.pt'
+    checkpoint = args.checkpoint
     stored = torch.load(checkpoint, weights_only=True, map_location=args.device)
     model = MixedSolver(stored['config']['model']).to(args.device).eval(); model.load_state_dict(stored['model'])
     for name, value in model.named_parameters(): value.requires_grad_(name.startswith('protected_response.coarse_response.'))

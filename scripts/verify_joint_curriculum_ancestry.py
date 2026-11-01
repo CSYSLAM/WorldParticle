@@ -10,10 +10,11 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30'),default='shared_joints_v26');args=parser.parse_args()
-    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29'}[args.stage]
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--stage',choices=('shared_joints_v26','shared_mimic_v27','shared_joint_contacts_v28','shared_contact_observables_v29','shared_prescribed_v30','shared_mixed_contact_v33'),default='shared_joints_v26');args=parser.parse_args()
+    parent_stage={'shared_joints_v26':'shared_legacy_suite_v25','shared_mimic_v27':'shared_joints_v26','shared_joint_contacts_v28':'shared_mimic_v27','shared_contact_observables_v29':'shared_joint_contacts_v28','shared_prescribed_v30':'shared_contact_observables_v29','shared_mixed_contact_v33':'shared_urdf_contact_v32'}[args.stage]
+    mixed=args.stage=='shared_mixed_contact_v33'
     directory=ROOT/'reports'/args.stage;frozen=json.loads((directory/'checkpoint.json').read_text());training=json.loads((directory/'training.json').read_text());manifest=json.loads((directory/'data_manifest.json').read_text())
-    path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/'shared_strict.pt'
+    path=ROOT/frozen['checkpoint'];parent=ROOT/'checkpoints'/parent_stage/('shared_coverage.pt' if mixed else 'shared_strict.pt')
     assert hashlib.sha256(path.read_bytes()).hexdigest()==frozen['checkpoint_sha256']
     assert hashlib.sha256(parent.read_bytes()).hexdigest()==frozen['parent_checkpoint_sha256']==manifest['parent_checkpoint_sha256']
     selected=torch.load(path,weights_only=True,map_location='cpu');before=torch.load(parent,weights_only=True,map_location='cpu')
@@ -32,14 +33,27 @@ def main():
         assert sum(s['dataset']==label for s in samples)==count
         assert sum(s['dataset']==label and s['gradient_norm']>0 for s in samples)==frozen['current_stage_nonzero_gradient_updates'][label]>0
     assert len(frozen['inherited_legacy_behavior_audit'])==10 and all(r['state_and_history_bitexact'] for r in frozen['inherited_legacy_behavior_audit'])
-    parent_report=json.loads((ROOT/'reports'/parent_stage/'checkpoint.json').read_text());parent_training=json.loads((ROOT/'reports'/parent_stage/'training.json').read_text())
-    assert parent_report['checkpoint_sha256']==frozen['parent_checkpoint_sha256'] and parent_training['selected_checkpoint_sampled_updates']==before['sampled_updates']
+    parent_report=json.loads((ROOT/'reports'/parent_stage/'checkpoint.json').read_text())
+    parent_training_path=ROOT/'reports'/('shared_urdf_v32' if mixed else parent_stage)/'training.json'
+    parent_training=json.loads(parent_training_path.read_text())
+    assert parent_report['checkpoint_sha256']==frozen['parent_checkpoint_sha256']
+    if mixed:
+        assert hashlib.sha256(parent_training_path.read_bytes()).hexdigest()==parent_report['source_trial_report_sha256']==manifest['parent_selected_training_report_sha256']
+        assert before['sampled_updates']==parent_training['sampled_updates']==parent_report['current_stage_optimizer_datasets']
+        assert before['step']==parent_report['selected_new_updates']==parent_training['completed_updates']==96
+        assert any(row['update']==96 and row['eligible'] for row in parent_training['history'])
+    else:assert parent_training['selected_checkpoint_sampled_updates']==before['sampled_updates']
     ancestry=sum(r['updates'] for r in frozen['selected_checkpoint_datasets']);assert ancestry==sum(r['updates'] for r in parent_report['selected_checkpoint_datasets'])+selected['step']
     demos={r['official_demo'] for r in frozen['selected_checkpoint_datasets'] if r['official_demo']};assert demos==set(frozen['trained_official_demos']) and len(demos)==parent_report['trained_official_demo_count']+1
     for row in manifest['current_optimization_scenes']:assert hashlib.sha256((ROOT/row['path']).read_bytes()).hexdigest()==row['sha256']
     snapshot=directory/'training_script.py'
     if snapshot.exists():assert hashlib.sha256(snapshot.read_bytes()).hexdigest()==manifest['training_script_sha256']
+    phase_samples=[]
+    if mixed:
+        phase_samples=[s for s in samples if s['dataset']=='soft_rigid_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>1e-8]
+        assert any(s['imposed_pin_motion_m']==0 for s in phase_samples) and any(s['imposed_pin_motion_m']>0 for s in phase_samples)
     result={'status':'SELECTED_ACTIVE_WEIGHT_ANCESTRY_VERIFIED','checkpoint_sha256':frozen['checkpoint_sha256'],'parent_checkpoint_sha256':frozen['parent_checkpoint_sha256'],'current_selected_optimizer_updates':selected['step'],'current_completed_optimizer_updates':training['completed_updates'],'selected_ancestor_and_current_samples':ancestry,'current_trial_sampled_official_demos':len(manifest['current_optimization_scenes']),'cumulative_active_trained_official_demos':len(demos),'unchanged_non_head_model_tensors_bitexact':unchanged,'shared_head_parameter_change_norm':delta,'new_neural_parameters':0,'active_neural_parameters':sum(p.numel() for p in model.protected_response.parameters()),'old_model_config_changes':changed_config,'inherited_legacy_demos_with_executed_exact_predictions':10,'all_current_datasets_have_real_nonzero_gradients':True,'scope':'Training coverage derives only from selected real optimizer samples in still-active inherited parameters and the selected current trial. Rejected/future updates and tape admission are excluded. Native behavior and realtime are separate.'}
+    if mixed:result.update(selected_loaded_mixed_phase_samples=phase_samples,contact_covered_parent_prefix_separately_verified=True)
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

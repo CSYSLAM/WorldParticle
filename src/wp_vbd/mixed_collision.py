@@ -77,7 +77,10 @@ class MixedContacts(RigidContacts):
         join('margins', margins)
         join('surface_velocity', velocity)
         join('material', ke); join('damping', kd); join('mu', mu)
-        join('physical_margin', margins.sum(-1))
+        # The particle radius belongs to physical geometry. Only the shape
+        # activation margin is removed when reporting physical separation:
+        # shape_margin - depth = centre_distance - particle_radius.
+        join('physical_margin', margins[:, 0])
         join('source_slots', torch.arange(count, device=normal.device) + rigid.capacity)
         join('point_ids', torch.full((count,), -1, device=normal.device, dtype=torch.long))
         rigid_values['source_count'] += count

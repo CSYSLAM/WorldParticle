@@ -1,0 +1,8 @@
+{
+  "status": "RUNNING_PROCESS_SOURCE_SNAPSHOT_VERIFIED",
+  "source_commit": "1757856",
+  "training_session": 32382,
+  "training_pid": 2630247,
+  "all_reported_module_hashes_match_commit": true,
+  "scope": "Training imported this committed implementation before the later separation-diagnostic and imposed-pin-path guard changes. Snapshot identifies source, not process liveness, selected training or native quality."
+}

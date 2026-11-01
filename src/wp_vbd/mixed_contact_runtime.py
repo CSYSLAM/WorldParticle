@@ -7,7 +7,7 @@ from newton.solvers import SolverBase
 from . import math3d as so3
 from .data import State
 from .mixed_collision import MixedContacts
-from .mixed_contact_system import validate_history
+from .mixed_contact_system import validate_history, imposed_path_feasible
 
 
 class MixedCollisionOracle:
@@ -84,6 +84,7 @@ class MixedContactExampleSolver(SolverBase):
         ids = self.scene.fixed_particle_ids
         travel = (start.x[:, ids] - self.history['pin_x_prev']).norm(dim=-1)
         if bool(self.history['pin_initialized'].any()) and bool((travel > self.oracle.motion_budget).any()): raise ValueError('Imposed particle motion exceeds detection envelope')
+        if not bool(imposed_path_feasible(self.scene,start).all()): raise ValueError('Imposed particle path collapses or reverses a material element')
         force = torch.zeros_like(start.x); torque = torch.zeros_like(start.x)
         n = self.scene.metadata['particle_count']; b = self.scene.metadata['body_count']
         if n: force[0, :n] = self.wp.to_torch(state_in.particle_f).double()
