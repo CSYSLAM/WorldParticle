@@ -1,0 +1,40 @@
+{
+  "status": "ROD_BRANCH_MOTION_REVIEW_REQUIRED",
+  "demo": "cable.example_cable_y_junction",
+  "checkpoint_sha256": "eaeb90dad958250bb01192fa86985ee6f387fe355d32da95e95322a1ec0ffefa",
+  "checks": {
+    "complete_requested_episode": true,
+    "original_test_final": true,
+    "fixed_position_retained": true,
+    "fixed_orientation_retained": true,
+    "connected_material_anchors": true,
+    "gravity_sag_at_task_scale": false
+  },
+  "geometry_and_motion": {
+    "model": {
+      "maximum_anchor_gap_over_rest_segment_spacing": 3.0036946780116615e-05,
+      "mean_final_vertical_displacement_m": -0.004138693971148992,
+      "maximum_body_displacement_m": 0.007188750398235033,
+      "maximum_fixed_position_drift_m": 0.0
+    },
+    "reference": {
+      "maximum_anchor_gap_over_rest_segment_spacing": 0.002850277486672776,
+      "mean_final_vertical_displacement_m": -0.2826842716184713,
+      "maximum_body_displacement_m": 0.6755406440073937,
+      "maximum_fixed_position_drift_m": 0.0
+    }
+  },
+  "physical_seconds": 3.0,
+  "body_COM_position_rms_difference_m_diagnostic_only": 0.32471250334469676,
+  "teacher_reads_during_native_prediction": 0,
+  "offline_reference_reads": 1,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_rod_driven_v50/y_float64_180_cpu.json": "9db7305ed5745441914f2f7ab45420be95f96f13651345ab4dc1e809c4ab6707",
+    "reports/shared_rod_driven_v50/y_float64_180_cpu.npz": "fcfb1416f52657226bea7bc74b8d4d3719cc6a648be211754e9326494abebd14",
+    ".local/rod_branch_v43/y_junction_authored.npz": "5b928ac9ae5f401e559f1c36a176d35adf4bff2633e0165c792448043d25429b",
+    "/home/oem/code/worldparticle/scripts/review_rod_branch_motion.py": "36c3e2f2be54ffb31979d3530d33ec3788b72353a3ec9742949e6e8faf1dba7f"
+  },
+  "scope": "Broad task-level gravity sag, fixed boundary, connected anchors and source task checks. No trajectory match requirement, other cable admission, selected training or realtime claim."
+}

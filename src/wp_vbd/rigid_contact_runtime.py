@@ -1,5 +1,6 @@
 """Independent expanded collision query and bounded pose-motion envelope."""
 import copy
+import math
 import torch
 from newton.solvers import SolverBase
 from . import math3d as so3
@@ -11,14 +12,30 @@ class CollisionOracle:
     def __init__(self,model,scene,wp,newton,*,motion_budget=None):
         self.wp=wp;self.scene=scene;self.source_model=model
         self.motion_budget=.05*scene.length if motion_budget is None else float(motion_budget)
-        if self.motion_budget<=0:raise ValueError('Positive detection motion budget required')
+        if not math.isfinite(self.motion_budget) or self.motion_budget<=0:raise ValueError('Finite positive detection motion budget required')
         # Only detection gap changes; mass, geometry, material margin and
         # force coefficients remain the original asset. Pair gap padding is
         # larger than the sum of both endpoints' allowed surface travel.
         self.query_model=copy.copy(model)
         self.query_model.shape_gap=wp.array(model.shape_gap.numpy()+self.motion_budget/.85,dtype=wp.float32,device=model.device)
-        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=max(1024,model.rigid_contact_max or 0))
+        capacity=max(1024,model.rigid_contact_max or 0)
+        self.capacity_policy='source_capacity_with_1024_floor'
+        if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
+            # The source uses a spatial-neighbor heuristic. Expanded gaps can
+            # exceed it even at the unchanged authored initial configuration.
+            # For this exact primitive subset, pinned narrow phase emits <=2
+            # capsule/capsule or capsule/plane witnesses, <=1 for sphere pairs.
+            # Allocate its all-pair bound once; never truncate or retry a query.
+            from collections import Counter
+            types=Counter(model.shape_type.numpy().tolist())
+            capsule=int(newton.GeoType.CAPSULE);sphere=int(newton.GeoType.SPHERE);plane=int(newton.GeoType.PLANE)
+            if set(types)<=set((capsule,sphere,plane)):
+                c,s,p=(types[key] for key in (capsule,sphere,plane))
+                capacity=max(capacity,c*(c-1)+c*s+s*(s-1)//2+2*c*p+s*p)
+                self.capacity_policy='capsule_sphere_plane_all_pair_witness_bound'
+        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=capacity)
         self.contacts=self.pipeline.contacts();self.query_state=self.query_model.state();self.queries=0
+        self.maximum_candidate_count=0
 
     def query(self,state):
         if len(state.x)!=1:raise ValueError('First contact runtime explicitly requires batch_size=1')
@@ -28,7 +45,9 @@ class CollisionOracle:
         pose[:,3:].copy_(state.q[0,:n].detach())
         self.pipeline.collide(self.query_state,self.contacts)
         self.queries+=1
-        return RigidContacts.snapshot(self.query_model,self.contacts,self.wp)
+        result=RigidContacts.snapshot(self.query_model,self.contacts,self.wp)
+        self.maximum_candidate_count=max(self.maximum_candidate_count,result.source_count)
+        return result
 
     def motion(self,start,trial):
         angle=so3.log(so3.multiply(trial.q,so3.conjugate(start.q))).norm(dim=-1)
@@ -43,7 +62,8 @@ class ContactExampleSolver(SolverBase):
     def __init__(self,model,scene,initial,dt,wp,newton,source_model,*,learned=True):
         super().__init__(source_model)
         self.network=model;self.source_model=source_model;self.scene=scene;self.dt=dt;self.wp=wp;self.learned=learned
-        self.oracle=CollisionOracle(source_model,scene,wp,newton)
+        budget=model.config.get('native_contact_motion_budget') if scene.metadata.get('contract')=='rod_shape_contact_com_v40' else None
+        self.oracle=CollisionOracle(source_model,scene,wp,newton,motion_budget=budget)
         self.steps=0;self.on_substep=None;self.last_diagnostic=None;self.contact_exports=0
 
     def set_rigid_history_update(self,update):

@@ -26,11 +26,13 @@ def main():
     parser.add_argument('--native-float64-state', action='store_true', help='Preserve accepted state precision when native buffers equal its float32 projection; serialize velocity caches for restart')
     parser.add_argument('--bundle-release-events',action='store_true',help='Explicit authored bundle load/hold/removal adapter; no swept impulse at the release teleport')
     parser.add_argument('--dahl-history-features',action='store_true',help='Expose normalized Dahl stress and prior strain increment to the shared relation encoder')
+    parser.add_argument('--motion-budget',type=float,help='Explicit numerical surface-travel envelope in metres; smaller values tighten motion admission and the matching expanded query')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
     for value in (args.stiffness_scale, args.damping_scale, args.friction):
         if value is not None and (not math.isfinite(value) or value < 0): parser.error('Finite nonnegative physical parameters required')
+    if args.motion_budget is not None and (not math.isfinite(args.motion_budget) or args.motion_budget<=0):parser.error('Finite positive motion budget required')
     import numpy as np
     import torch
     import warp as wp
@@ -51,6 +53,7 @@ def main():
     if args.native_float64_state:configuration['rod_native_float64_state']=True
     if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True
     if args.dahl_history_features:configuration['rod_dahl_history_features']=True
+    if args.motion_budget is not None:configuration['native_contact_motion_budget']=args.motion_budget
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -104,6 +107,10 @@ def main():
               'active_weight_rod_contact_training_samples': samples, 'training_status': 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if samples else 'UNTRAINED_ROD_CONTACT_TRANSFER',
               'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'new_optimizer_updates': 0,
               'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,
+              'collision_capacity_policy':solver.oracle.capacity_policy,
+              'collision_capacity':len(solver.oracle.contacts.rigid_contact_shape0),
+              'maximum_collision_candidates':solver.oracle.maximum_candidate_count,
+              'surface_motion_budget_m':solver.oracle.motion_budget,
               'source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,
               'native_fixed_pose_input_contract':solver.prescribed_fresh_inputs,
               'native_float64_state_contract':solver.native_float64_state,
@@ -116,11 +123,13 @@ def main():
                                                 **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {}),
                                                 **({'rod_native_float64_state':True} if args.native_float64_state else {}),
                                                 **({'rod_prescribed_removal_events':True} if args.bundle_release_events else {}),
-                                                **({'rod_dahl_history_features':True} if args.dahl_history_features else {})},
+                                                **({'rod_dahl_history_features':True} if args.dahl_history_features else {}),
+                                                **({'native_contact_motion_budget':args.motion_budget} if args.motion_budget is not None else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     n=model.body_count;hq=solver.history['rod_previous_q'][0,:n];hx=solver.history['rod_previous_x'][0,:n]
     accepted={'final_accepted_body_pose_float64':torch.cat((hx-so3.rotate(hq,scene.body_com[:n]),hq),-1).cpu().numpy()}
+    accepted.update({'final_history__'+key:value.cpu().numpy() for key,value in solver.history.items()})
     if solver.native_float64_state:
         accepted['final_accepted_body_velocity_float64']=torch.cat((solver.history['rod_native_v'][0,:n],solver.history['rod_native_omega'][0,:n]),-1).cpu().numpy()
     np.savez_compressed(args.report.with_suffix('.npz'), physical_substep=np.asarray([r[0] for r in trajectory]),
