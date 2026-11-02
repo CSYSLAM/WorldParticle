@@ -1,0 +1,31 @@
+{
+  "status": "SELF_ROW_RECOMPUTATION_CPU_EQUIVALENCE_PASS",
+  "cases": [
+    {
+      "compact_frozen_metric": false,
+      "forward_evaluations": 2,
+      "eager_pure_row_calls": 2,
+      "checkpoint_pure_row_calls": 4,
+      "every_tensor_output_and_input_gradient_bitexact": true,
+      "later_context_changes_do_not_change_backward": true,
+      "metric_selection_cache_not_mutated_by_backward": true
+    },
+    {
+      "compact_frozen_metric": true,
+      "forward_evaluations": 2,
+      "eager_pure_row_calls": 2,
+      "checkpoint_pure_row_calls": 4,
+      "every_tensor_output_and_input_gradient_bitexact": true,
+      "later_context_changes_do_not_change_backward": true,
+      "metric_selection_cache_not_mutated_by_backward": true
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "implementation_sha256": {
+    "self_contact_rows.py": "d7da1ce48c42086543a913ef1e786a61db4bdeeeb99c7e626cbf7d7019e0720d",
+    "self_contact_system.py": "bf8af6f4015900095fcc36118dadec828bda680d05cd9d3f5e21b41758f71dfe"
+  },
+  "script_sha256": "67846772b6ab78753d02dff6178d8fb50640b9a49cd3f9b12e732a1b1208cf3b",
+  "scope": "Local VF/EE physical rows, compact and full metrics, active and inactive rows, closing friction, two later-mutated contexts and all continuous input gradients. Full shared-network, geometry-query lifecycle and dense scene memory remain separate checks."
+}

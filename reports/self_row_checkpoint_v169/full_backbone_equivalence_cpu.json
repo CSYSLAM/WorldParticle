@@ -1,0 +1,31 @@
+{
+  "status": "FULL_SHARED648_SELF_ROW_RECOMPUTATION_BITEXACT_CPU_PASS",
+  "demo": "cloth.example_cloth_twist",
+  "index": 2000,
+  "active_shared_parameters": 46882811,
+  "parameter_gradient_slots": 306,
+  "non_null_gradient_slots": 225,
+  "all_gradient_slots_bitexact": true,
+  "all_four_outputs_and_accepted_history_bitexact": true,
+  "two_hop_loss_bitexact": 0.014283907102959391,
+  "active_self_rows_by_kind": {
+    "9": 917,
+    "10": 3395
+  },
+  "backward_geometry_queries": 0,
+  "backward_history_mutations": 0,
+  "eager_sampled_host_peak_bytes": 10768187392,
+  "recomputed_sampled_host_peak_bytes": 10422128640,
+  "eager_compute_seconds": 98.90726217399788,
+  "recomputed_compute_seconds": 99.75268863500241,
+  "reports_sha256": {
+    "eager_backward_cpu.json": "485551c675f962a5086ddcfec36e397ed4877444b8dd4ea7b991806a2423c66e",
+    "recomputed_backward_cpu.json": "fc90275f3efdb40b06b5b1231e8c2c83cf49ec9cab59b541443acf11fa92479d",
+    "local_equivalence_cpu.json": "9febef78e22623a61a6b125496760ec845a74602dc7cc7d987c99e26c70ec9c0",
+    "pinned_kernel_regression_cpu.json": "59f79b74302b6c52eca74e401f5659cf2985c3ff766aea901673a8b0933d6e80"
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Actual complete2500-particle twist window, resident Adam and all shared neural gradients, source-independent equality of each output/gradient/history hash. Sampled host memory is diagnostic, not a fair benchmark or dense rollers/GPU admission."
+}

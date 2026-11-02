@@ -84,34 +84,50 @@ def begin(snapshot,start,body_com,dt,stiffness,damping,friction,friction_epsilon
     return SimpleNamespace(start_point=previous,dt=dt,stiffness=stiffness,damping=damping,friction=friction,epsilon=friction_epsilon*dt)
 
 
-def rows(snapshot,state,body_com,context):
-    compact=getattr(context,'compact_frozen_contact_metric',False)
-    factorized=compact and not snapshot.ports.has_rigid and not snapshot.ports.has_repeated_owners and state.q.dtype==state.x.dtype==body_com.dtype
+def _row_values(snapshot,x,q,body_com,start_point,dt,stiffness,damping_coefficient,friction,epsilon,factorized):
+    """Pure continuous rows: no query, history advance or metric-cache writes."""
+    state=SimpleNamespace(x=x,q=q)
     point,jacobian,distance=snapshot.geometry(state,body_com,jacobian=not factorized);normal=snapshot.normal
-    displacement=point[:,:,1]-context.start_point[:,:,1]-point[:,:,0]+context.start_point[:,:,0]
+    displacement=point[:,:,1]-start_point[:,:,1]-point[:,:,0]+start_point[:,:,0]
     normal_displacement=(displacement*normal).sum(-1)
     tangent=displacement-normal_displacement[...,None]*normal
-    energy,gradient,hessian=normal_potential(distance,snapshot.margin,context.stiffness)
+    energy,gradient,hessian=normal_potential(distance,snapshot.margin,stiffness)
     physical_active=(snapshot.margin>0)&(distance<snapshot.margin)
     load=-gradient
-    damping=context.damping*physical_active*(normal_displacement/context.dt < -1e-6)
-    coefficient=friction_factor(tangent,distance.new_tensor(context.epsilon))
-    friction_weight=context.friction*load*coefficient
-    endpoint_force=(load-damping*normal_displacement/context.dt)[...,None]*normal-friction_weight[...,None]*tangent
+    damping=damping_coefficient*physical_active*(normal_displacement/dt < -1e-6)
+    coefficient=friction_factor(tangent,distance.new_tensor(epsilon))
+    friction_weight=friction*load*coefficient
+    endpoint_force=(load-damping*normal_displacement/dt)[...,None]*normal-friction_weight[...,None]*tangent
     force=torch.stack((-endpoint_force,endpoint_force),-2)
     residual=-snapshot.ports.pullback(jacobian,force)
     nn=normal[:,:,None]*normal[:,None,:]
     projector=torch.eye(3,device=distance.device,dtype=distance.dtype)-nn
-    metric=(hessian+damping/context.dt)[...,None,None]*nn+friction_weight[...,None,None]*projector
-    term=snapshot.ports.metric_term(None if jacobian is None else jacobian.detach(),metric.detach(),compact=compact)
-    active=physical_active&((context.stiffness+context.damping)>0)
+    metric=(hessian+damping/dt)[...,None,None]*nn+friction_weight[...,None,None]*projector
+    active=physical_active&((stiffness+damping_coefficient)>0)
     return {'point':point,'jacobian':jacobian,'distance':distance,'raw_depth':snapshot.margin-distance,
-            'force':force,'residual':residual,'metric_term':term,'normal_load':load,'damping_active':damping,
+            'force':force,'residual':residual,'_metric':metric.detach(),'normal_load':load,'damping_active':damping,
             'tangent_displacement':tangent,'active':active,'normal_energy':energy,
             'valid':torch.isfinite(distance)&(distance>0),
             # Native self friction is direct regularized Coulomb, not an ALM
             # state. No numerical tangent dual is advanced for these rows.
             'tangent_force':torch.zeros_like(endpoint_force)}
+
+
+def rows(snapshot,state,body_com,context):
+    compact=getattr(context,'compact_frozen_contact_metric',False)
+    factorized=compact and not snapshot.ports.has_rigid and not snapshot.ports.has_repeated_owners and state.q.dtype==state.x.dtype==body_com.dtype
+    arguments=(snapshot,state.x,state.q,body_com,context.start_point,context.dt,
+               context.stiffness,context.damping,context.friction,context.epsilon,factorized)
+    if getattr(context,'contact_row_checkpointing',False) and torch.is_grad_enabled() and len(snapshot.kind):
+        from torch.utils.checkpoint import checkpoint
+        # Bind this round's tensors/scalars explicitly. The live context and
+        # geometry oracle may have advanced by the time backward recomputes.
+        result=checkpoint(_row_values,*arguments,use_reentrant=False,preserve_rng_state=False)
+    else:result=_row_values(*arguments)
+    jacobian=result['jacobian']
+    result['metric_term']=snapshot.ports.metric_term(None if jacobian is None else jacobian.detach(),
+                                                    result.pop('_metric'),compact=compact)
+    return result
 
 
 def merit(snapshot,state,body_com,context,frozen):

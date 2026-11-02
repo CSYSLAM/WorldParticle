@@ -36,6 +36,7 @@ def main():
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--trace-phases',action='store_true')
+    parser.add_argument('--fingerprint-gradients',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
     parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
@@ -124,6 +125,12 @@ def main():
             for p in group['params']:
                 optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
     results = []
+    def tensor_fingerprint(value):
+        if value is None:return None
+        value=value.detach().cpu().contiguous()
+        digest=hashlib.sha256(str((str(value.dtype),tuple(value.shape))).encode())
+        digest.update(value.reshape(-1).view(torch.uint8).numpy().tobytes())
+        return digest.hexdigest()
     for index in args.indices:
         if not 0<=index<len(reference_states['x'])-args.horizon:raise ValueError('Complete physical prediction horizon required')
         model.zero_grad(set_to_none=True)
@@ -185,9 +192,13 @@ def main():
             loss_scale=(1/120/scene.metadata['dt'])**4 if args.train_shared_backbone else 1.
             objective = objective+loss(scene, predicted, target)*loss_scale/args.horizon
             current = predicted
+        query_count_before_backward=scene.geometry_oracle.queries
+        history_before_backward={key:value.detach().clone() for key,value in current.history.items()}
         phase('backward_begin',index=index)
         objective.backward()
         phase('backward_end',index=index)
+        assert scene.geometry_oracle.queries==query_count_before_backward,'Backward repeated collision detection'
+        assert all(torch.equal(value,current.history[key]) for key,value in history_before_backward.items()),'Backward mutated accepted history'
         gradients = [p.grad for p in model.parameters() if p.requires_grad and p.grad is not None]
         assert gradients and all(bool(torch.isfinite(value).all()) for value in gradients)
         norm = sum(float(p.grad.norm()) for name,p in model.named_parameters() if name.startswith(HEAD) and p.grad is not None)
@@ -240,6 +251,12 @@ def main():
                         'seconds':time.perf_counter()-begin,'optimizer_step_executed':args.profile_optimizer_step,
                         'self_relation_embedding_gradient_norms':typed_gradients})
         results[-1]['contact_activation_ray_scales']=activation_scales
+        results[-1]['backward_geometry_queries']=scene.geometry_oracle.queries-query_count_before_backward
+        results[-1]['accepted_history_unchanged_by_backward']=True
+        if args.fingerprint_gradients:
+            results[-1]['parameter_gradient_fingerprints']={name:tensor_fingerprint(p.grad) for name,p in model.named_parameters()}
+            results[-1]['prediction_fingerprints']={key:tensor_fingerprint(getattr(current,key)) for key in ('x','q','v','omega')}
+            results[-1]['history_fingerprints']={key:tensor_fingerprint(value) for key,value in current.history.items()}
         if args.device.startswith('cuda'):
             results[-1].update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),
                                peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(),

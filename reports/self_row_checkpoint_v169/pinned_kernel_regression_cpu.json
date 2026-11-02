@@ -1,0 +1,340 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "source_scalar_cases": 21,
+  "source_port_cases": 40,
+  "scalar_law_max_normalized_error": 1.1648337485816528e-07,
+  "force_balance_max_normalized_error": 0.0,
+  "frictionless_moment_max_normalized_error": 0.0,
+  "metric_minimum_normalized_eigenvalue": -5.537194060164011e-16,
+  "lagged_merit_max_normalized_derivative_error": 7.942889817300304e-10,
+  "cases": [
+    {
+      "kind": 9,
+      "distance": 0.3,
+      "phase": "rest",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.3,
+      "phase": "closing_slide",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.3,
+      "phase": "closing_stick",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.3,
+      "phase": "opening",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.3,
+      "phase": "common_translation",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.15,
+      "phase": "rest",
+      "maximum_force_difference": 1.7881393343799346e-07,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.15,
+      "phase": "closing_slide",
+      "maximum_force_difference": 2.057552270784413e-07,
+      "maximum_metric_diagonal_difference": 2.2497024929180043e-05,
+      "normalized_merit_derivative_error": 6.811973749099145e-10
+    },
+    {
+      "kind": 9,
+      "distance": 0.15,
+      "phase": "closing_stick",
+      "maximum_force_difference": 2.057552270784413e-07,
+      "maximum_metric_diagonal_difference": 2.958847107947804e-05,
+      "normalized_merit_derivative_error": 7.942889817300304e-10
+    },
+    {
+      "kind": 9,
+      "distance": 0.15,
+      "phase": "opening",
+      "maximum_force_difference": 1.7881393343799346e-07,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.15,
+      "phase": "common_translation",
+      "maximum_force_difference": 1.7881393343799346e-07,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.07,
+      "phase": "rest",
+      "maximum_force_difference": 9.962490601367335e-07,
+      "maximum_metric_diagonal_difference": 5.576075295721239e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.07,
+      "phase": "closing_slide",
+      "maximum_force_difference": 1.481601168862312e-06,
+      "maximum_metric_diagonal_difference": 0.000560392222723749,
+      "normalized_merit_derivative_error": 2.3841905381176386e-10
+    },
+    {
+      "kind": 9,
+      "distance": 0.07,
+      "phase": "closing_stick",
+      "maximum_force_difference": 1.0231903537771814e-06,
+      "maximum_metric_diagonal_difference": 0.005280083569232374,
+      "normalized_merit_derivative_error": 2.832140863147973e-10
+    },
+    {
+      "kind": 9,
+      "distance": 0.07,
+      "phase": "opening",
+      "maximum_force_difference": 9.962490601367335e-07,
+      "maximum_metric_diagonal_difference": 5.576075295721239e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 0.07,
+      "phase": "common_translation",
+      "maximum_force_difference": 9.962490601367335e-07,
+      "maximum_metric_diagonal_difference": 5.576075295721239e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 2e-06,
+      "phase": "rest",
+      "maximum_force_difference": 0.0077771533688064665,
+      "maximum_metric_diagonal_difference": 1023.9999990463257,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 2e-06,
+      "phase": "closing_slide",
+      "maximum_force_difference": 0.00957443585502915,
+      "maximum_metric_diagonal_difference": 921.9999990463257,
+      "normalized_merit_derivative_error": 1.8863593059686e-14
+    },
+    {
+      "kind": 9,
+      "distance": 2e-06,
+      "phase": "closing_stick",
+      "maximum_force_difference": 0.0073396559891989455,
+      "maximum_metric_diagonal_difference": 921.9999990463257,
+      "normalized_merit_derivative_error": 2.2636294246490732e-14
+    },
+    {
+      "kind": 9,
+      "distance": 2e-06,
+      "phase": "opening",
+      "maximum_force_difference": 0.0077771533688064665,
+      "maximum_metric_diagonal_difference": 1023.9999990463257,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 9,
+      "distance": 2e-06,
+      "phase": "common_translation",
+      "maximum_force_difference": 0.0077771533688064665,
+      "maximum_metric_diagonal_difference": 1023.9999990463257,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.3,
+      "phase": "rest",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.3,
+      "phase": "closing_slide",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.3,
+      "phase": "closing_stick",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.3,
+      "phase": "opening",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.3,
+      "phase": "common_translation",
+      "maximum_force_difference": 0.0,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.15,
+      "phase": "rest",
+      "maximum_force_difference": 8.940696671899673e-08,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.15,
+      "phase": "closing_slide",
+      "maximum_force_difference": 1.0287761353922065e-07,
+      "maximum_metric_diagonal_difference": 5.624256232295011e-06,
+      "normalized_merit_derivative_error": 6.811973749099145e-10
+    },
+    {
+      "kind": 10,
+      "distance": 0.15,
+      "phase": "closing_stick",
+      "maximum_force_difference": 1.0287761353922065e-07,
+      "maximum_metric_diagonal_difference": 7.39711776986951e-06,
+      "normalized_merit_derivative_error": 7.942889817300304e-10
+    },
+    {
+      "kind": 10,
+      "distance": 0.15,
+      "phase": "opening",
+      "maximum_force_difference": 8.940696671899673e-08,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.15,
+      "phase": "common_translation",
+      "maximum_force_difference": 8.940696671899673e-08,
+      "maximum_metric_diagonal_difference": 0.0,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.07,
+      "phase": "rest",
+      "maximum_force_difference": 4.981245300683668e-07,
+      "maximum_metric_diagonal_difference": 1.3940188239303097e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.07,
+      "phase": "closing_slide",
+      "maximum_force_difference": 7.40800584431156e-07,
+      "maximum_metric_diagonal_difference": 0.00014009805568093725,
+      "normalized_merit_derivative_error": 2.3841905381176386e-10
+    },
+    {
+      "kind": 10,
+      "distance": 0.07,
+      "phase": "closing_stick",
+      "maximum_force_difference": 5.115951768885907e-07,
+      "maximum_metric_diagonal_difference": 0.0013200208923080936,
+      "normalized_merit_derivative_error": 2.832140863147973e-10
+    },
+    {
+      "kind": 10,
+      "distance": 0.07,
+      "phase": "opening",
+      "maximum_force_difference": 4.981245300683668e-07,
+      "maximum_metric_diagonal_difference": 1.3940188239303097e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 0.07,
+      "phase": "common_translation",
+      "maximum_force_difference": 4.981245300683668e-07,
+      "maximum_metric_diagonal_difference": 1.3940188239303097e-06,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 2e-06,
+      "phase": "rest",
+      "maximum_force_difference": 0.0038885766844032332,
+      "maximum_metric_diagonal_difference": 255.99999976158142,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 2e-06,
+      "phase": "closing_slide",
+      "maximum_force_difference": 0.004787217927514575,
+      "maximum_metric_diagonal_difference": 230.49999976158142,
+      "normalized_merit_derivative_error": 1.8863593059686e-14
+    },
+    {
+      "kind": 10,
+      "distance": 2e-06,
+      "phase": "closing_stick",
+      "maximum_force_difference": 0.0036698279945994727,
+      "maximum_metric_diagonal_difference": 230.49999976158142,
+      "normalized_merit_derivative_error": 2.2636294246490732e-14
+    },
+    {
+      "kind": 10,
+      "distance": 2e-06,
+      "phase": "opening",
+      "maximum_force_difference": 0.0038885766844032332,
+      "maximum_metric_diagonal_difference": 255.99999976158142,
+      "normalized_merit_derivative_error": 0.0
+    },
+    {
+      "kind": 10,
+      "distance": 2e-06,
+      "phase": "common_translation",
+      "maximum_force_difference": 0.0038885766844032332,
+      "maximum_metric_diagonal_difference": 255.99999976158142,
+      "normalized_merit_derivative_error": 0.0
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": "d7da1ce48c42086543a913ef1e786a61db4bdeeeb99c7e626cbf7d7019e0720d",
+  "script_sha256": "084a287ed01c107f5da9476a3a7c5898de7b8f5d54b92198fbb50a1cb465c479",
+  "source_roundoff_observation": "An initial non-dyadic common shift [0.01,0.02,0.03] at EE distance0.15 produced a 1.8775e-4 near-zero tangential force difference through FP32 cancellation; exact dyadic common motion isolates this constitutive check. No arbitrary-motion bitexact equivalence claim.",
+  "scope": "Local pinned VF/EE barrier, relative damping and regularized friction on frozen four-particle ports. Includes inactive, log, continuation, stick/slide/opening and dyadic common motion. Normal forces conserve moment; tangential separated-point moment is not claimed zero. No closest-feature/candidate completeness, path guarantee, neural rollout or training admission."
+}

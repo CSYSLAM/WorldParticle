@@ -32,6 +32,7 @@ def begin(scene, start, candidates, dt):
                                            *candidates.self_material, scene.metadata['friction_epsilon'],
                                            material_start=context.material_start)
     context.self_contact.compact_frozen_contact_metric=bool(getattr(scene,'compact_frozen_contact_metric',False))
+    context.self_contact.contact_row_checkpointing=bool(getattr(scene,'contact_row_checkpointing',False))
     count = len(candidates.self_contacts.kind)
     zero = start.x.new_zeros(len(start.x), count, 3)
     context.dual_t = torch.cat((context.dual_t, zero), 1)

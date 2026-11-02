@@ -138,7 +138,7 @@ def main():
             result=path_original(scene,start,trial)
             if active_trace:active_trace[-1]['path_samples'].append(result.tolist())
             return result
-        def observed_choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None):
+        def observed_choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None,**choose_options):
             record={'call':len(traces),'alphas':list(alphas),'energy_samples':[],'motion_samples':[],'path_samples':[]}
             # Evaluate a directional derivative on a separate scene/context.
             # These probes publish no state or duals into the original call.
@@ -206,7 +206,7 @@ def main():
                     'acceptance_groups':group_records,'all_groups_within_original_energy_tolerance':all(g['within_original_energy_tolerance'] for g in group_records),
                     'scope':'Read-only analytic scaled candidate using existing residual/metric and complete original packet. The actual call still uses its original update and must reproduce the original failure. This global diagnostic scale is not a solver implementation.'}
             traces.append(record);active_trace.append(record)
-            try:result=choose_original(scene,current,start,update,tx,tq,context,frozen,alphas,physics=physics)
+            try:result=choose_original(scene,current,start,update,tx,tq,context,frozen,alphas,physics=physics,**choose_options)
             finally:active_trace.pop()
             record.update(selected_mobile_count=int((result[1]&scene.movable).sum()),
                           used_scales=result[2][0,scene.movable].tolist())

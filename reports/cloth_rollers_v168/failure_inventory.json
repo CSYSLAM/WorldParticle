@@ -1,0 +1,21 @@
+{
+  "status": "ROLLERS_FULL648_FIRST_FORWARD_HOST_MEMORY_BOUND_REACHED",
+  "reference_implementation_commit": "b311bbfcf103e71352e40601be1c15da2f6b09d1",
+  "verifier_at_execution_sha256": "78fd3241532cf650bef2c3bbcf8f61d25fd0bc38712253cc21329eb33f6e7160",
+  "checkpoint_sha256": "f0ea2c2cd19ba5ed88fd0c4e73f4a2c5b6a9ae928f13f3cf0fd0a3893f715e04",
+  "data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "profile_sha256": "cef488380720dd13f516179c9e9971bb0a8bad8039a28315bd80ef2181138f07",
+  "log_sha256": "b0888a9ecebcef46df01e25cfc31e2c55ac57a29f8c382e19763d5a58d3e88a3",
+  "host_rss_interrupt_threshold_gib": 18.0,
+  "sampled_peak_rss_bytes": 19346497536,
+  "last_completed_phase": {
+    "phase": "forward_begin",
+    "index": 0
+  },
+  "stack_location": "HeterogeneousBackbone.relation_condition during the first forward",
+  "complete_two_hop_backward": false,
+  "gpu_admission": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Bounded CPU attempt of the original complete rollers asset and all47m active shared parameters. Controlled RSS interruption is resource evidence, not a dynamics rejection or an inference quality result."
+}
