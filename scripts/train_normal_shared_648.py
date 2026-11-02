@@ -74,6 +74,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
+    from wp_vbd.development_baseline import extend_policies,validate_policy
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -105,7 +106,7 @@ def main():
     checkpoints=ROOT/'checkpoints'/directory.name;checkpoints.mkdir(parents=True,exist_ok=True)
     counts={r['dataset_id']:0 for r in rows};samples=[];history=[];selected=0;best=None
     begin=time.perf_counter();rng=random.Random(20261102)
-    resumed_steps=0;resume_evidence=None
+    resumed_steps=0;resume_evidence=None;inherited_baseline_policies=None
     if args.resume_from:
         prior=json.loads(args.resume_report.read_text())
         recovered=torch.load(args.resume_from,weights_only=True,map_location='cpu')
@@ -166,18 +167,23 @@ def main():
                          'unselected_parent_calls_not_inherited':prior['completed_updates']-resumed_steps,
                          'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
                          'new_course_selection_requires_all_added_demos':True}
+        inherited_baseline_policies=extend_policies(prior,rows,config)
+        recorded_sha=prior.get('development_comparison_policy',{}).get('old32_checkpoint_sha256')
+        if recorded_sha:assert recorded_sha==sha(baseline_path)
         del recovered,prior,recovered_raw,prior_raw
-    matched_baseline=None
-    original_comparison_demos=set()
-    baseline_physical_overrides={}
-    if manifest.get('model_configuration_overrides'):
-        assert args.extend_from,'A runtime migration requires an explicit selected parent'
-        original_comparison_demos={r.get('demo') or 'coupled_replay' for r in prior_manifest['scenes']}
-        physical_keys=('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step')
-        baseline_config={**baseline.config,**{key:config.get(key,False) for key in physical_keys}}
-        baseline_physical_overrides={k:v for k,v in baseline_config.items() if v!=baseline.config.get(k)}
-        matched_baseline=MixedSolver(baseline_config).to(args.device).eval()
-        matched_baseline.load_state_dict(baseline.state_dict())
+    baseline_policies=manifest.get('development_baseline_policies',inherited_baseline_policies)
+    if baseline_policies is None:baseline_policies={r.get('demo') or 'coupled_replay':{} for r in rows}
+    baseline_policies={key:validate_policy(value) for key,value in baseline_policies.items()}
+    assert set(baseline_policies)=={r.get('demo') or 'coupled_replay' for r in rows}
+    if inherited_baseline_policies is not None:assert baseline_policies==inherited_baseline_policies
+    if manifest.get('development_baseline_checkpoint_sha256'):assert manifest['development_baseline_checkpoint_sha256']==sha(baseline_path)
+    comparison_models={():baseline}
+    for policy in baseline_policies.values():
+        signature=tuple(sorted(policy.items()))
+        if signature not in comparison_models:
+            comparison=MixedSolver({**baseline.config,**policy}).to(args.device).eval()
+            comparison.load_state_dict(baseline.state_dict());comparison_models[signature]=comparison
+    baseline_physical_overrides={key:True for key in ('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step') if config.get(key,False)}
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
@@ -186,9 +192,10 @@ def main():
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
-            'development_comparison_policy':{'inherited_demos':'unchanged original32 physical configuration and existing caps',
+            'development_comparison_policy':{'inherited_demos':'unchanged recorded32 physical configuration and existing caps',
                                              'new_demos':'same32 neural weights with explicitly matched physical proposal/retention settings',
                                              'new_demo_baseline_physical_overrides':baseline_physical_overrides,
+                                             'per_demo_physical_overrides':baseline_policies,
                                              'old32_checkpoint_sha256':sha(baseline_path)},
             'resume_evidence':resume_evidence,'resumed_valid_updates':resumed_steps,
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
@@ -261,8 +268,8 @@ def main():
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
                 if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
-                use_matched=matched_baseline is not None and key not in original_comparison_demos
-                comparison=matched_baseline if use_matched else baseline
+                policy=baseline_policies[key];use_matched=bool(policy)
+                comparison=comparison_models[tuple(sorted(policy.items()))]
                 for network in (comparison,model):
                     current=select(states,slice(physical_index,physical_index+1))
                     for offset in range(2):
@@ -281,6 +288,7 @@ def main():
                         values.append(float((1e4*dx.square()+100*dq.square()).mean()))
                     by_object.append({'object':obj,'old32':values[0],'new648':values[1],'within_cap':values[1]<=values[0]+.2*max(values[0],.1)})
                 metrics.append({'demo':key,'index':index,'objects':by_object,
+                                'baseline_physical_overrides':policy,
                                 'comparison_baseline':'old32_matched_physical_policy' if use_matched else 'old32_original_physical_policy'})
                 if args.device.startswith('cuda'):metrics[-1]['observed_process_gpu_mib']=budget.observe(force=True)
                 print(json.dumps({'development':metrics[-1]}),flush=True)

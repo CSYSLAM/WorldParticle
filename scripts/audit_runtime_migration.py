@@ -5,8 +5,10 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'src'))
 
 
 def digest(path):
@@ -22,6 +24,7 @@ def main():
     parser.add_argument('--worker',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
+    from wp_vbd.development_baseline import extend_policies,recorded_policies
     if args.report.exists():raise FileExistsError(args.report)
     directory=ROOT/'reports'/args.stage;worker=ROOT/args.worker
     manifest_path=directory/'data_manifest.json';manifest=json.loads(manifest_path.read_text())
@@ -39,6 +42,11 @@ def main():
     assert proof['parent_selected_step']==prior['selected_step']==parent['selected_updates']
     selected=next(r for r in prior['validation_history'] if r['update']==prior['selected_step'] and r['eligible'])
     inherited={r['demo']:r for r in selected['metrics']}
+    inherited_policies=recorded_policies(selected['metrics'],prior.get('development_comparison_policy',{}))
+    actual_policies=recorded_policies(proof['metrics'],proof['development_comparison_policy'])
+    expected_policies=extend_policies(prior,manifest['scenes'],proof['config'])
+    assert actual_policies==expected_policies
+    if manifest.get('development_baseline_policies'):assert actual_policies==manifest['development_baseline_policies']
     actual={r['demo']:r for r in proof['metrics']}
     expected={r.get('demo') or 'coupled_replay' for r in manifest['scenes']}
     assert len(actual)==len(proof['metrics']) and set(actual)==expected
@@ -53,14 +61,13 @@ def main():
             objects+=1
         if demo in inherited:
             old=inherited[demo]
-            assert row['comparison_baseline']=='old32_original_physical_policy'
+            assert actual_policies[demo]==inherited_policies[demo]
             assert row['index']==old['index']
             assert {o['object']:o['old32'] for o in row['objects']}=={o['object']:o['old32'] for o in old['objects']},demo
         else:assert row['comparison_baseline']=='old32_matched_physical_policy'
     baseline=proof['development_comparison_policy']
     assert digest(ROOT/'checkpoints/shared_particle_hanging_v63/shared_strict.pt')==baseline['old32_checkpoint_sha256']
-    assert baseline['new_demo_baseline_physical_overrides']=={
-        'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True,'contact_metric_ray_step':True}
+    if manifest.get('development_baseline_checkpoint_sha256'):assert manifest['development_baseline_checkpoint_sha256']==baseline['old32_checkpoint_sha256']
     for path,sha in manifest['new_dataset_preflight_sha256'].items():
         p=ROOT/path;assert digest(p)==sha
         r=json.loads(p.read_text());assert r['status']=='PASS' and r['device']=='cuda:0'
@@ -78,6 +85,7 @@ def main():
             'actually_trained_selected_official_demo_count':manifest['inherited_selected_official_demos'],
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'effective_model_configuration_overrides':manifest['model_configuration_overrides'],
+            'per_demo_comparison_physical_overrides':actual_policies,
             'script_sha256':digest(Path(__file__)),
             'scope':'Exact inherited baseline errors/indices and unchanged caps, matching effective runtime/source hashes, selected parent provenance and all scheduled development cases. This admits a training experiment; it does not add coverage or certify native tasks, CPU domain, held-out parameters or realtime.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n')

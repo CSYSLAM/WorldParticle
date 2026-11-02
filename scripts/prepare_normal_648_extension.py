@@ -4,8 +4,10 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'src'))
 
 
 def digest(path):
@@ -27,6 +29,7 @@ def main():
     parent=ROOT/'reports'/args.parent_stage
     evidence=json.loads((parent/'inference_checkpoint.json').read_text())
     producer=json.loads((parent/'training.json').read_text())
+    from wp_vbd.development_baseline import extend_policies
     expected_config=copy.deepcopy(producer['config'])
     if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
@@ -110,11 +113,16 @@ def main():
         if row.get('validation_path'):assert digest(ROOT/row['validation_path'])==row['validation_sha256']
     demos=sorted({r['demo'] for r in rows if r.get('demo')})
     assert len(demos)==evidence['trained_official_demo_count']+len(pairs) and set(evidence['trained_official_demos'])<set(demos)
+    baseline_sha=digest(ROOT/'checkpoints/shared_particle_hanging_v63/shared_strict.pt')
+    if producer.get('development_comparison_policy',{}).get('old32_checkpoint_sha256'):
+        assert producer['development_comparison_policy']['old32_checkpoint_sha256']==baseline_sha
+    baseline_policies=extend_policies(producer,rows,expected_config)
     manifest.update(status='NORMAL_COURSE_EXTENSION_PREPARED_NOT_TRAINED',
                     scenes=rows,current_course_official_demos=demos,current_course_demo_count=len(demos),
                     current_course_dataset_count=len(rows),inherited_selected_official_demos=evidence['trained_official_demo_count'],
                     old32_demo_coverage_inherited=0,
                     effective_model_config=expected_config,model_configuration_overrides=runtime_overrides,
+                    development_baseline_policies=baseline_policies,development_baseline_checkpoint_sha256=baseline_sha,
                     deferred_previous_dataset_ids=sorted(set(manifest['deferred_previous_dataset_ids'])-set(pairs)),
                     selected_parent={'checkpoint':str(trial.relative_to(ROOT)),'checkpoint_sha256':digest(trial),
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),

@@ -1,0 +1,43 @@
+"""Keep each development comparator's physical policy across course extensions."""
+from copy import deepcopy
+
+PHYSICAL_KEYS=frozenset(('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step'))
+
+
+def validate_policy(policy):
+    if not isinstance(policy,dict) or any(key not in PHYSICAL_KEYS or type(value) is not bool for key,value in policy.items()):
+        raise ValueError('Only explicit boolean physical comparison settings are supported')
+    return deepcopy(policy)
+
+
+def recorded_policies(metrics,metadata):
+    policies={}
+    for row in metrics:
+        demo=row['demo']
+        if demo in policies:raise ValueError('Duplicate development comparator: '+demo)
+        if 'baseline_physical_overrides' in row:
+            policy=row['baseline_physical_overrides']
+        elif demo in metadata.get('per_demo_physical_overrides',{}):
+            policy=metadata['per_demo_physical_overrides'][demo]
+        elif row.get('comparison_baseline','old32_original_physical_policy')=='old32_original_physical_policy':
+            policy={}
+        elif row['comparison_baseline']=='old32_matched_physical_policy':
+            if not metadata.get('new_demo_baseline_physical_overrides'):
+                raise ValueError('Matched comparator is missing its recorded physical settings')
+            policy=metadata['new_demo_baseline_physical_overrides']
+        else:raise ValueError('Unknown comparison baseline: '+str(row.get('comparison_baseline')))
+        policies[demo]=validate_policy(policy)
+    return policies
+
+
+def extend_policies(producer,scene_rows,model_config):
+    if producer.get('status')!='TRAINING_COMPLETED' or producer.get('selected_step',0)<=0:
+        raise ValueError('A completed selected parent is required for comparator inheritance')
+    selected=[r for r in producer['validation_history'] if r['update']==producer['selected_step'] and r['eligible']]
+    if len(selected)!=1:raise ValueError('One eligible selected development record required')
+    policies=recorded_policies(selected[0]['metrics'],producer.get('development_comparison_policy',{}))
+    demos={row.get('demo') or 'coupled_replay' for row in scene_rows}
+    if not set(policies)<=demos:raise ValueError('An inherited development comparator would be dropped')
+    new_policy=validate_policy({key:True for key in PHYSICAL_KEYS if model_config.get(key,False)})
+    for demo in demos-set(policies):policies[demo]=deepcopy(new_policy)
+    return policies
