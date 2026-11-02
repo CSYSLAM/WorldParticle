@@ -18,7 +18,9 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt')
     parser.add_argument('--contact-family',choices=('particle_shape','self','soft_cloth'),default='particle_shape')
     parser.add_argument('--typed-self-learning',action='store_true')
+    parser.add_argument('--self-max-rows',type=int)
     args = parser.parse_args()
+    if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     if args.report.exists():
         raise FileExistsError(args.report)
     import torch
@@ -37,10 +39,11 @@ def main():
     wp.set_device('cpu')
     path = args.data
     scene, states = load_reference(path, wp, newton)
-    if args.broad_phase!='chunked':
+    if args.broad_phase!='chunked' or args.self_max_rows is not None:
         from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
         source=scene.geometry_oracle.source_model
         scene.metadata['self_contact_broad_phase']=args.broad_phase
+        if args.self_max_rows is not None:scene.metadata['self_contact_max_rows']=args.self_max_rows
         scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
     def forbidden(*unused, **kwargs):
         raise AssertionError('Full VBD forbidden during training view checks')

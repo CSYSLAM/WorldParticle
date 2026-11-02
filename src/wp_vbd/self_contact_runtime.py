@@ -18,6 +18,7 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
                          full_surface=scene.metadata['self_shape_full_surface'])
         self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
                                            device=scene.device, motion_budget=self.motion_budget,
+                                           max_rows=scene.metadata.get('self_contact_max_rows',200000),
                                            broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'))
         self.self_snapshot = None
 

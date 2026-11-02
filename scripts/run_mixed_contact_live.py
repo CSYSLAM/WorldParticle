@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
     parser.add_argument('--retain-self-iterate',action='store_true',help='Experimental fixed-budget retention of already accepted regular self-contact iterates')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
+    parser.add_argument('--self-max-rows',type=int,default=200000,help='Complete VF/EE candidate capacity; overflow rejects without truncation')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental host sphere-tree prefilter with original F64 postfilter on the owning device')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
@@ -36,6 +37,7 @@ def main():
     if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
     if args.retain_self_iterate and not args.particle_self_contact:parser.error('Self iterate retention requires the complete self-contact assembly')
     if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
+    if args.self_max_rows<=0:parser.error('Positive self-contact capacity required')
     if args.report.exists(): raise FileExistsError(args.report)
     for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale'):
         value = getattr(args, name)
@@ -94,7 +96,7 @@ def main():
     extra={}
     if args.particle_self_contact:
         from wp_vbd.self_contact_scene import authored_full_surface
-        extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example),'broad_phase':args.self_broad_phase}
+        extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example),'broad_phase':args.self_broad_phase,'max_rows':args.self_max_rows}
     scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
     self_camera=None
     if args.particle_self_contact and not args.headless:
@@ -180,6 +182,7 @@ def main():
         if args.retain_self_iterate:result['runtime_model_config_overrides']['self_retain_accepted_primal_iterate']=True
         result['self_accepted_primal_iterate_policy']=bool(model_config.get('self_retain_accepted_primal_iterate',False))
         result['self_motion_budget_m']=args.self_motion_budget
+        result['self_candidate_capacity']=args.self_max_rows
         result['maximum_active_self_rows_by_kind']={str(kind):max((row[str(kind)] for row in self_counts),default=0) for kind in (9,10)}
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
         result['self_shape_full_surface']=scene.metadata['self_shape_full_surface']

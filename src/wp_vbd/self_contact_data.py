@@ -30,7 +30,7 @@ def load_reference(path, wp, newton, device='cpu'):
             raise ValueError('Self-contact source material changed: '+name)
     current = export_model(example.model, configurations[0][1], metadata['official_demo'], newton,
                            example.sim_dt, device, motion_budget=metadata['self_contact_motion_budget'],
-                           full_surface=metadata['self_shape_full_surface'])
+                           full_surface=metadata['self_shape_full_surface'],max_rows=metadata.get('self_contact_max_rows',200000))
     if current.metadata['solver_configuration'] != metadata['solver_configuration']:
         raise ValueError('Self-contact solver configuration changed')
     static = {}

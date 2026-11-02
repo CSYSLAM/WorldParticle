@@ -169,6 +169,7 @@ def main():
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             source=scene.geometry_oracle.source_model
             scene.metadata['self_contact_broad_phase']='kdtree'
+            if filename=='cloth_twist_self_authored.npz':scene.metadata['self_contact_max_rows']=400000
             scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
@@ -180,6 +181,7 @@ def main():
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
         episodes.append((label,scene,states,joint,train_range,validation))
         rows.append({'dataset_id':label,'demo':scene.metadata['official_demo'],'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'teacher_iterations':scene.metadata['teacher_iterations'],'split':'train_temporal_prefix_and_validation_suffix','train_start_range':list(train_range),'validation_starts':validation})
+        if self_contact:rows[-1]['runtime_self_geometry']={key:scene.metadata.get(key,200000 if key=='self_contact_max_rows' else None) for key in ('self_contact_max_rows','self_contact_motion_budget','self_contact_broad_phase')}
     def forbidden(*unused,**kwargs):raise AssertionError('Full SolverVBD forbidden in shared curriculum predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     def advance(scene,state,states,index,joint):
@@ -313,6 +315,7 @@ def main():
         protocol['inheritance_rule']='Only the head and existing relation embedding rows 9/10 may change. Embedding gradients are masked, decay is zero and optimizer moments start empty. All fourteen unrelated rows and every other NN tensor remain bitexact. All twenty affected datasets replay; ten legacy demos still execute exact parent/child comparisons.'
         protocol['particle_twist_sampling']='Alternate earlier loaded starts [800,1300) and later loaded starts [1400,0.6*T). Require both VF and EE loads, actual prescribed pin motion, finite nonzero gradients in both typed rows and a head gradient above Adam epsilon. Temporal validation suffix remains unchanged.'
         protocol['particle_twist_reference_scope']='Original four-iteration production-budget trace, with audited continuity, source final checks and actual source self loads. This is not a converged teacher or a full-rollout quality certificate.'
+        protocol['particle_twist_candidate_capacity']=400000
         paths=[ROOT/'reports/cloth_self_contact_v64'/name for name in ('twist_data_qualification.json','twist_reference_audit.json','twist_typed_training_view_cpu.json')]
         assert json.loads(paths[0].read_text())['status']=='SELF_CONTACT_TEACHER_DATA_QUALIFIED'
         assert json.loads(paths[1].read_text())['status']=='FULL_CLOTH_SOURCE_TRACE_AUDITED'
@@ -329,9 +332,12 @@ def main():
         assert verified['data_sha256']==next(row['sha256'] for row in rows if row['dataset_id']=='cloth_twist_self_train_default')
         compatibility=ROOT/'reports/cloth_self_contact_v67/default_compatibility_cpu.json'
         assert json.loads(compatibility.read_text())['status']=='SELF_RETENTION_DEFAULT_OFF_BITEXACT'
+        capacity=ROOT/'reports/cloth_self_contact_v67/capacity_cpu.json'
+        capacity_verified=json.loads(capacity.read_text())
+        assert capacity_verified['status']=='COMPLETE_SELF_CAPACITY_CPU_PASS' and capacity_verified['data_sha256']==verified['data_sha256']
         protocol['self_iterate_retention']='Explicit self-contact policy: each entity needs an already selected regular iterate or the unchanged numerical-root condition in K=4. Keep all finite inverse, response, motion, feature-path, material and complete-history checks. Completely stalled steps reject; no added iteration or teacher correction.'
         protocol['model_config_overrides']['self_retain_accepted_primal_iterate']=True
-        protocol['self_retention_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in (verification,compatibility)}
+        protocol['self_retention_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in (verification,compatibility,capacity)}
         protocol['discarded_preflight_report_sha256']=hashlib.sha256(rejected_path.read_bytes()).hexdigest()
         protocol['discarded_preflight_optimizer_samples_imported']=0
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')

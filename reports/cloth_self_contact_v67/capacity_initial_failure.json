@@ -1,0 +1,15 @@
+{
+  "status": "COMPLETE_QUERY_OVERFLOW_BEFORE_TRAINING",
+  "capacity": 200000,
+  "failed_source_input_index": 3273,
+  "earlier_source_start_counts": {
+    "2304": 151295,
+    "2627": 167081,
+    "2950": 190682
+  },
+  "exception": "Self-contact candidate capacity exceeded; no partial snapshot is admissible",
+  "no_partial_snapshot_admitted": true,
+  "log_sha256": "2b154907ecf1c1df8ef58180bcbdacae398336a56434e008a31e12b3f25fec44",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

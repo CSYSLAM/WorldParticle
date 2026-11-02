@@ -18,8 +18,10 @@ def main():
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--retain-self-iterate',action='store_true')
     parser.add_argument('--implementation-root',type=Path,default=ROOT)
+    parser.add_argument('--self-max-rows',type=int)
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
+    if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     sys.path[0]=str(args.implementation_root/'src')
     import torch
     import warp as wp
@@ -38,6 +40,7 @@ def main():
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     scene,states=load_reference(args.data,wp,newton)
     scene.metadata['self_contact_broad_phase']='kdtree'
+    if args.self_max_rows is not None:scene.metadata['self_contact_max_rows']=args.self_max_rows
     scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden during diagnosis')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
