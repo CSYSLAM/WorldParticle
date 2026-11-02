@@ -1,0 +1,10 @@
+{
+  "status": "FAILED_BEFORE_PREDICTION",
+  "source_commit": "a80d071",
+  "device": "cuda:0",
+  "failure": "Mixed derived scene changed: tet_volume",
+  "data_qualified_on_device": "cpu",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "CPU/CUDA derived rest geometry equality was rejected during import. No GPU prediction or numerical quality result; CPU check and derived-roundoff diagnosis remain."
+}

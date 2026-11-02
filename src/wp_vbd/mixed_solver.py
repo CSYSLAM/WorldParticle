@@ -163,7 +163,12 @@ class MixedSolver(nn.Module):
                     self.architecture_id='shared_vector_v19'
                     if config.get('shared_hierarchy'):
                         from .hierarchical_response import HierarchicalVectorResponse
-                        self.protected_response=HierarchicalVectorResponse(config.get('protected_width',32),maximum_super_tokens=config.get('maximum_super_tokens',128),ridge=config.get('protected_inverse_ridge',1e-8))
+                        self.protected_response=HierarchicalVectorResponse(config.get('protected_width',32),
+                            maximum_super_tokens=config.get('maximum_super_tokens',128),
+                            hierarchy_heads=config.get('hierarchy_heads',4),
+                            hierarchy_encoder_layers=config.get('hierarchy_encoder_layers',3),
+                            hierarchy_decoder_layers=config.get('hierarchy_decoder_layers',2),
+                            ridge=config.get('protected_inverse_ridge',1e-8))
                         self.architecture_id='shared_hierarchy_v20'
         if config.get('shared_constitutive_coarse'):
             if not config.get('shared_hierarchy'):raise ValueError('Shared constitutive coarse response requires the typed hierarchy')

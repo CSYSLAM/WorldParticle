@@ -31,9 +31,14 @@ def relation_features(scene,state,relation):
 
 
 class HierarchicalVectorResponse(VectorInverseResponse):
-    def __init__(self,width=32,*,maximum_super_tokens=128,**kwargs):
+    def __init__(self,width=32,*,maximum_super_tokens=128,hierarchy_heads=4,
+                 hierarchy_encoder_layers=3,hierarchy_decoder_layers=2,**kwargs):
         super().__init__(width,**kwargs)
-        self.hierarchy=HeterogeneousBackbone(width,maximum_super_tokens=maximum_super_tokens)
+        if hierarchy_encoder_layers<1 or hierarchy_decoder_layers<1:
+            raise ValueError('Positive hierarchy encoder/decoder depths required')
+        self.hierarchy=HeterogeneousBackbone(width,heads=hierarchy_heads,
+            encoder_layers=hierarchy_encoder_layers,decoder_layers=hierarchy_decoder_layers,
+            maximum_super_tokens=maximum_super_tokens)
         self.transport=InvariantVectorTransport(width)
         self.hierarchy_enabled=True
 

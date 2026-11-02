@@ -189,8 +189,12 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         diagnostic['active_particle_shape_rows']=int((updated['active']&particle_shape[None]).sum())
         # Count reciprocal mobile particle/body rows separately from ground.
         owners=context.contacts.owners
-        weights=getattr(context.contacts,'port_weights',None)
-        eligible=(owners>=0) if weights is None else (owners>=0)&(weights>0)
+        eligible=owners>=0
+        if hasattr(context.contacts,'soft'):
+            soft=context.contacts.soft.ports
+            begin=context.contacts.rigid_count
+            eligible=eligible.clone()
+            eligible[begin:begin+len(soft.owners)]&=(soft.weights>0).any(1)
         mobile=scene.movable[owners.clamp_min(0)]&eligible
         particles=scene.metadata.get('particle_count',0)
         bodies=scene.metadata.get('body_count',0)
