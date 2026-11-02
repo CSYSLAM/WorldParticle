@@ -1,0 +1,108 @@
+{
+  "status": "TERMINAL_RESEARCH_WEIGHTS_AND_ACTUAL_SAMPLES_VERIFIED",
+  "producer_status": "TRAINING_COMPLETED",
+  "completed_optimizer_calls": 890,
+  "inherited_selected_calls": 704,
+  "new_optimizer_calls": 186,
+  "selected_step_in_this_trial": 0,
+  "last_checkpoint": "checkpoints/shared_normal_648_v140/last.pt",
+  "last_checkpoint_sha256": "2db68a177e1d5a81c93c5375989cda23d258e5f04472bc91e729ccb7435219e2",
+  "last_checkpoint_is_selected": false,
+  "actual_changed_weight_official_demo_count_in_last_weights": 38,
+  "active_official_samples": {
+    "basic.example_basic_conveyor": 16,
+    "basic.example_basic_conveyor_forces": 16,
+    "basic.example_basic_dzhanibekov": 32,
+    "basic.example_basic_joints": 16,
+    "basic.example_basic_mimic_joint": 16,
+    "basic.example_basic_shapes": 9,
+    "basic.example_basic_urdf": 10,
+    "cable.example_cable_bundle_hysteresis": 16,
+    "cable.example_cable_initial_rest_pose": 16,
+    "cable.example_cable_plectoneme": 3,
+    "cable.example_cable_twist": 16,
+    "cable.example_cable_y_junction": 16,
+    "cloth.example_cloth_bending": 16,
+    "cloth.example_cloth_hanging": 10,
+    "cloth.example_cloth_poker_cards": 5,
+    "cloth.example_cloth_twist": 6,
+    "contacts.example_balance_bird": 16,
+    "contacts.example_domino_spiral": 16,
+    "contacts.example_newton_cradle": 16,
+    "multiphysics.example_rigid_soft_contact": 8,
+    "multiphysics.example_softbody_dropping_to_cloth": 8,
+    "multiphysics.example_softbody_gift": 7,
+    "multiphysics.example_vbd_dat_rigid_soft": 6,
+    "softbody.example_softbody_hanging": 32,
+    "vbd.example_cable_bend_stiffness": 32,
+    "vbd.example_cable_bend_twist_analytic": 32,
+    "vbd.example_cable_dahl_hysteresis": 16,
+    "vbd.example_cable_michell_threshold": 16,
+    "vbd.example_cable_torsion_material_mapping": 32,
+    "vbd.example_cable_twist_buckling": 3,
+    "vbd.example_cable_twist_transfer": 32,
+    "vbd.example_cloth_stiff_material_hanging": 32,
+    "vbd.example_cloth_stiff_material_stretch": 32,
+    "vbd.example_vbd_gripper_soft_grid": 16,
+    "vbd.example_vbd_gripper_soft_triangle": 16,
+    "vbd.example_vbd_rigid_rigid_contact": 16,
+    "vbd.example_vbd_soft_rigid_contact": 12,
+    "vbd.example_vbd_soft_rigid_mix_contact": 12
+  },
+  "validations": [
+    {
+      "update": 766,
+      "eligible": false,
+      "score": 0.9905442980873548,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07466429548152534,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 828,
+      "eligible": false,
+      "score": 0.9905308472189265,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07469170354490136,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 890,
+      "eligible": false,
+      "score": 0.9905312952762634,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07501982502686405,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    }
+  ],
+  "report_sha256": "6a15a8fff1f9e0e72b3cd31f8e67fe62da37e0ea45b8e1088203e01b89e9a8d8",
+  "manifest_sha256": "e10e3c99d5ec649c220d16ddf6c3a5e659d055cd4c8fb48fa104f40f2262ee3b",
+  "selected_parent_prefix_bitexact_in_sample_log": true,
+  "new_optimizer_updates_by_this_audit": 0,
+  "scope": "Real training coverage of the terminal research weights only. Failed development caps remain failures; this audit exports no inference checkpoint and promotes no selected model. Complete native quality and realtime remain unproven.",
+  "script_sha256": "0f668e717977196e80d7c0dfb04dfe282edc741aadbe5e4e7e33a6b68b52d39c"
+}
