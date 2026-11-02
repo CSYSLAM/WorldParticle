@@ -10,7 +10,7 @@ import torch
 from . import math3d as so3
 
 
-def export_spec(model,configuration,newton,device='cpu',*,allow_mimic=False):
+def export_spec(model,configuration,newton,device='cpu',*,allow_mimic=False,allow_rods=False):
     if not configuration['rigid_compliant_alm']:raise ValueError('Only finite compliant joint material is implemented')
     alpha=configuration.get('rigid_avbd_joint_alpha')
     if alpha is None:alpha=configuration.get('rigid_avbd_alpha') or 0.
@@ -19,8 +19,11 @@ def export_spec(model,configuration,newton,device='cpu',*,allow_mimic=False):
     if not allow_mimic and mimic is not None and np.any(mimic.numpy()>=0):raise ValueError('Mimic projection has a separate admission gate')
     jt=model.joint_type.numpy();free=int(newton.JointType.FREE)
     admitted={int(getattr(newton.JointType,name)) for name in ('BALL','FIXED','REVOLUTE','PRISMATIC','D6','FREE')}
+    if allow_rods:admitted.add(int(newton.JointType.ROD))
     if any(int(value) not in admitted for value in jt):raise ValueError('ROD and unsupported joint types require their dedicated constitutive contract')
-    ids=np.where(jt!=free)[0];count=len(ids);world=model.body_count
+    selected=jt!=free
+    if allow_rods:selected&=jt!=int(newton.JointType.ROD)
+    ids=np.where(selected)[0];count=len(ids);world=model.body_count
     parent=model.joint_parent.numpy()[ids];child=model.joint_child.numpy()[ids]
     if np.any(parent < -1) or np.any(parent>=world) or np.any(child<0) or np.any(child>=world):raise ValueError('Joint body ownership is invalid')
     owners=np.stack((np.where(parent<0,world,parent),child),-1)

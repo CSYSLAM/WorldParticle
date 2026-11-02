@@ -5,7 +5,7 @@ from collections import Counter
 def capacity(model, scene, newton):
     count = max(1024, model.rigid_contact_max or 0)
     policy = 'source_capacity_with_1024_floor'
-    if scene.metadata.get('contract') == 'rod_shape_contact_com_v40':
+    if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143'):
         types = Counter(model.shape_type.numpy().tolist())
         capsule, sphere, plane = (int(getattr(newton.GeoType, name)) for name in ('CAPSULE', 'SPHERE', 'PLANE'))
         if set(types) <= {capsule, sphere, plane}:

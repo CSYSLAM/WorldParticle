@@ -11,18 +11,23 @@ from .unified_graph import build_topology
 CONTRACT = 'rod_shape_contact_com_v40'
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, contact_policy=None):
+def export_components(model, configuration, identifier, newton, dt, *, contact_policy=None,
+                      allow_general_joints=False, prescribed_motion=False):
     if configuration.get('rigid_contact_history') and contact_policy is None:
         raise ValueError('Cross-step contact cache needs its explicit history contract')
     if contact_policy is not None and not configuration.get('rigid_contact_history'):
         raise ValueError('Matched contact history must be explicitly authored')
-    if np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
+    flags=model.body_flags.numpy()
+    admitted_flags=[int(newton.BodyFlags.DYNAMIC)]
+    if prescribed_motion:admitted_flags.append(int(newton.BodyFlags.KINEMATIC))
+    if np.any(~np.isin(flags,admitted_flags)):
         raise ValueError('Proxy/flagged kinematic ownership needs its explicit adapter')
     allowed = [int(getattr(newton.GeoType, key)) for key in
                ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')]
     if np.any(~np.isin(model.shape_type.numpy(), allowed)):
         raise ValueError('First rod/contact path admits analytic shapes only')
-    rod, rod_metadata = export_rods(model, configuration, identifier, newton, dt)
+    rod, rod_metadata = export_rods(model, configuration, identifier, newton, dt,
+                                   allow_general_joints=allow_general_joints)
     for name in ('joint_stiffness', 'rod_damping', 'rod_dahl_eps', 'rod_dahl_tau'):
         if not np.isfinite(rod[name]).all() or np.any(rod[name] < 0):
             raise ValueError('Finite nonnegative rod material required: '+name)
@@ -50,6 +55,14 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
                         history_contract='rod_matched_contact_transaction_v133',contacts='matched_analytic_rigid_shape',
                         scope='Owned analytic FREE/ROD forest, explicit accepted matched contact/rod history; no finite general joints or external ownership.')
         metadata['contact_history_capacity'],metadata['contact_capacity_policy']=capacity(model,SimpleNamespace(metadata=metadata),newton)
+    if prescribed_motion:
+        values['body_flags']=flags.copy()
+        metadata['prescribed_body_ids']=np.flatnonzero(flags==int(newton.BodyFlags.KINEMATIC)).tolist()
+    return values, metadata, rod
+
+
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, contact_policy=None):
+    values, metadata, rod=export_components(model,configuration,identifier,newton,dt,contact_policy=contact_policy)
     return RodContactScene(values, metadata, rod, device)
 
 

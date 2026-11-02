@@ -10,14 +10,14 @@ import numpy as np
 HISTORY_KEYS = ('dual', 'kappa', 'increment', 'stress', 'previous_x', 'previous_q', 'reset')
 
 
-def export_fields(fields, configuration, identifier, dt):
+def export_fields(fields, configuration, identifier, dt, *, additional_joint_types=()):
     def get(name):
         return np.asarray(fields[name])
     n = len(get('body_q'))
     types = get('joint_type').astype(np.int64)
     # Enum values come from the pinned public API, never fixture numbers.
     free, rod = int(configuration['free_joint_type']), int(configuration['rod_joint_type'])
-    if np.any((types != free) & (types != rod)):
+    if np.any(~np.isin(types, (free, rod, *additional_joint_types))):
         raise ValueError('This adapter requires only FREE/ROD joints')
     for name in ('particle_count', 'attachment_particle_body_count', 'tendon_count', 'joint_mimic_count'):
         if int(fields.get(name, 0)):
@@ -89,11 +89,13 @@ def export_fields(fields, configuration, identifier, dt):
     return values, metadata
 
 
-def export_model(model, configuration, identifier, newton, dt):
+def export_model(model, configuration, identifier, newton, dt, *, allow_general_joints=False):
     from .reference_tape import arrays
     fields = arrays(model)
     configuration = {**configuration, 'free_joint_type': int(newton.JointType.FREE), 'rod_joint_type': int(newton.JointType.ROD)}
-    return export_fields(fields, configuration, identifier, dt)
+    additional = tuple(int(getattr(newton.JointType, name)) for name in
+                       ('BALL', 'FIXED', 'REVOLUTE', 'PRISMATIC', 'D6')) if allow_general_joints else ()
+    return export_fields(fields, configuration, identifier, dt, additional_joint_types=additional)
 
 
 def initial_history(scene, state):

@@ -63,7 +63,7 @@ class ContactExampleSolver(SolverBase):
     def __init__(self,model,scene,initial,dt,wp,newton,source_model,*,learned=True):
         super().__init__(source_model)
         self.network=model;self.source_model=source_model;self.scene=scene;self.dt=dt;self.wp=wp;self.learned=learned
-        budget=model.config.get('native_contact_motion_budget') if scene.metadata.get('contract')=='rod_shape_contact_com_v40' else None
+        budget=model.config.get('native_contact_motion_budget') if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143') else None
         self.oracle=CollisionOracle(source_model,scene,wp,newton,motion_budget=budget)
         self.steps=0;self.on_substep=None;self.last_diagnostic=None;self.contact_exports=0
 

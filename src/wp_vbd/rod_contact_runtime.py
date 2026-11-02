@@ -87,12 +87,7 @@ class RodContactExampleSolver(ContactExampleSolver):
         for name, expected in self.static_source.items():
             if not torch.equal(self.wp.to_torch(getattr(model, name)), expected):
                 raise ValueError('Rod/contact static asset changed; rebuild complete history: '+name)
-        if control is not None:
-            for name in ('joint_target_q', 'joint_target_qd'):
-                if not torch.equal(self.wp.to_torch(getattr(control, name)), self.wp.to_torch(getattr(model, name))):
-                    raise ValueError('Changing rod material target requires its explicit rest-frame history contract: '+name)
-            if bool(self.wp.to_torch(control.joint_f).any()):
-                raise ValueError('Generalized rod efforts need an explicit physical force adapter')
+        if control is not None:self.validate_controls(control)
         starts = self.wp.to_torch(model.joint_qd_start).long()[spec.source_joint_ids]
         dofs = starts[:, None]+torch.arange(6, device=starts.device)
         for field, source in (('joint_stiffness', 'joint_target_ke'), ('rod_damping', 'joint_target_kd')):
@@ -108,6 +103,13 @@ class RodContactExampleSolver(ContactExampleSolver):
         gravity = self.wp.to_torch(model.gravity).double()
         if gravity.shape != (1, 3) or not bool(torch.isfinite(gravity).all()): raise ValueError('Single finite gravity world required')
         self.scene.gravity = gravity[0]
+
+    def validate_controls(self,control):
+        for name in ('joint_target_q', 'joint_target_qd'):
+            if not torch.equal(self.wp.to_torch(getattr(control,name)),self.wp.to_torch(getattr(self.source_model,name))):
+                raise ValueError('Changing rod material target requires its explicit rest-frame history contract: '+name)
+        if bool(self.wp.to_torch(control.joint_f).any()):
+            raise ValueError('Generalized rod efforts need an explicit physical force adapter')
 
     @torch.no_grad()
     def step(self, state_in, state_out, control, contacts, dt, *, observables=None):
@@ -130,7 +132,10 @@ class RodContactExampleSolver(ContactExampleSolver):
         if not bool(diagnostic['accepted'].all()):
             raise RuntimeError(f'Rod/contact proposal rejected at substep {self.steps}: {diagnostic["iterations"]}')
         n = self.scene.world; pose = self.wp.to_torch(state_out.body_q); velocity = self.wp.to_torch(state_out.body_qd)
+        prescribed_pose=(self.wp.to_torch(state_in.body_q)[self.scene.prescribed_ids].clone()
+                         if self.scene.metadata.get('prescribed_rod_pose_history') else None)
         pose[:, :3].copy_(result.x[0, :n]-so3.rotate(result.q[0, :n], self.scene.body_com[:n])); pose[:, 3:].copy_(result.q[0, :n])
+        if prescribed_pose is not None:pose[self.scene.prescribed_ids]=prescribed_pose
         velocity[:, :3].copy_(result.v[0, :n]); velocity[:, 3:].copy_(result.omega[0, :n])
         self.history = {key: value.detach().clone() for key, value in result.history.items()}
         if self.native_float64_state:

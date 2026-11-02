@@ -77,6 +77,10 @@ def main():
     if solvers[0][1].get('rigid_contact_history'):
         from wp_vbd.rigid_contact_memory import authored_policy
         contact_policy=authored_policy(example)
+    finite=~np.isin(model.joint_type.numpy(),[int(newton.JointType.FREE),int(newton.JointType.ROD)])
+    if np.any(finite):
+        from wp_vbd.rod_joint_scene import export_model
+        from wp_vbd.rod_joint_runtime import RodJointExampleSolver as RodContactExampleSolver
     scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device,contact_policy=contact_policy)
     solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
     if configuration.get('rod_prescribed_removal_events') and args.demo=='cable.example_cable_bundle_hysteresis':
@@ -118,6 +122,9 @@ def main():
               'physical_seconds': solver.steps*example.sim_dt, 'seconds': time.perf_counter()-begin,
               'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(),
               'body_count': model.body_count, 'rod_count': len(scene.rod.joints), 'learning_enabled': not args.disable_learning,
+              'scene_contract':scene.metadata['contract'],
+              'finite_joint_count':len(scene.joint_spec.owners) if hasattr(scene,'joint_spec') else 0,
+              'prescribed_body_ids':scene.metadata.get('prescribed_body_ids',[]),
               'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
               'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
               'gpu_resource_budget':budget.report(),
