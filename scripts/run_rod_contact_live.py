@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--demo', default='cable.example_cable_initial_rest_pose')
     parser.add_argument('--checkpoint', type=Path, default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
     parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--frames', type=int, default=360); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
@@ -45,6 +46,8 @@ def main():
     from wp_vbd.rod_contact_scene import export_model
     from wp_vbd.rod_contact_runtime import RodContactExampleSolver
     from wp_vbd import math3d as so3
+    from wp_vbd.gpu_budget import GpuBudget
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
     if args.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
@@ -93,7 +96,7 @@ def main():
     try:
         while viewer.is_running() and frames < args.frames:
             try:
-                if viewer.should_step(): example.step(); frames += 1
+                if viewer.should_step(): example.step(); frames += 1;budget.observe()
                 example.render()
                 if frames % 10 == 0: print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}', flush=True)
             except (ValueError, RuntimeError) as error: failure = str(error); break
@@ -105,6 +108,9 @@ def main():
             args.screenshot.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     finally: viewer.close()
+    try:budget.observe(force=True)
+    except RuntimeError as error:
+        if failure is None:failure=str(error)
     label = args.demo.split('.')[-1].removeprefix('example_')+'_train_default'
     samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {})).get(label, 0)
     result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'failure': failure,
@@ -114,6 +120,7 @@ def main():
               'body_count': model.body_count, 'rod_count': len(scene.rod.joints), 'learning_enabled': not args.disable_learning,
               'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
               'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
+              'gpu_resource_budget':budget.report(),
               'active_weight_rod_contact_training_samples': samples, 'training_status': 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if samples else 'UNTRAINED_ROD_CONTACT_TRANSFER',
               'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'new_optimizer_updates': 0,
               'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,
