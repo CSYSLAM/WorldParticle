@@ -28,7 +28,8 @@ def pinned_weights(s0:wp.array[int],s1:wp.array[int],p0:wp.array[wp.vec3],p1:wp.
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--verify-enabled-policy',action='store_true');args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
     import torch
@@ -66,11 +67,12 @@ def main():
     single=torch.where(w>0,1/(example.sim_dt**2*w.clamp_min(1e-30))+stiffness[None],0.)
     def series(a,b):
         lo=torch.minimum(a,b);hi=torch.maximum(a,b)
-        return torch.where((a>0)&(b>0),lo/(1+lo/hi.clamp_min(1e-30)),torch.maximum(a,b))
-    normal_scale=series(single[...,0],single[...,1])
+        return torch.where((a>0)&(b>0),lo/(1+lo/hi.clamp_min(1e-30)),0.)
+    a,b=single.unbind(-1)
+    normal_scale=torch.where((a>0)&(b>0),series(a,b),torch.maximum(a,b))
     normal_scale=torch.where((contacts.material[None]>0)&(normal_scale>0),normal_scale,0.)
     s=torch.where(scene.movable[ids],stiffness,0.)
-    structural_pair=series(s[:,0],s[:,1])[None]
+    structural_pair=torch.where(scene.movable[ids].all(-1),series(s[:,0],s[:,1]),s.max(-1).values)[None]
     tangent_scale=torch.maximum(current_t,torch.minimum(normal_scale,structural_pair))
     def array(value,dtype):return wp.array(value.detach().contiguous().numpy(),dtype=dtype,device='cpu')
     out=wp.zeros((len(contacts.owners),2),dtype=float,device='cpu')
@@ -80,6 +82,12 @@ def main():
         model.shape_body,model.body_flags,model.body_q,model.body_com,native.body_inv_mass_effective,native.body_inv_inertia_effective,native.body_structural_k,
         array(contacts.material,float),1/example.sim_dt**2,int(newton.BodyFlags.PROXY),out],device='cpu')
     actual=torch.stack((normal_scale[0],tangent_scale[0]),-1).numpy();np.testing.assert_allclose(actual,out.numpy(),rtol=5e-5,atol=1e-4)
+    if args.verify_enabled_policy:
+        from wp_vbd.contact_conditioning import body_structural_stiffness
+        np.testing.assert_array_equal(body_structural_stiffness(scene)[:-1].numpy(),original_structural)
+        scene.contact_structural_support=True
+        enabled_weights=torch.stack(supports(scene,state,contacts,example.sim_dt),-1)[0].numpy()
+        np.testing.assert_allclose(enabled_weights,out.numpy(),rtol=5e-5,atol=1e-4)
     current=torch.stack((current_n[0],current_t[0]),-1).numpy();mask=current>0;ratios=np.divide(out.numpy(),current,out=np.zeros_like(current),where=mask)
     assert np.max(ratios)>10 and calls=={'reference_construct':1,'reference_step':0}
     result={'status':'AUTHORED_SLIDE_STRUCTURAL_CONTACT_WEIGHT_GAP_OFFLINE_VERIFIED',
@@ -88,7 +96,8 @@ def main():
         'minimum_positive_reference_to_current_normal_ratio':float(ratios[:,0][mask[:,0]].min()),'maximum_reference_to_current_normal_ratio':float(ratios[:,0].max()),
         'maximum_reference_to_current_tangent_ratio':float(ratios[:,1].max()),'rows_with_tangent_ratio_over_ten':int((ratios[:,1]>10).sum()),
         'source_pure_kernel_weights_reproduced':True,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
-        'sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (Path(__file__),ROOT/'src/wp_vbd/rigid_collision.py',Path(source.__file__))},
+        'production_enabled_support_verified':args.verify_enabled_policy,
+        'sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (Path(__file__),ROOT/'src/wp_vbd/rigid_collision.py',ROOT/'src/wp_vbd/contact_conditioning.py',Path(source.__file__))},
         'scope':'Offline original constructor initializes static material/conditioning descriptors only; its integration step is forbidden and called zero times. Real115-body asset and own geometry snapshot compared to original pure conditioning funcs. No production-policy change, causal tracking repair, training or native quality/realtime implied.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
     print(json.dumps({k:v for k,v in result.items() if k!='sha256'},indent=2))

@@ -14,6 +14,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--contact-structural-support',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -47,6 +48,7 @@ def main():
            'joint_type','joint_target_ke','joint_target_kd','joint_limit_ke','joint_limit_kd')
     native={key:getattr(model,key).numpy().copy() for key in names}
     scene=export_model(model,configuration,demo,newton,example.sim_dt,'cpu',contact_policy=authored_policy(example))
+    scene.contact_structural_support=args.contact_structural_support
     assert all(np.array_equal(getattr(model,key).numpy(),value) for key,value in native.items())
     prescribed=scene.prescribed_ids
     assert len(prescribed)>0 and bool((scene.mass[prescribed]>0).all())
@@ -101,6 +103,7 @@ def main():
         'relation_feature_shape':list(features.shape),'relation_kinds':sorted(torch.unique(scene.layout.relation_kind).tolist()),
         'actual_loaded_rows':physics.diagnostics(scene,frozen),
         'matching_policy':scene.metadata['contact_matching_policy'],'history_keys':sorted(start.history),
+        'contact_structural_support':args.contact_structural_support,
         'full_vbd_calls':calls,'new_optimizer_updates':0,'new_training_admissions':0,
         'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

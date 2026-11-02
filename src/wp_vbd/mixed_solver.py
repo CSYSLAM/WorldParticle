@@ -211,6 +211,7 @@ class MixedSolver(nn.Module):
             if hasattr(scene,'_protected_topology'):delattr(scene,'_protected_topology')
         scene.compact_frozen_contact_metric=compact
         scene.contact_row_checkpointing=bool(self.config.get('contact_row_checkpointing',False))
+        scene.contact_structural_support=bool(self.config.get('contact_structural_support',False))
         scene.compact_neural_relations=bool(self.config.get('compact_neural_relations',False))
         prestress=bool(self.config.get('elastic_prestress_metric',False))
         for target in (scene,getattr(scene,'elastic_scene',None),getattr(scene,'objective_scene',None)):

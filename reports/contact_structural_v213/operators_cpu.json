@@ -1,0 +1,105 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "reference_calls": {
+    "reference_construct": 1,
+    "reference_step": 0
+  },
+  "source_joint_layout_cases": [
+    "BALL",
+    "FIXED",
+    "REVOLUTE",
+    "PRISMATIC",
+    "FREE",
+    "FIXED_DISABLED",
+    "D6_0_0",
+    "D6_0_1",
+    "D6_0_2",
+    "D6_0_3",
+    "D6_1_0",
+    "D6_1_1",
+    "D6_1_2",
+    "D6_1_3",
+    "D6_2_0",
+    "D6_2_1",
+    "D6_2_2",
+    "D6_2_3",
+    "D6_3_0",
+    "D6_3_1",
+    "D6_3_2",
+    "D6_3_3",
+    "ROD_11.0_97.0",
+    "ROD_101.0_13.0",
+    "ROD_0.0_0.0"
+  ],
+  "native_body_structural_summary_and_property_refresh_exact": true,
+  "kernel_comparisons": [
+    {
+      "dt": 0.016666666666666666,
+      "batch": 0,
+      "rows": 100,
+      "maximum_relative_error": 1.4001760826865268e-07
+    },
+    {
+      "dt": 0.016666666666666666,
+      "batch": 1,
+      "rows": 100,
+      "maximum_relative_error": 1.4608282141871198e-07
+    },
+    {
+      "dt": 0.016666666666666666,
+      "batch": 2,
+      "rows": 100,
+      "maximum_relative_error": 1.3219787283510277e-07
+    },
+    {
+      "dt": 0.0016666666666666668,
+      "batch": 0,
+      "rows": 100,
+      "maximum_relative_error": 1.4296871904875085e-07
+    },
+    {
+      "dt": 0.0016666666666666668,
+      "batch": 1,
+      "rows": 100,
+      "maximum_relative_error": 1.4306097762475256e-07
+    },
+    {
+      "dt": 0.0016666666666666668,
+      "batch": 2,
+      "rows": 100,
+      "maximum_relative_error": 1.9024962546105437e-07
+    },
+    {
+      "dt": 0.00016666666666666666,
+      "batch": 0,
+      "rows": 100,
+      "maximum_relative_error": 1.6338508975449715e-07
+    },
+    {
+      "dt": 0.00016666666666666666,
+      "batch": 1,
+      "rows": 100,
+      "maximum_relative_error": 1.5078066320539506e-07
+    },
+    {
+      "dt": 0.00016666666666666666,
+      "batch": 2,
+      "rows": 100,
+      "maximum_relative_error": 1.9024962543675747e-07
+    }
+  ],
+  "default_supports_bitexact_to_commit": "0870df2",
+  "production_pose_and_material_gradcheck": true,
+  "empty_rows_and_large_series_pass": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "sha256": {
+    "/home/oem/code/worldparticle/scripts/verify_contact_structural_support.py": "15dd97da1f3615842190366cdc436746068531ec481c3fff7efeb5b8e20dd718",
+    "/home/oem/code/worldparticle/src/wp_vbd/contact_conditioning.py": "d1cc55811085a5a1d5a06197594bc778662bdb5dc70a5db3dc0eb8f7bffc2fe9",
+    "/home/oem/code/worldparticle/src/wp_vbd/rigid_collision.py": "e2a182878460fc806f1a127aaa97d79b6299dac2531a00b9f5cb3c8244634559",
+    "/home/oem/code/engine/newton/newton/_src/solvers/vbd/rigid_vbd_kernels.py": "61b9c28f001c2a368a9c6cde71472ad486a1327b047cd95b2ca792a35af92816"
+  },
+  "scope": "Offline reference constructor initializes only material slots. No VBD integration. All25 joint layouts and refresh plus900 ordered endpoint/pose/timestep rows against original pure kernels; independent finite-difference derivatives and exact legacy default. Native tracking, shared training and realtime remain separate."
+}

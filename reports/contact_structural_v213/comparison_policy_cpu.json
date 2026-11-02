@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "old_development_comparators_preserved": 41,
+  "new_only_comparators": [
+    "cloth.example_cloth_rollers"
+  ],
+  "typed_explicit_migration_checked": true,
+  "active_course_physics_not_modified": true,
+  "new_optimizer_updates": 0,
+  "producer_sha256": "e89948d86436d2ce1e02ea045d0d3dce4ab49e0f80491dfd68b8151e345fa1ba",
+  "baseline_module_sha256": "54349ce638fe35f2a215f909b31c3784625bbefbf03d8d1202bd22d090941b77"
+}

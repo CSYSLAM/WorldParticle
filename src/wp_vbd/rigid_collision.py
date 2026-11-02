@@ -77,9 +77,11 @@ class RigidContacts:
 
 
 def supports(scene,start,contacts,dt):
-    """Pinned inertial Delassus supports, excluding fixed and world endpoints."""
+    """Inertial supports, with explicit optional structural conditioning."""
     ids=contacts.owners;q=start.q[:,ids];n=contacts.normal[None,:,None].expand(len(start.x),-1,2,-1)
     inverse=scene.inverse_inertia[ids];mobile=scene.movable[ids]
+    structural=bool(getattr(scene,'contact_structural_support',False))
+    if structural:inverse=torch.where(mobile[...,None,None],inverse,0.)
     inv_mass=torch.where(mobile,scene.mass[ids].clamp_min(1e-30).reciprocal(),0.)
     normal_local=so3.rotate(so3.conjugate(q),n)
     lever=contacts.points-scene.body_com[ids]
@@ -97,4 +99,7 @@ def supports(scene,start,contacts,dt):
     tangent=projector[None]@delassus@projector[None]
     maximum=torch.linalg.eigvalsh(tangent)[...,-1]
     rho_t=torch.where(maximum>0,1/(dt**2*maximum.clamp_min(1e-30)),0.)
+    if structural:
+        from .contact_conditioning import conditioned_supports
+        return conditioned_supports(scene,contacts,w,rho_t,dt)
     return rho_n,rho_t

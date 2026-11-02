@@ -62,6 +62,7 @@ def main():
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
+    parser.add_argument('--contact-structural-support',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -133,6 +134,7 @@ def main():
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
+    if args.contact_structural_support:config['contact_structural_support']=True
     if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']

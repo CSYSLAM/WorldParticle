@@ -35,6 +35,7 @@ def main():
     parser.add_argument('--retain-rod-iterate',action='store_true',help='Explicit rod policy: retain accepted regular iterates if later rounds stall; wholly stalled or invalid proposals still reject')
     parser.add_argument('--contact-activation-ray-step',action='store_true',help='Bound new normal activation on prospective correction groups; keep original acceptance and fixed iteration budget')
     parser.add_argument('--contact-motion-ray-step',action='store_true',help='Bound proposals using the remaining original collision-query motion envelope')
+    parser.add_argument('--contact-structural-support',action='store_true',help='Condition contact weights with current enabled joint material and effective body mobility')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import math
@@ -68,6 +69,7 @@ def main():
     if args.retain_rod_iterate:configuration['rod_retain_accepted_primal_iterate']=True
     if args.contact_activation_ray_step:configuration['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:configuration['contact_motion_ray_step']=True
+    if args.contact_structural_support:configuration['contact_structural_support']=True
     network = MixedSolver(configuration).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -169,7 +171,8 @@ def main():
                                                 **({'rod_gravity_material_ports':True} if args.gravity_material_ports else {}),
                                                 **({'rod_retain_accepted_primal_iterate':True} if args.retain_rod_iterate else {}),
                                                 **({'contact_activation_ray_step':True} if args.contact_activation_ray_step else {}),
-                                                **({'contact_motion_ray_step':True} if args.contact_motion_ray_step else {})},
+                                                **({'contact_motion_ray_step':True} if args.contact_motion_ray_step else {}),
+                                                **({'contact_structural_support':True} if args.contact_structural_support else {})},
               'scope': 'Experimental owned FREE/ROD and fresh analytic contacts. Actual selected training, complete native quality, cached contacts and realtime are separate checks.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     n=model.body_count;hq=solver.history['rod_previous_q'][0,:n];hx=solver.history['rod_previous_x'][0,:n]
