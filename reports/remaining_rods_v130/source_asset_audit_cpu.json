@@ -1,0 +1,923 @@
+{
+  "status": "PARTIAL_SOURCE_AUDIT",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "device": "cpu",
+  "examples": [
+    {
+      "demo": "cable.example_cable_cross_slide_table",
+      "source_sha256": "be3f2286a438746f4ad921ef5ea31bdb3c42db8ad151decef04275f4254301e7",
+      "status": "ORIGINAL_ASSET_INSPECTED",
+      "body_count": 115,
+      "particle_count": 0,
+      "joint_counts": {
+        "PRISMATIC": 2,
+        "REVOLUTE": 5,
+        "BALL": 2,
+        "ROD": 105
+      },
+      "shape_counts": {
+        "PLANE": 1,
+        "SPHERE": 12,
+        "CAPSULE": 106,
+        "CYLINDER": 21,
+        "BOX": 3
+      },
+      "solver_configuration": {
+        "iterations": 5,
+        "friction_epsilon": 0.01,
+        "dat_conservative_bound_relaxation": 0.85,
+        "integrate_with_external_rigid_solver": false,
+        "particle_enable_self_contact": false,
+        "particle_self_contact_radius": null,
+        "particle_self_contact_margin": null,
+        "particle_self_contact_gap": null,
+        "particle_conservative_bound_relaxation": null,
+        "particle_vertex_contact_buffer_size": 32,
+        "particle_edge_contact_buffer_size": 64,
+        "particle_collision_detection_interval": null,
+        "particle_edge_parallel_epsilon": 1e-05,
+        "particle_enable_tile_solve": true,
+        "particle_topological_contact_filter_threshold": 2,
+        "particle_rest_shape_contact_exclusion_radius": 0.0,
+        "particle_external_vertex_contact_filtering_map": null,
+        "particle_external_edge_contact_filtering_map": null,
+        "rigid_compliant_alm": true,
+        "rigid_avbd_alpha": null,
+        "rigid_avbd_joint_alpha": null,
+        "rigid_avbd_contact_alpha": null,
+        "rigid_avbd_beta": null,
+        "rigid_avbd_linear_beta": null,
+        "rigid_avbd_angular_beta": null,
+        "rigid_avbd_gamma": 0.999,
+        "rigid_contact_hard": null,
+        "rigid_contact_history": true,
+        "rigid_contact_stick_motion_eps": null,
+        "rigid_contact_stick_freeze_translation_eps": null,
+        "rigid_contact_stick_freeze_angular_eps": null,
+        "rigid_contact_k_start": null,
+        "rigid_body_contact_buffer_size": 256,
+        "rigid_body_particle_contact_buffer_size": 256,
+        "rigid_soft_contact_use_log_barrier": false,
+        "rigid_joint_linear_ke": 100000.0,
+        "rigid_joint_angular_ke": 100000.0,
+        "rigid_joint_linear_k_start": null,
+        "rigid_joint_angular_k_start": null,
+        "rigid_joint_linear_kd": 0.0,
+        "rigid_joint_angular_kd": 0.0,
+        "tendon_max_sweeps": 256,
+        "tendon_settle_tol": 0.001,
+        "tendon_activation_tol": 0.002,
+        "rigid_soft_enable_dat": false,
+        "rigid_soft_dat_use_interval_arithmetic": false,
+        "deterministic": null,
+        "collision_frequency": null,
+        "collision_frequency_type": null
+      },
+      "original_arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "original_substeps": 10,
+      "dt": 0.0016666666666666666,
+      "rod_components": [
+        {
+          "bodies": 106,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        }
+      ],
+      "zero_inverse_mass_body_count": 0,
+      "independent_implementation_gaps": [
+        "cross_step_contact_matching_and_numeric_history",
+        "finite_general_joints_in_rod_contact_assembly",
+        "flagged_body_ownership"
+      ],
+      "current_adapter": {
+        "status": "EXPORT_REJECTED",
+        "reason": "Cross-step contact cache needs its explicit history contract"
+      }
+    },
+    {
+      "demo": "cable.example_cable_pile",
+      "source_sha256": "27944f81dd7fbcc7da66c708f0cae22d9bca65a8587de3459f96177ab367a3f2",
+      "status": "ORIGINAL_ASSET_INSPECTED",
+      "body_count": 4000,
+      "particle_count": 0,
+      "joint_counts": {
+        "FREE": 100,
+        "ROD": 3900
+      },
+      "shape_counts": {
+        "PLANE": 1,
+        "CAPSULE": 4000
+      },
+      "solver_configuration": {
+        "iterations": 5,
+        "friction_epsilon": 0.01,
+        "dat_conservative_bound_relaxation": 0.85,
+        "integrate_with_external_rigid_solver": false,
+        "particle_enable_self_contact": false,
+        "particle_self_contact_radius": null,
+        "particle_self_contact_margin": null,
+        "particle_self_contact_gap": null,
+        "particle_conservative_bound_relaxation": null,
+        "particle_vertex_contact_buffer_size": 32,
+        "particle_edge_contact_buffer_size": 64,
+        "particle_collision_detection_interval": null,
+        "particle_edge_parallel_epsilon": 1e-05,
+        "particle_enable_tile_solve": true,
+        "particle_topological_contact_filter_threshold": 2,
+        "particle_rest_shape_contact_exclusion_radius": 0.0,
+        "particle_external_vertex_contact_filtering_map": null,
+        "particle_external_edge_contact_filtering_map": null,
+        "rigid_compliant_alm": true,
+        "rigid_avbd_alpha": null,
+        "rigid_avbd_joint_alpha": null,
+        "rigid_avbd_contact_alpha": null,
+        "rigid_avbd_beta": null,
+        "rigid_avbd_linear_beta": null,
+        "rigid_avbd_angular_beta": null,
+        "rigid_avbd_gamma": 0.999,
+        "rigid_contact_hard": null,
+        "rigid_contact_history": true,
+        "rigid_contact_stick_motion_eps": null,
+        "rigid_contact_stick_freeze_translation_eps": null,
+        "rigid_contact_stick_freeze_angular_eps": null,
+        "rigid_contact_k_start": null,
+        "rigid_body_contact_buffer_size": 256,
+        "rigid_body_particle_contact_buffer_size": 256,
+        "rigid_soft_contact_use_log_barrier": false,
+        "rigid_joint_linear_ke": 100000.0,
+        "rigid_joint_angular_ke": 100000.0,
+        "rigid_joint_linear_k_start": null,
+        "rigid_joint_angular_k_start": null,
+        "rigid_joint_linear_kd": 0.0,
+        "rigid_joint_angular_kd": 0.0,
+        "tendon_max_sweeps": 256,
+        "tendon_settle_tol": 0.001,
+        "tendon_activation_tol": 0.002,
+        "rigid_soft_enable_dat": false,
+        "rigid_soft_dat_use_interval_arithmetic": false,
+        "deterministic": null,
+        "collision_frequency": null,
+        "collision_frequency_type": null
+      },
+      "original_arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "original_substeps": 10,
+      "dt": 0.0016666666666666666,
+      "rod_components": [
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        },
+        {
+          "bodies": 40,
+          "prescribed_bodies": [],
+          "maximum_rod_degree": 2
+        }
+      ],
+      "zero_inverse_mass_body_count": 0,
+      "independent_implementation_gaps": [
+        "cross_step_contact_matching_and_numeric_history"
+      ],
+      "current_adapter": {
+        "status": "EXPORT_REJECTED",
+        "reason": "Cross-step contact cache needs its explicit history contract"
+      }
+    },
+    {
+      "demo": "cable.example_cable_plectoneme",
+      "source_sha256": "6166bf42f013b7b1c6d0c4a4a0ff5f4d9b6fe3526c59afc9562d89a7fb5243b0",
+      "status": "ORIGINAL_ASSET_INSPECTED",
+      "body_count": 80,
+      "particle_count": 0,
+      "joint_counts": {
+        "ROD": 79
+      },
+      "shape_counts": {
+        "CAPSULE": 80
+      },
+      "solver_configuration": {
+        "iterations": 20,
+        "friction_epsilon": 0.01,
+        "dat_conservative_bound_relaxation": 0.85,
+        "integrate_with_external_rigid_solver": false,
+        "particle_enable_self_contact": false,
+        "particle_self_contact_radius": null,
+        "particle_self_contact_margin": null,
+        "particle_self_contact_gap": null,
+        "particle_conservative_bound_relaxation": null,
+        "particle_vertex_contact_buffer_size": 32,
+        "particle_edge_contact_buffer_size": 64,
+        "particle_collision_detection_interval": null,
+        "particle_edge_parallel_epsilon": 1e-05,
+        "particle_enable_tile_solve": true,
+        "particle_topological_contact_filter_threshold": 2,
+        "particle_rest_shape_contact_exclusion_radius": 0.0,
+        "particle_external_vertex_contact_filtering_map": null,
+        "particle_external_edge_contact_filtering_map": null,
+        "rigid_compliant_alm": true,
+        "rigid_avbd_alpha": null,
+        "rigid_avbd_joint_alpha": null,
+        "rigid_avbd_contact_alpha": null,
+        "rigid_avbd_beta": null,
+        "rigid_avbd_linear_beta": null,
+        "rigid_avbd_angular_beta": null,
+        "rigid_avbd_gamma": 0.999,
+        "rigid_contact_hard": null,
+        "rigid_contact_history": true,
+        "rigid_contact_stick_motion_eps": null,
+        "rigid_contact_stick_freeze_translation_eps": null,
+        "rigid_contact_stick_freeze_angular_eps": null,
+        "rigid_contact_k_start": null,
+        "rigid_body_contact_buffer_size": 1024,
+        "rigid_body_particle_contact_buffer_size": 256,
+        "rigid_soft_contact_use_log_barrier": false,
+        "rigid_joint_linear_ke": 100000.0,
+        "rigid_joint_angular_ke": 100000.0,
+        "rigid_joint_linear_k_start": null,
+        "rigid_joint_angular_k_start": null,
+        "rigid_joint_linear_kd": 0.0,
+        "rigid_joint_angular_kd": 0.0,
+        "tendon_max_sweeps": 256,
+        "tendon_settle_tol": 0.001,
+        "tendon_activation_tol": 0.002,
+        "rigid_soft_enable_dat": false,
+        "rigid_soft_dat_use_interval_arithmetic": false,
+        "deterministic": null,
+        "collision_frequency": null,
+        "collision_frequency_type": null
+      },
+      "original_arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "original_substeps": 8,
+      "dt": 0.0020833333333333333,
+      "rod_components": [
+        {
+          "bodies": 80,
+          "prescribed_bodies": [
+            0,
+            79
+          ],
+          "maximum_rod_degree": 2
+        }
+      ],
+      "zero_inverse_mass_body_count": 2,
+      "independent_implementation_gaps": [
+        "cross_step_contact_matching_and_numeric_history",
+        "multiple_prescribed_boundaries_in_one_rod_component"
+      ],
+      "current_adapter": {
+        "status": "EXPORT_REJECTED",
+        "reason": "Cross-step contact cache needs its explicit history contract"
+      }
+    },
+    {
+      "demo": "contacts.example_contacts_rj45_plug",
+      "source_sha256": "c931aa7af450760c7ad6824e942bf9c5346e22dfd5d0db2c2ea65a5d544385cf",
+      "status": "CONSTRUCTION_AUDIT_FAILED",
+      "failure": "ValueError('Building texture SDFs requires a CUDA-capable GPU device. The texture SDF build path uses wp.Volume.allocate_by_tiles and wp.Texture3D, which are CUDA-only.')"
+    },
+    {
+      "demo": "vbd.example_cable_twist_buckling",
+      "source_sha256": "f93fcf638aac064e39f57ca1615a2a262a97a26722a4a31052646be58ccaa68a",
+      "status": "ORIGINAL_ASSET_INSPECTED",
+      "body_count": 64,
+      "particle_count": 0,
+      "joint_counts": {
+        "ROD": 63
+      },
+      "shape_counts": {
+        "CAPSULE": 64
+      },
+      "solver_configuration": {
+        "iterations": 10,
+        "friction_epsilon": 0.01,
+        "dat_conservative_bound_relaxation": 0.85,
+        "integrate_with_external_rigid_solver": false,
+        "particle_enable_self_contact": false,
+        "particle_self_contact_radius": null,
+        "particle_self_contact_margin": null,
+        "particle_self_contact_gap": null,
+        "particle_conservative_bound_relaxation": null,
+        "particle_vertex_contact_buffer_size": 32,
+        "particle_edge_contact_buffer_size": 64,
+        "particle_collision_detection_interval": null,
+        "particle_edge_parallel_epsilon": 1e-05,
+        "particle_enable_tile_solve": true,
+        "particle_topological_contact_filter_threshold": 2,
+        "particle_rest_shape_contact_exclusion_radius": 0.0,
+        "particle_external_vertex_contact_filtering_map": null,
+        "particle_external_edge_contact_filtering_map": null,
+        "rigid_compliant_alm": true,
+        "rigid_avbd_alpha": null,
+        "rigid_avbd_joint_alpha": null,
+        "rigid_avbd_contact_alpha": null,
+        "rigid_avbd_beta": null,
+        "rigid_avbd_linear_beta": null,
+        "rigid_avbd_angular_beta": null,
+        "rigid_avbd_gamma": 0.999,
+        "rigid_contact_hard": null,
+        "rigid_contact_history": true,
+        "rigid_contact_stick_motion_eps": null,
+        "rigid_contact_stick_freeze_translation_eps": null,
+        "rigid_contact_stick_freeze_angular_eps": null,
+        "rigid_contact_k_start": null,
+        "rigid_body_contact_buffer_size": 256,
+        "rigid_body_particle_contact_buffer_size": 256,
+        "rigid_soft_contact_use_log_barrier": false,
+        "rigid_joint_linear_ke": 100000.0,
+        "rigid_joint_angular_ke": 100000.0,
+        "rigid_joint_linear_k_start": null,
+        "rigid_joint_angular_k_start": null,
+        "rigid_joint_linear_kd": 0.0,
+        "rigid_joint_angular_kd": 0.0,
+        "tendon_max_sweeps": 256,
+        "tendon_settle_tol": 0.001,
+        "tendon_activation_tol": 0.002,
+        "rigid_soft_enable_dat": false,
+        "rigid_soft_dat_use_interval_arithmetic": false,
+        "deterministic": null,
+        "collision_frequency": null,
+        "collision_frequency_type": null
+      },
+      "original_arguments": {
+        "device": null,
+        "viewer": "null",
+        "rerun_address": null,
+        "output_path": "output.usd",
+        "num_frames": 100,
+        "render_fps": null,
+        "headless": false,
+        "test": false,
+        "quiet": false,
+        "paused": false,
+        "benchmark": false,
+        "warp_config": [],
+        "realtime": false,
+        "solver": "vbd"
+      },
+      "original_substeps": 6,
+      "dt": 0.002777777777777778,
+      "rod_components": [
+        {
+          "bodies": 64,
+          "prescribed_bodies": [
+            0,
+            63
+          ],
+          "maximum_rod_degree": 2
+        }
+      ],
+      "zero_inverse_mass_body_count": 2,
+      "independent_implementation_gaps": [
+        "cross_step_contact_matching_and_numeric_history",
+        "multiple_prescribed_boundaries_in_one_rod_component"
+      ],
+      "current_adapter": {
+        "status": "EXPORT_REJECTED",
+        "reason": "Cross-step contact cache needs its explicit history contract"
+      }
+    }
+  ],
+  "original_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "cd3d5fd9e3eb26a5f71478189dce39d6650cd77f8d035c2eae9568e6f7387a2d",
+  "scope": "Unmodified original assets and constructor defaults, capture disabled. Independent prerequisites are structural checks, not proof that these are the only remaining gaps. No dynamics, teacher labels, GPU use, training, quality or realtime acceptance."
+}

@@ -72,6 +72,7 @@ class RodContactScene(RigidContactScene):
         # frames, force pullbacks and graph rows retain their authored order.
         parents=list(range(self.n));integration_parent=[0]*len(edges);integration_child=[0]*len(edges)
         child_role=[1]*len(edges);order=[];visited=set();mobile=self.movable.cpu().tolist()
+        self.rod_boundary_plans=[]
         for seed in range(self.n):
             if seed in visited:continue
             component=[];stack=[seed];discovered={seed}
@@ -80,7 +81,6 @@ class RodContactScene(RigidContactScene):
                 for other,_ in adjacency[node]:
                     if other not in discovered:discovered.add(other);stack.append(other)
             pins=[node for node in component if not mobile[node]]
-            if len(pins)>1:raise ValueError('Multiple prescribed bodies in one rod tree need a multi-boundary material basis')
             root=pins[0] if pins else next(node for node in component if source_parents[node]==node)
             queue=[root];visited.add(root)
             for node in queue:
@@ -89,6 +89,9 @@ class RodContactScene(RigidContactScene):
                     visited.add(other);queue.append(other);parents[other]=node
                     integration_parent[row]=node;integration_child[row]=other
                     child_role[row]=int(edges[row][1]==other);order.append(row)
+            if len(pins)>1:
+                from .rod_boundary_ports import description
+                self.rod_boundary_plans.append(description(component,parents,pins,self.rest_x.cpu().numpy(),self.device))
         self.rod_parent = torch.tensor(parents, device=self.device)
         self.rod_integration_parent=torch.tensor(integration_parent,device=self.device)
         self.rod_integration_child=torch.tensor(integration_child,device=self.device)

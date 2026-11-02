@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "results": [
+    {
+      "fixture": "free_chain",
+      "bodies": 12,
+      "prescribed_bodies": 0,
+      "boundary_plans": 0,
+      "maximum_COM_offset_m": 0.017732156440615654,
+      "tree_weights_vs_independent_dense_max_error": 0.0,
+      "parallel_fields_vs_serial_dense_max_error": 4.440892098500626e-16,
+      "unmasked_boundary_max_error": 0.0,
+      "current_material_row_identity_max_error": 0.0,
+      "directional_gradient_relative_error": 1.2356931450296926e-11,
+      "gradient_norm": 0.06633037790516857,
+      "legacy_single_boundary_or_free_bitexact": true
+    },
+    {
+      "fixture": "single_tail",
+      "bodies": 12,
+      "prescribed_bodies": 1,
+      "boundary_plans": 0,
+      "maximum_COM_offset_m": 0.017732156440615654,
+      "tree_weights_vs_independent_dense_max_error": 0.0,
+      "parallel_fields_vs_serial_dense_max_error": 5.551115123125783e-16,
+      "unmasked_boundary_max_error": 0.0,
+      "current_material_row_identity_max_error": 0.0,
+      "directional_gradient_relative_error": 7.182920924719838e-12,
+      "gradient_norm": 0.10474218309142418,
+      "legacy_single_boundary_or_free_bitexact": true
+    },
+    {
+      "fixture": "two_tips",
+      "bodies": 12,
+      "prescribed_bodies": 2,
+      "boundary_plans": 1,
+      "maximum_COM_offset_m": 0.017732156440615654,
+      "tree_weights_vs_independent_dense_max_error": 6.661338147750939e-16,
+      "parallel_fields_vs_serial_dense_max_error": 8.881784197001252e-16,
+      "unmasked_boundary_max_error": 1.1102230246251565e-16,
+      "current_material_row_identity_max_error": 1.700029006457271e-16,
+      "directional_gradient_relative_error": 3.5119910452019454e-12,
+      "gradient_norm": 0.013870442136934105,
+      "legacy_single_boundary_or_free_bitexact": null
+    },
+    {
+      "fixture": "interior_and_tips",
+      "bodies": 12,
+      "prescribed_bodies": 3,
+      "boundary_plans": 1,
+      "maximum_COM_offset_m": 0.017732156440615654,
+      "tree_weights_vs_independent_dense_max_error": 4.440892098500626e-16,
+      "parallel_fields_vs_serial_dense_max_error": 5.551115123125783e-16,
+      "unmasked_boundary_max_error": 1.1102230246251565e-16,
+      "current_material_row_identity_max_error": 2.6311892660328684e-16,
+      "directional_gradient_relative_error": 3.4990543448798483e-13,
+      "gradient_norm": 0.003830143595453534,
+      "legacy_single_boundary_or_free_bitexact": null
+    },
+    {
+      "fixture": "three_branch_tips",
+      "bodies": 18,
+      "prescribed_bodies": 3,
+      "boundary_plans": 1,
+      "maximum_COM_offset_m": 0.020670028403401375,
+      "tree_weights_vs_independent_dense_max_error": 5.551115123125783e-16,
+      "parallel_fields_vs_serial_dense_max_error": 6.661338147750939e-16,
+      "unmasked_boundary_max_error": 1.1102230246251565e-16,
+      "current_material_row_identity_max_error": 2.8796409701215e-16,
+      "directional_gradient_relative_error": 7.703802873404442e-13,
+      "gradient_norm": 0.011428144118336597,
+      "legacy_single_boundary_or_free_bitexact": null
+    }
+  ],
+  "legacy_source_commit": "d9be18e637998fd3e8df71602b42e65615ce1be8",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "be7f9422a4ef6fe4f0bba82fdb5d791c7b2ef97b3cbe70f7cdda3dace134dc91",
+  "module_sha256": {
+    "rod_boundary_ports.py": "a302bd3e1b232794f7a43065800da46e9bf615beedaefcd1ae5394749df717f5",
+    "rod_material_ports.py": "e80e3664f6e06ca9fb7c4a3b9b7c35c60f449113359a88f12b38f97c86d4491d",
+    "rod_contact_scene.py": "570dc911a8a2eb3c799bcf51e9732e30d72c4e9f206521a190e3fc562f618550"
+  },
+  "scope": "Reference harmonic trial spaces, current physical rod Jacobians, prescribed DOFs and exact backward only. Contact history, complete native lifecycle, selected training and full task quality remain separate requirements."
+}

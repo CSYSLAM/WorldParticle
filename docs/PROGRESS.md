@@ -51,6 +51,14 @@ v118现已完成702次并退出，643/702次均通过原开发上限，但分数
 见`reports/poker_cards_v128/full_backbone_cuda.json`、`reports/encoder_host_v127/`
 及`reports/shared_normal_648_v129/data_manifest.json`。
 
+v129已在固定d9be18e工作区启动37项/1535物体的GPU更新前检查，绑定PID/源码
+的交接器仅在全部原上限通过后续训584→764；训练预算仍12GiB、25%占空比。
+实际状态看该目录`continuation_journal.json`及对应进程，不把预检查计为训练。
+主工作区另补v131多边界rod材料空间，独立调和权重/当前Jacobian/反向、原有
+单固定点逐元素回归及实际648维原生四步/2+2重启/拒绝均通过。没有修改运行
+中的d9be18e训练源码。剩余原cable的接触历史、混合关节及RJ45网格仍未完成；
+完整原资产核对与限制见`docs/rod_boundary_modes.md`。
+
 584次已在固定b004910工作区独立完成自由刚体360帧/6秒，原翻转/质心终态
 PASS，无VBD/教师输入。相同h和资产的原VBD独立对照中，首次翻转均1.6167s；
 末态转动能比0.45476/0.44243，stem cosine RMSE为0.55180（525次0.70472，

@@ -37,4 +37,9 @@ def fields(scene, jacobian, profile=None):
     for ancestors in scene.rod_prefix_ancestors:
         b, a = b+a@b[:, ancestors], a@a[:, ancestors]
     valid = (solved.info == 0).all(-1) & torch.isfinite(a).flatten(1).all(-1) & torch.isfinite(b).flatten(1).all(-1)
+    for plan in getattr(scene,'rod_boundary_plans',()):
+        from .rod_boundary_ports import compatible
+        corrected,boundary_valid=compatible(plan,a,b)
+        b=b.index_copy(1,plan.nodes,corrected)
+        valid=valid&boundary_valid
     return b*scene.dof[None, :, :, None], valid
