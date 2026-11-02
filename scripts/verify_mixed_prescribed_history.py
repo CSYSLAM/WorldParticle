@@ -11,6 +11,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt')
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -40,7 +41,7 @@ def main():
     builder.add_shape_sphere(body,radius=.14,cfg=shape)
     asset=builder.finalize(device='cpu');asset.body_com.assign(np.array([[.02,-.01,.015]],np.float32))
     asset.soft_contact_ke,asset.soft_contact_kd,asset.soft_contact_mu=100.,2.,.5
-    dt=1/600;checkpoint=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt'
+    dt=1/600;checkpoint=args.checkpoint
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
     network=MixedSolver({**stored['config']['model'],'particle_self_contact_v58':True,
                          'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True}).eval()
@@ -121,6 +122,7 @@ def main():
             'particle_angular_DOFs_absent_and_prescribed_response_zero':True,'first_command_rebaseline_has_zero_output_velocity':True,
             'accepted_previous_COM_pose_induces_positive_contact_traction_N':traction,
             'complete_mobile_merit_residual_derivative_max_error':derivative_error,'shared_parameter_gradient_norm_sum':norm,
+            'effective_trainable_parameters':sum(p.numel() for p in network.parameters() if p.requires_grad),
             'four_native_steps_keep_prescribed_pose_bitexact':True,'restart_after_first_step_bitexact':True,
             'oversized_command_rejects_without_native_output_history_or_clock_changes':True,
             'incomplete_history_nonunit_quaternion_and_particle_owner_rejected':True,
@@ -129,7 +131,7 @@ def main():
             'implementation_sha256':{name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in
                 ('prescribed_motion.py','surface_joint_scene.py','surface_joint_system.py','self_contact_scene.py','self_contact_runtime.py')},
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-            'scope':'Mixed physical history/native lifecycle with existing small shared weights and nonzero shared gradients. No optimizer, 648-wide resource admission, full official task or realtime claim; analytic shape CCD is not asserted.'}
+            'scope':'Mixed physical history/native lifecycle with the explicitly supplied shared weights and nonzero shared gradients. No optimizer, GPU resource admission, full official task or realtime claim; analytic shape CCD is not asserted.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

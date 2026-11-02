@@ -59,6 +59,9 @@ def main():
             'particle_shape_candidate_rows':len(soft.shape),'active_particle_shape_rows':int((depth>0).sum()),
             'active_dynamic_particle_body_rows':int(((depth>0)&(mobile_body&mobile_particle)[None]).sum()),
             'source_state_self_path_feasible':bool(contacts.self_snapshot.path_feasible(state.x[0,:n]))}
+        if scene.metadata.get('prescribed_pose_history'):
+            row['active_prescribed_particle_body_rows_by_body']={str(owner-n):int(((depth>0)&(body==owner)[None]&mobile_particle[None]).sum())
+                                                               for owner in scene.prescribed_ids.tolist()}
         rows.append(row);print(json.dumps(row),flush=True)
     result={'status':'PURE_VBD_QUALIFIED_SOURCE_CONTACT_PHASE_SURVEY','device':'cpu','demo':scene.metadata['official_demo'],
         'cases':rows,'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),

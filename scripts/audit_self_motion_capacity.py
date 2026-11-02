@@ -43,6 +43,10 @@ def main():
             'maximum_responsive_additive_velocity_slack_location':slack_location,
             'recorded_query_motion_budget_m':metadata['self_contact_motion_budget'],
             'necessary_recorded_endpoint_envelope_m':max(maximum,pin_maximum),
+            'recorded_final_particle_metrics':{
+                'maximum_speed_m_per_s':float(np.linalg.norm(velocity[-1,:n],axis=-1).max(initial=0.)),
+                'bounding_box_diagonal_m':float(np.linalg.norm(np.ptp(x[-1,:n],axis=0))),
+                'minimum_z_m':float(x[-1,:n,2].min())},
             'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

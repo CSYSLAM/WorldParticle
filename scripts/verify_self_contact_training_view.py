@@ -118,6 +118,7 @@ def main():
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
         active_dynamic_particle_body=0
+        active_prescribed_by_body={}
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
@@ -151,6 +152,8 @@ def main():
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
             active_dynamic_particle_body=max(active_dynamic_particle_body,diagnostic.get('active_dynamic_particle_body_rows',0))
+            for owner,count in diagnostic.get('active_prescribed_particle_body_rows_by_body',{}).items():
+                active_prescribed_by_body[owner]=max(active_prescribed_by_body.get(owner,0),count)
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
             for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
             ray_scales.append(diagnostic.get('contact_metric_ray_scales',[]))
@@ -193,6 +196,7 @@ def main():
                         'loss_scale':loss_scale,'requested_contact_family':args.contact_family,
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
                         'active_dynamic_particle_body_rows':active_dynamic_particle_body,
+                        'active_prescribed_particle_body_rows_by_body':active_prescribed_by_body,
                         'active_soft_cloth_self_rows':active_soft_cloth,
                         'minimum_geometric_proposal_scale':minimum_geometry_scale,
                         'contact_metric_ray_scales':ray_scales,

@@ -87,7 +87,7 @@ def main():
               'source_producer_commit':report['source_git_commit'],'optimizer_state_in_inference_artifact':False,
               'resumed_valid_prefix':report.get('resume_evidence'),
               'inference_bytes':target.stat().st_size,'full_vbd_prediction_calls':0,
-              'scope':'Selected actual changed-weight training prefix of one648-wide shared model, exported in the existing native-viewer schema. Full native behavior, independent material/topology tests, remaining51 targets and realtime are still required.'}
+              'scope':'Selected actual changed-weight training prefix of one648-wide shared model, exported in the existing native-viewer schema. Full native behavior, independent material/topology tests, all42 pure-VBD targets and realtime remain required; nine external-solver demos are excluded by the current user scope.'}
     (directory/f'inference_checkpoint{suffix}.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(json.dumps(evidence,indent=2))
 
