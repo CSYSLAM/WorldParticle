@@ -177,6 +177,7 @@ class MixedSolver(nn.Module):
             self.architecture_id='shared_constitutive_v21'
         if self.protected_response is not None:
             self.protected_response.compact_relations=bool(config.get('compact_neural_relations',False))
+            self.protected_response.encoder_checkpointing=bool(config.get('neural_encoder_checkpointing',False))
             if hasattr(self.protected_response,'hierarchy'):
                 self.protected_response.hierarchy.compact_relations=self.protected_response.compact_relations
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)

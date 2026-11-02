@@ -42,9 +42,13 @@ def main():
     parser.add_argument('--learning-rate',type=float,default=1e-5)
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--duty-cycle',type=float,default=.25)
+    parser.add_argument('--resume-from',type=Path)
+    parser.add_argument('--resume-report',type=Path)
+    parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
+    if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     import torch
@@ -72,6 +76,7 @@ def main():
     stored=torch.load(initial,weights_only=True,map_location='cpu')
     config={**stored['model_config'],'constitutive_coarse_scope':'all','compact_neural_relations':True,
             'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True}
+    if args.checkpoint_neural_encoder:config['neural_encoder_checkpointing']=True
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
@@ -88,6 +93,28 @@ def main():
     checkpoints=ROOT/'checkpoints'/directory.name;checkpoints.mkdir(parents=True,exist_ok=True)
     counts={r['dataset_id']:0 for r in rows};samples=[];history=[];selected=0;best=None
     begin=time.perf_counter();rng=random.Random(20261102)
+    resumed_steps=0;resume_evidence=None
+    if args.resume_from:
+        prior=json.loads(args.resume_report.read_text())
+        recovered=torch.load(args.resume_from,weights_only=True,map_location='cpu')
+        assert prior['selected_step']==0 and 'OutOfMemoryError' in prior.get('failure','')
+        assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
+        assert recovered['data_manifest_sha256']==sha(args.manifest)
+        resumed_steps=recovered['step'];assert 0<resumed_steps<=prior['completed_updates']<args.updates
+        changed=[k for k in config.keys()|recovered['model_config'].keys() if config.get(k)!=recovered['model_config'].get(k)]
+        assert changed==['neural_encoder_checkpointing'],changed
+        model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
+        assert all(g['lr']==args.learning_rate and g['eps']==1e-12 for g in optimizer.param_groups)
+        counts=recovered['sampled_updates'];assert set(counts)=={r['dataset_id'] for r in rows}
+        samples=copy.deepcopy([s for s in prior['optimization_samples'] if s['update']<=resumed_steps])
+        assert len(samples)==sum(counts.values())==resumed_steps
+        rng.setstate(recovered['rng_state'])
+        resume_evidence={'checkpoint':str(args.resume_from),'checkpoint_sha256':sha(args.resume_from),
+                         'report':str(args.resume_report),'report_sha256':sha(args.resume_report),
+                         'producer_commit':prior['source_git_commit'],'valid_updates_recovered':resumed_steps,
+                         'model_and_optimizer_loaded_strictly':True,'allowed_config_changes':changed,
+                         'failed_next_sample_will_be_retried_without_skipping':True}
+        del recovered,prior
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
@@ -96,10 +123,11 @@ def main():
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
+            'resume_evidence':resume_evidence,'resumed_valid_updates':resumed_steps,
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
             'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Ordinary-demo first course; all51 targets remain. Development is not held-out material/topology or complete native acceptance.'}
     def persist(status=None):
-        report.update(completed_updates=len(samples),selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
+        report.update(completed_updates=len(samples),current_trial_optimizer_updates=len(samples)-resumed_steps,selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
         if status:report['status']=status
         write(directory/'training.json',report)
     def save(name,step):
@@ -176,7 +204,7 @@ def main():
         model.train();return metrics
     persist()
     try:
-        for update in range(1,args.updates+1):
+        for update in range(resumed_steps+1,args.updates+1):
             work_begin=time.perf_counter();row=rows[(update-1)%len(rows)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)

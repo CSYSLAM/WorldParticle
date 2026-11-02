@@ -1,4 +1,5 @@
 """Hierarchy augmentation of v19's audited direction-preserving response."""
+import copy
 import torch
 
 from .heterogeneous_backbone import HeterogeneousBackbone,build_plan
@@ -54,6 +55,23 @@ class HierarchicalVectorResponse(VectorInverseResponse):
         return raw+addition
 
     def encode(self,scene,state,physical,baseline,relation,dt):
+        if getattr(self,'encoder_checkpointing',False) and self.training and torch.is_grad_enabled():
+            from torch.utils.checkpoint import checkpoint
+            from .data import State
+            # Physical steps replace contact topology and accepted history.
+            # Backward must recompute against this invocation's snapshot.
+            frozen=copy.copy(scene)
+            frozen._hierarchy_plans={};frozen._hierarchy_material_masks={}
+            frozen._component_batch_layout=None
+            history=None if state.history is None else dict(state.history)
+            def evaluate(x,q,v,omega,force,inverse,relations):
+                current=State(x,q,v,omega,history)
+                return self._encode(frozen,current,force,inverse,relations,dt)
+            return checkpoint(evaluate,state.x,state.q,state.v,state.omega,
+                              physical,baseline,relation,use_reentrant=False)
+        return self._encode(scene,state,physical,baseline,relation,dt)
+
+    def _encode(self,scene,state,physical,baseline,relation,dt):
         old,features=super().encode(scene,state,physical,baseline,relation,dt)
         if not self.hierarchy_enabled:return old,features
         generation=int(getattr(scene,'topology_generation',0))

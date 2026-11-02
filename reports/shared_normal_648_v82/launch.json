@@ -1,5 +1,5 @@
 {
-  "status": "TRAINING_RUNNING",
+  "status": "STOPPED_AT_CONFIGURED_ALLOCATOR_BUDGET",
   "source_commit": "bedb5b1",
   "source_worktree": ".local/training_normal_648_v82",
   "pid_at_launch": 56913,
@@ -19,5 +19,10 @@
   "log": ".local/logs/shared_normal_648_v82/train_cuda.log",
   "report": "reports/shared_normal_648_v82/training.json",
   "prior_zero_update_failure_retained": "reports/shared_normal_648_v81/training.json",
-  "scope": "Actual launch and live optimization are not selected-demo coverage or native quality acceptance."
+  "scope": "Actual launch and live optimization are not selected-demo coverage or native quality acceptance.",
+  "completed_optimizer_calls": 20,
+  "selected_step": 0,
+  "last_valid_checkpoint": "checkpoints/shared_normal_648_v82/last.pt",
+  "highest_recorded_process_mib": 11050,
+  "next_trial": "shared_normal_648_v83"
 }
