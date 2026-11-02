@@ -1,5 +1,5 @@
 {
-  "status": "SELECTED_SHARED29_NATIVE_RECHECKS_RUNNING",
+  "status": "SHARED29_FULL_BENDING_AND_TEN_PRIOR_CASES_PASS_LONG_PRIOR_TASKS_PENDING",
   "checkpoint_sha256": "fab6d3143c6b3a83a372e4eb7a166d913eb857e45e29acf5d3f604d418636736",
   "source_for_full_headless_tasks": "1d77d5b",
   "full_bending": {
@@ -9,7 +9,12 @@
     "physical_steps": 3600,
     "device": "cpu",
     "report": "reports/shared_particle_self_v60/bending_full_360_cpu.json",
-    "log": "/tmp/wp-v60-selected-bending-full.log"
+    "log": "/tmp/wp-v60-selected-bending-full.log",
+    "status": "FULL_CLOTH_BENDING_TASK_REVIEW_PASS",
+    "physical_steps_completed": 3600,
+    "physical_seconds_completed": 6.0,
+    "runtime_seconds": 642.3772308661137,
+    "independent_review": "reports/shared_particle_self_v60/bending_full_motion.json"
   },
   "prior_rigid_joint_cases": {
     "session_at_launch": 23553,

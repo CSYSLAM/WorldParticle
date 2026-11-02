@@ -1,0 +1,31 @@
+{
+  "status": "NATIVE_TRAINING_LABEL_MAPPING_CORRECTED",
+  "checkpoint_sha256": "fab6d3143c6b3a83a372e4eb7a166d913eb857e45e29acf5d3f604d418636736",
+  "dataset": "cloth_bending_self_train_default",
+  "actual_current_selected_samples": 5,
+  "actual_active_lineage_samples": 5,
+  "actual_training_status": "SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY",
+  "affected_original_reports": [
+    {
+      "report": "reports/shared_particle_self_v60/bending_full_360_cpu.json",
+      "sha256": "b4f8f2ce3470114000a31f17524c62c4ae7040dba18e19c379dfed6edb6397d7",
+      "recorded_training_status": "UNTRAINED_MIXED_CONTACT_TRANSFER",
+      "recorded_active_samples": 0
+    },
+    {
+      "report": "reports/shared_particle_self_v60/bending_window_30_cpu.json",
+      "sha256": "a9f54f513cca479fe3436a583eec2c32733603e69d4609aa7a3f8eee8412f87d",
+      "recorded_training_status": "UNTRAINED_MIXED_CONTACT_TRANSFER",
+      "recorded_active_samples": 0
+    },
+    {
+      "report": "reports/shared_particle_self_v60/bending_framed_window_2_cpu.json",
+      "sha256": "a244bd184372cd050ed3ce47d6f1848fe7c1df4115335b5646e122bd13ffa22c",
+      "recorded_training_status": "UNTRAINED_MIXED_CONTACT_TRANSFER",
+      "recorded_active_samples": 0
+    }
+  ],
+  "cause": "Original native script only mapped the four mixed/gripper labels, so cloth labels incorrectly displayed zero despite verified checkpoint ancestry. Native geometry and task results are independent of this bookkeeping field.",
+  "corrected_launcher_probe": "reports/shared_particle_self_v60/launcher_metadata_1_cpu.json",
+  "scope": "Explicit bookkeeping addendum only; original native reports, states, source hashes and execution checks remain preserved."
+}
