@@ -1,0 +1,13 @@
+{
+  "status": "FULL_PLECTONEME_INFERENCE_FROZEN_SOURCE_VERIFIED",
+  "worker": "/home/oem/code/worldparticle/.local/validation_rod_matched_v139",
+  "worker_commit": "56523c18e705c1339a273fdc7bf582d6b6f6197a",
+  "native_report_sha256": "17f2945f3c7e952fbec9c5d60cc9b1c62094bdc0a0a25c5e40843f593b099f8b",
+  "native_trajectory_sha256": "0084bfe79bb97f8e0854238236249d325e9d6fd0be0ff9674f56a9aded310825",
+  "frames": 780,
+  "physical_substeps": 6240,
+  "checkpoint_sha256": "f0ea2c2cd19ba5ed88fd0c4e73f4a2c5b6a9ae928f13f3cf0fd0a3893f715e04",
+  "runner_and_all_modules_match_live_launch": true,
+  "new_optimizer_updates": 0,
+  "scope": "Actual complete independent inference and source identity only. Original finite/bounded sanity is not a coil quality, training coverage or realtime certificate."
+}

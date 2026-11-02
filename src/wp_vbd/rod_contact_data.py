@@ -14,6 +14,8 @@ SOURCE_FIELDS = ('body_q', 'body_mass', 'body_inv_mass', 'body_inertia', 'body_i
                  'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_margin', 'shape_gap',
                  'shape_collision_radius', 'shape_world', 'shape_flags', 'shape_material_ke', 'shape_material_kd',
                  'shape_material_mu', 'shape_collision_filter_pairs')
+FINITE_SOURCE_FIELDS=('joint_dof_dim','joint_target_q_start','joint_q','joint_limit_lower',
+                      'joint_limit_upper','joint_limit_ke','joint_limit_kd')
 
 
 def load_reference(path, wp, newton, device='cpu', *, state_device=None):
@@ -22,13 +24,22 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     with np.load(path, allow_pickle=False) as archive:
         metadata = json.loads(str(archive['metadata']))
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
-    if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
+    from .rod_joint_scene import CONTRACT as composed_contract
+    composed=metadata['contract']==composed_contract
+    if metadata['contract'] not in (CONTRACT,composed_contract) or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Complete qualified rod/contact data required')
+    if composed and metadata.get('finite_rod_training_schema')!='accepted_joint_controls_winding_v144':
+        raise ValueError('Composed rod/joint data requires complete controls and accepted winding')
+    if composed and not metadata.get('prescribed_rod_training_schema'):
+        raise ValueError('Composed rod/joint data requires explicit prior poses and current commands')
+    if bool(metadata.get('rod_finite_joint_contract'))!=composed:
+        raise ValueError('Rod/finite-joint scene and history contracts differ')
     if not any(metadata.get(name) for name in ('zero_Dahl_unprescribed_training_schema','zero_Dahl_stationary_training_schema','zero_Dahl_prescribed_fresh_training_schema','dahl_prescribed_fresh_training_schema')):
         raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
     source = arrays(example.model)
+    if composed:source['joint_target_q_start']=example.model.joint_target_q_start.numpy()
     contact_policy=None
     if metadata.get('matched_contact_training_schema'):
         from .rigid_contact_memory import authored_policy
@@ -36,13 +47,16 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
         if metadata.get('matched_contact_training_schema')!='accepted_matcher_cache_v133' or contact_policy!=metadata.get('contact_matching_policy'):
             raise ValueError('Qualified authored matching policy changed')
         source['shape_collision_filter_pairs']=example.model.shape_collision_filter_pairs.pairs_array()
-    for name in SOURCE_FIELDS:
+    for name in (*SOURCE_FIELDS,*(FINITE_SOURCE_FIELDS if composed else ())):
         if 'source__'+name not in values:
             if name in source: raise ValueError('Source field appeared: '+name)
             continue
         if name not in source or not np.array_equal(source[name], values['source__'+name]):
             raise ValueError('Authored rod/contact source changed: '+name)
-    scene = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device,contact_policy=contact_policy)
+    exporter=export_model
+    if composed:
+        from .rod_joint_scene import export_model as exporter
+    scene = exporter(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device,contact_policy=contact_policy)
     if metadata.get('zero_Dahl_stationary_training_schema'):
         fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
         if fixed != metadata['stationary_body_indices']:
@@ -57,6 +71,10 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     for name, value in vars(scene.rod).items():
         recorded = torch.as_tensor(values['rod__'+name], device=device, dtype=value.dtype)
         if not torch.equal(recorded, value): raise ValueError('Derived rod/contact material changed: '+name)
+    if composed:
+        for name,value in vars(scene.joint_spec).items():
+            recorded=torch.as_tensor(values['joint__'+name],device=device,dtype=value.dtype)
+            if not torch.equal(recorded,value):raise ValueError('Derived finite-joint coordinate/material changed: '+name)
     scene.metadata = metadata
     scene.geometry_oracle = CollisionOracle(example.model, scene, wp, newton)
     names = ('x', 'q', 'v', 'omega', 'history__rod_dual', 'history__rod_kappa', 'history__rod_increment',
@@ -64,6 +82,13 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
              'input_force', 'input_torque')
     state_device=device if state_device is None else state_device
     states = {name:torch.as_tensor(values[name], device=state_device) for name in names}
+    if composed:
+        for name in ('history__joint_angle_prev','input_joint_target','input_joint_target_rate','input_joint_effort'):
+            states[name]=torch.as_tensor(values[name],device=state_device)
+            expected=(metadata['teacher_substeps']+(name.startswith('history__')),len(scene.joint_spec.owners))
+            if not name.startswith('history__'):expected+= (6,)
+            if states[name].shape!=expected or states[name].dtype!=torch.float64:
+                raise ValueError('Complete float64 finite-joint time channel required: '+name)
     if metadata.get('matched_contact_training_schema'):
         from .rigid_contact_memory import history_keys
         for name in history_keys(scene):states['history__'+name]=torch.as_tensor(values['history__'+name],device=state_device)
@@ -84,6 +109,9 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
 
 
 def apply_prescribed_input(scene, state, states, index):
+    if scene.metadata.get('finite_rod_training_schema'):
+        scene.joint_controls=tuple(states[name][index:index+1] for name in
+            ('input_joint_target','input_joint_target_rate','input_joint_effort'))
     if not (scene.metadata.get('prescribed_rod_training_schema') or scene.metadata.get('zero_Dahl_prescribed_fresh_training_schema')):return state
     from .data import State
     x=state.x.index_copy(1,scene.prescribed_body_ids,states['input_pin_x'][index:index+1])

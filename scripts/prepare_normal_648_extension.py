@@ -21,7 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal'),default='mixed')
     parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
@@ -34,8 +34,9 @@ def main():
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
     export_path=args.selected_export if args.selected_export else parent/'inference_checkpoint.json'
-    evidence=json.loads(export_path.read_text())
     producer=json.loads((parent/'training.json').read_text())
+    assert producer['status'] in ('TRAINING_COMPLETED','FAILED_WITH_RETAINED_WEIGHTS','STOPPED_FOR_GPU_INFERENCE_BENCHMARK'),'A stopped terminal parent course is required before preparing a continuation'
+    evidence=json.loads(export_path.read_text())
     from wp_vbd.development_baseline import extend_policies,selected_parent_record
     parent_selected=selected_parent_record(producer)
     expected_config=copy.deepcopy(producer['config'])
@@ -74,9 +75,10 @@ def main():
                             'cloth_twist_self_train_default':('self','twist_full_backbone_cuda.json')},
         'poker_normal':{'poker_cards_prescribed_train_default':('self','full_backbone_cuda.json')},
         'matched_rod_normal':{'cable_plectoneme_train_default':('rod','plectoneme_full_backbone_cuda.json'),
-                              'cable_twist_buckling_train_default':('rod','buckling_full_backbone_cuda.json')}}
+                              'cable_twist_buckling_train_default':('rod','buckling_full_backbone_cuda.json')},
+        'rod_joint_normal':{'cable_cross_slide_table_train_default':('rod','cross_slide_table_full_backbone_cuda.json')}}
     pairs=courses[args.course]
-    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal')
+    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal')
     if args.course in complete_courses:
         specifications_by_course={
             'coupled_normal':(('rigid_soft_train_default','rigid_soft_v72/data_qualification.json','MIXED_TEACHER_DATA_ADMITTED',
@@ -92,7 +94,9 @@ def main():
             'matched_rod_normal':(('cable_plectoneme_train_default','rod_matched_v134/plectoneme_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
                                    [4300,4797],[5800]),
                                   ('cable_twist_buckling_train_default','rod_matched_v134/buckling_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
-                                   [1000,2200],[3500]))}
+                                   [1000,2200],[3500])),
+            'rod_joint_normal':(('cable_cross_slide_table_train_default','rod_joint_v144/cross_slide_table_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
+                                [1200,4800],[8500]),)}
         specifications_by_course['dat_twist_normal']=specifications_by_course['dat_normal']+(
             ('cloth_twist_self_train_default','cloth_self_contact_v64/twist_data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
              [2000,2627],[3273]),)
@@ -100,7 +104,7 @@ def main():
         for label,stage,status,starts,validation in specifications:
             qualification_path=ROOT/'reports'/stage
             qualification=json.loads(qualification_path.read_text())
-            final_key='original_source_final_check' if args.course=='matched_rod_normal' else 'source_final_check'
+            final_key='original_source_final_check' if args.course in ('matched_rod_normal','rod_joint_normal') else 'source_final_check'
             assert qualification['status']==status and qualification[final_key]=='PASS'
             path=Path(qualification['path']);path=path if path.is_absolute() else ROOT/path
             assert digest(path)==qualification['sha256']
@@ -111,12 +115,15 @@ def main():
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
                          'data_qualification_sha256':digest(qualification_path)})
             if args.course in ('dat_normal','dat_twist_normal','poker_normal'):full[-1]['self_contact_max_rows']=1000000
-            if args.course=='matched_rod_normal':
+            if args.course in ('matched_rod_normal','rod_joint_normal'):
                 import numpy as np
                 with np.load(path,allow_pickle=False) as archive:metadata=json.loads(str(archive['metadata']))
                 assert metadata['matched_contact_training_schema']==qualification['matched_contact_training_schema']=='accepted_matcher_cache_v133'
                 assert metadata['reference_final_check']=='PASS' and metadata['cross_step_contact_history']
                 full[-1]['teacher_iterations']=metadata['teacher_iterations']
+                if args.course=='rod_joint_normal':
+                    assert metadata['finite_rod_training_schema']==qualification['finite_rod_training_schema']=='accepted_joint_controls_winding_v144'
+                    assert qualification['finite_joint_count']>0
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
@@ -127,7 +134,7 @@ def main():
         proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal'):
+        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal'):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
@@ -155,9 +162,11 @@ def main():
                 assert proof['host_rod_trajectories'] and proof['reference_state_device']=='cpu'
                 assert proof['host_encoder_checkpoint_inputs'] and proof['encoder_recomputation_enabled']
                 assert all(len(r['actual_evaluated_rows'])==2 and all(step['rod_rows_with_nonzero_wrench']>0 for step in r['actual_evaluated_rows']) for r in cases)
-                if label=='cable_plectoneme_train_default':
+                if label in ('cable_plectoneme_train_default','cable_cross_slide_table_train_default'):
                     assert all(any(step['active_rigid_contact_rows']>0 for step in r['actual_evaluated_rows']) for r in cases)
                     assert all(max(r['matched_rigid_contact_rows'])>0 for r in cases)
+                if label=='cable_cross_slide_table_train_default':
+                    assert all(all(step['finite_joint_rows_with_nonzero_wrench']>0 for step in r['actual_evaluated_rows']) for r in cases)
                 assert proof['duty_cycle']==.25
                 gpu=proof['gpu_resource_budget']
                 assert gpu['enabled'] and gpu['process_budget_gib']==12 and gpu['torch_allocator_cap_gib']==10 and gpu['native_reserve_gib']==2
@@ -219,7 +228,7 @@ def main():
     else:manifest.pop('optimizer_learning_rate_migration',None)
     if args.course=='poker_normal':
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True}
-    if args.course=='matched_rod_normal':
+    if args.course in ('matched_rod_normal','rod_joint_normal'):
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True,'host_rod_trajectories':True}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')

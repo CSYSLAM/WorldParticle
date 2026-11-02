@@ -1,0 +1,24 @@
+{
+  "status": "SEGMENT_DISTANCE_ANALYTIC_AND_SYMMETRY_CHECKS_PASS",
+  "cases": [
+    "parallel_separated",
+    "interior_intersection",
+    "interior_skew",
+    "endpoint_endpoint",
+    "endpoint_segment",
+    "degenerate_point_segment"
+  ],
+  "expected_distances": [
+    0.2,
+    0.0,
+    0.3,
+    1.4142135623730951,
+    0.2,
+    1.0
+  ],
+  "absolute_tolerance": 1e-14,
+  "random_symmetry_and_endpoint_reversal_cases": 50,
+  "random_tolerance": 1e-13,
+  "script_sha256": "71c8bbe1d1f81c842ab4f85d0ba458b50d39d194cf8451ef53487198665e9de5",
+  "scope": "Distance helper analytic cases and symmetry only. Does not prove all-time contact completeness or geometry feasibility."
+}

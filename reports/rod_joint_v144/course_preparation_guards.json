@@ -1,0 +1,36 @@
+{
+  "status": "ACTIVE_PARENT_REFUSED_AND_TERMINAL_PARENT_MANIFEST_EXACT",
+  "implementation_sha256": "7013614696a2d7aa4f4d3c32356823fbfc91e9c5c215aac57be2cbd0c61b83d2",
+  "negative_command": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-B",
+    "scripts/prepare_normal_648_extension.py",
+    "--course",
+    "rod_joint_normal",
+    "--parent-stage",
+    "shared_normal_648_v140",
+    "--report",
+    ".local/rod_joint_v144/denied_course_final.json"
+  ],
+  "negative_manifest_created": false,
+  "positive_command": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-B",
+    "scripts/prepare_normal_648_extension.py",
+    "--parent-stage",
+    "shared_normal_648_v129",
+    "--course",
+    "matched_rod_normal",
+    "--selected-export",
+    "reports/shared_normal_648_v129/inference_checkpoint_step_000704.json",
+    "--preflight-directory",
+    "reports/rod_matched_v139",
+    "--report",
+    ".local/rod_joint_v144/legacy_course_manifest_final.json"
+  ],
+  "actual_manifest_sha256": "4ab8374d199e7006a06db3efe95b6207f73ecefbcc3e17e22986bf17b5c967cb",
+  "reference_manifest_sha256": "e10e3c99d5ec649c220d16ddf6c3a5e659d055cd4c8fb48fa104f40f2262ee3b",
+  "scope": "Real active140 parent rejected before missing proofs/output, and completed129 parent reproduces prior62-row/38-demo manifest exactly. No39-demo admission or GPU proof claim.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

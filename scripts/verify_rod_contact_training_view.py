@@ -89,7 +89,9 @@ def main():
                 current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(physical_index+offset,physical_index+offset+1)))
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))/2
-                rows.append({key:diagnostic[key] for key in ('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')})
+                names=('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')
+                if scene.metadata.get('finite_rod_training_schema'):names+=('finite_joint_rows_with_nonzero_wrench',)
+                rows.append({key:diagnostic[key] for key in names})
             objective.backward();available=[value.grad for value in model.parameters() if value.requires_grad and value.grad is not None]
             norm=torch.stack([gradient.double().square().sum() for gradient in available]).sum().sqrt()
             nonfinite=sum(int((~torch.isfinite(gradient)).sum()) for gradient in available);finite=nonfinite==0

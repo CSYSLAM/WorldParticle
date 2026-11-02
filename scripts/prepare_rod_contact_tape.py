@@ -17,9 +17,11 @@ def main():
     parser.add_argument('--fresh-rod-inputs',action='store_true')
     parser.add_argument('--dahl-history',action='store_true')
     parser.add_argument('--matched-contact-history',action='store_true')
+    parser.add_argument('--finite-joints',action='store_true',help='Explicit composed rod/finite-joint controls and accepted winding schema')
     parser.add_argument('--bundle-release-events',action='store_true'); args = parser.parse_args()
     if args.bundle_release_events and not (args.fresh_rod_inputs and args.dahl_history):
         parser.error('Bundle release requires explicit fresh inputs and Dahl memory')
+    if args.finite_joints and not args.fresh_rod_inputs:parser.error('Composed finite joints require the explicit full accepted pose input contract')
     if args.expected_frames <= 0: parser.error('--expected-frames must be positive')
     if args.output.exists() or args.report.exists(): raise FileExistsError('Preserve data qualifications')
     import numpy as np
@@ -30,7 +32,7 @@ def main():
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import read_tape
     from wp_vbd.rod_contact_scene import export_model
-    from wp_vbd.rod_contact_data import SOURCE_FIELDS
+    from wp_vbd.rod_contact_data import SOURCE_FIELDS,FINITE_SOURCE_FIELDS
     from wp_vbd.rod_contact_system import strain
     from wp_vbd.joint_history import rod_strain_increment
     from wp_vbd.data import State
@@ -51,6 +53,8 @@ def main():
         assert manifest.get('authored_final_check')=='PASS' and configuration['rigid_contact_history']
         assert manifest['collision_refresh_policy']=='authored' and not manifest.get('collision_policy_override')
         contact_policy=authored_policy(example)
+    if args.finite_joints:
+        from wp_vbd.rod_joint_scene import export_model
     scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu',contact_policy=contact_policy)
     fixed = np.flatnonzero(~scene.movable[:-1].numpy())
     mobile = np.flatnonzero(scene.movable[:-1].numpy())
@@ -66,6 +70,18 @@ def main():
         if args.bundle_release_events:
             assert manifest['id']=='cable.example_cable_bundle_hysteresis' and manifest.get('controller_clock_contract')
             command_time=float(archive['controller_initial__sim_time_array'][0]);assert command_time==0
+    if args.finite_joints:
+        assert model.joint_target_q_start is model.joint_q_start
+        source['joint_target_q_start']=source['joint_q_start'].copy()
+        for name in FINITE_SOURCE_FIELDS:
+            assert np.array_equal(getattr(model,name).numpy(),source[name]),name
+        spec=scene.joint_spec;valid=spec.dof_index.numpy()>=0
+        used=np.zeros(model.joint_dof_count,bool);used[spec.dof_index.numpy()[valid]]=True
+        rod_q_start=model.joint_target_q_start.numpy()[scene.rod.source_joint_ids.numpy()]
+        rod_qd_start=model.joint_qd_start.numpy()[scene.rod.source_joint_ids.numpy()]
+        rod_target_indices=rod_q_start[:,None]+np.arange(7)
+        rod_velocity_indices=rod_qd_start[:,None]+np.arange(6)
+        joint_inputs=[]
     if args.bundle_release_events:
         from wp_vbd.rod_prescribed_events import BundleReleaseEvents
         removal=BundleReleaseEvents(example,scene,wp)
@@ -133,8 +149,17 @@ def main():
                 assert np.array_equal(previous[1],incoming[1]), 'This pose-driven contract does not admit velocity edits'
             else:assert all(np.array_equal(a,b) for a,b in zip(previous,incoming))
             assert np.array_equal(duals[-1],dual(data,'aux_before'))
-        assert not data['control__joint_f'].any()
-        for name in ('joint_target_q','joint_target_qd'): assert np.array_equal(data['control__'+name],source[name])
+        if args.finite_joints:
+            assert not data['control__joint_f'][~used].any(),'Unrepresented rod/FREE generalized effort'
+            for name,index in [('joint_target_q',rod_target_indices),('joint_target_qd',rod_velocity_indices)]:
+                assert np.array_equal(data['control__'+name][index],source[name][index]),'Changed rod rest/control input'
+            commands=[]
+            for name,index in [('joint_target_q',spec.target_index.numpy()),('joint_target_qd',spec.dof_index.numpy()),('joint_f',spec.dof_index.numpy())]:
+                value=np.zeros(index.shape,np.float64);value[valid]=data['control__'+name][index[valid]];commands.append(value)
+            joint_inputs.append(commands)
+        else:
+            assert not data['control__joint_f'].any()
+            for name in ('joint_target_q','joint_target_qd'): assert np.array_equal(data['control__'+name],source[name])
         for name,value in data.items():
             if not name.startswith('model_input__'):continue
             key=name.removeprefix('model_input__')
@@ -145,7 +170,14 @@ def main():
         candidates.append(int(data['contacts_before__rigid_contact_count'][0]))
         states.append(convert(*output));duals.append(dual(data,'aux_after'));previous=output;calls+=1
     assert calls == manifest['physical_vbd_calls'] == args.expected_frames*example.sim_substeps
-    example.state_0.body_q.assign(previous[0]);example.state_0.body_qd.assign(previous[1]);example.sim_time=calls*dt;example.test_final()
+    if args.finite_joints:
+        # Accumulated controller metrics are not solver state and cannot be
+        # recreated by assigning only the final pose. Require the original
+        # full-run per-frame and final checks captured by the collector.
+        assert manifest['authored_final_check']=='PASS'
+        assert manifest['authored_post_step_checks']=={'requested':True,'calls':args.expected_frames}
+    else:
+        example.state_0.body_q.assign(previous[0]);example.state_0.body_qd.assign(previous[1]);example.sim_time=calls*dt;example.test_final()
     values={key:np.stack([state[key] for state in states]) for key in states[0]}
     if args.fresh_rod_inputs:
         from wp_vbd import math3d as so3
@@ -182,6 +214,18 @@ def main():
     if args.matched_contact_history:
         assert len(contact_history)==calls+1
         values.update({'history__'+name:np.stack([row[name] for row in contact_history]) for name in contact_history[0]})
+    if args.finite_joints:
+        previous_angle=spec.coordinate_offset[None,:,3].clone();angles=[]
+        with torch.no_grad():
+            for index in range(calls+1):
+                accepted=State(*(torch.as_tensor(values[key][index:index+1]) for key in ('x','q','v','omega')))
+                angle=scene.joint_coordinates(accepted,previous_angle,jacobian=False).axis[...,3]
+                previous_angle=torch.where(spec.angular_mode==1,angle,0.)
+                angles.append(previous_angle[0].numpy().copy())
+        values['history__joint_angle_prev']=np.asarray(angles)
+        assert np.max(np.abs(np.diff(values['history__joint_angle_prev'],axis=0)))<np.pi-1e-6
+        for index,name in enumerate(('input_joint_target','input_joint_target_rate','input_joint_effort')):
+            values[name]=np.asarray([command[index] for command in joint_inputs])
     if args.fresh_rod_inputs:
         values.update(input_pin_x=np.asarray(pin_x),input_pin_q=np.asarray(pin_q))
         from wp_vbd.rod_contact_system import path_feasible
@@ -216,6 +260,12 @@ def main():
                         authored_contact_cadence_verified='one_fresh_query_per_physical_call',
                         contact_filter_provenance='Pinned original constructor and source args; the raw tape did not serialize the public filter-set wrapper.')
         metadata['history_provenance']+=' Contact cache and multiplier at input t are from accepted source call t-1. Query geometry cache is post-collision/pre-dynamics; only accepted physical calls commit it. All accepted rows are stored, unused capacity suffix removed; no matching labels from the future target.'
+    if args.finite_joints:
+        metadata.update(finite_rod_training_schema='accepted_joint_controls_winding_v144',
+            source_target_q_start_alias_verified=True,
+            source_accumulated_controller_checks=manifest['authored_post_step_checks'],
+            source_original_final_check_provenance='Pinned full original collector ran all per-frame checks and final check; no claim to reconstitute accumulated controller metrics from a final pose.')
+        metadata['history_provenance']+=' Finite controls are captured before each source call. Single-axis winding is reconstructed sequentially from accepted current/past COM poses in this model coordinate convention; no future target used as input history.'
     if args.dahl_history:
         metadata['history_provenance']=metadata['history_provenance'].replace('zero-Dahl kappa/increment derived causally from accepted current/past poses','Dahl kappa/increment/stress replayed with this model\'s begin/commit laws from accepted current/past poses, once per physical step')
     if args.bundle_release_events:
@@ -224,7 +274,8 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.output,**{key:value.numpy() for key,value in scene.values.items()},
                         **{'rod__'+key:value.numpy() for key,value in vars(scene.rod).items()},
-                        **{'source__'+key:source[key] for key in SOURCE_FIELDS if key in source},
+                        **({'joint__'+key:value.numpy() for key,value in vars(scene.joint_spec).items()} if args.finite_joints else {}),
+                        **{'source__'+key:source[key] for key in (*SOURCE_FIELDS,*(FINITE_SOURCE_FIELDS if args.finite_joints else ())) if key in source},
                         **values,metadata=np.asarray(json.dumps(metadata)))
     report={'status':'ROD_CONTACT_TEACHER_DATA_QUALIFIED','demo':manifest['id'],'path':str(args.output),
             'sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),'teacher_frames':args.expected_frames,'teacher_substeps':calls,
@@ -238,6 +289,8 @@ def main():
             'geometry_removal_events':metadata.get('geometry_removal_events',[]),
             'matched_contact_training_schema':metadata.get('matched_contact_training_schema'),
             'contact_history_storage_capacity':metadata.get('contact_history_storage_capacity'),
+            'finite_rod_training_schema':metadata.get('finite_rod_training_schema'),
+            'finite_joint_count':len(scene.joint_spec.owners) if args.finite_joints else 0,
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'scope':'Complete authored reference qualification with explicit causal memory and boundary inputs. Any collision-cadence or geometry-removal policy is recorded. Actual queried losses, selected optimization and native model tasks are independent gates.'}

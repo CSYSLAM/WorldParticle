@@ -1,0 +1,21 @@
+{
+  "status": "FROZEN_NATIVE_AND_ORIGINAL_FULL_REFERENCE_SOURCES_VERIFIED",
+  "worker": "/home/oem/code/worldparticle/.local/validation_rod_joint_v143",
+  "worker_commit": "deae614137334945ea695d7b4d4ada6795ed6e89",
+  "native_report": "reports/rod_joint_v143/native_first4_cpu.json",
+  "native_report_sha256": "648ad1a3578e4eca66961b499ff6604ec92ff0fb4e83dd9d2fc2da662ae5694a",
+  "native_frames": 4,
+  "native_substeps": 40,
+  "native_trajectory_sha256": "10b45627675c66839fd45b66e273aacdfdf1c2a6fad4528fd698fe97f95013ef",
+  "native_checkpoint_sha256": "f0ea2c2cd19ba5ed88fd0c4e73f4a2c5b6a9ae928f13f3cf0fd0a3893f715e04",
+  "native_module_and_runner_match_bound_frozen_source": true,
+  "reference_report": "reports/rod_joint_v143/source/cable.example_cable_cross_slide_table.json",
+  "reference_report_sha256": "4a5382f74ca30b9d6d2d342d60701c3ef9993e563f68c045466eb8a3eca74f71",
+  "reference_manifest_sha256": "4a5382f74ca30b9d6d2d342d60701c3ef9993e563f68c045466eb8a3eca74f71",
+  "reference_collector_matches_bound_frozen_source": true,
+  "reference_frames": 960,
+  "reference_substeps": 9600,
+  "reference_original_per_frame_and_final_checks": "PASS",
+  "new_optimizer_updates": 0,
+  "scope": "Source and actual result verification. Full16-second original teacher and short4-frame native model are different tasks; no complete16-second learned inference, selected slide training or realtime claim."
+}

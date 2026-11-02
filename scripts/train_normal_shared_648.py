@@ -379,7 +379,7 @@ def main():
                 current,d=advance(model,row,scene,states,current,physical_index+offset)
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training prediction rejected {label} {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
-                diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_dynamic_particle_body_rows','active_self_rows_by_kind','active_soft_cloth_self_rows','rod_rows_with_nonzero_wrench') if k in d})
+                diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_dynamic_particle_body_rows','active_self_rows_by_kind','active_soft_cloth_self_rows','rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench') if k in d})
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
             available=[p for p in parameters if p.grad is not None]

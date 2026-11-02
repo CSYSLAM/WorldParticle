@@ -1,0 +1,20 @@
+{
+  "status": "CAUSAL_ROD_LOADER_EXTENSION_LEGACY_RECORDED_FIELDS_EXACT",
+  "reference": "reports/rod_matched_v136/plectoneme_host_cpu.json",
+  "reference_sha256": "c7903f291b11db3dce8b962185379012b233498a068e99abc152cb5b22b17633",
+  "actual": "reports/rod_joint_v144/legacy_rod_cpu.json",
+  "actual_sha256": "464cc826e9c8ae32c8c179bba56eca7940747992460b91a81e2a57bd81470ac6",
+  "fields": [
+    "two_step_loss",
+    "shared_head_gradient_norm",
+    "nonfinite_gradient_entries",
+    "actual_evaluated_rows",
+    "causal_input_Dahl_stress_max",
+    "matched_rigid_contact_rows",
+    "backbone_gradient_norms",
+    "two_hop_accepted",
+    "optimizer_step_executed"
+  ],
+  "scope": "One unchanged original648 matched rod CPU backward window. Recorded loss/gradient norms and physical rows exact; no all-gradient-tensor, full trajectory or additional training claim.",
+  "new_optimizer_updates": 0
+}
