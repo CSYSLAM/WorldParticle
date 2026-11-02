@@ -95,15 +95,18 @@ def merit(scene, state, start, tx, tq, context, frozen):
     return energy
 
 
-def relation_features(scene, state, start, context, result, feedback):
-    previous = base.relation_features(scene, state, start, context, result, feedback)
+def self_relation_features(scene, state, context, result, feedback, *, selected=None):
+    """Original continuous feature formula on all or selected immutable rows."""
     c = context.contacts.self_contacts
     r, ctx = result['self_rows'], context.self_contact
-    b, count, dt, length = len(state.x), len(c.kind), context.dt, scene.length
+    def row(value):return value if selected is None else value[selected]
+    def batched(value):return value if selected is None else value[:,selected]
+    ids,weights,kinds,margin=row(c.ports.ids),row(c.ports.weights),row(c.kind),row(c.margin)
+    b, count, dt, length = len(state.x), len(kinds), context.dt, scene.length
     value = state.x.new_zeros(b, count, 9)
     parameter, rate = torch.zeros_like(value), torch.zeros_like(value)
-    tangent = r['tangent_displacement']
-    mass = (scene.mass[c.ports.ids][:, None]*c.ports.weights).sum((-1, -2))
+    tangent = batched(r['tangent_displacement'])
+    mass = (scene.mass[ids][:, None]*weights).sum((-1, -2))
     # Four prescribed particle owners can all have zero exported mass. Their
     # geometry still needs a path certificate, but a zero mass cannot define a
     # neural feature scale. Use the physical scene's positive particle mass.
@@ -111,29 +114,43 @@ def relation_features(scene, state, start, context, result, feedback):
     positive = particle_mass[particle_mass > 0]
     reference_mass = positive.mean() if len(positive) else mass.new_tensor(1.)
     mass = torch.where(mass > 0, mass, reference_mass)
-    value[..., 0] = r['raw_depth']/length
+    value[..., 0] = batched(r['raw_depth'])/length
     value[..., 1:4] = tangent/length
-    value[..., 4] = r['normal_load']*dt**2/(mass[None].clamp_min(1e-30)*length)
-    value[..., 5:8] = c.ports.weights[None, :, 0, :3]
-    value[..., 8] = (c.kind == 10).to(value.dtype)
-    parameter[..., 0] = torch.log1p(ctx.stiffness*length**2)/10
-    parameter[..., 1] = torch.log1p(ctx.damping*length**2/dt)/10
-    parameter[..., 2] = ctx.friction
-    parameter[..., 3] = c.margin/length
+    value[..., 4] = batched(r['normal_load'])*dt**2/(mass[None].clamp_min(1e-30)*length)
+    value[..., 5:8] = weights[None, :, 0, :3]
+    value[..., 8] = (kinds == 10).to(value.dtype)
+    parameter[..., 0] = torch.log1p(row(ctx.stiffness)*length**2)/10
+    parameter[..., 1] = torch.log1p(row(ctx.damping)*length**2/dt)/10
+    parameter[..., 2] = row(ctx.friction)
+    parameter[..., 3] = margin/length
     parameter[..., 4] = scene.metadata['friction_epsilon']*dt/length
-    parameter[..., 5] = c.ports.weights[:, 0].square().sum(-1)
-    parameter[..., 6] = c.ports.weights[:, 1].square().sum(-1)
-    parameter[..., 7] = c.ports.weights[:, 1, 2]
-    parameter[..., 8] = c.ports.weights[:, 1, 3]
+    parameter[..., 5] = weights[:, 0].square().sum(-1)
+    parameter[..., 6] = weights[:, 1].square().sum(-1)
+    parameter[..., 7] = weights[:, 1, 2]
+    parameter[..., 8] = weights[:, 1, 3]
     velocity = torch.cat((state.v, state.omega), -1)
-    speed = c.ports.point_velocity(r['jacobian'], velocity)
-    rate[..., 0] = ((speed[:, :, 1]-speed[:, :, 0])*c.normal).sum(-1)*dt/length
+    speed = c.ports.point_velocity(r['jacobian'], velocity,rows=selected)
+    rate[..., 0] = ((speed[:, :, 1]-speed[:, :, 0])*row(c.normal)).sum(-1)*dt/length
     rate[..., 1:4] = tangent/length
-    weights = c.ports.weights.sum(1)/2
-    feed = (feedback[:, c.ports.ids]*weights[None]).sum(-1)
-    scalar = torch.stack((r['active'].to(value.dtype), value.new_full((b, count), math.log(dt)),
+    mean_weights = weights.sum(1)/2
+    feed = (feedback[:, ids]*mean_weights[None]).sum(-1)
+    scalar = torch.stack((batched(r['active']).to(value.dtype), value.new_full((b, count), math.log(dt)),
                           torch.log1p(mass)[None].expand(b, -1), feed, torch.ones_like(feed)), -1)
-    encoded = torch.cat((value, parameter, rate, scalar), -1)
+    return torch.cat((value, parameter, rate, scalar), -1)
+
+
+def relation_features(scene, state, start, context, result, feedback):
+    previous = base.relation_features(scene, state, start, context, result, feedback)
+    count=len(context.contacts.self_contacts.kind)
+    if getattr(scene,'compact_neural_relations',False):
+        # The existing neural pack and coarse gain read only active rows.
+        # Form their continuous features directly, retaining zero placeholders
+        # for the same full physical layout. All force/metric/path rows and
+        # their activity are still evaluated against the complete snapshot.
+        selected=torch.where(result['self_rows']['active'].detach().any(0))[0]
+        values=self_relation_features(scene,state,context,result,feedback,selected=selected)
+        encoded=values.new_zeros(len(state.x),count,32).index_copy(1,selected,values)
+    else:encoded=self_relation_features(scene,state,context,result,feedback)
     split = len(scene.structural_kind)+context.contacts.surface_count
     return torch.cat((previous[:, :split], encoded, previous[:, split:]), 1)
 

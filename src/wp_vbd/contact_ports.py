@@ -138,14 +138,21 @@ class PointPorts:
         force = torch.einsum('rps,brpc->brsc', self.weights.to(covectors), covectors)
         return torch.cat((force, torch.zeros_like(force)), -1)
 
-    def point_velocity(self, jacobian, velocity):
+    def point_velocity(self, jacobian, velocity, *, rows=None):
         if velocity.shape[1:] != (self.node_count, 6):
             raise ValueError('Complete physical six-DOF velocities required')
+        if rows is not None:
+            if rows.ndim!=1 or rows.dtype!=torch.long or rows.device!=self.owners.device or bool(((rows<0)|(rows>=len(self.owners))).any()):
+                raise ValueError('Matched contact row indices required')
+            ids=self.ids[rows]
+            if jacobian is not None:jacobian=jacobian[:,rows]
+        else:ids=self.ids
         if jacobian is not None:
-            return torch.einsum('brpsci,brsi->brpc', jacobian, velocity[:, self.ids])
+            return torch.einsum('brpsci,brsi->brpc', jacobian, velocity[:, ids])
         if self.has_rigid:
             raise ValueError('Rigid port velocity requires its full Jacobian')
-        return torch.einsum('rps,brsc->brpc', self.weights.to(velocity), velocity[:, self.ids, :3])
+        weights=self.weights if rows is None else self.weights[rows]
+        return torch.einsum('rps,brsc->brpc', weights.to(velocity), velocity[:, ids, :3])
 
     def pullback(self, jacobian, covectors):
         pair = self.owner_wrenches(jacobian, covectors)

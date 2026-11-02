@@ -1,0 +1,215 @@
+{
+  "status": "SELF_NEURAL_FEATURE_SELECTION_CPU_EQUIVALENCE_PASS",
+  "cases": [
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "all",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "sparse",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "mixed_batch",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "none",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "reactivated",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "all",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "sparse",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "mixed_batch",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "none",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 0,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "reactivated",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "all",
+      "feature_rows_evaluated": 13,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "sparse",
+      "feature_rows_evaluated": 5,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "mixed_batch",
+      "feature_rows_evaluated": 13,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "none",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": false,
+      "pattern": "reactivated",
+      "feature_rows_evaluated": 1,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "all",
+      "feature_rows_evaluated": 13,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "sparse",
+      "feature_rows_evaluated": 5,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "mixed_batch",
+      "feature_rows_evaluated": 13,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "none",
+      "feature_rows_evaluated": 0,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    },
+    {
+      "physical_rows": 13,
+      "batch": 2,
+      "factorized_particle_ports": true,
+      "pattern": "reactivated",
+      "feature_rows_evaluated": 1,
+      "active_feature_values_bitexact": true,
+      "all_input_gradients_bitexact": true,
+      "maximum_input_gradient_difference": 0.0
+    }
+  ],
+  "physical_candidates_forces_metrics_and_paths_modified": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "implementation_sha256": {
+    "self_contact_system.py": "be0fff13cf5f3bae7afbbed9fe76eda95d624637393fd2a9414b778243c82af4",
+    "contact_ports.py": "32c300ad6ddc3d9966c5bb3dee61a45526ab7960b315a4fdff36b604f9f236c1",
+    "mixed_solver.py": "7a858b21852e5296543d0437da765ac75713fac2f2e5aa6be44763f1c1cea4e0"
+  },
+  "script_sha256": "80ddb1156b9e8a79c39f2892dd01e8f0cb9f97baeaf1e33ed721f8a61c573f3c",
+  "scope": "Original dense masked feature formula versus selected formula, including empty/changing and batch-dependent masks, full/factorized particle ports and all continuous input gradients. No shared-network, dense-scene memory, GPU or training admission."
+}
