@@ -13,7 +13,10 @@ plectoneme、buckling、原115体滑台及完整4000体pile，原60份回放逐�
 四项共12个代表窗口均通过同一有效配置的完整648维CUDA反传与12GiB资源检查。
 明确启用物理接触行重算、主机保存step暂存量，统一学习率降到1e-7，保留原开发
 比较器与门槛。课程与反例拒绝检查在`reports/rod_course_v160/course_verified.json`。
-当前仅准备，实际训练仍38/42、正式选中36/42；尚未补齐rollers与RJ45。
+40项更新前全开发检查已在固定0e09732工作区启动，PID/源码/数据绑定在该目录
+`development_launch.json`。CPU交接器只在全部原门槛通过后启动704→896续训；
+检查与训练均保持单个自有GPU任务。实际训练仍38/42、正式选中36/42；
+尚未补齐rollers与RJ45。
 第704次通过原37项/1535对象上限，分数0.990054916，698条正梯度且改变参数；
 权重`checkpoints/shared_normal_648_v129/shared_step_000704.pt`，SHA256
 `f0ea2c2cd19ba5ed88fd0c4e73f4a2c5b6a9ae928f13f3cf0fd0a3893f715e04`。
