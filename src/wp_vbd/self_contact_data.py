@@ -11,7 +11,7 @@ from .surface_joint_data import restore_joint_source
 from .surface_joint_scene import SurfaceJointScene
 
 
-def load_reference(path, wp, newton, device='cpu'):
+def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     from .official import make_example
     from .general_joint_data import set_controls
     with np.load(path, allow_pickle=False) as archive:
@@ -64,10 +64,14 @@ def load_reference(path, wp, newton, device='cpu'):
     names = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized',
              'history__joint_angle_prev', 'input_pin_x', 'input_joint_target',
              'input_joint_target_rate', 'input_joint_effort', 'input_force', 'input_torque')
-    states = {name: torch.as_tensor(values[name], device=device) for name in names}
+    states = {name: torch.as_tensor(values[name], device=state_device or device) for name in names}
     if any(not bool(torch.isfinite(value).all()) for value in states.values()):
         raise ValueError('Nonfinite self-contact state or physical input')
     if not bool(states['history__pin_initialized'].all()):
         raise ValueError('Self-contact accepted pin history must be initialized before commands')
     set_controls(scene, states, 0)
+    # A host trajectory can accompany device-resident static physics. Keep
+    # even empty initial control tensors on the scene's device; later calls
+    # use controls from the complete transferred prediction window.
+    scene.joint_controls=tuple(value.to(device) for value in scene.joint_controls)
     return scene, states

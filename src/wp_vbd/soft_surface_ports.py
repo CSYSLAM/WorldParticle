@@ -97,8 +97,8 @@ class SoftSurfacePorts:
         return cls(ports, torch.arange(count, device=bary.device), shape, corners, feature_size,
                    take('soft_contact_rigid_indices').long(), normal, radius, margin, velocity)
 
-    def geometry(self, state, body_com):
-        point, jacobian = self.ports.geometry(state, body_com)
+    def geometry(self, state, body_com, *, jacobian=True):
+        point, jacobian = self.ports.geometry(state, body_com,jacobian=jacobian)
         distance = ((point[:, :, 1]-point[:, :, 0])*self.normal).sum(-1)
         depth = self.radius+self.shape_margin-distance
         return point, jacobian, depth

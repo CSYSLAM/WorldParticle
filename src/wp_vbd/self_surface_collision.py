@@ -28,7 +28,7 @@ class SelfSurfaceContacts:
         self.soft_feature_size = torch.cat((base.soft_feature_size, torch.zeros_like(c.kind)))
 
     def depth(self, scene, state):
-        distance = self.self_contacts.geometry(state, scene.body_com)[-1]
+        distance = self.self_contacts.geometry(state, scene.body_com,jacobian=False)[-1]
         return torch.cat((self.base.depth(scene, state), self.self_contacts.margin[None]-distance), 1)
 
     def normal_jacobian(self, scene, state):

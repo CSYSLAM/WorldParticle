@@ -1,0 +1,596 @@
+{
+  "status": "MEMORY_OPTIMIZATIONS_VERIFIED_GIFT_COURSE_NOT_ADMITTED",
+  "shared_width": 648,
+  "active_neural_parameters": 46882811,
+  "selected_parent_step": 468,
+  "trained_official_demo_count": 32,
+  "target_official_demo_count": 51,
+  "process_budget_gib": 12,
+  "torch_allocator_cap_gib": 10,
+  "training_batch_size": 1,
+  "training_horizon": 2,
+  "training_duty_cycle": 0.25,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "proofs": {
+    "reports/particle_ports_v95/geometry_cpu.json": {
+      "sha256": "d7da9a18b6b73f4e4a1b5162c5a83b9d12f516f83102fc968fcdd3fe7b7c683c",
+      "status": "PARTICLE_PORT_VALUES_FORCE_GRADIENTS_AND_VALIDATION_EXACT"
+    },
+    "reports/particle_ports_v95/geometry_cuda.json": {
+      "sha256": "e734cdb670ea2a3432014000326cbf944102b3dc6c7c5ad84d78ed99b2d6f966",
+      "status": "PARTICLE_PORT_VALUES_FORCE_GRADIENTS_AND_VALIDATION_EXACT"
+    },
+    "reports/particle_ports_v95/metric_training_cpu.json": {
+      "sha256": "d7860089b3b3d07d4b1cc0c534418cd31a9566b5d7f809093188fdb861caefaa",
+      "status": "PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT"
+    },
+    "reports/particle_ports_v95/metric_training_cuda_moderate.json": {
+      "sha256": "4317d83514a900e23f5fb819e87e71f432eb5c1989d1a557cac1d0d102472568",
+      "status": "PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT"
+    },
+    "reports/particle_ports_v95/metric_contact_ports_cpu.json": {
+      "sha256": "0d8fcd2995c0925aac4ac10f5a4749c32e616046c8c94631d0e748fcd3aff400",
+      "status": "PASS"
+    },
+    "reports/particle_ports_v95/metric_self_rows_cpu.json": {
+      "sha256": "098150151fe5863397167489962efb6930725c9b925128a53249eda19538d709",
+      "status": "PASS"
+    },
+    "reports/particle_ports_v95/metric_surface_rows_cpu.json": {
+      "sha256": "441c5b965c90f5cf42eb7bfadd868fa8544a3758f931ba56b8d6cbcbde0e361d",
+      "status": "PASS"
+    },
+    "reports/particle_ports_v95/self_window_cuda.json": {
+      "sha256": "14d13a9d0848fa4bee3392671c5519c96b5fe9b84e504c02434185245cc81cbf",
+      "status": "CUDA_CAUSAL_TRAINING_WINDOW_OUTPUT_AND_FULL_GRADIENT_EXACT"
+    },
+    "reports/particle_ports_v95/gift_window_cpu.json": {
+      "sha256": "bfa9bf2b5727768bd44f1cc0749abe56b06c5ee768f5da0893c7e7d873be2c4d",
+      "status": "CPU_CAUSAL_TRAINING_WINDOW_OUTPUT_AND_FULL_GRADIENT_EXACT"
+    },
+    "reports/particle_ports_v95/gift_partial_windows_cuda.json": {
+      "sha256": "6b93b6bdff763b0fc678ec4b38dd9daf87e36f6167cb530cc8dad8ee6c965605",
+      "status": "PASS"
+    },
+    "reports/particle_ports_v95/gift_rejected_2100_cuda.json": {
+      "sha256": "1e14f16146cd8ba093fd203b766f9e1c6d5049ad028e9df46403c9d7277818d5",
+      "status": "SELF_CONTACT_TRAINING_VIEW_REJECTED"
+    }
+  },
+  "gift_requested_course_indices": [
+    1500,
+    1800,
+    2100,
+    3000
+  ],
+  "gift_passed_cuda_full_backbone_indices": [
+    1500,
+    1800,
+    3000
+  ],
+  "gift_rejected_physical_index": 2101,
+  "failed_proposal_observations": [
+    {
+      "rejected_choose_call": 3,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4622690.168526483,
+          "difference": 1029.2031661346555,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.05685003070305533
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621778.340323888,
+          "difference": 117.37496353965253,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.0262426719298226
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621679.513975573,
+          "difference": 18.548615224659443,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.013458661636016337
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621664.336093313,
+          "difference": 3.3707329649478197,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.007402567651731606
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621661.4292084575,
+          "difference": 0.463848109357059,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.00674816644910066
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621660.96534922,
+          "difference": -1.1128373444080353e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006437984768534376
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 4,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4622690.180982791,
+          "difference": 1029.2156224427745,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.05685024993679937
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621778.341558728,
+          "difference": 117.37619838025421,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.026242765368011303
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621679.514143305,
+          "difference": 18.548782956786454,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.01345870757982552
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621664.336124244,
+          "difference": 3.370763896033168,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.007402572335096653
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621661.429214483,
+          "difference": 0.46385413501411676,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006748168727961293
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621660.96534922,
+          "difference": -1.1128373444080353e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006437984768533547
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 5,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4622690.180982791,
+          "difference": 1029.2156224427745,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.05685024993679937
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621778.341558728,
+          "difference": 117.37619838025421,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.026242765368011303
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621679.514143305,
+          "difference": 18.548782956786454,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.01345870757982552
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621664.336124244,
+          "difference": 3.370763896033168,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.007402572335096653
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621661.429214483,
+          "difference": 0.46385413501411676,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006748168727961293
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.965360348,
+          "merit_after": 4621660.96534922,
+          "difference": -1.1128373444080353e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006437984768533547
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 7,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4623840.489103755,
+          "difference": 2179.7553369887173,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.06420965280006158
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621897.706386691,
+          "difference": 236.9726199246943,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.029774717813276005
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621696.353106853,
+          "difference": 35.619340086355805,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.014996671385664205
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621666.621244307,
+          "difference": 5.887477540411055,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.008459012350145172
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621661.217857413,
+          "difference": 0.48409064672887325,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006588091199820079
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621660.7337369695,
+          "difference": -2.979673445224762e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006448303515841892
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 8,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4623840.518456411,
+          "difference": 2179.7846896443516,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.06420991652816671
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621897.709165916,
+          "difference": 236.9753991495818,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.029774849612103
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621696.353469452,
+          "difference": 35.61970268562436,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.014996723331671574
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621666.621308398,
+          "difference": 5.887541632167995,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.008459038287809448
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621661.217868772,
+          "difference": 0.48410200607031584,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006588092398718884
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621660.7337369695,
+          "difference": -2.979673445224762e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006448303515829474
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 9,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4623840.518456411,
+          "difference": 2179.7846896443516,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.06420991652816671
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621897.709165916,
+          "difference": 236.9753991495818,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.029774849612103
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621696.353469452,
+          "difference": 35.61970268562436,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.014996723331671574
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621666.621308398,
+          "difference": 5.887541632167995,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.008459038287809448
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621661.217868772,
+          "difference": 0.48410200607031584,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006588092398718884
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621660.7337369695,
+          "difference": -2.979673445224762e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006448303515829474
+        }
+      ]
+    },
+    {
+      "rejected_choose_call": 10,
+      "geometric_cap": {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      "checks": [
+        {
+          "alpha": 1.0,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4623840.518456411,
+          "difference": 2179.7846896443516,
+          "retract": true,
+          "path": false,
+          "motion": false,
+          "maximum_translation": 0.06420991652816671
+        },
+        {
+          "alpha": 0.5,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621897.709165916,
+          "difference": 236.9753991495818,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.029774849612103
+        },
+        {
+          "alpha": 0.25,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621696.353469452,
+          "difference": 35.61970268562436,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.014996723331671574
+        },
+        {
+          "alpha": 0.125,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621666.621308398,
+          "difference": 5.887541632167995,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.008459038287809448
+        },
+        {
+          "alpha": 0.0625,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621661.217868772,
+          "difference": 0.48410200607031584,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006588092398718884
+        },
+        {
+          "alpha": 1e-06,
+          "merit_before": 4621660.733766766,
+          "merit_after": 4621660.7337369695,
+          "difference": -2.979673445224762e-05,
+          "retract": true,
+          "path": true,
+          "motion": true,
+          "maximum_translation": 0.006448303515829474
+        }
+      ]
+    }
+  ],
+  "diagnostic_script": ".local/diagnose_gift_choose_v95.py",
+  "diagnostic_script_sha256": "5676dfc2610e3bc4b7e0f74f170df623e7f59a8d576894c29cdcf0bb06d98c3c",
+  "diagnostic_log_sha256": "4ba4a13949f96a2a1d9d346060dcaff9eae0864678e12a2043dd9eeec386037a",
+  "retained_attempt_logs": {
+    ".local/logs/particle_ports_v95/training_cuda.log": "72b08f96fa71ae2c1709e6c13c680467df1e9cf81b460b04de70837e1284cf01",
+    ".local/logs/particle_ports_v95/gift_full_backbone_cuda_eigh_retry.log": "c3531afe4709c5777bcdb74a2968c4a52f0c58f1decee05236fc9114d37843d0",
+    ".local/logs/particle_ports_v95/gift_host_window_cuda.log": "8ebf79218f7d49c10b711fc5527f832a933a173bf7e185f5097e9e68a0064e22"
+  },
+  "next_work": "Integrate the opt-in physical metric ray scale with explicit configuration/provenance, verify zero-step/masks/components and existing32-demo regressions, then qualify all four original gift windows against the effective runtime and train the expanded shared course. Do not count the runtime monkeypatch as a production or selected model. Keep dense DAT GPU tests deferred, one owned GPU job,12GiB/10GiB cap and25% training duty cycle.",
+  "scope": "Exact port/window equivalence and limited real CUDA memory observations. Three gift windows pass, one remains rejected; no33-demo admission, full native quality, parameter generalization, or realtime certification.",
+  "ray_scaling_experiment": {
+    "path": "reports/particle_ports_v95/gift_rayleigh_experiment_cuda.json",
+    "sha256": "0d6fb6d4a07d762a383d95b1412c9a8cb037dad69b5cd8ca9683edaa6cc4ae64",
+    "status": "EXPERIMENTAL_METRIC_RAY_SCALING_WINDOWS_PASS_NOT_ADMITTED",
+    "maximum_observed_process_gpu_mib": 11020.0
+  }
+}

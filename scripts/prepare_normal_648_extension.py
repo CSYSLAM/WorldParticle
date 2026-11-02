@@ -1,4 +1,4 @@
-"""Extend the shared648 course with two qualified complete assets and replay."""
+"""Extend the shared648 course with qualified complete assets and replay."""
 import argparse
 import copy
 import hashlib
@@ -19,7 +19,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal'),default='mixed')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
@@ -39,13 +39,16 @@ def main():
         'large_normal':{'urdf_train_default':('joint','urdf_full_backbone_cuda.json'),
                         'cloth_hanging_self_train_default':('self','hanging_full_backbone_cuda.json')},
         'coupled_normal':{'rigid_soft_train_default':('mixed','rigid_soft_full_backbone_cuda.json'),
-                          'soft_cloth_train_default':('self','soft_cloth_full_backbone_cuda.json')}}
+                          'soft_cloth_train_default':('self','soft_cloth_full_backbone_cuda.json')},
+        'gift_normal':{'softbody_gift_train_default':('self','gift_full_backbone_cuda.json')}}
     pairs=courses[args.course]
-    if args.course=='coupled_normal':
+    if args.course in ('coupled_normal','gift_normal'):
         specifications=(('rigid_soft_train_default','rigid_soft_v72','MIXED_TEACHER_DATA_ADMITTED',
                          [800,900],[1100]),
                         ('soft_cloth_train_default','soft_cloth_v66','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [400,800],[1600]))
+                         [400,800],[1600])) if args.course=='coupled_normal' else (
+                        ('softbody_gift_train_default','softbody_gift_v93','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [1500,1800,2100],[3000]),)
         for label,stage,status,starts,validation in specifications:
             qualification_path=ROOT/'reports'/stage/'data_qualification.json'
             qualification=json.loads(qualification_path.read_text())
@@ -53,7 +56,7 @@ def main():
             path=Path(qualification['path']);path=path if path.is_absolute() else ROOT/path
             assert digest(path)==qualification['sha256']
             full.append({'dataset_id':label,'demo':qualification['demo'],'path':str(path.relative_to(ROOT)),
-                         'sha256':qualification['sha256'],'teacher_iterations':10,
+                         'sha256':qualification['sha256'],'teacher_iterations':qualification.get('teacher_iterations',10),
                          'split':'train_temporal_windows_and_separate_development_windows',
                          'qualified_train_starts':starts,'validation_starts':validation,
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
@@ -76,7 +79,7 @@ def main():
             assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
         assert proof['new_optimizer_updates']==0 and proof['full_vbd_prediction_calls']==0
         assert proof['gpu_resource_budget']['observed_process_max_mib']<=12*1024
-        if args.course=='coupled_normal':
+        if args.course in ('coupled_normal','gift_normal'):
             cases=proof['results'] if loader=='mixed' else proof['cases']
             assert sorted(r['index'] for r in cases)==sorted(row['qualified_train_starts']+row['validation_starts'])
             assert proof['effective_trainable_parameters']==46882811 and proof['adam_moments_resident_during_forward_backward']
@@ -84,16 +87,17 @@ def main():
             else:
                 assert proof['broad_phase']=='kdtree'
                 assert all(r['active_soft_cloth_self_rows']>0 and all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
+                if args.course=='gift_normal':assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
         stat=(ROOT/row['path']).stat()
         row.update(loader=loader,admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
         additional.append(row);proofs[str(proof_path.relative_to(ROOT))]=digest(proof_path)
     rows=additional+old_rows
-    assert len({r['dataset_id'] for r in rows})==len(rows)==len(old_rows)+2
+    assert len({r['dataset_id'] for r in rows})==len(rows)==len(old_rows)+len(pairs)
     for row in rows:
         assert digest(ROOT/row['path'])==row['sha256']
         if row.get('validation_path'):assert digest(ROOT/row['validation_path'])==row['validation_sha256']
     demos=sorted({r['demo'] for r in rows if r.get('demo')})
-    assert len(demos)==evidence['trained_official_demo_count']+2 and set(evidence['trained_official_demos'])<set(demos)
+    assert len(demos)==evidence['trained_official_demo_count']+len(pairs) and set(evidence['trained_official_demos'])<set(demos)
     manifest.update(status='NORMAL_COURSE_EXTENSION_PREPARED_NOT_TRAINED',
                     scenes=rows,current_course_official_demos=demos,current_course_demo_count=len(demos),
                     current_course_dataset_count=len(rows),inherited_selected_official_demos=evidence['trained_official_demo_count'],
@@ -103,7 +107,7 @@ def main():
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),
                                      'inference_checkpoint_sha256':evidence['checkpoint_sha256'],'selected_updates':evidence['selected_updates']},
                     new_dataset_preflight_sha256=proofs,
-                    scope=f'Continue the same selected648-wide model and Adam state with two qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. All51 targets and full native quality/realtime remain required.')
+                    scope=f'Continue the same selected648-wide model and Adam state with {len(pairs)} qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. All51 targets and full native quality/realtime remain required.')
     manifest['source_manifests_sha256'][str((parent/'data_manifest.json').relative_to(ROOT))]=digest(parent/'data_manifest.json')
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')

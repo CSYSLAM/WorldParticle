@@ -54,11 +54,12 @@ class PointPorts:
         # reciprocal forces do not inherit a sum-of-weights drift.
         self.weights = (weights.double()/total).detach().clone()
         self.rigid = rigid.detach().clone()
+        self.has_rigid = bool(self.rigid.any())
         self.local_points = local_points.detach().clone()
         self.body_mask = body_mask.detach().clone()
         self.node_count = len(body_mask)
 
-    def geometry(self, state, body_com):
+    def geometry(self, state, body_com, *, jacobian=True):
         batch = len(state.x); rows, slots = self.owners.shape
         if state.x.shape != (batch, self.node_count, 3) or state.q.shape != (batch, self.node_count, 4):
             raise ValueError('Physical state shape does not match ports')
@@ -69,15 +70,24 @@ class PointPorts:
         if bool((state.q[:, self.body_mask].norm(dim=-1) < 1e-12).any()):
             raise ValueError('Degenerate body orientation')
         weights = self.weights.to(state.x)
-        q = so3.normalize(state.q[:, self.ids])[:, :, None].expand(-1, -1, 2, -1, -1)
-        offset = self.local_points.to(state.x)[:, :, None] - body_com[self.ids][:, None]
-        lever = so3.rotate(q, offset[None].expand(batch, -1, -1, -1, -1))
-        lever = lever * self.rigid[None, :, :, None, None]
-        point = ((state.x[:, self.ids][:, :, None] + lever) * weights[None, ..., None]).sum(-2)
+        particle_only = not self.has_rigid and state.q.dtype==state.x.dtype==body_com.dtype
+        if particle_only:
+            # Particle ports have exactly zero angular columns. Keep the
+            # previous zero-gradient connection to q/COM (and hence Adam's
+            # zero-vs-None behavior) without repeating rotations per port.
+            zero=state.q[:,0,0]*0+body_com[0,0]*0
+            point=((state.x[:,self.ids][:,:,None]+zero[:,None,None,None,None])*weights[None,...,None]).sum(-2)
+        else:
+            q = so3.normalize(state.q[:, self.ids])[:, :, None].expand(-1, -1, 2, -1, -1)
+            offset = self.local_points.to(state.x)[:, :, None] - body_com[self.ids][:, None]
+            lever = so3.rotate(q, offset[None].expand(batch, -1, -1, -1, -1))
+            lever = lever * self.rigid[None, :, :, None, None]
+            point = ((state.x[:, self.ids][:, :, None] + lever) * weights[None, ..., None]).sum(-2)
+        if not jacobian:return point,None
         identity = torch.eye(3, device=state.x.device, dtype=state.x.dtype)
         translation = weights[None, ..., None, None] * identity
         translation = translation.expand(batch, rows, 2, slots, 3, 3)
-        rotation = -skew(lever) * weights[None, ..., None, None]
+        rotation = torch.zeros_like(translation) if particle_only else -skew(lever) * weights[None, ..., None, None]
         return point, torch.cat((translation, rotation), -1)
 
     def relative_jacobian(self, jacobian):
@@ -100,7 +110,20 @@ class PointPorts:
         scale = port_metric.abs().amax((-1, -2)).clamp_min(1.)
         if bool(((port_metric-port_metric.transpose(-1, -2)).abs().amax((-1, -2)) > 1e-12*scale).any()):
             raise ValueError('Point metric must be symmetric')
-        eigen, frame = so3.eigh_zero_safe((port_metric+port_metric.transpose(-1, -2))/2)
+        symmetric=(port_metric+port_metric.transpose(-1, -2))/2
+        if port_metric.requires_grad:
+            eigen,frame=so3.eigh_zero_safe(symmetric)
+        else:
+            # Frozen inactive contact blocks are exactly zero. Retain their
+            # canonical zero spectrum/identity basis and every physical row,
+            # without asking the CUDA eigensolver for a large zero batch.
+            flat=symmetric.reshape(-1,3,3);active=torch.where((flat!=0).any(-1).any(-1))[0]
+            eigen=flat.new_zeros(len(flat),3)
+            frame=torch.eye(3,device=flat.device,dtype=flat.dtype).expand(len(flat),3,3)
+            if len(active):
+                values,vectors=so3.eigh_zero_safe(flat[active])
+                eigen=eigen.index_copy(0,active,values);frame=frame.index_copy(0,active,vectors)
+            eigen=eigen.reshape(*port_metric.shape[:-2],3);frame=frame.reshape(port_metric.shape)
         if bool((eigen < -1e-12*scale[..., None]).any()):
             raise ValueError('Point metric must be positive semidefinite')
         relative = self.relative_jacobian(jacobian)

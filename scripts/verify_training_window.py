@@ -20,6 +20,8 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v84/shared_strict.pt')
     parser.add_argument('--index',type=int,default=600)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--loader',choices=('mixed','self'),default='mixed')
+    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='kdtree')
     parser.add_argument('--measure-only',action='store_true',help='Record differences without claiming exact equivalence')
     parser.add_argument('--comparison',choices=('window','repeat_full'),default='window',help='Use a repeated full-device trajectory as a numerical repeatability control')
     parser.add_argument('--report',type=Path,required=True)
@@ -30,6 +32,9 @@ def main():
     import newton
     import newton.viewer
     from wp_vbd.mixed_contact_data import load_reference,apply_pin_input,query
+    if args.loader=='self':
+        from wp_vbd.self_contact_data import load_reference
+    from wp_vbd.general_joint_data import set_controls
     from wp_vbd.mixed_experiment import select,external_inputs,loss
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.training_window import transfer_window
@@ -47,6 +52,10 @@ def main():
     model=MixedSolver(stored['config']['model']).to(args.device).train();model.load_state_dict(stored['model']);del stored
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     scene,states=load_reference(args.data,wp,newton,args.device,state_device='cpu')
+    if args.loader=='self' and args.self_broad_phase!='chunked':
+        from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+        scene.metadata['self_contact_broad_phase']=args.self_broad_phase
+        scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
     window=transfer_window(states,args.index,2,'cpu')
     assert set(window)==set(states)
     assert all(torch.equal(window[key],value[args.index:args.index+3]) for key,value in states.items())
@@ -76,6 +85,7 @@ def main():
         current=select(source,slice(start,start+1));objective=current.x.new_zeros(())
         flags=[]
         for offset in range(2):
+            if args.loader=='self':set_controls(scene,source,start+offset)
             current=apply_pin_input(scene,current,source,start+offset);query(scene,current,wp)
             candidates={key:value.detach().cpu().clone() for key,value in vars(scene.candidates).items() if isinstance(value,torch.Tensor)}
             if run==0:candidate_reference.append(candidates)
@@ -127,6 +137,7 @@ def main():
         for name in outputs[0]:assert torch.equal(outputs[0][name],outputs[1][name]),name
     assert all(torch.equal(a,b) for a,b in zip(*accepted))
     result={'status':args.device.split(':')[0].upper()+'_CAUSAL_TRAINING_WINDOW_OUTPUT_AND_FULL_GRADIENT_EXACT','index':args.index,'device':args.device,
+            'loader':args.loader,'self_broad_phase':args.self_broad_phase if args.loader=='self' else None,
             'comparison':args.comparison,
             'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':checkpoint_sha,
             'all_state_input_history_keys_retained':sorted(window),'two_step_loss_scaled':objectives[0],
@@ -141,7 +152,7 @@ def main():
             'memory_by_execution':memory,'gpu_resource_budget':budget.report(),
             'new_optimizer_updates':0,'full_vbd_prediction_calls':0,'new_training_admissions':0,
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
-            'scope':'Actual complete mixed asset, two accepted steps per path, exact outputs/history/loss and every shared parameter gradient. CUDA memory measurements, when present, include identical physics and complete supervised windows; CPU does not prove CUDA savings. No optimization or full native task claim.'}
+            'scope':'Actual complete asset, two accepted steps per path, exact outputs/history/loss and every shared parameter gradient. CUDA memory measurements, when present, include identical physics and complete supervised windows; CPU does not prove CUDA savings. No optimization or full native task claim.'}
     if args.measure_only and (maximum_gradient_difference or any(output_differences.values()) or objectives[0]!=objectives[1] or not candidate_exact):
         result['status']=args.device.split(':')[0].upper()+'_CAUSAL_TRAINING_WINDOW_DIFFERENCES_MEASURED'
         result['scope']='Diagnostic only: exact and unmodified input values, measured outputs/history/loss/gradient and collision candidate differences. No exact or approximate equivalence, optimization, training admission or full native claim.'

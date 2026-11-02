@@ -48,6 +48,7 @@ def main():
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
+    parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
@@ -164,7 +165,7 @@ def main():
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
-            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
@@ -196,6 +197,7 @@ def main():
         loader=row['loader']
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
                       load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
+                      load_self(path,wp,newton,args.device,state_device='cpu') if loader=='self' and args.host_self_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
         if loader=='self' and self_query!='chunked':
@@ -236,7 +238,7 @@ def main():
                 if key in seen:continue
                 seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
-                if row['loader']=='mixed' and args.host_mixed_trajectories:
+                if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
                 for network in (baseline,model):
                     current=select(states,slice(physical_index,physical_index+1))
@@ -264,7 +266,7 @@ def main():
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
             physical_index=index
-            if row['loader']=='mixed' and args.host_mixed_trajectories:
+            if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
                 states=transfer_window(states,index,2,args.device);physical_index=0
             model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             diagnostic=[];scale=(1/120/scene.metadata['dt'])**4

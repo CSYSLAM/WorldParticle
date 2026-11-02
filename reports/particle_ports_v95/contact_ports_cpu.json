@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "face_edge_vertex_ports_verified": true,
+  "nonzero_body_com_and_rotation_verified": true,
+  "maximum_point_jacobian_fd_error": 2.5891955246493126e-11,
+  "virtual_work_error": 4.440892098500626e-16,
+  "net_internal_force_max": 5.551115123125783e-17,
+  "net_internal_torque_max": 2.7755575615628914e-17,
+  "sparse_psd_energy": 86.1416124268237,
+  "repeated_physical_owner_cancellation_and_compliance_verified": true,
+  "owned_snapshot_verified": true,
+  "rigid_frame_equivariance_verified": true,
+  "native_fp32_barycentric_affinity_restored": true,
+  "weighted_squared_mass_compliance_matches_analytic_value": true,
+  "invalid_cases_rejected": [
+    "negative_weight",
+    "non_affine_weight",
+    "weighted_padding",
+    "negative_metric"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "scripts/verify_contact_ports.py": "7858f2400d6732f11b13a7a2fc866e3c5debf5d715905a975d68c11f2e521aed",
+    "src/wp_vbd/contact_ports.py": "9c819c9726aefd487778a90fd4672bf494d2f4a0f24466aaad42271169c69db1"
+  },
+  "scope": "Prototype port algebra only. No collision candidates, face/edge law, mixed joint route, selected training or full gripper task is implemented by these checks."
+}

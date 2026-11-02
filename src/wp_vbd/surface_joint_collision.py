@@ -33,7 +33,7 @@ class SurfaceJointContacts:
         return cls(rigid, soft, material, model.particle_count)
 
     def depth(self, scene, state):
-        return torch.cat((self.rigid.geometry(scene, state)[-1], self.soft.geometry(state, scene.body_com)[-1]), 1)
+        return torch.cat((self.rigid.geometry(scene, state)[-1], self.soft.geometry(state, scene.body_com,jacobian=False)[-1]), 1)
 
     def normal_jacobian(self, scene, state):
         skeleton = self.rigid.geometry(scene, state)[2]

@@ -30,6 +30,7 @@ def main():
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
     parser.add_argument('--profile-optimizer-step',action='store_true')
     parser.add_argument('--resident-adam',action='store_true',help='Include resident Adam moments without changing weights')
+    parser.add_argument('--host-self-trajectories',action='store_true',help='Keep the full reference on CPU and transfer only the complete current causal window')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
@@ -49,6 +50,7 @@ def main():
     from wp_vbd.general_joint_data import set_controls
     from wp_vbd.self_contact_learning import configure_parameters,EMBEDDING,HEAD
     from wp_vbd.gpu_budget import GpuBudget
+    from wp_vbd.training_window import transfer_window
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
@@ -56,7 +58,8 @@ def main():
     wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     path = args.data
-    scene, states = load_reference(path, wp, newton,args.device)
+    scene, reference_states = load_reference(path, wp, newton,args.device,
+                                             state_device='cpu' if args.host_self_trajectories else None)
     if args.broad_phase!='chunked' or args.self_max_rows is not None:
         from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
         source=scene.geometry_oracle.source_model
@@ -91,29 +94,43 @@ def main():
                 optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
     results = []
     for index in args.indices:
-        if not 0<=index<len(states['x'])-args.horizon:raise ValueError('Complete physical prediction horizon required')
+        if not 0<=index<len(reference_states['x'])-args.horizon:raise ValueError('Complete physical prediction horizon required')
         model.zero_grad(set_to_none=True)
         if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.reset_peak_memory_stats()
         begin=time.perf_counter()
-        current = select(states, slice(index, index+1))
+        states=transfer_window(reference_states,index,args.horizon,args.device) if args.host_self_trajectories else reference_states
+        physical_index=0 if args.host_self_trajectories else index
+        current = select(states, slice(physical_index, physical_index+1))
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
         for offset in range(args.horizon):
-            step = index+offset
+            step = physical_index+offset
             set_controls(scene, states, step)
             pins=scene.fixed_particle_ids
             if len(pins):pin_motion=max(pin_motion,float((states['input_pin_x'][step:step+1]-current.history['pin_x_prev']).norm(dim=-1).max()))
             current = apply_pin_input(scene, current, states, step)
             query(scene, current, wp)
-            print(f'predict index={step} candidates={len(scene.candidates.owners)}',flush=True)
+            print(f'predict index={index+offset} candidates={len(scene.candidates.owners)}',flush=True)
             predicted, diagnostic = model(scene, current, scene.metadata['dt'],
                                            **external_inputs(states, slice(step, step+1)))
-            assert bool(diagnostic['accepted'].all()),{'index':step,'iterations':[
-                {**{k:v for k,v in row.items() if k!='selected'},'rejected_mobile':sum(not value and bool(scene.movable[i]) for i,value in enumerate(row['selected'][0]))}
-                for row in diagnostic['iterations']]}
+            if not bool(diagnostic['accepted'].all()):
+                failure={'status':'SELF_CONTACT_TRAINING_VIEW_REJECTED','device':args.device,
+                         'demo':scene.metadata['official_demo'],'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+                         'data_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+                         'host_self_trajectories':args.host_self_trajectories,
+                         'failed_window_index':index,'failed_physical_index':index+offset,'completed_cases':results,
+                         'prediction_diagnostics':{k:diagnostic[k] for k in ('finite','geometric_step_domain_valid','geometric_step_caps') if k in diagnostic},
+                         'iterations':[{**{k:v for k,v in row.items() if k!='selected'},
+                                        'rejected_mobile':sum(not value and bool(scene.movable[i]) for i,value in enumerate(row['selected'][0]))}
+                                       for row in diagnostic['iterations']],
+                         'new_optimizer_updates':optimizer_updates,'new_training_admissions':0,'full_vbd_prediction_calls':0,
+                         'scope':'Rejected physical window; this file is failure evidence and cannot qualify a training course.'}
+                args.report.parent.mkdir(parents=True,exist_ok=True)
+                args.report.write_text(json.dumps(failure,indent=2)+'\n')
+                raise AssertionError(failure)
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
@@ -167,12 +184,19 @@ def main():
                                peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(),
                                observed_process_gpu_mib=budget.observe(force=True))
         print(json.dumps(results[-1]),flush=True)
+        del current,predicted,target,objective,diagnostic,gradients
+        model.zero_grad(set_to_none=True)
+        if args.device.startswith('cuda'):torch.cuda.empty_cache()
     result = {'status': 'PASS', 'device': args.device, 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               'data_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'cases': results,
               'all_other_model_tensors_loaded_unchanged': optimizer_updates==0, 'fixed_dof_exact': True,
               'new_optimizer_updates': optimizer_updates, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'adam_moments_resident_during_forward_backward':optimizer is not None,
+              'host_self_trajectories':args.host_self_trajectories,
+              'reference_state_device':str(reference_states['x'].device),
+              'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),
+              'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),
               'gpu_resource_budget':budget.report(),
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,

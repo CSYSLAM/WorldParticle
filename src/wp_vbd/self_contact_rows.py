@@ -68,8 +68,8 @@ class SelfPointContacts:
             raise ValueError('Finite nonnegative self-contact margin required')
         if bool(((self.normal.square().sum(-1)-1).abs()>1e-8).any()):raise ValueError('Unit self-contact normal required')
 
-    def geometry(self,state,body_com):
-        point,jacobian=self.ports.geometry(state,body_com)
+    def geometry(self,state,body_com,*,jacobian=True):
+        point,jacobian=self.ports.geometry(state,body_com,jacobian=jacobian)
         distance=((point[:,:,1]-point[:,:,0])*self.normal).sum(-1)
         return point,jacobian,distance
 
@@ -80,7 +80,7 @@ def begin(snapshot,start,body_com,dt,stiffness,damping,friction,friction_epsilon
     for value in (stiffness,damping,friction):
         if value.shape!=snapshot.margin.shape or not bool(torch.isfinite(value).all()) or bool((value<0).any()):
             raise ValueError('Finite nonnegative per-row self-contact material required')
-    previous=snapshot.geometry(start if material_start is None else material_start,body_com)[0]
+    previous=snapshot.geometry(start if material_start is None else material_start,body_com,jacobian=False)[0]
     return SimpleNamespace(start_point=previous,dt=dt,stiffness=stiffness,damping=damping,friction=friction,epsilon=friction_epsilon*dt)
 
 
@@ -113,7 +113,7 @@ def rows(snapshot,state,body_com,context):
 
 
 def merit(snapshot,state,body_com,context,frozen):
-    point,_,distance=snapshot.geometry(state,body_com);normal=snapshot.normal
+    point,_,distance=snapshot.geometry(state,body_com,jacobian=False);normal=snapshot.normal
     displacement=point[:,:,1]-context.start_point[:,:,1]-point[:,:,0]+context.start_point[:,:,0]
     dn=(displacement*normal).sum(-1);tangent=displacement-dn[...,None]*normal
     normal_energy=normal_potential(distance,snapshot.margin,context.stiffness)[0]

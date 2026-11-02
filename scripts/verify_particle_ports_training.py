@@ -1,0 +1,136 @@
+"""Compare typed particle ports with full rotations through real shared training."""
+import argparse
+from contextlib import contextmanager
+import gc
+import functools
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from types import ModuleType
+
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
+
+
+def digest(path):
+    h=hashlib.sha256()
+    with path.open('rb') as stream:
+        for part in iter(lambda:stream.read(8*1024**2),b''):h.update(part)
+    return h.hexdigest()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v92/shared_step_000468.pt')
+    parser.add_argument('--reference-commit',default='9da96a1')
+    parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper'),default=['soft_cloth','gift','gripper'])
+    parser.add_argument('--report',type=Path,required=True)
+    args=parser.parse_args()
+    if args.report.exists():raise FileExistsError(args.report)
+    import torch
+    import warp as wp
+    import newton,newton.viewer
+    from wp_vbd.contact_ports import PointPorts
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.self_contact_data import load_reference as load_self
+    from wp_vbd.surface_joint_data import load_reference as load_surface
+    from wp_vbd.general_joint_data import set_controls
+    from wp_vbd.mixed_contact_data import apply_pin_input,query
+    from wp_vbd.mixed_experiment import select,external_inputs,loss
+    from wp_vbd.gpu_budget import GpuBudget
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    budget=GpuBudget(args.device);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    raw=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/contact_ports.py'],cwd=ROOT,text=True)
+    old=ModuleType('wp_vbd._old_particle_port_training');old.__package__='wp_vbd'
+    exec(compile(raw,'git:'+args.reference_commit+'/contact_ports.py','exec'),old.__dict__)
+    current_geometry=PointPorts.geometry
+    current_metric=PointPorts.metric_term
+    def full_geometry(self,state,com,*,jacobian=True):
+        point,j=old.PointPorts.geometry(self,state,com)
+        return point,j if jacobian else None
+    @contextmanager
+    def reference(enabled):
+        PointPorts.geometry=full_geometry if enabled else current_geometry
+        PointPorts.metric_term=old.PointPorts.metric_term if enabled else current_metric
+        try:yield
+        finally:PointPorts.geometry=current_geometry;PointPorts.metric_term=current_metric
+    stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
+    model=MixedSolver(stored['config']['model']).to(args.device).train();model.load_state_dict(stored['model']);del stored
+    for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
+    optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,weight_decay=0.,foreach=False)
+    for group in optimizer.param_groups:
+        for p in group['params']:optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
+    manifest=json.loads((ROOT/'reports/shared_normal_648_v92/data_manifest.json').read_text())['scenes']
+    soft=next(r for r in manifest if r['dataset_id']=='soft_cloth_train_default')
+    gripper=next(r for r in manifest if r['dataset_id']=='gripper_triangle_train_default')
+    gift=json.loads((ROOT/'reports/softbody_gift_v93/data_qualification.json').read_text())
+    plans={'soft_cloth':(soft['path'],soft['sha256'],400,False),'gift':(gift['path'],gift['sha256'],1800,False),
+           'gripper':(gripper['path'],gripper['sha256'],600,True)}
+    @functools.wraps(newton.solvers.SolverVBD.__init__)
+    def forbidden(*unused,**kwargs):raise AssertionError('Complete VBD forbidden in port training comparison')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    cases=[]
+    for label in args.cases:
+        path,sha,index,surface=plans[label];path=ROOT/path;assert digest(path)==sha
+        scene,states=(load_surface if surface else load_self)(path,wp,newton,args.device)
+        if not surface:
+            from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+            scene.metadata['self_contact_broad_phase']='kdtree'
+            scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+        saved={};observations=[];reference_output=None;reference_loss=None;reference_decisions=None
+        for use_reference in (True,False):
+            model.zero_grad(set_to_none=True);gc.collect()
+            if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats()
+            current=select(states,slice(index,index+1));objective=current.x.new_zeros(());decisions=[];contacts=[]
+            begin=time.perf_counter()
+            with reference(use_reference):
+                for offset in range(2):
+                    step=index+offset;set_controls(scene,states,step);current=apply_pin_input(scene,current,states,step);query(scene,current,wp)
+                    contacts.append(len(scene.candidates.owners))
+                    current,d=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(step,step+1)))
+                    assert bool(d['accepted'].all()),(label,offset)
+                    decisions.append([row['selected'] for row in d['iterations']])
+                    objective=objective+loss(scene,current,select(states,slice(step+1,step+2)))*((1/120/scene.metadata['dt'])**4)/2
+                objective.backward()
+            output={**{k:getattr(current,k).detach().cpu().clone() for k in ('x','q','v','omega')},
+                    **{'history__'+k:v.detach().cpu().clone() for k,v in current.history.items()}}
+            if use_reference:reference_output=output;reference_loss=float(objective.detach());reference_decisions=decisions
+            else:
+                assert output.keys()==reference_output.keys() and all(torch.equal(v,reference_output[k]) for k,v in output.items()),label
+                assert reference_loss==float(objective.detach()) and reference_decisions==decisions,label
+            maximum=0.
+            for name,p in model.named_parameters():
+                if not p.requires_grad:continue
+                if use_reference:saved[name]=None if p.grad is None else p.grad.detach().cpu().clone()
+                else:
+                    old_grad=saved.pop(name);assert (old_grad is None)==(p.grad is None),name
+                    if old_grad is not None:
+                        g=p.grad.detach().cpu();assert bool(torch.isfinite(g).all())
+                        maximum=max(maximum,float((old_grad-g).abs().max()));assert torch.equal(old_grad,g),(label,name,maximum)
+            row={'mode':'full_rotation_reference' if use_reference else 'typed_particle_geometry','seconds':time.perf_counter()-begin,'candidate_rows':contacts}
+            if args.device.startswith('cuda'):
+                row.update(observed_process_gpu_mib=budget.observe(force=True),peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),peak_torch_reserved_bytes=torch.cuda.max_memory_reserved())
+            observations.append(row);del current,objective,d,output;gc.collect()
+        assert not saved
+        case={'case':label,'dataset_sha256':sha,'index':index,'horizon':2,'loss_scaled':reference_loss,
+              'all_states_history_decisions_and_shared_gradients_exact':True,'maximum_gradient_difference':maximum,'observations':observations}
+        cases.append(case);print(json.dumps(case),flush=True)
+        del scene,states;model.zero_grad(set_to_none=True);gc.collect()
+        if args.device.startswith('cuda'):torch.cuda.empty_cache()
+    result={'status':'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT','device':args.device,'checkpoint_sha256':digest(args.checkpoint),
+            'reference_commit':args.reference_commit,'reference_geometry_sha256':hashlib.sha256(raw.encode()).hexdigest(),
+            'cases':cases,'active_neural_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),
+            'resident_adam_moments':True,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
+            'gpu_resource_budget':budget.report(),'implementation_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
+            'scope':'Same trained648 weights, two real physical steps, every state/history/loss/acceptance decision and shared gradient against immutable full rotations. Original port geometry is restored only during each reference forward/backward; query, physics and full candidates remain active. Timings include backward, diagnostics and cold queries, not native inference or realtime certification.'}
+    args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n')
+    print(json.dumps({k:v for k,v in result.items() if k not in ('cases','implementation_sha256')},indent=2))
+
+
+if __name__=='__main__':main()

@@ -67,7 +67,7 @@ def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction
     c0 = -(delta-(delta*normal).sum(-1, keepdim=True)*normal)
     owner = snapshot.ports.ids[:, 0]
     velocity = so3.rotate(start.q[:, owner], snapshot.body_local_velocity[None])
-    previous_point = point if material_start is None else snapshot.geometry(material_start, body_com)[0]
+    previous_point = point if material_start is None else snapshot.geometry(material_start, body_com,jacobian=False)[0]
     return SimpleNamespace(start_point=previous_point, rho_n=rho_n, rho_t=rho_t, c0_t=c0,
                            dual_t=torch.zeros_like(delta), material=material, dt=dt,
                            friction_epsilon=friction_epsilon, surface_velocity=velocity)
@@ -113,7 +113,7 @@ def rows(snapshot, state, body_com, context):
 
 
 def merit(snapshot, state, body_com, context, frozen):
-    point, _, depth = snapshot.geometry(state, body_com)
+    point, _, depth = snapshot.geometry(state, body_com,jacobian=False)
     dt = context.dt; normal = snapshot.normal
     displacement = point[:, :, 1]-context.start_point[:, :, 1]-point[:, :, 0]+context.start_point[:, :, 0]
     normal_displacement = (displacement*normal).sum(-1)
