@@ -1,4 +1,4 @@
-"""Run an explicit owned CPU diagnostic under an address/RSS memory budget."""
+"""Run an explicit owned diagnostic under a host RSS/reserve memory budget."""
 import argparse
 import hashlib
 import json
@@ -19,12 +19,14 @@ def main():
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--host-rss-gib', type=float, required=True)
     parser.add_argument('--host-address-gib', type=float, default=36.)
+    parser.add_argument('--no-address-limit', action='store_true',
+                        help='Keep RSS/reserve observation but allow CUDA virtual-address reservations')
     parser.add_argument('--minimum-available-gib', type=float, default=0.,
                         help='Interrupt this owned child if system MemAvailable falls below this reserve')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     argv = args.command[1:] if args.command[:1] == ['--'] else args.command
-    if not argv or not 0 < args.host_rss_gib < args.host_address_gib or not args.minimum_available_gib >= 0:
+    if not argv or not args.host_rss_gib>0 or (not args.no_address_limit and not args.host_rss_gib<args.host_address_gib) or not args.minimum_available_gib >= 0:
         parser.error('An explicit command and positive RSS threshold below the address bound are required')
     log = args.report.with_suffix('.log')
     sample_path = args.report.with_suffix('.rss.jsonl')
@@ -41,7 +43,7 @@ def main():
     reason, minimum_available = None, None
     with log.open('xb') as stream:
         child = subprocess.Popen(argv, stdout=stream, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, preexec_fn=limit)
+                                 stdin=subprocess.DEVNULL, preexec_fn=None if args.no_address_limit else limit)
         print(json.dumps({'phase': 'child_started', 'pid': child.pid, 'argv': argv}), flush=True)
         while child.poll() is None:
             elapsed = time.perf_counter()-begin
@@ -75,7 +77,8 @@ def main():
     result = {'status': 'BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE', 'child_pid': child.pid,
               'child_exit_code': child.returncode, 'child_argv': argv,
               'elapsed_seconds': time.perf_counter()-begin,
-              'host_virtual_allocation_limit_gib': args.host_address_gib,
+              'host_virtual_allocation_limit_gib': None if args.no_address_limit else args.host_address_gib,
+              'host_virtual_allocation_limit_disabled': args.no_address_limit,
               'host_rss_interrupt_threshold_gib': args.host_rss_gib,
               'sampled_peak_rss_bytes': peak, 'interrupted_for_rss': reason == 'rss_threshold',
               'interrupt_reason': reason, 'interrupted_for_memory': interrupted_at is not None,

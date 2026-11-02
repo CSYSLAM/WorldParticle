@@ -1,0 +1,29 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 2202762,
+  "child_exit_code": 0,
+  "child_argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-B",
+    "-c",
+    "import json,resource; print(json.dumps({\"address_limit\":resource.getrlimit(resource.RLIMIT_AS)}))"
+  ],
+  "elapsed_seconds": 0.051422862998151686,
+  "host_virtual_allocation_limit_gib": 2.0,
+  "host_virtual_allocation_limit_disabled": false,
+  "host_rss_interrupt_threshold_gib": 1.0,
+  "sampled_peak_rss_bytes": 507904,
+  "interrupted_for_rss": false,
+  "interrupt_reason": null,
+  "interrupted_for_memory": false,
+  "minimum_available_memory_reserve_gib": 6.0,
+  "sampled_minimum_system_available_bytes": 29856706560,
+  "phase_records": [],
+  "rss_samples_seconds_bytes_file": "reports/point_geometry_v181/host_guard_bounded_cpu.rss.jsonl",
+  "rss_samples_sha256": "49742975cbc6f8088aa236faf9cb31dc6c33746b2b0b4ef6964f551cd059c1be",
+  "rss_sample_count": 1,
+  "log": "reports/point_geometry_v181/host_guard_bounded_cpu.log",
+  "log_sha256": "5f25305316eddef6c10dc2bb7fe80f6f5cf1e88f1d485c6132391e80365fe2a4",
+  "script_sha256": "d900c9eed28c2915144d942ff9626bd6101fc5ff16ca0ac33739e2b57dafe2a3",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}
