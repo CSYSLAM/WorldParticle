@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "fixture": "two_pinned_cloths_and_massless_commanded_sphere_with_nonzero_COM",
+  "particle_count": 18,
+  "body_count": 1,
+  "source_dynamic_flag_and_zero_mass_preserved": true,
+  "particle_angular_DOFs_absent_and_prescribed_response_zero": true,
+  "first_command_rebaseline_has_zero_output_velocity": true,
+  "accepted_previous_COM_pose_induces_positive_contact_traction_N": 3.914547610919915,
+  "complete_mobile_merit_residual_derivative_max_error": 4.7406523151494184e-14,
+  "shared_parameter_gradient_norm_sum": 0.014728993029091673,
+  "effective_trainable_parameters": 46882811,
+  "four_native_steps_keep_prescribed_pose_bitexact": true,
+  "restart_after_first_step_bitexact": true,
+  "maximum_native_prescribed_linear_velocity_error": 1.3877787807814457e-17,
+  "active_prescribed_particle_body_rows_by_body": {
+    "0": 7
+  },
+  "oversized_command_rejects_without_native_output_history_or_clock_changes": true,
+  "incomplete_history_nonunit_quaternion_and_particle_owner_rejected": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "checkpoint_sha256": "057158a2d67cbbbcec606675b3ba9dc66c16e606d2f8eb186a80cc97e87f5336",
+  "implementation_sha256": {
+    "prescribed_motion.py": "e07950049b816945d50d14ca432e20de3f9d417bca4cf9953a05f5746dbeca5c",
+    "surface_joint_scene.py": "075d87c1c112eb66b3e3b8ede8afe085ae9810cb4048044e2fdad03efb79d781",
+    "surface_joint_system.py": "b16eeaee6f50f6df30e224f19d87431d7c3317ce44d90dfeb171eecc3d8a0711",
+    "self_contact_scene.py": "2f625e082440ca729714eeb4690c6397746c0df0bd00683b88cc0099f11917ba",
+    "self_contact_runtime.py": "9c9cff24440b1c891bc8ad4ec37d1d623f6fb3bba1ec6e5692ff3e4242702973"
+  },
+  "script_sha256": "d73d0584257fa1e4889f55280edc646c9b84a0041cfdb3436c445b9eaa939c89",
+  "scope": "Mixed physical history/native lifecycle with the explicitly supplied shared weights and nonzero shared gradients. No optimizer, GPU resource admission, full official task or realtime claim; analytic shape CCD is not asserted."
+}

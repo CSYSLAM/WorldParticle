@@ -1,4 +1,5 @@
 """Hierarchy augmentation of v19's audited direction-preserving response."""
+from contextlib import nullcontext
 import torch
 
 from .heterogeneous_backbone import HeterogeneousBackbone,build_plan
@@ -69,8 +70,14 @@ class HierarchicalVectorResponse(VectorInverseResponse):
             def evaluate(x,q,v,omega,force,inverse,relations):
                 current=State(x,q,v,omega,history)
                 return self._encode(frozen,current,force,inverse,relations,dt)
-            return checkpoint(evaluate,state.x,state.q,state.v,state.omega,
-                              physical,baseline,relation,use_reentrant=False)
+            # Non-reentrant checkpointing saves its inputs too. Dense contact
+            # relation inputs can dominate several unrolled steps even though
+            # the encoder's intermediate activations are recomputed. Preserve
+            # their exact dtype/values on host until backward needs them.
+            storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if getattr(self,'checkpoint_inputs_on_cpu',False) else nullcontext()
+            with storage:
+                return checkpoint(evaluate,state.x,state.q,state.v,state.omega,
+                                  physical,baseline,relation,use_reentrant=False)
         return self._encode(scene,state,physical,baseline,relation,dt)
 
     def _encode(self,scene,state,physical,baseline,relation,dt):

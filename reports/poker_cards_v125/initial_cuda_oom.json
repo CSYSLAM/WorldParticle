@@ -1,0 +1,37 @@
+{
+  "status": "CUDA_BACKBONE_PREFLIGHT_OUT_OF_MEMORY",
+  "checkpoint_sha256": "057158a2d67cbbbcec606675b3ba9dc66c16e606d2f8eb186a80cc97e87f5336",
+  "data_sha256": "0f105471ff40ddee3b8919aee33550aa6415441742d200e38b091b4a77d13448",
+  "worker_commit": "197c73433dbae4ec6d614dfdaed1ffcd08ccb3a5",
+  "requested_indices": [
+    743,
+    900,
+    1800,
+    5000
+  ],
+  "process_budget_gib": 12,
+  "torch_allocator_cap_gib": 10,
+  "allocator_environment": "default",
+  "exception": "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 23.38 GiB of which 8.19 GiB is free. Including non-PyTorch memory, this process has 10.86 GiB memory in use. 10.00 GiB allowed; Of the allocated memory 9.91 GiB is allocated by PyTorch, and 91.14 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+  "traceback_tail": [
+    "    for layer in self.decoder:value=layer(value+bucket_bypass,coarse,sizes)",
+    "                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py\", line 1751, in _wrapped_call_impl",
+    "    return self._call_impl(*args, **kwargs)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py\", line 1762, in _call_impl",
+    "    return forward_call(*args, **kwargs)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_poker_training_v125/src/wp_vbd/heterogeneous_backbone.py\", line 111, in forward",
+    "    return self._eager_attention(query,context,sizes)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_poker_training_v125/src/wp_vbd/heterogeneous_backbone.py\", line 119, in _eager_attention",
+    "    value = F.scaled_dot_product_attention(q, heads(k), heads(v), attn_mask=sizes.log().transpose(1,2)[:,None])",
+    "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 23.38 GiB of which 8.19 GiB is free. Including non-PyTorch memory, this process has 10.86 GiB memory in use. 10.00 GiB allowed; Of the allocated memory 9.91 GiB is allocated by PyTorch, and 91.14 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)"
+  ],
+  "log_sha256": "968bae3f86df6060e5308bc714b20d1cd3093d42778e976e57ad72379b0069a2",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "First original-budget GPU training-view attempt failed before producing an admission report. Error-reported process memory is not a sampled whole-run peak. Physical candidates, source motion and neural width are unchanged."
+}

@@ -50,6 +50,7 @@ def main():
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
+    parser.add_argument('--host-encoder-inputs',action='store_true',help='Stage exact encoder checkpoint inputs on CPU until recomputation')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
@@ -99,6 +100,8 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
+    if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Host encoder inputs require encoder checkpointing')
+    model.protected_response.checkpoint_inputs_on_cpu=args.host_encoder_inputs
     assert model.protected_response.width==648
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     parameters=[p for p in model.parameters() if p.requires_grad]
@@ -201,7 +204,7 @@ def main():
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
             'training_scope':training_scope,
-            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,

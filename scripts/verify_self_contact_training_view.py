@@ -38,11 +38,13 @@ def main():
     parser.add_argument('--profile-optimizer-step',action='store_true')
     parser.add_argument('--resident-adam',action='store_true',help='Include resident Adam moments without changing weights')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep the full reference on CPU and transfer only the complete current causal window')
+    parser.add_argument('--host-encoder-inputs',action='store_true',help='Keep exact encoder checkpoint inputs on CPU between forward and backward')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     if args.self_motion_budget is not None and (not math.isfinite(args.self_motion_budget) or args.self_motion_budget<=0):parser.error('Finite positive complete motion envelope required')
     if args.train_shared_backbone and args.typed_self_learning:parser.error('Full backbone training includes all relation rows; typed-only masking is a separate policy')
+    if args.host_encoder_inputs and not args.train_shared_backbone:parser.error('Host encoder inputs require full-backbone training and encoder recomputation')
     if args.contact_family=='none' and not args.train_shared_backbone:parser.error('A material-only window requires explicit full-backbone diagnosis')
     if args.gpu_memory_gib<=2:parser.error('Keep device-library/native-geometry headroom')
     if args.report.exists():
@@ -92,6 +94,8 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
+    if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Encoder checkpointing must already be enabled')
+    model.protected_response.checkpoint_inputs_on_cpu=args.host_encoder_inputs
     if args.train_shared_backbone:
         for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
         model.train()
@@ -225,6 +229,7 @@ def main():
               'new_optimizer_updates': optimizer_updates, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'adam_moments_resident_during_forward_backward':optimizer is not None,
               'host_self_trajectories':args.host_self_trajectories,
+              'host_encoder_checkpoint_inputs':args.host_encoder_inputs,
               'reference_state_device':str(reference_states['x'].device),
               'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),

@@ -87,9 +87,17 @@ def main():
     norm=sum(float(g.norm()) for g in gradients)
     assert gradients and norm>0 and all(bool(torch.isfinite(g).all()) for g in gradients)
     network.zero_grad(set_to_none=True)
+    assert diagnostic['active_prescribed_particle_body_rows_by_body']['0']>0
+    maximum_native_velocity_error=0.
     for index in range(1,4):
-        imposed=command(native,index);runtime.step(native,other,asset.control(),None,dt);native,other=other,native
+        previous_x=runtime.history['prescribed_x_prev'].clone()
+        imposed=command(native,index);commanded=runtime.read(native)
+        expected_velocity=(commanded.x[:,scene.prescribed_ids]-previous_x)/dt
+        runtime.step(native,other,asset.control(),None,dt);native,other=other,native
         assert np.array_equal(imposed,native.body_q.numpy())
+        error=float((torch.from_numpy(native.body_qd.numpy()[None,:,:3]).double()-expected_velocity).abs().max())
+        maximum_native_velocity_error=max(maximum_native_velocity_error,error)
+        assert error<1e-6,error
     final={name:getattr(native,name).numpy().copy() for name in saved[0]};final_h={k:v.clone() for k,v in runtime.history.items()}
     scene2=assembly();restarted=SelfContactExampleSolver(network,scene2,dt,wp,newton,asset,asset.state())
     native=asset.state();other=asset.state()
@@ -124,6 +132,8 @@ def main():
             'complete_mobile_merit_residual_derivative_max_error':derivative_error,'shared_parameter_gradient_norm_sum':norm,
             'effective_trainable_parameters':sum(p.numel() for p in network.parameters() if p.requires_grad),
             'four_native_steps_keep_prescribed_pose_bitexact':True,'restart_after_first_step_bitexact':True,
+            'maximum_native_prescribed_linear_velocity_error':maximum_native_velocity_error,
+            'active_prescribed_particle_body_rows_by_body':diagnostic['active_prescribed_particle_body_rows_by_body'],
             'oversized_command_rejects_without_native_output_history_or_clock_changes':True,
             'incomplete_history_nonunit_quaternion_and_particle_owner_rejected':True,
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
