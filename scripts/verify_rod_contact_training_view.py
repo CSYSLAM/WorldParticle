@@ -28,11 +28,20 @@ def main():
     parser.add_argument('--host-encoder-inputs',action='store_true')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--duty-cycle',type=float,default=.25)
+    parser.add_argument('--trace-phases',action='store_true',help='Flush CPU-memory phase records and allow SIGUSR1 stack diagnostics')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     if not 0<args.duty_cycle<=1:parser.error('Duty cycle must be in (0,1]')
     if (args.resident_adam or args.host_encoder_inputs) and not args.full_backbone:
         parser.error('Resident Adam and host encoder inputs require the full shared backbone')
+    def phase(name,**values):
+        if not args.trace_phases:return
+        import resource
+        print(json.dumps({'phase':name,'host_peak_rss_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,**values}),flush=True)
+    if args.trace_phases:
+        import faulthandler,signal
+        faulthandler.register(signal.SIGUSR1,all_threads=True)
+    phase('imports_begin')
     import torch
     import warp as wp
     import newton
@@ -46,7 +55,9 @@ def main():
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    phase('reference_load_begin')
     scene,reference_states=load_reference(args.data,wp,newton,args.device,state_device='cpu' if args.host_rod_trajectories else None)
+    phase('reference_load_complete')
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden in rod/contact predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     checkpoint=args.checkpoint
@@ -69,9 +80,11 @@ def main():
             for parameter in group['params']:
                 optimizer.state[parameter]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(parameter),'exp_avg_sq':torch.zeros_like(parameter)}
     versions={name:value._version for name,value in model.named_parameters()}
+    phase('model_and_optimizer_ready')
     results=[];failure=None
     try:
         for index in args.indices:
+            phase('window_begin',index=index)
             if not 0<=index<len(reference_states['x'])-2:raise ValueError('Complete two-hop source window required')
             if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.reset_peak_memory_stats()
             begin=time.perf_counter()
@@ -80,19 +93,25 @@ def main():
             model.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             rows=[];history_stress=[];events=[]
             for offset in range(2):
+                phase('hop_begin',index=index,offset=offset)
                 current=apply_prescribed_input(scene,current,states,physical_index+offset)
                 history_stress.append(float(current.history['rod_stress'].detach().abs().max()))
                 events.append(int(states['input_geometry_removal_mask'][physical_index+offset].sum()) if 'input_geometry_removal_mask' in states else 0)
                 query(scene,current,wp)
+                phase('geometry_query_complete',index=index,offset=offset,candidates=len(scene.candidates.owners))
                 if scene.metadata.get('cross_step_contact_history'):
                     events[-1]=int((scene.candidates.match_index>=0).sum())
+                phase('model_forward_begin',index=index,offset=offset)
                 current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(physical_index+offset,physical_index+offset+1)))
+                phase('model_forward_complete',index=index,offset=offset)
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))/2
                 names=('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')
                 if scene.metadata.get('finite_rod_training_schema'):names+=('finite_joint_rows_with_nonzero_wrench',)
                 rows.append({key:diagnostic[key] for key in names})
-            objective.backward();available=[value.grad for value in model.parameters() if value.requires_grad and value.grad is not None]
+            phase('backward_begin',index=index)
+            objective.backward();phase('backward_complete',index=index)
+            available=[value.grad for value in model.parameters() if value.requires_grad and value.grad is not None]
             norm=torch.stack([gradient.double().square().sum() for gradient in available]).sum().sqrt()
             nonfinite=sum(int((~torch.isfinite(gradient)).sum()) for gradient in available);finite=nonfinite==0
             results.append({'index':index,'two_step_loss':float(objective.detach()),'shared_head_gradient_norm':float(norm) if finite else None,
