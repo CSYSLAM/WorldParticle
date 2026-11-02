@@ -1,0 +1,8 @@
+{
+  "status": "NO_ELIGIBLE_SELECTED_PARENT_NO_CUDA_OR_TRAINING_STARTED",
+  "plan_sha256": "1241f350a6f56547358bf3ecca23fb31ef0b2db805b6e58da832c518c9db35c6",
+  "new_optimizer_updates_at_launch": 0,
+  "parent_status": "FAILED_WITH_RETAINED_WEIGHTS",
+  "parent_failure": "UnboundLocalError(\"cannot access local variable 'begin' where it is not associated with a value\")",
+  "parent_report_sha256": "9ad2d0ce0d915d3720947c12e1927452e30587a2f777a553fe7b73a2278f065d"
+}

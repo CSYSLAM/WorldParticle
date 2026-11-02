@@ -1,0 +1,12 @@
+{
+  "status": "REAL_NO_SELECTED_PARENT_STOPS_WITHOUT_GPU_OR_EXPORT_PASS",
+  "actual_parent_report_sha256": "9ad2d0ce0d915d3720947c12e1927452e30587a2f777a553fe7b73a2278f065d",
+  "actual_parent_status": "FAILED_WITH_RETAINED_WEIGHTS",
+  "actual_selected_step": 0,
+  "pipeline_journal_sha256": "c08b2f04072fcc03e5c09b2722d980d58e5c1a8cb6f68ca4df67ef58ea11bf9a",
+  "worker_commit": "be54ce4e877b039e5fc9540c79c9ddc991d9b560",
+  "source_script_sha256": "d460e3cc7075fe6c6f2d432ee70abd04f00a19b2f8f54d3eb72d43f8889e70ed",
+  "new_gpu_compute_jobs": 0,
+  "new_optimizer_updates": 0,
+  "scope": "Actual historical failed/no-selected producer. Frozen continuation exits before any child export or CUDA operation; no simulated successful probe or course result."
+}
