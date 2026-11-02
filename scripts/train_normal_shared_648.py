@@ -1,0 +1,229 @@
+"""Train one full648-wide response on qualified ordinary VBD demo data.
+
+The first course follows the user's shared-GPU budget. All51 targets remain;
+training coverage comes from changed parameters in selected real updates.
+"""
+import argparse
+import copy
+import functools
+import gc
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
+
+
+def sha(path):
+    h=hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(8*1024**2),b''):h.update(chunk)
+    return h.hexdigest()
+
+
+def write(path,data):
+    temporary=path.with_suffix(path.suffix+'.tmp')
+    temporary.write_text(json.dumps(data,indent=2,allow_nan=False)+'\n');temporary.replace(path)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest',type=Path,default=ROOT/'reports/shared_normal_648_v81/data_manifest.json')
+    parser.add_argument('--device',choices=('cpu','cuda:0'),default='cuda:0')
+    parser.add_argument('--updates',type=int,default=200)
+    parser.add_argument('--validation-interval',type=int,default=50)
+    parser.add_argument('--learning-rate',type=float,default=1e-5)
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--duty-cycle',type=float,default=.25)
+    args=parser.parse_args()
+    if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
+    if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
+    directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
+    if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.mixed_experiment import load_sample,select,external_inputs,controlled_start,loss,clip_gradient_norm_fp64
+    from wp_vbd.rigid_contact_data import load_reference as load_rigid,query as query_rigid
+    from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
+    from wp_vbd.surface_joint_data import load_reference as load_surface
+    from wp_vbd.self_contact_data import load_reference as load_self
+    from wp_vbd.mixed_contact_data import apply_pin_input,query as query_mixed
+    from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
+    torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
+    if args.device.startswith('cuda'):
+        total=torch.cuda.get_device_properties(0).total_memory
+        torch.cuda.set_per_process_memory_fraction(min((args.gpu_memory_gib-2)*2**30/total,1.))
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    assert subprocess.check_output(['git','rev-parse','HEAD'],cwd='/home/oem/code/engine/newton',text=True).strip()==manifest['newton_sha']
+    assert len({r['dataset_id'] for r in rows})==len(rows),'Dataset IDs must be unique'
+    initial=ROOT/manifest['initial_checkpoint'];assert sha(initial)==manifest['initial_checkpoint_sha256']
+    stored=torch.load(initial,weights_only=True,map_location='cpu')
+    config={**stored['model_config'],'constitutive_coarse_scope':'all','compact_neural_relations':True,
+            'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True}
+    model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
+    assert model.protected_response.width==648
+    for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
+    parameters=[p for p in model.parameters() if p.requires_grad]
+    assert sum(p.numel() for p in parameters)==46882811
+    optimizer=torch.optim.AdamW(parameters,lr=args.learning_rate,eps=1e-12,weight_decay=0.,foreach=False)
+    baseline_path=ROOT/'checkpoints/shared_particle_hanging_v63/shared_strict.pt'
+    baseline_stored=torch.load(baseline_path,weights_only=True,map_location='cpu')
+    baseline=MixedSolver(baseline_stored['config']['model']).to(args.device).eval();baseline.load_state_dict(baseline_stored['model'])
+    original_init=newton.solvers.SolverVBD.__init__
+    @functools.wraps(original_init)
+    def forbidden(*unused,**kwargs):raise AssertionError('Complete SolverVBD is forbidden in training predictions')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    checkpoints=ROOT/'checkpoints/shared_normal_648_v81';checkpoints.mkdir(parents=True,exist_ok=True)
+    counts={r['dataset_id']:0 for r in rows};samples=[];history=[];selected=0;best=None
+    begin=time.perf_counter();rng=random.Random(20261102)
+    report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
+            'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
+            'inherited_selected_official_demos':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
+            'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2},
+            'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+            'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
+            'optimization_samples':samples,'validation_history':history,
+            'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
+            'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Ordinary-demo first course; all51 targets remain. Development is not held-out material/topology or complete native acceptance.'}
+    def persist(status=None):
+        report.update(completed_updates=len(samples),selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
+        if status:report['status']=status
+        write(directory/'training.json',report)
+    def save(name,step):
+        target=checkpoints/name;temporary=target.with_suffix('.tmp')
+        torch.save({'architecture':model.architecture_id,'model':model.state_dict(),'model_config':config,
+                    'optimizer':optimizer.state_dict(),'step':step,'sampled_updates':counts.copy(),
+                    'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],'data_manifest_sha256':sha(args.manifest),
+                    'rng_state':rng.getstate()},temporary);temporary.replace(target)
+    def idle(work_seconds):
+        if args.device.startswith('cuda'):
+            remaining=work_seconds*(1/args.duty_cycle-1)
+            while remaining>0:
+                duration=min(remaining,5.);time.sleep(duration);remaining-=duration
+    def release():
+        optimizer.zero_grad(set_to_none=True);gc.collect()
+        if args.device.startswith('cuda'):torch.cuda.empty_cache()
+    def load(row,validation=False):
+        path=ROOT/(row['validation_path'] if validation and row.get('validation_path') else row['path'])
+        expected=row.get('validation_sha256') if validation and row.get('validation_path') else row['sha256']
+        assert sha(path)==expected,path
+        loader=row['loader']
+        scene,states=(load_sample(path,args.device) if loader=='legacy' else
+                      {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self}[loader](path,wp,newton,args.device))
+        if loader=='self' and args.device=='cpu':
+            from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+            scene.metadata['self_contact_broad_phase']='kdtree'
+            scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+        return scene,states
+    def advance(network,row,scene,states,current,index):
+        loader=row['loader']
+        if loader=='legacy':current=controlled_start(scene,current,states,index)
+        elif loader=='rod':current=apply_rod(scene,current,states,index);query_rod(scene,current,wp)
+        elif loader in ('surface','self'):
+            set_controls(scene,states,index);current=apply_pin_input(scene,current,states,index);query_mixed(scene,current,wp)
+        else:
+            if loader=='joint':set_controls(scene,states,index);current=apply_prescribed_input(scene,current,states,index)
+            query_rigid(scene,current,wp)
+        return network(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
+    def start_index(row,scene,states,validation=False):
+        length=len(states['x'])-1;label=row['dataset_id'];visits=counts[label]
+        if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':return int(scene.qualified_starts[0 if validation else rng.randrange(len(scene.qualified_starts))])
+        if validation:return row.get('validation_starts',[min(int(.8*length),length-3)])[0]
+        if label=='cable_bundle_hysteresis_train_default':return (rng.randrange(100,599),rng.randrange(601,1199),1200,rng.randrange(1202,int(.6*length)))[visits%4]
+        if row['loader']=='surface':return 20*rng.randrange(5,60) if visits%2==0 else rng.randrange(1400,int(.6*length))
+        lo,hi=row.get('train_start_range',[min(20,length-3),max(21,int(.6*length))])
+        if hi<=lo:lo,hi=0,length-2
+        return rng.randrange(lo,hi)
+    def validate():
+        model.eval();metrics=[];seen=set()
+        with torch.no_grad():
+            for row in rows:
+                key=row.get('demo') or 'coupled_replay'
+                if key in seen:continue
+                seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
+                index=start_index(row,scene,states,True);outputs=[]
+                for network in (baseline,model):
+                    current=select(states,slice(index,index+1))
+                    for offset in range(2):
+                        current,d=advance(network,row,scene,states,current,index+offset)
+                        if not bool(d['accepted'].all()):raise RuntimeError(f'Development prediction rejected {key} {index+offset}')
+                    outputs.append(current)
+                from wp_vbd import math3d as so3
+                target=select(states,slice(index+2,index+3));by_object=[]
+                for obj in torch.unique(scene.object_id[scene.movable]).tolist():
+                    mask=(scene.object_id==obj)&scene.movable;values=[]
+                    for current in outputs:
+                        dx=(current.x[:,mask]-target.x[:,mask])/scene.length
+                        dq=so3.log(so3.multiply(current.q[:,mask],so3.conjugate(target.q[:,mask])))*scene.body[mask][None,:,None]
+                        values.append(float((1e4*dx.square()+100*dq.square()).mean()))
+                    by_object.append({'object':obj,'old32':values[0],'new648':values[1],'within_cap':values[1]<=values[0]+.2*max(values[0],.1)})
+                metrics.append({'demo':key,'index':index,'objects':by_object})
+                print(json.dumps({'development':metrics[-1]}),flush=True)
+                del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
+        model.train();return metrics
+    persist()
+    try:
+        for update in range(1,args.updates+1):
+            work_begin=time.perf_counter();row=rows[(update-1)%len(rows)];label=row['dataset_id']
+            if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
+            scene,states=load(row);index=start_index(row,scene,states)
+            model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
+            diagnostic=[];scale=(1/120/scene.metadata['dt'])**4
+            for offset in range(2):
+                current,d=advance(model,row,scene,states,current,index+offset)
+                if not bool(d['accepted'].all()):raise RuntimeError(f'Training prediction rejected {label} {index+offset}')
+                objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))*scale/2
+                diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_self_rows_by_kind','rod_rows_with_nonzero_wrench') if k in d})
+            if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
+            objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
+            available=[p for p in parameters if p.grad is not None]
+            norms=torch.stack([p.grad.abs().amax() for p in available]);chosen=available[int(norms.argmax())]
+            scalar_index=int(chosen.grad.abs().reshape(-1).argmax());before=float(chosen.reshape(-1)[scalar_index])
+            optimizer.step();changed=before!=float(chosen.reshape(-1)[scalar_index])
+            counts[label]+=1
+            sample={'update':update,'dataset':label,'demo':row.get('demo'),'index':index,'two_hop_loss_scaled':float(objective.detach()),
+                    'gradient_norm_before_clip':float(norm),'actual_max_gradient_scalar_changed':changed,'physical_rows':diagnostic}
+            if args.device.startswith('cuda'):
+                torch.cuda.synchronize();sample.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())
+                output=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory','--format=csv,noheader,nounits'],text=True)
+                used=[int(line.split(',')[1]) for line in output.splitlines() if int(line.split(',')[0])==os.getpid()]
+                sample['observed_process_gpu_mib']=max(used,default=0)
+            samples.append(sample);persist();print(json.dumps(sample),flush=True)
+            if args.device.startswith('cuda') and sample['observed_process_gpu_mib']>args.gpu_memory_gib*1024:raise MemoryError('Shared-GPU process budget exceeded')
+            del scene,states,current,objective,d,available,norms,chosen;release()
+            if update%10==0:save('last.pt',update)
+            idle(time.perf_counter()-work_begin)
+            if update%args.validation_interval==0 or update==args.updates:
+                metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
+                learned={s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']}
+                covered=set(manifest['current_course_official_demos'])<=learned
+                score=sum(sum(1+(o['new648']-o['old32'])/max(o['old32'],.1) for o in r['objects'])/len(r['objects']) for r in metrics)/len(metrics)
+                eligible=caps and covered
+                history.append({'update':update,'score':score,'eligible':eligible,'actually_learned_official_demos':sorted(learned),'metrics':metrics})
+                if eligible and (best is None or score<best):best=score;selected=update;save('shared_candidate.pt',update)
+                save('last.pt',update);persist()
+        persist('TRAINING_COMPLETED')
+        if selected:
+            chosen=torch.load(checkpoints/'shared_candidate.pt',weights_only=True,map_location='cpu')
+            demos=sorted({s['demo'] for s in samples if s['update']<=selected and s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']})
+            write(directory/'checkpoint.json',{'status':'TRAINED_CANDIDATE_REQUIRES_NATIVE_TASK_CHECKS','checkpoint':str((checkpoints/'shared_candidate.pt').relative_to(ROOT)),
+                  'checkpoint_sha256':sha(checkpoints/'shared_candidate.pt'),'selected_updates':selected,'trained_official_demos':demos,'trained_official_demo_count':len(demos),
+                  'active_neural_parameters':46882811,'inherited_selected_official_demos':0,'full_vbd_prediction_calls':0,'scope':'Actual changed-weight optimizer samples in the selected prefix; ordinary-demo development caps passed. Full native quality, remaining targets and realtime are not certified.'})
+    except Exception as error:
+        report['failure']=repr(error);save('interrupted_or_rejected.pt',len(samples));persist('FAILED_WITH_RETAINED_WEIGHTS');raise
+
+
+if __name__=='__main__':main()

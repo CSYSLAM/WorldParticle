@@ -35,6 +35,13 @@
     "cpu_neural_equivalence": "reports/shared_capacity_v78/neural_packing_cpu.json",
     "preserves_full_physical_and_geometric_candidate_rows": true,
     "cuda_graph_capture": false,
-    "dense_official_full_backbone_check": "RUNNING"
+    "dense_official_full_backbone_check": "CPU_ONE_STEP_PASS"
+  },
+  "user_resource_policy": {
+    "maximum_gpu_process_gib": 12,
+    "ordinary_demos_first": true,
+    "batch_size": 1,
+    "target_duty_cycle": 0.25,
+    "dense_gpu_pressure_test_deferred": true
   }
 }

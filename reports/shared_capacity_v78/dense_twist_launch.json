@@ -1,5 +1,5 @@
 {
-  "status": "FULL_BACKBONE_DENSE_WINDOW_RUNNING",
+  "status": "FULL_648_BACKBONE_ONE_STEP_CPU_PASS",
   "source_commit": "f7143e7",
   "source_worktree": ".local/validation_wide_self_v79",
   "checkpoint": ".local/shared_capacity_v78/candidate648_probe.pt",
@@ -15,5 +15,5 @@
   "log": ".local/logs/wide_self_v79/dense_twist_one_step_cpu.log",
   "session_at_launch": 45015,
   "new_training_admissions": 0,
-  "scope": "Full original2500-particle late self-contact asset and full648-wide backbone backward in an immutable checkout. Launch alone proves no acceptance, gradient, quality or production training coverage."
+  "scope": "Original2500 particles,216680 complete candidates, actual active VF2320/EE8276 and finite nonzero encoder/decoder/material gradients. One physical prediction/backward,0 optimizer updates; no CUDA/complete rollout/selected official coverage claim."
 }

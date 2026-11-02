@@ -2,11 +2,14 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
 def main():
@@ -24,9 +27,13 @@ def main():
     parser.add_argument('--compact-neural-relations',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
     parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
+    parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--profile-optimizer-step',action='store_true')
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     if args.train_shared_backbone and args.typed_self_learning:parser.error('Full backbone training includes all relation rows; typed-only masking is a separate policy')
+    if args.gpu_memory_gib<=2:parser.error('Keep device-library/native-geometry headroom')
     if args.report.exists():
         raise FileExistsError(args.report)
     import torch
@@ -39,12 +46,16 @@ def main():
     from wp_vbd.mixed_contact_data import apply_pin_input, query
     from wp_vbd.general_joint_data import set_controls
     from wp_vbd.self_contact_learning import configure_parameters,EMBEDDING,HEAD
-    torch.set_num_threads(1)
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    if args.device.startswith('cuda'):
+        total=torch.cuda.get_device_properties(0).total_memory
+        torch.cuda.set_per_process_memory_fraction(min((args.gpu_memory_gib-2)*2**30/total,1.))
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init()
-    wp.set_device('cpu')
+    wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     path = args.data
-    scene, states = load_reference(path, wp, newton)
+    scene, states = load_reference(path, wp, newton,args.device)
     if args.broad_phase!='chunked' or args.self_max_rows is not None:
         from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
         source=scene.geometry_oracle.source_model
@@ -61,16 +72,27 @@ def main():
     if args.retain_self_iterate:config['self_retain_accepted_primal_iterate']=True
     if args.self_geometric_step:config['self_geometric_step_cap']=True
     if args.compact_neural_relations:config['compact_neural_relations']=True
-    model = MixedSolver(config).eval()
+    model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
     if args.train_shared_backbone:
         for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
         effective_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad)
     else:_,effective_parameters=configure_parameters(model,typed_self=args.typed_self_learning)
+    optimizer=None
+    optimizer_updates=0
+    if args.profile_optimizer_step:
+        optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,foreach=False)
+        # Include resident Adam moments during forward/backward, as in an
+        # established training run. Zero initialization changes no weights.
+        for group in optimizer.param_groups:
+            for p in group['params']:
+                optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
     results = []
     for index in args.indices:
         if not 0<=index<len(states['x'])-args.horizon:raise ValueError('Complete physical prediction horizon required')
         model.zero_grad(set_to_none=True)
+        if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.reset_peak_memory_stats()
+        begin=time.perf_counter()
         current = select(states, slice(index, index+1))
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
@@ -118,26 +140,36 @@ def main():
             assert all(value>0 for value in typed_gradients.values())
             keep=[k for k in range(16) if k not in (9,10)]
             assert torch.count_nonzero(parameter.grad[keep])==0
+        if optimizer is not None:
+            from wp_vbd.mixed_experiment import clip_gradient_norm_fp64
+            clip_gradient_norm_fp64([p for p in model.parameters() if p.requires_grad],1.)
+            optimizer.step();optimizer_updates+=1
+        if args.device.startswith('cuda'):torch.cuda.synchronize()
         results.append({'index': index, 'two_hop_loss': float(objective.detach()),
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
                         'active_soft_cloth_self_rows':active_soft_cloth,
                         'minimum_geometric_proposal_scale':minimum_geometry_scale,
                         'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': args.horizon==2,'all_requested_steps_accepted':True,'prediction_horizon':args.horizon,'maximum_prescribed_pin_motion_m':pin_motion,
                         'backbone_gradient_norms':backbone_gradients,
+                        'seconds':time.perf_counter()-begin,'optimizer_step_executed':optimizer is not None,
                         'self_relation_embedding_gradient_norms':typed_gradients})
+        if args.device.startswith('cuda'):
+            results[-1].update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),
+                               peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())
         print(json.dumps(results[-1]),flush=True)
-    result = {'status': 'PASS', 'device': 'cpu', 'demo': scene.metadata['official_demo'],
+    result = {'status': 'PASS', 'device': args.device, 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               'data_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'cases': results,
-              'all_other_model_tensors_loaded_unchanged': True, 'fixed_dof_exact': True,
-              'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
+              'all_other_model_tensors_loaded_unchanged': optimizer_updates==0, 'fixed_dof_exact': True,
+              'new_optimizer_updates': optimizer_updates, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
+              'adam_moments_resident_during_forward_backward':optimizer is not None,
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,
               'full_shared_backbone_gradients_enabled':args.train_shared_backbone,
               'compact_neural_relations':args.compact_neural_relations,
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              'scope': 'Actual source-state two-hop contact windows with finite nonzero shared-head gradients before optimization. Self loads and optional typed gradients are separate from ground contact. No optimizer update, complete rollout or selected admission claim.'}
+              'scope': f'Actual source-state horizon{args.horizon} contact windows with finite nonzero shared-head gradients. Optional optimizer probes={optimizer_updates}; no complete rollout or selected admission. Self loads and backbone gradients are separate from ground contact.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({key: value for key, value in result.items() if key != 'implementation_sha256'}, indent=2))
