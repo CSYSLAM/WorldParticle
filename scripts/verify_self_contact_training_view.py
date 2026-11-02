@@ -33,6 +33,9 @@ def main():
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
+    parser.add_argument('--checkpoint-contact-rows',action='store_true')
+    parser.add_argument('--host-step-saved-tensors',action='store_true')
+    parser.add_argument('--trace-phases',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
     parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
@@ -62,6 +65,12 @@ def main():
     from wp_vbd.self_contact_learning import configure_parameters,EMBEDDING,HEAD
     from wp_vbd.gpu_budget import GpuBudget
     from wp_vbd.training_window import transfer_window
+    if args.trace_phases:
+        import faulthandler, signal
+        faulthandler.enable()
+        faulthandler.register(signal.SIGUSR1,all_threads=True)
+    def phase(name,**values):
+        if args.trace_phases:print(json.dumps({'phase':name,**values}),flush=True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
@@ -94,10 +103,12 @@ def main():
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
+    if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
     if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Encoder checkpointing must already be enabled')
     model.protected_response.checkpoint_inputs_on_cpu=args.host_encoder_inputs
+    model.step_saved_tensors_on_cpu=args.host_step_saved_tensors
     if args.train_shared_backbone:
         for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
         model.train()
@@ -122,6 +133,7 @@ def main():
         physical_index=0 if args.host_self_trajectories else index
         current = select(states, slice(physical_index, physical_index+1))
         objective = current.x.new_zeros(())
+        phase('window_begin',index=index)
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
         active_dynamic_particle_body=0
         active_prescribed_by_body={}
@@ -135,10 +147,13 @@ def main():
             pins=scene.fixed_particle_ids
             if len(pins):pin_motion=max(pin_motion,float((states['input_pin_x'][step:step+1]-current.history['pin_x_prev']).norm(dim=-1).max()))
             current = apply_pin_input(scene, current, states, step)
+            phase('query_begin',index=index+offset)
             query(scene, current, wp)
             print(f'predict index={index+offset} candidates={len(scene.candidates.owners)}',flush=True)
+            phase('forward_begin',index=index+offset)
             predicted, diagnostic = model(scene, current, scene.metadata['dt'],
                                            **external_inputs(states, slice(step, step+1)))
+            phase('forward_end',index=index+offset,accepted=bool(diagnostic['accepted'].all()))
             if not bool(diagnostic['accepted'].all()):
                 failure={'status':'SELF_CONTACT_TRAINING_VIEW_REJECTED','device':args.device,
                          'demo':scene.metadata['official_demo'],'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
@@ -170,7 +185,9 @@ def main():
             loss_scale=(1/120/scene.metadata['dt'])**4 if args.train_shared_backbone else 1.
             objective = objective+loss(scene, predicted, target)*loss_scale/args.horizon
             current = predicted
+        phase('backward_begin',index=index)
         objective.backward()
+        phase('backward_end',index=index)
         gradients = [p.grad for p in model.parameters() if p.requires_grad and p.grad is not None]
         assert gradients and all(bool(torch.isfinite(value).all()) for value in gradients)
         norm = sum(float(p.grad.norm()) for name,p in model.named_parameters() if name.startswith(HEAD) and p.grad is not None)
@@ -245,6 +262,7 @@ def main():
               'adam_moments_resident_during_forward_backward':optimizer is not None,
               'host_self_trajectories':args.host_self_trajectories,
               'host_encoder_checkpoint_inputs':args.host_encoder_inputs,
+              'host_step_saved_tensors':args.host_step_saved_tensors,
               'reference_state_device':str(reference_states['x'].device),
               'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),

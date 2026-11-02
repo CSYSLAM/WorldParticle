@@ -1,0 +1,23 @@
+{
+  "status": "ROLLERS_UNITS_CORRECTED_AND_RECORDED_TRANSITIONS_CERTIFIED",
+  "historical_report": "reports/cloth_rollers_v116/causal_motion_capacity.json",
+  "historical_report_sha256": "83a145ac26965b3ad1994ad7010b1498483b15e18adf1fb054aa88e5622f2692",
+  "corrected_report_sha256": "7e3f85e8636904c01d377d1833e687e818e1f0847e1a9e70f6067b2e07597cee",
+  "path_report_sha256": "b774c118bd29fa2a08f6faaf8d2a4d1468cf7a145d3d6a61afe4a5f4e5f211d4",
+  "data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "historical_numeric_motion_values_unchanged": true,
+  "historical_meter_suffix_was_incorrect_for_rollers": true,
+  "source_to_render_length_scale": 0.01,
+  "maximum_source_step": {
+    "physical_step": 4,
+    "particle": 4783
+  },
+  "maximum_travel_particle_is_mobile": true,
+  "maximum_render_endpoint_travel_m": 0.007650013672479832,
+  "historical_source_reports_preserved": true,
+  "raw_physical_arrays_rescaled": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Unit and endpoint/path evidence only, including initial and maximum-motion transitions. No neural, GPU, training, complete-trajectory or realtime admission."
+}

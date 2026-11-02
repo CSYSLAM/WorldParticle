@@ -1,0 +1,80 @@
+"""Run an explicit owned CPU diagnostic under an address/RSS memory budget."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import resource
+import signal
+import subprocess
+import time
+
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--host-rss-gib', type=float, required=True)
+    parser.add_argument('--host-address-gib', type=float, default=36.)
+    parser.add_argument('command', nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    argv = args.command[1:] if args.command[:1] == ['--'] else args.command
+    if not argv or not 0 < args.host_rss_gib < args.host_address_gib:
+        parser.error('An explicit command and positive RSS threshold below the address bound are required')
+    log = args.report.with_suffix('.log')
+    if args.report.exists() or log.exists():
+        raise FileExistsError('Preserve earlier diagnostics')
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+
+    def limit():
+        bound = int(args.host_address_gib*1024**3)
+        resource.setrlimit(resource.RLIMIT_AS, (bound, bound))
+
+    begin = time.perf_counter()
+    samples, peak, interrupted_at = [], 0, None
+    with log.open('xb') as stream:
+        child = subprocess.Popen(argv, stdout=stream, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.DEVNULL, preexec_fn=limit)
+        print(json.dumps({'phase': 'child_started', 'pid': child.pid, 'argv': argv}), flush=True)
+        while child.poll() is None:
+            elapsed = time.perf_counter()-begin
+            try:
+                values = dict(line.split(':', 1) for line in Path(f'/proc/{child.pid}/status').read_text().splitlines() if ':' in line)
+                rss = int(values.get('VmRSS', '0 kB').split()[0])*1024
+                peak = max(peak, rss)
+                if len(samples) < 20000:
+                    samples.append([round(elapsed, 3), rss])
+                if rss > args.host_rss_gib*1024**3 and interrupted_at is None:
+                    interrupted_at = elapsed
+                    child.send_signal(signal.SIGINT)
+                if interrupted_at is not None and elapsed-interrupted_at > 5:
+                    child.terminate()
+                if interrupted_at is not None and elapsed-interrupted_at > 10:
+                    child.kill()
+            except (FileNotFoundError, ProcessLookupError):
+                pass
+            time.sleep(.05)
+    phases = []
+    for line in log.read_text(errors='replace').splitlines():
+        if line.startswith('{"phase":'):
+            phases.append(json.loads(line))
+    result = {'status': 'BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE', 'child_pid': child.pid,
+              'child_exit_code': child.returncode, 'child_argv': argv,
+              'elapsed_seconds': time.perf_counter()-begin,
+              'host_virtual_allocation_limit_gib': args.host_address_gib,
+              'host_rss_interrupt_threshold_gib': args.host_rss_gib,
+              'sampled_peak_rss_bytes': peak, 'interrupted_for_rss': interrupted_at is not None,
+              'phase_records': phases, 'rss_samples_seconds_bytes': samples,
+              'log': str(log), 'log_sha256': sha(log), 'script_sha256': sha(Path(__file__)),
+              'scope': 'Parent memory observation only; inspect the child evidence for physics and gradient results. '
+                       'RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings.'}
+    args.report.write_text(json.dumps(result, indent=2)+'\n')
+    print(json.dumps({key: value for key, value in result.items()
+                      if key != 'rss_samples_seconds_bytes'}, indent=2), flush=True)
+
+
+if __name__ == '__main__':
+    main()
