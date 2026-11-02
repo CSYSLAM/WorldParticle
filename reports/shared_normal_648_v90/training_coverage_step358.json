@@ -1,0 +1,430 @@
+{
+  "status": "SELECTED_648_ACTUAL_WEIGHT_ANCESTRY_AUDITED",
+  "candidate_count": 51,
+  "training_architecture": "shared_constitutive_v21_width648",
+  "checkpoint": "checkpoints/shared_normal_648_v90/shared_step_000358.pt",
+  "checkpoint_sha256": "a39699024a907f66a4dfb4f4089926087b2655ccac00a8c2c486b517006c1891",
+  "training_report": "reports/shared_normal_648_v90/training_export_step_000358_snapshot.json",
+  "training_report_sha256": "e84fcde530e54e09832531b9cba9bc6940cc89fb63a6fb009bd77fab24a98036",
+  "selected_checkpoint_step": 358,
+  "optimizer_count_scope": "Selected prefix samples with nonzero gradient and actual parameter scalar change; resumed prefix counted once",
+  "actual_optimizer_calls": 358,
+  "positive_changed_weight_samples": 356,
+  "initial_nonofficial_probe_updates": 3,
+  "actually_sampled_in_shared_training": 30,
+  "not_yet_trained": 21,
+  "all_trained": false,
+  "all_inference_accepted": false,
+  "historical_neural_coverage_inherited": false,
+  "scope": "One selected648-wide model only. Short native execution and development endpoint caps do not certify complete trajectories, held-out parameter response, visual quality or physical realtime.",
+  "examples": [
+    {
+      "id": "basic.example_basic_conveyor",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_conveyor_forces",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_dzhanibekov",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_joints",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_mimic_joint",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_shapes",
+      "target_training": true,
+      "actual_sampled_training_updates": 5,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "basic.example_basic_urdf",
+      "target_training": true,
+      "actual_sampled_training_updates": 1,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cable.example_cable_bundle_hysteresis",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cable.example_cable_cross_slide_table",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cable.example_cable_initial_rest_pose",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cable.example_cable_pile",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cable.example_cable_plectoneme",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cable.example_cable_twist",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cable.example_cable_y_junction",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cloth.example_cloth_bending",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cloth.example_cloth_franka",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cloth.example_cloth_hanging",
+      "target_training": true,
+      "actual_sampled_training_updates": 1,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "cloth.example_cloth_poker_cards",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cloth.example_cloth_rollers",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "cloth.example_cloth_twist",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "contacts.example_balance_bird",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "contacts.example_contacts_rj45_plug",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "contacts.example_domino_spiral",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "contacts.example_newton_cradle",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "multiphysics.example_franka_cable_ik_pick_place",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_admm_solver",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_mujoco_vbd_coupled_solver",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_proxy_joint_gripper",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_rigid_soft_contact",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_softbody_dropping_to_cloth",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_softbody_gift",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_vbd_dat_rigid_soft",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_vbd_mpm_coupled_solver",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "multiphysics.example_xpbd_vbd_coupled_solver",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "softbody.example_softbody_franka",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "softbody.example_softbody_hanging",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_bend_stiffness",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_bend_twist_analytic",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_dahl_hysteresis",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_michell_threshold",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_torsion_material_mapping",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cable_twist_buckling",
+      "target_training": true,
+      "actual_sampled_training_updates": 0,
+      "trained": false,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "PENDING_648_CHANGED_WEIGHT_TRAINING"
+    },
+    {
+      "id": "vbd.example_cable_twist_transfer",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_hanging",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_cloth_stiff_material_stretch",
+      "target_training": true,
+      "actual_sampled_training_updates": 14,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_grid",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_vbd_gripper_soft_triangle",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_vbd_rigid_rigid_contact",
+      "target_training": true,
+      "actual_sampled_training_updates": 7,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_contact",
+      "target_training": true,
+      "actual_sampled_training_updates": 3,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    },
+    {
+      "id": "vbd.example_vbd_soft_rigid_mix_contact",
+      "target_training": true,
+      "actual_sampled_training_updates": 3,
+      "trained": true,
+      "inference_acceptance": "NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT",
+      "current_training_status": "SAMPLED_BY_ACTIVE_ARCHITECTURE"
+    }
+  ]
+}
