@@ -25,7 +25,8 @@ def main():
     p.add_argument('--belt-speed-scale',type=float,default=1.,help='Scale rotating belt speed or motor velocity fields, preserving any authored startup ramp')
     p.add_argument('--pitch',type=float,help='Lead-screw pitch in m/revolution for basic_mimic_joint')
     p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
-    p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0',help='CPU native inference supports the rigid contact/joint research backends')
+    p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0')
+    p.add_argument('--eager',action='store_true',help='Run the same learned physical step without CUDA graph capture')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
@@ -37,7 +38,6 @@ def main():
     if a.motor_friction is not None and not 0<=a.motor_friction<float('inf') or not 0<=a.belt_speed_scale<float('inf'):p.error('Motor coefficients must be finite and nonnegative')
     if a.trajectory_output and not a.headless:p.error('--trajectory-output currently requires headless inference without parameter resets')
     if a.trajectory_output and a.trajectory_output.exists():raise FileExistsError('Diagnostic trajectories are immutable')
-    if a.device=='cpu' and a.demo not in RIGID_BACKENDS:p.error('--device cpu currently requires a rigid contact/joint research backend')
     if a.contact_damping is not None and (a.demo not in RIGID_BACKENDS or not 0<=a.contact_damping<float('inf')):p.error('--contact-damping requires a rigid contact/joint demo and a finite nonnegative value')
     joint_overrides={name:getattr(a,name) for name in ('joint_linear_ke','joint_angular_ke','joint_linear_kd','joint_angular_kd')}
     if any(value is not None for value in joint_overrides.values()) and a.demo not in GENERAL_JOINT_DEMOS:p.error('Joint material overrides require a general-joint demo')
@@ -152,8 +152,9 @@ def main():
             learned=ContactExampleSolver(model,scene,state,fresh.sim_dt,wp,newton,fresh.model,learned=not a.disable_learning)
         else:
             static,metadata=export_official(fresh,solvers[0][1],a.demo,newton)
-            scene=tensor_scene(static,metadata);state=initial_state(scene,fresh.model)
-            learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp,learned=not a.disable_learning)
+            scene=tensor_scene(static,metadata,a.device);state=initial_state(scene,fresh.model)
+            capture=a.device.startswith('cuda') and not a.eager and not model.config.get('compact_neural_relations',False)
+            learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp,learned=not a.disable_learning,capture=capture)
         if friction is not None and metadata.get('history_contract') and metadata.get('contacts')=='none':
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
         fresh.solver=learned
@@ -332,6 +333,7 @@ def main():
     report['active_neural_parameters']=sum(parameter.numel() for parameter in active_model.parameters()) if not (a.disable_learning or a.physical_vector) else 0
     if a.disable_hierarchy:report['active_neural_parameters']-=sum(p.numel() for module in (model.protected_response.hierarchy,model.protected_response.transport) for p in module.parameters())
     if stored['config']['model'].get('shared_hierarchy'):report['hierarchy_enabled']=not a.disable_hierarchy
+    report['execution_mode']='cuda_graph' if getattr(solver,'graph',None) is not None else 'eager'
     if model.config.get('protected_learning'):report['stored_legacy_parameters_unused']=sum(parameter.numel() for parameter in model.parameters())-sum(parameter.numel() for parameter in active_model.parameters())
     report['implementation_sha256']=implementation
     report['checkpoint_selected_update']=stored.get('step')

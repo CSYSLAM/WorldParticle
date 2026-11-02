@@ -14,7 +14,7 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',default='shared_normal_648_v82')
+    parser.add_argument('--stage',default='shared_normal_648_v84')
     args=parser.parse_args()
     import torch
     from wp_vbd.mixed_solver import MixedSolver
@@ -56,6 +56,7 @@ def main():
               'selected_positive_changed_weight_samples':sum(active.values()),'initial_nonofficial_probe_updates':manifest['initial_probe_updates'],
               'old32_demo_coverage_inherited':0,'active_neural_parameters':46882811,
               'source_producer_commit':report['source_git_commit'],'optimizer_state_in_inference_artifact':False,
+              'resumed_valid_prefix':report.get('resume_evidence'),
               'inference_bytes':target.stat().st_size,'full_vbd_prediction_calls':0,
               'scope':'Selected actual changed-weight training prefix of one648-wide shared model, exported in the existing native-viewer schema. Full native behavior, independent material/topology tests, remaining51 targets and realtime are still required.'}
     (directory/'inference_checkpoint.json').write_text(json.dumps(evidence,indent=2)+'\n')
