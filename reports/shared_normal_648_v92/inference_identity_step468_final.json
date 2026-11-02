@@ -1,0 +1,13 @@
+{
+  "status": "LIVE_SELECTED_AND_FINAL_INFERENCE_MODEL_TENSORS_AND_CONFIG_EXACT",
+  "step": 468,
+  "checkpoints_sha256": {
+    "checkpoints/shared_normal_648_v92/shared_step_000468.pt": "c4a131ac7000152d193439c584fa85cd7e0b01dc01de52169b6c7299a8191c34",
+    "checkpoints/shared_normal_648_v92/shared_strict.pt": "53d15012bbeecc15d8bb373b2b7ef9564d6a5eb3a86e22d53334d5fd3493a5d6"
+  },
+  "state_dict_tensors": 306,
+  "same_model_configuration": true,
+  "same_optimizer_sample_ancestry": true,
+  "metadata_only_serialization_difference": true,
+  "scope": "NN tensors/configuration and selected optimizer ancestry only. Runtime physical-code equivalence and task-specific native quality are checked separately."
+}
