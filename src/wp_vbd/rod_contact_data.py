@@ -1,5 +1,6 @@
 """Qualified owned rod/contact data with causal COM and material history."""
 import json
+import functools
 
 import numpy as np
 import torch
@@ -26,6 +27,15 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
     from .rod_joint_scene import CONTRACT as composed_contract
     composed=metadata['contract']==composed_contract
+    from .rigid_caller_program import SCHEMA as caller_schema
+    caller=metadata.get('rigid_caller_training_schema')
+    if caller is not None and caller!=caller_schema:raise ValueError('Unknown rigid caller training schema')
+    if caller:
+        if not composed or metadata.get('rigid_mesh_reference_schema')!='authored_sdf_mesh_identity_and_reference_mass_v216':
+            raise ValueError('Complete caller mesh/reference identity required')
+        if torch.device(device).type!='cuda':raise ValueError('Authored SDF-mesh caller loading requires CUDA; CPU descriptors cannot collide')
+        if metadata.get('matched_contact_training_schema') or metadata.get('prescribed_geometry_removal_training_schema'):
+            raise ValueError('Caller mesh data does not admit matched caches or geometry-removal events')
     if metadata['contract'] not in (CONTRACT,composed_contract) or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Complete qualified rod/contact data required')
     if composed and metadata.get('finite_rod_training_schema')!='accepted_joint_controls_winding_v144':
@@ -36,10 +46,31 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
         raise ValueError('Rod/finite-joint scene and history contracts differ')
     if not any(metadata.get(name) for name in ('zero_Dahl_unprescribed_training_schema','zero_Dahl_stationary_training_schema','zero_Dahl_prescribed_fresh_training_schema','dahl_prescribed_fresh_training_schema')):
         raise ValueError('Dahl/externally prescribed training states need the extended causal preparation schema')
-    example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
+    if caller:
+        requests=[];original_build=newton.Mesh.build_sdf
+        @functools.wraps(original_build)
+        def tracked_build(mesh,*args,**kwargs):
+            requests.append({'arguments':list(args),'options':kwargs});return original_build(mesh,*args,**kwargs)
+        newton.Mesh.build_sdf=tracked_build
+        try:
+            with wp.ScopedDevice(str(device)):
+                example,solvers,_=make_example(metadata['official_demo'],reference=False,preserve_defaults=True)
+        finally:newton.Mesh.build_sdf=original_build
+        if json.loads(json.dumps(requests))!=metadata['source_constructor_sdf_requests']:
+            raise ValueError('Authored mesh SDF build parameters changed')
+        from .rigid_mesh_reference import mesh_identity,restore_mass_inputs,filter_pairs,MASS_FIELDS
+        if mesh_identity(example.model,newton,require_sdf=True)!=metadata['mesh_geometry_identity']:
+            raise ValueError('Authored mesh vertex/index identity changed')
+        restore_mass_inputs(example.model,{name:values['source__'+name] for name in MASS_FIELDS})
+    else:example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
     source = arrays(example.model)
     if composed:source['joint_target_q_start']=example.model.joint_target_q_start.numpy()
+    if caller:
+        source['shape_collision_filter_pairs']=filter_pairs(example.model)
+        if solvers[0][1]!=metadata['solver_configuration']:raise ValueError('Caller source physical configuration changed')
+        if example.sim_dt!=metadata['dt'] or example.sim_substeps*metadata['teacher_frames']!=metadata['teacher_substeps']:
+            raise ValueError('Caller reference physical clock differs from the authored scene')
     contact_policy=None
     if metadata.get('matched_contact_training_schema'):
         from .rigid_contact_memory import authored_policy
@@ -57,6 +88,7 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     if composed:
         from .rod_joint_scene import export_model as exporter
     options={'contact_policy':contact_policy}
+    if caller:options.update(sdf_mesh_contacts=True,massless_prescribed=True)
     bounded=metadata.get('bounded_analytic_contact_buffers')
     if bounded is not None:
         if bounded!='current_expanded_aabb_v146':raise ValueError('Unknown bounded contact allocation policy')
@@ -81,12 +113,21 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
             recorded=torch.as_tensor(values['joint__'+name],device=device,dtype=value.dtype)
             if not torch.equal(recorded,value):raise ValueError('Derived finite-joint coordinate/material changed: '+name)
     scene.metadata = metadata
+    if caller:
+        from .caller_program_io import from_values,from_example,to_values
+        scene.caller_program=from_values(scene,values)
+        expected_program=to_values(from_example(scene,example));recorded_program=to_values(scene.caller_program)
+        if any(not np.array_equal(value,recorded_program[name]) for name,value in expected_program.items()):
+            raise ValueError('Serialized caller program differs from authored control geometry')
     scene.geometry_oracle = CollisionOracle(example.model, scene, wp, newton)
     names = ('x', 'q', 'v', 'omega', 'history__rod_dual', 'history__rod_kappa', 'history__rod_increment',
-             'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
-             'input_force', 'input_torque')
+             'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized')
+    if not caller:names+=('input_force','input_torque')
     state_device=device if state_device is None else state_device
     states = {name:torch.as_tensor(values[name], device=state_device) for name in names}
+    if caller:
+        from .caller_program_io import time_channels
+        states.update(time_channels(scene,values,state_device))
     if composed:
         for name in ('history__joint_angle_prev','input_joint_target','input_joint_target_rate','input_joint_effort'):
             states[name]=torch.as_tensor(values[name],device=state_device)
@@ -97,7 +138,7 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     if metadata.get('matched_contact_training_schema'):
         from .rigid_contact_memory import history_keys
         for name in history_keys(scene):states['history__'+name]=torch.as_tensor(values['history__'+name],device=state_device)
-    if prescribed:
+    if prescribed and not caller:
         for name in ('input_pin_x','input_pin_q'):
             states[name]=torch.as_tensor(values[name],device=state_device)
         scene.prescribed_body_ids=torch.tensor(metadata['prescribed_body_indices'],device=device,dtype=torch.long)
@@ -114,6 +155,8 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
 
 
 def apply_prescribed_input(scene, state, states, index):
+    if scene.metadata.get('rigid_caller_training_schema'):
+        raise ValueError('Use the causal caller-window step; recorded pin poses are not inputs')
     if scene.metadata.get('finite_rod_training_schema'):
         scene.joint_controls=tuple(states[name][index:index+1] for name in
             ('input_joint_target','input_joint_target_rate','input_joint_effort'))

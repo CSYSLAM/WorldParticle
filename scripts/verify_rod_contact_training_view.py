@@ -65,6 +65,7 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_experiment import select,loss,external_inputs
     from wp_vbd.training_window import transfer_window
+    from wp_vbd.rod_caller_window import enabled as caller_enabled,step as caller_step
     from wp_vbd.gpu_budget import GpuBudget
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
@@ -115,15 +116,19 @@ def main():
             rows=[];history_stress=[];events=[]
             for offset in range(2):
                 phase('hop_begin',index=index,offset=offset)
-                current=apply_prescribed_input(scene,current,states,physical_index+offset)
                 history_stress.append(float(current.history['rod_stress'].detach().abs().max()))
                 events.append(int(states['input_geometry_removal_mask'][physical_index+offset].sum()) if 'input_geometry_removal_mask' in states else 0)
-                query(scene,current,wp)
-                phase('geometry_query_complete',index=index,offset=offset,candidates=len(scene.candidates.owners))
-                if scene.metadata.get('cross_step_contact_history'):
-                    events[-1]=int((scene.candidates.match_index>=0).sum())
-                phase('model_forward_begin',index=index,offset=offset)
-                current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(physical_index+offset,physical_index+offset+1)))
+                if caller_enabled(scene):
+                    current,diagnostic=caller_step(model,scene,current,states,physical_index+offset,wp,
+                        before_model=lambda:phase('caller_geometry_query_complete',index=index,offset=offset,candidates=len(scene.candidates.owners)))
+                else:
+                    current=apply_prescribed_input(scene,current,states,physical_index+offset)
+                    query(scene,current,wp)
+                    phase('geometry_query_complete',index=index,offset=offset,candidates=len(scene.candidates.owners))
+                    if scene.metadata.get('cross_step_contact_history'):
+                        events[-1]=int((scene.candidates.match_index>=0).sum())
+                    phase('model_forward_begin',index=index,offset=offset)
+                    current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(physical_index+offset,physical_index+offset+1)))
                 phase('model_forward_complete',index=index,offset=offset)
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))/2
@@ -187,6 +192,7 @@ def main():
     report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
             'full_backbone':args.full_backbone,'effective_trainable_parameters':sum(value.numel() for value in model.parameters() if value.requires_grad),
             'effective_model_config':configuration,'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
+            'rigid_caller_training_schema':scene.metadata.get('rigid_caller_training_schema'),
             'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
             'full_shared_backbone_gradients_enabled':args.full_backbone,'adam_moments_resident_during_forward_backward':optimizer is not None,
             'host_rod_trajectories':args.host_rod_trajectories,'reference_state_device':str(reference_states['x'].device),
