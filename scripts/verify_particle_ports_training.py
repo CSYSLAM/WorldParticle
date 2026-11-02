@@ -30,6 +30,7 @@ def main():
     parser.add_argument('--reference-commit',default='9da96a1')
     parser.add_argument('--reference-contact-step',action='store_true',help='Also compare the complete contact step against the same immutable source')
     parser.add_argument('--reference-normal-jacobian-only',action='store_true',help='Compare only the self-contact normal Jacobian with the immutable source; retain current geometry and metric policies in both runs')
+    parser.add_argument('--reference-anticipation-metric-only',action='store_true',help='Compare only contact anticipation with the immutable source; retain current port geometry and constitutive metric policies')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--host-self-trajectories',action='store_true')
@@ -37,7 +38,7 @@ def main():
     parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper','dat'),default=['soft_cloth','gift','gripper'])
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
-    if args.reference_normal_jacobian_only and args.reference_contact_step:parser.error('Normal-Jacobian-only comparison cannot also replace the full contact step')
+    if sum((args.reference_normal_jacobian_only,args.reference_anticipation_metric_only,args.reference_contact_step))>1:parser.error('Choose only one specific reference replacement')
     if not 0<=args.floating_point_tolerance<=1e-10:parser.error('Roundoff tolerance must lie in [0,1e-10]')
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -46,6 +47,7 @@ def main():
     from wp_vbd.contact_ports import PointPorts
     from wp_vbd.self_surface_collision import SelfSurfaceContacts
     from wp_vbd import rigid_contact_solver
+    from wp_vbd import surface_contact_anticipation
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.self_contact_data import load_reference as load_self
     from wp_vbd.surface_joint_data import load_reference as load_surface
@@ -69,6 +71,12 @@ def main():
     current_metric=PointPorts.metric_term
     current_relative=PointPorts.relative_jacobian
     current_normal=SelfSurfaceContacts.normal_jacobian
+    current_anticipation=surface_contact_anticipation.metric
+    anticipation_source=None;old_anticipation=None
+    if args.reference_anticipation_metric_only:
+        anticipation_source=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/surface_contact_anticipation.py'],cwd=ROOT,text=True)
+        old_anticipation=ModuleType('wp_vbd._old_contact_anticipation');old_anticipation.__package__='wp_vbd'
+        exec(compile(anticipation_source,'git:'+args.reference_commit+'/surface_contact_anticipation.py','exec'),old_anticipation.__dict__)
     normal_source=None;old_normal=None
     if args.reference_normal_jacobian_only:
         normal_source=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/self_surface_collision.py'],cwd=ROOT,text=True)
@@ -81,17 +89,19 @@ def main():
         return old.PointPorts.metric_term(self,jac,metric)
     @contextmanager
     def reference(enabled):
-        replace_ports=enabled and not args.reference_normal_jacobian_only
+        replace_ports=enabled and not (args.reference_normal_jacobian_only or args.reference_anticipation_metric_only)
         PointPorts.geometry=full_geometry if replace_ports else current_geometry
         PointPorts.metric_term=full_metric if replace_ports else current_metric
         PointPorts.relative_jacobian=old.PointPorts.relative_jacobian if replace_ports else current_relative
         SelfSurfaceContacts.normal_jacobian=old_normal.SelfSurfaceContacts.normal_jacobian if enabled and old_normal is not None else current_normal
+        surface_contact_anticipation.metric=old_anticipation.metric if enabled and old_anticipation is not None else current_anticipation
         rigid_contact_solver.step=old_step.step if enabled and old_step is not None else current_step
         try:yield
         finally:
             PointPorts.geometry=current_geometry;PointPorts.metric_term=current_metric
             PointPorts.relative_jacobian=current_relative
             SelfSurfaceContacts.normal_jacobian=current_normal
+            surface_contact_anticipation.metric=current_anticipation
             rigid_contact_solver.step=current_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     config=dict(stored['config']['model'])
@@ -170,6 +180,7 @@ def main():
                         bound=args.floating_point_tolerance*float(old_grad.abs().max())+(1e-25 if args.floating_point_tolerance else 0.)
                         assert difference<=bound,(label,name,difference,bound)
             mode=('full_self_normal_jacobian_reference' if use_reference else 'direct_particle_normal_jacobian') if args.reference_normal_jacobian_only else ('full_rotation_reference' if use_reference else 'typed_particle_geometry')
+            if args.reference_anticipation_metric_only:mode='full_anticipation_metric_reference' if use_reference else 'compact_frozen_anticipation_metric'
             row={'mode':mode,'seconds':time.perf_counter()-begin,'candidate_rows':contacts}
             if args.device.startswith('cuda'):
                 row.update(observed_process_gpu_mib=budget.observe(force=True),peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),peak_torch_reserved_bytes=torch.cuda.max_memory_reserved())
@@ -188,6 +199,8 @@ def main():
             'reference_commit':args.reference_commit,'reference_geometry_sha256':hashlib.sha256(raw.encode()).hexdigest(),
             'normal_jacobian_only_comparison':args.reference_normal_jacobian_only,
             'reference_normal_jacobian_sha256':None if normal_source is None else hashlib.sha256(normal_source.encode()).hexdigest(),
+            'anticipation_metric_only_comparison':args.reference_anticipation_metric_only,
+            'reference_anticipation_sha256':None if anticipation_source is None else hashlib.sha256(anticipation_source.encode()).hexdigest(),
             'host_self_trajectories':args.host_self_trajectories,
             'complete_contact_step_compared':args.reference_contact_step,
             'reference_contact_step_sha256':None if step_source is None else hashlib.sha256(step_source.encode()).hexdigest(),

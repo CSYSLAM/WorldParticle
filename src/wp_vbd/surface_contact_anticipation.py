@@ -7,6 +7,23 @@ from .data import State
 from .mixed_metric import MetricTerm
 
 
+def _metric_term(candidates, jacobian, weight, *, compact):
+    ids = candidates.owners.clamp_min(0)
+    if not compact:
+        return MetricTerm(ids, jacobian[:, :, None], weight[..., None])
+    if weight.requires_grad or jacobian.requires_grad:
+        raise ValueError('Anticipation compaction requires frozen rows and weights')
+    # Only the solve metric is compacted. All geometry, compliance, forecast
+    # activation and topology tests above this call still use every candidate.
+    selected = torch.where((weight != 0).any(0))[0]
+    cache = getattr(candidates, '_anticipation_metric_selection', None)
+    if cache is None or not torch.equal(cache[0], selected):
+        cache = (selected.detach().clone(), object(), ids[selected])
+        candidates._anticipation_metric_selection = cache
+    selected, topology_key, ids = cache
+    return MetricTerm(ids, jacobian[:, selected, None], weight[:, selected, None], topology_key)
+
+
 @torch.no_grad()
 def metric(scene, state, forecast, base, candidates, result, residual):
     if not len(candidates.owners):
@@ -39,4 +56,6 @@ def metric(scene, state, forecast, base, candidates, result, residual):
     weight = torch.where((current < 0) & (target > 0), weight, 0.)
     valid = (inverse.info == 0).all(-1) & torch.isfinite(weight).all(-1) & torch.isfinite(value).flatten(1).all(-1)
     topology = result['active'] | (weight > 0)
-    return [MetricTerm(ids, jacobian[:, :, None], weight[..., None])], topology, valid
+    term = _metric_term(candidates, jacobian, weight,
+                        compact=bool(getattr(scene, 'compact_frozen_contact_metric', False)))
+    return [term], topology, valid

@@ -18,6 +18,7 @@ def main():
     from wp_vbd.data import State
     from wp_vbd.rigid_contact_system import ContactMetric
     from wp_vbd.protected_response import ProtectedCoarse
+    from wp_vbd.surface_contact_anticipation import _metric_term as anticipation_term
     torch.set_num_threads(1);torch.manual_seed(106)
     dtype=torch.float64;batch=2;n=6
     owners=torch.tensor([[1,2,3,-1],[0,1,2,3],[1,1,2,-1],[2,3,4,5],[0,2,-1,-1],[1,3,4,-1]])
@@ -88,11 +89,50 @@ def main():
         try:ports.metric_term(jac,probe,compact=True)
         except ValueError:rejected.append(label)
         else:raise AssertionError(label)
+    normals=torch.randn(batch,6,3,dtype=dtype)
+    normal_rows=torch.einsum('brc,brsci->brsi',normals,ports.relative_jacobian(jac))
+    weight=torch.rand(batch,6,dtype=dtype)*active
+    candidates=SimpleNamespace(owners=owners)
+    full_anticipated=anticipation_term(candidates,normal_rows,weight,compact=False)
+    compact_anticipated=anticipation_term(candidates,normal_rows,weight,compact=True)
+    assert len(compact_anticipated.ids)==4 and len(candidates.owners)==6
+    assert compact_anticipated.topology_key is anticipation_term(candidates,normal_rows,2*weight,compact=True).topology_key
+    dense_normal=torch.einsum('brc,brci->bri',normals,incidence)
+    dense_anticipated=torch.einsum('bri,br,brj->bij',dense_normal,weight,dense_normal)+torch.eye(n*6,dtype=dtype)
+    dense_anticipated*=flat_mask[None,:,None]*flat_mask[None,None,:]
+    anticipated_metric=ContactMetric(local,[compact_anticipated],dof)
+    actual_anticipated=anticipated_metric(basis).reshape(batch,n*6,n*6)
+    full_anticipated_actual=ContactMetric(local,[full_anticipated],dof)(basis).reshape(batch,n*6,n*6)
+    assert torch.equal(actual_anticipated,full_anticipated_actual)
+    assert torch.allclose(actual_anticipated,dense_anticipated,atol=2e-13,rtol=2e-13)
+    anticipated_diagonal=torch.stack([dense_anticipated[:,6*i:6*i+6,6*i:6*i+6] for i in range(n)],1)
+    assert torch.allclose(anticipated_metric.diagonal,anticipated_diagonal,atol=2e-13,rtol=2e-13)
+    previous=ProtectedCoarse(scene,anticipated_metric,blocks);old_key=scene._protected_topology[0]
+    changed_weight=weight.clone();changed_weight[:,4]=changed_weight[:,0];changed_weight[:,0]=0
+    changed_anticipated=anticipation_term(candidates,normal_rows,changed_weight,compact=True)
+    assert len(changed_anticipated.ids)==4 and changed_anticipated.topology_key is not compact_anticipated.topology_key
+    changed_metric=ContactMetric(local,[changed_anticipated],dof)
+    cached_anticipated=ProtectedCoarse(scene,changed_metric,blocks)
+    assert scene._protected_topology[0]!=old_key
+    fresh_scene=SimpleNamespace(device=x.device,n=n,dof=dof,interaction_entities=[torch.arange(n)],metadata={})
+    fresh_anticipated=ProtectedCoarse(fresh_scene,changed_metric,blocks)
+    assert all(torch.equal(a[1],b[1]) for a,b in zip(cached_anticipated.groups,fresh_anticipated.groups))
+    empty_anticipated=anticipation_term(candidates,normal_rows,weight*0,compact=True)
+    assert empty_anticipated.ids.shape==(0,4) and empty_anticipated.jacobian.shape==(batch,0,1,4,6)
+    for label,j,w in (('differentiable_anticipation_rows',normal_rows.clone().requires_grad_(),weight),
+                      ('differentiable_anticipation_weights',normal_rows,weight.clone().requires_grad_())):
+        try:anticipation_term(candidates,j,w,compact=True)
+        except ValueError:rejected.append(label)
+        else:raise AssertionError(label)
     result={'status':'FROZEN_CONTACT_COMPACTION_DENSE_OPERATOR_AND_CACHE_PASS','device':'cpu',
         'physical_candidate_rows':6,'retained_metric_rows':4,'batch_union_selection_verified':True,
         'repeated_owners_and_nonzero_com_dense_oracle_max_error':dense_error,'full_and_compact_operators_bitexact':True,
         'same_size_changed_incidence_cache_rebuild_matches_fresh_projection':True,
         'protected_basis_metric_orthonormality_verified':True,'zero_metric_empty_term_and_zero_residual_verified':True,
+        'anticipation_batch_union_and_full_operator_bitexact':True,
+        'anticipation_independent_dense_normal_operator_max_error':float((actual_anticipated-dense_anticipated).abs().max()),
+        'anticipation_diagonal_dense_oracle_and_empty_term_verified':True,
+        'anticipation_same_size_changed_incidence_cache_matches_fresh':True,
         'invalid_cases_rejected':rejected,'new_optimizer_updates':0,'new_training_admissions':0,
         'module_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'scope':'Only identically zero frozen solve-metric rows are omitted. Constitutive forces, complete physical candidates, feasibility/merit rows and neural relations remain untouched. Full training windows and GPU budget require separate checks.'}
