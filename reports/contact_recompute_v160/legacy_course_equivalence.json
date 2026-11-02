@@ -1,0 +1,9 @@
+{
+  "status": "NEW_ROD_COURSE_PREPARER_PRESERVES_LEGACY38_MANIFEST_EXACT",
+  "actual": "reports/contact_recompute_v160/legacy_38_manifest.json",
+  "reference": "reports/shared_normal_648_v140/data_manifest.json",
+  "sha256": "85c1c43aefad7a65dbbe831301ccef70bda963fb05e90cbf4ef524ceaec9972d",
+  "reference_sha256": "e10e3c99d5ec649c220d16ddf6c3a5e659d055cd4c8fb48fa104f40f2262ee3b",
+  "new_optimizer_updates": 0,
+  "scope": "All legacy38 dataset rows, comparators, selected704/Adam parent and resource settings are unchanged. No40-course manifest or training claim."
+}

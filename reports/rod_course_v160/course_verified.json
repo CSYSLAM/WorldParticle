@@ -1,0 +1,22 @@
+{
+  "status": "FOUR_CONTACT_ROD_COURSE_AND_PROOF_GUARDS_VERIFIED",
+  "manifest": "reports/shared_normal_648_v161/data_manifest.json",
+  "manifest_sha256": "7109a55e84ace3505dd87eb42dae34057add7c7990b5411f2be4889ebd67e45e",
+  "course_demo_count": 40,
+  "course_dataset_count": 64,
+  "original60_replay_rows_bitexact": true,
+  "all_previous38_development_policies_unchanged": true,
+  "all_four_full648_cuda_preflights_pass_same_effective_model_and_host_storage": true,
+  "invalid_cases_rejected": [
+    "duplicate_proof",
+    "wrong_window",
+    "checkpoint_mismatch",
+    "over_budget",
+    "undeclared_contact_recompute_and_host_storage"
+  ],
+  "selected_parent_updates": 704,
+  "next_uniform_learning_rate": 1e-07,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Prepared course and actual independent runtime proofs only. Pretraining development, changed-weight samples, selected training and native quality remain independent."
+}
