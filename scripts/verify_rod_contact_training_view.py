@@ -81,7 +81,7 @@ def main():
                 optimizer.state[parameter]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(parameter),'exp_avg_sq':torch.zeros_like(parameter)}
     versions={name:value._version for name,value in model.named_parameters()}
     phase('model_and_optimizer_ready')
-    results=[];failure=None
+    results=[];failure=None;failure_traceback=None
     try:
         for index in args.indices:
             phase('window_begin',index=index)
@@ -137,7 +137,11 @@ def main():
                 remaining=(time.perf_counter()-begin)*(1/args.duty_cycle-1)
                 while remaining>0:
                     duration=min(5.,remaining);time.sleep(duration);remaining-=duration
-    except Exception as error:failure=repr(error)
+    except Exception as error:
+        failure=repr(error)
+        if args.trace_phases:
+            import traceback
+            failure_traceback=traceback.format_exc();print(failure_traceback,flush=True)
     unchanged=versions=={name:value._version for name,value in model.named_parameters()}
     if not unchanged and failure is None:failure='Shared parameter versions changed during zero-update checks'
     gpu_report=budget.report()
@@ -162,6 +166,7 @@ def main():
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'scope':'Full authored asset, causal current/past history and actual two-step backpropagation. Row counts are from the already evaluated final constitutive rows. No selected training, complete autonomous task or realtime claim.'}
+    if failure_traceback is not None:report['failure_traceback']=failure_traceback
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')
     if failure:raise SystemExit(failure)
 
