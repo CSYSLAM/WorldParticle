@@ -26,6 +26,7 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
         def step(self,*args,**kwargs):raise RuntimeError('Full VBD is forbidden in inference construction')
 
     class TrackedSolver(original if reference else InferenceOnly):
+        _worldparticle_vbd_original=original
         def __init__(self,*args,**kwargs):
             bound=inspect.signature(original).bind(*args,**kwargs);bound.apply_defaults()
             values={key:value for key,value in bound.arguments.items() if key not in ('model','collision_pipeline')}
@@ -35,8 +36,14 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
             configurations.append((self,values))
     newton.solvers.SolverVBD=TrackedSolver
     replaced=[]
+    solver_bindings=[]
     try:
         module=importlib.import_module('newton.examples.'+identifier)
+        # Some examples import the class directly. Cached example modules
+        # must bind to this invocation's tracker, never a previous closure.
+        for name,value in list(vars(module).items()):
+            if value is original or (isinstance(value,type) and vars(value).get('_worldparticle_vbd_original') is original):
+                solver_bindings.append(name);setattr(module,name,TrackedSolver)
         cls=module.Example
         parser=cls.create_parser() if hasattr(cls,'create_parser') else newton.examples.create_parser()
         args=parser.parse_args(list(arguments))
@@ -61,4 +68,5 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
         return example,configurations,vars(args)
     finally:
         newton.solvers.SolverVBD=original
+        for name in solver_bindings:setattr(module,name,original)
         for name,value in replaced:setattr(cls,name,value)

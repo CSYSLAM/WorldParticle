@@ -55,12 +55,27 @@ def load_reference(path, wp, newton, device='cuda:0'):
     current = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, example.sim_dt, device)
     if current.metadata['solver_configuration'] != metadata['solver_configuration']: raise ValueError('Mixed reference solver configuration changed')
     static = {}
+    derived_roundoff={}
     for name, value in current.values.items():
         recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
-        if not torch.equal(value, recorded): raise ValueError('Mixed derived scene changed: ' + name)
+        if not torch.equal(value, recorded):
+            if name!='tet_volume':raise ValueError('Mixed derived scene changed: ' + name)
+            dm=torch.as_tensor(values['tet_Dm'],device=device,dtype=current.tet_Dm.dtype)
+            if not torch.equal(dm,current.tet_Dm):raise ValueError('Mixed inverse rest geometry changed')
+            from .derived_geometry import certify_tet_volume_roundoff
+            derived_roundoff[name]=certify_tet_volume_roundoff(value,recorded,dm)
         static[name] = recorded
+    canonical_volume=static['tet_volume']
     scene = MixedContactScene(static, metadata)
+    if not torch.equal(scene.tet_volume,canonical_volume):
+        from .derived_geometry import certify_tet_volume_roundoff
+        recorded=canonical_volume
+        derived_roundoff['tet_volume']=certify_tet_volume_roundoff(scene.tet_volume,recorded,scene.tet_Dm)
+        scene.values['tet_volume']=recorded
+        scene.objective_scene.tet_volume=recorded
+        scene.elastic_scene.tet_volume=recorded
     scene.current_device_static_roundoff = roundoff
+    scene.current_device_derived_roundoff=derived_roundoff
     scene.geometry_oracle = MixedCollisionOracle(example.model, scene, wp, newton)
     keys = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized', 'input_pin_x', 'input_force', 'input_torque')
     states = {name: torch.as_tensor(values[name], device=device) for name in keys}

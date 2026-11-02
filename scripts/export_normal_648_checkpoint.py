@@ -1,9 +1,11 @@
-"""Export a terminal selected648-wide trial for existing native viewers."""
+"""Freeze a verified selected648-wide training prefix for native viewers."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
+import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
@@ -15,16 +17,27 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage',default='shared_normal_648_v84')
+    parser.add_argument('--allow-running-selected',action='store_true',help='Freeze an already eligible selected prefix while later training continues')
     args=parser.parse_args()
     import torch
     from wp_vbd.mixed_solver import MixedSolver
     directory=ROOT/'reports'/args.stage;checkpoints=ROOT/'checkpoints'/args.stage
-    report_path=directory/'training.json';report=json.loads(report_path.read_text())
-    if report['status']!='TRAINING_COMPLETED' or report['selected_step']<=0:
-        raise ValueError('A terminal trial with a selected trained prefix is required')
+    report_path=directory/'training.json';report_raw=report_path.read_bytes();report=json.loads(report_raw)
+    permitted=('TRAINING_COMPLETED','RUNNING') if args.allow_running_selected else ('TRAINING_COMPLETED',)
+    if report['status'] not in permitted or report['selected_step']<=0:
+        raise ValueError('An eligible selected trained prefix is required; live export must be explicit')
     manifest_path=directory/'data_manifest.json';manifest=json.loads(manifest_path.read_text())
-    source=checkpoints/'shared_candidate.pt';stored=torch.load(source,weights_only=True,map_location='cpu')
-    assert stored['step']==report['selected_step'] and stored['data_manifest_sha256']==digest(manifest_path)
+    source=checkpoints/'shared_candidate.pt';source_raw=source.read_bytes();source_digest=hashlib.sha256(source_raw).hexdigest()
+    stored=torch.load(io.BytesIO(source_raw),weights_only=True,map_location='cpu');del source_raw
+    stored.pop('optimizer',None)
+    # Producer replaces candidates and reports atomically, in that order.
+    # Bind one complete weight snapshot to an eligible report prefix.
+    for attempt in range(8):
+        if any(row['update']==stored['step'] and row['eligible'] for row in report['validation_history']):break
+        time.sleep(.5);report_raw=report_path.read_bytes();report=json.loads(report_raw)
+    assert report['status'] in permitted
+    assert stored['step']<=report['selected_step'] and stored['data_manifest_sha256']==digest(manifest_path)
+    if not args.allow_running_selected:assert stored['step']==report['selected_step']
     assert any(row['update']==stored['step'] and row['eligible'] for row in report['validation_history'])
     samples=[s for s in report['optimization_samples'] if s['update']<=stored['step']]
     assert len(samples)==stored['step']
@@ -40,17 +53,28 @@ def main():
     model=MixedSolver(config['model']);model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
     assert sum(p.numel() for p in model.protected_response.parameters())==46882811
-    target=checkpoints/'shared_strict.pt'
+    live=report['status']=='RUNNING'
+    suffix=f'_step_{stored["step"]:06d}' if live else ''
+    target=checkpoints/(f'shared{suffix}.pt' if live else 'shared_strict.pt')
     if target.exists():raise FileExistsError('Keep the frozen inference artifact immutable')
+    snapshot=directory/f'training_export{suffix}_snapshot.json'
+    if snapshot.exists():
+        if snapshot.read_bytes()!=report_raw:raise FileExistsError(snapshot)
+    else:snapshot.write_bytes(report_raw)
+    report_digest=hashlib.sha256(report_raw).hexdigest()
+    temporary=target.with_suffix('.tmp')
     torch.save({'architecture':stored['architecture'],'config':config,'model':stored['model'],
                 'step':stored['step'],'sampled_updates':stored['sampled_updates'],
                 'active_weight_optimizer_samples':{**active,'capacity_probe/mixed08':manifest['initial_probe_updates']},
                 'initial_checkpoint_sha256':stored['initial_checkpoint_sha256'],
-                'source_training_report_sha256':digest(report_path),'source_training_checkpoint_sha256':digest(source),
-                'data_manifest_sha256':digest(manifest_path),'trained_official_demos':demos},target)
+                'source_training_report':str(snapshot.relative_to(ROOT)),
+                'source_training_report_sha256':report_digest,'source_training_checkpoint_sha256':source_digest,
+                'data_manifest_sha256':digest(manifest_path),'trained_official_demos':demos},temporary)
+    temporary.replace(target)
     evidence={'status':'SELECTED_648_CHECKPOINT_EXPORTED_FOR_NATIVE_TASK_CHECKS','checkpoint':str(target.relative_to(ROOT)),
               'checkpoint_sha256':digest(target),'source_trial_checkpoint':str(source.relative_to(ROOT)),
-              'source_trial_checkpoint_sha256':digest(source),'source_training_report_sha256':digest(report_path),
+              'source_trial_checkpoint_sha256':source_digest,'source_training_report':str(snapshot.relative_to(ROOT)),
+              'source_training_report_sha256':report_digest,'producer_training_was_running':live,
               'selected_updates':stored['step'],'completed_updates':report['completed_updates'],
               'trained_official_demo_count':len(demos),'trained_official_demos':demos,
               'selected_positive_changed_weight_samples':sum(active.values()),'initial_nonofficial_probe_updates':manifest['initial_probe_updates'],
@@ -59,7 +83,7 @@ def main():
               'resumed_valid_prefix':report.get('resume_evidence'),
               'inference_bytes':target.stat().st_size,'full_vbd_prediction_calls':0,
               'scope':'Selected actual changed-weight training prefix of one648-wide shared model, exported in the existing native-viewer schema. Full native behavior, independent material/topology tests, remaining51 targets and realtime are still required.'}
-    (directory/'inference_checkpoint.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    (directory/f'inference_checkpoint{suffix}.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(json.dumps(evidence,indent=2))
 
 

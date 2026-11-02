@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--demo', default='vbd.example_vbd_soft_rigid_contact')
     parser.add_argument('--checkpoint', type=Path, default=ROOT / 'checkpoints/shared_urdf_contact_v32/shared_coverage.pt')
     parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.,help='Process GPU budget; reserve two GiB outside the Torch allocator')
     parser.add_argument('--frames', type=int, default=300); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--disable-learning', action='store_true')
@@ -52,6 +53,8 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_contact_scene import export_model
     from wp_vbd.mixed_contact_runtime import MixedContactExampleSolver
+    from wp_vbd.gpu_budget import GpuBudget
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
     if args.surface_joints:
         from wp_vbd.surface_joint_scene import export_model
         from wp_vbd.surface_joint_runtime import SurfaceJointExampleSolver
@@ -144,7 +147,7 @@ def main():
         while viewer.is_running() and frames < args.frames:
             try:
                 with scope():
-                    if viewer.should_step(): example.step(); frames += 1
+                    if viewer.should_step(): example.step(); frames += 1; budget.observe()
                     example.render()
                 if frames % 10 == 0: print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}', flush=True)
             except (RuntimeError, ValueError) as error:
@@ -158,7 +161,9 @@ def main():
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     finally: viewer.close()
     samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {}))
+    budget.observe(force=True)
     result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
+    result['gpu_resource_budget']=budget.report()
     label = {'vbd.example_vbd_soft_rigid_contact': 'soft_rigid_train_default',
              'vbd.example_vbd_soft_rigid_mix_contact': 'soft_rigid_mix_train_default',
              'vbd.example_vbd_gripper_soft_triangle': 'gripper_triangle_train_default',

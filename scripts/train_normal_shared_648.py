@@ -44,11 +44,15 @@ def main():
     parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--resume-from',type=Path)
     parser.add_argument('--resume-report',type=Path)
+    parser.add_argument('--extend-from',type=Path,help='Continue a completed selected648 course with the same model/Adam and additional qualified datasets')
+    parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
+    if bool(args.extend_from)!=bool(args.extend_report):parser.error('Extension checkpoint and completed producer report are required together')
+    if args.resume_from and args.extend_from:parser.error('Choose failed-course recovery or completed-course extension')
     directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     import torch
@@ -61,7 +65,7 @@ def main():
     from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
     from wp_vbd.surface_joint_data import load_reference as load_surface
     from wp_vbd.self_contact_data import load_reference as load_self
-    from wp_vbd.mixed_contact_data import apply_pin_input,query as query_mixed
+    from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     if args.device.startswith('cuda'):
@@ -115,9 +119,44 @@ def main():
                          'model_and_optimizer_loaded_strictly':True,'allowed_config_changes':changed,
                          'failed_next_sample_will_be_retried_without_skipping':True}
         del recovered,prior
+    course_offset=0
+    if args.extend_from:
+        prior_raw=args.extend_report.read_bytes();prior=json.loads(prior_raw)
+        recovered_raw=args.extend_from.read_bytes()
+        import io
+        recovered=torch.load(io.BytesIO(recovered_raw),weights_only=True,map_location='cpu')
+        prior_manifest_path=args.extend_report.parent/'data_manifest.json'
+        prior_manifest=json.loads(prior_manifest_path.read_text())
+        assert prior['status']=='TRAINING_COMPLETED'
+        resumed_steps=recovered['step']
+        assert resumed_steps==prior['selected_step']==prior['completed_updates']<args.updates
+        assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
+        assert recovered['model_config']==config and recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
+        assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
+        assert prior_manifest['newton_sha']==manifest['newton_sha']
+        by_id={r['dataset_id']:r for r in rows}
+        assert all(by_id.get(r['dataset_id'])==r for r in prior_manifest['scenes']),'Old replay datasets must remain unchanged'
+        parent=manifest['selected_parent']
+        assert sha(args.extend_from)==parent['checkpoint_sha256'] and sha(args.extend_report)==parent['report_sha256']
+        counts.update(recovered['sampled_updates'])
+        samples=copy.deepcopy(prior['optimization_samples'])
+        assert len(samples)==sum(counts.values())==resumed_steps
+        assert [s['update'] for s in samples]==list(range(1,resumed_steps+1))
+        assert all(sum(s['dataset']==label for s in samples)==count for label,count in counts.items())
+        model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
+        assert all(g['lr']==args.learning_rate and g['eps']==1e-12 for g in optimizer.param_groups)
+        rng.setstate(recovered['rng_state']);course_offset=resumed_steps
+        resume_evidence={'mode':'completed_selected_course_extension','checkpoint':str(args.extend_from),
+                         'checkpoint_sha256':sha(args.extend_from),'report':str(args.extend_report),
+                         'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
+                         'valid_updates_recovered':resumed_steps,'model_and_optimizer_loaded_strictly':True,
+                         'allowed_config_changes':[],'unchanged_replay_datasets':len(prior_manifest['scenes']),
+                         'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
+                         'new_course_selection_requires_all_added_demos':True}
+        del recovered,prior,recovered_raw,prior_raw
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
-            'inherited_selected_official_demos':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
+            'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
             'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -150,7 +189,7 @@ def main():
         assert sha(path)==expected,path
         loader=row['loader']
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
-                      {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self}[loader](path,wp,newton,args.device))
+                      {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         if loader=='self' and args.device=='cpu':
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']='kdtree'
@@ -162,6 +201,7 @@ def main():
         elif loader=='rod':current=apply_rod(scene,current,states,index);query_rod(scene,current,wp)
         elif loader in ('surface','self'):
             set_controls(scene,states,index);current=apply_pin_input(scene,current,states,index);query_mixed(scene,current,wp)
+        elif loader=='mixed':current=apply_pin_input(scene,current,states,index);query_mixed(scene,current,wp)
         else:
             if loader=='joint':set_controls(scene,states,index);current=apply_prescribed_input(scene,current,states,index)
             query_rigid(scene,current,wp)
@@ -205,7 +245,7 @@ def main():
     persist()
     try:
         for update in range(resumed_steps+1,args.updates+1):
-            work_begin=time.perf_counter();row=rows[(update-1)%len(rows)];label=row['dataset_id']
+            work_begin=time.perf_counter();row=rows[(update-course_offset-1)%len(rows)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
             model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
@@ -234,7 +274,7 @@ def main():
             del scene,states,current,objective,d,available,norms,chosen;release()
             if update%10==0:save('last.pt',update)
             idle(time.perf_counter()-work_begin)
-            if update%args.validation_interval==0 or update==args.updates:
+            if (update-course_offset)%args.validation_interval==0 or update==args.updates:
                 metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
                 learned={s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']}
                 covered=set(manifest['current_course_official_demos'])<=learned
@@ -249,7 +289,7 @@ def main():
             demos=sorted({s['demo'] for s in samples if s['update']<=selected and s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']})
             write(directory/'checkpoint.json',{'status':'TRAINED_CANDIDATE_REQUIRES_NATIVE_TASK_CHECKS','checkpoint':str((checkpoints/'shared_candidate.pt').relative_to(ROOT)),
                   'checkpoint_sha256':sha(checkpoints/'shared_candidate.pt'),'selected_updates':selected,'trained_official_demos':demos,'trained_official_demo_count':len(demos),
-                  'active_neural_parameters':46882811,'inherited_selected_official_demos':0,'full_vbd_prediction_calls':0,'scope':'Actual changed-weight optimizer samples in the selected prefix; ordinary-demo development caps passed. Full native quality, remaining targets and realtime are not certified.'})
+                  'active_neural_parameters':46882811,'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'full_vbd_prediction_calls':0,'scope':'Actual changed-weight optimizer samples in the selected prefix; ordinary-demo development caps passed. Full native quality, remaining targets and realtime are not certified.'})
     except Exception as error:
         report['failure']=repr(error);save('interrupted_or_rejected.pt',len(samples));persist('FAILED_WITH_RETAINED_WEIGHTS');raise
 

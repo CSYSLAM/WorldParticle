@@ -26,6 +26,7 @@ def main():
     p.add_argument('--pitch',type=float,help='Lead-screw pitch in m/revolution for basic_mimic_joint')
     p.add_argument('--trajectory-output',type=Path,help='Headless diagnostic: save current native poses once per frame for offline behavior comparison')
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0')
+    p.add_argument('--gpu-memory-gib',type=float,default=12.,help='Process GPU budget; reserve two GiB outside the Torch allocator')
     p.add_argument('--eager',action='store_true',help='Run the same learned physical step without CUDA graph capture')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
@@ -63,7 +64,10 @@ def main():
     from wp_vbd.official_inference import LearnedExampleSolver
     from wp_vbd.mixed_state import tensor_scene,initial_state
     from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.gpu_budget import GpuBudget
+    implementation['gpu_budget.py']=hashlib.sha256((ROOT/'src/wp_vbd/gpu_budget.py').read_bytes()).hexdigest()
     torch.set_num_threads(2);torch.use_deterministic_algorithms(True)
+    budget=GpuBudget(a.device,a.gpu_memory_gib)
     if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
     checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True,map_location=a.device);model=MixedSolver(stored['config']['model']).to(a.device).eval();model.load_state_dict(stored['model'])
     if a.demo in RIGID_BACKENDS and not model.config.get('shared_hierarchy'):p.error('The rigid contact/joint research backend requires a shared hierarchy checkpoint (v20 or newer)')
@@ -268,6 +272,7 @@ def main():
                         example.step()
                         if (a.test_final or a.demo=='basic.example_basic_conveyor_forces') and hasattr(example,'test_post_step'):example.test_post_step()
                     frames+=1
+                    budget.observe()
                     record_frame()
                     if a.headless and frames%60==0:print(f'progress {a.demo}: {frames} frames, {solver.steps} physical substeps, t={example.sim_time:.3f}s',flush=True)
                 except (RuntimeError,ValueError) as error:
@@ -297,7 +302,9 @@ def main():
             a.screenshot.parent.mkdir(parents=True,exist_ok=True)
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(a.screenshot)
     finally:viewer.close()
+    budget.observe(force=True)
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
+    report['gpu_resource_budget']=budget.report()
     if a.trajectory_output:
         a.trajectory_output.parent.mkdir(parents=True,exist_ok=True)
         np.savez_compressed(a.trajectory_output,physical_substep=np.asarray([r[0] for r in trajectory]),particle_x=np.stack([r[1] for r in trajectory]),body_pose=np.stack([r[2] for r in trajectory]),metadata=np.asarray(json.dumps({'demo':a.demo,'checkpoint_sha256':report['checkpoint_sha256'],'dt':example.sim_dt,'body_position_representation':'native_body_origin','purpose':'Offline behavior diagnostics; poses only, no complete restart history'})))
