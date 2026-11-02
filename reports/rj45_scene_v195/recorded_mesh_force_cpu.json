@@ -1,0 +1,74 @@
+{
+  "status": "REQUESTED_MESH_NORMAL_FORCE_LOAD_NOT_EXERCISED",
+  "cases": [
+    {
+      "physical_sequence": 0,
+      "recorded_rigid_rows": 167,
+      "mesh_witness_rows": 21,
+      "positive_depth_mesh_rows": 0,
+      "positive_mesh_normal_load_rows": 0,
+      "maximum_force_torque_difference": 0.0,
+      "maximum_self_metric_difference": 0.0,
+      "maximum_recorded_depth": -0.004999999422580004,
+      "maximum_evaluated_depth": -0.004999999422580004,
+      "maximum_recorded_normal_support": 514825.0,
+      "all_authored_mesh_pair_friction_zero": true
+    },
+    {
+      "physical_sequence": 240,
+      "recorded_rigid_rows": 182,
+      "mesh_witness_rows": 21,
+      "positive_depth_mesh_rows": 0,
+      "positive_mesh_normal_load_rows": 0,
+      "maximum_force_torque_difference": 0.0,
+      "maximum_self_metric_difference": 0.0,
+      "maximum_recorded_depth": -0.004999999422580004,
+      "maximum_evaluated_depth": -0.004999999422580004,
+      "maximum_recorded_normal_support": 514825.0,
+      "all_authored_mesh_pair_friction_zero": true
+    },
+    {
+      "physical_sequence": 480,
+      "recorded_rigid_rows": 183,
+      "mesh_witness_rows": 21,
+      "positive_depth_mesh_rows": 0,
+      "positive_mesh_normal_load_rows": 0,
+      "maximum_force_torque_difference": 0.0,
+      "maximum_self_metric_difference": 0.0,
+      "maximum_recorded_depth": -0.004999999422580004,
+      "maximum_evaluated_depth": -0.004999999422580004,
+      "maximum_recorded_normal_support": 514825.0,
+      "all_authored_mesh_pair_friction_zero": true
+    },
+    {
+      "physical_sequence": 719,
+      "recorded_rigid_rows": 183,
+      "mesh_witness_rows": 21,
+      "positive_depth_mesh_rows": 0,
+      "positive_mesh_normal_load_rows": 0,
+      "maximum_force_torque_difference": 0.0,
+      "maximum_self_metric_difference": 0.0,
+      "maximum_recorded_depth": -0.004999999422580004,
+      "maximum_evaluated_depth": -0.004999999422580004,
+      "maximum_recorded_normal_support": 514825.0,
+      "all_authored_mesh_pair_friction_zero": true
+    }
+  ],
+  "explicit_isolated_inward_pair_probe": false,
+  "positive_mesh_normal_load_exercised": false,
+  "native_reference_function": "newton._src.solvers.vbd.rigid_vbd_kernels.evaluate_rigid_contact_from_collision",
+  "conditioning": "Recorded per-step support rho; cold history dual/C0 and zero mesh mu as authored.",
+  "forbidden_operation_counts": {
+    "construct": 0,
+    "step": 0,
+    "sdf_build": 0,
+    "model_finalize": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "static_sha256": "7ad747f8eee763ae33276f8b33396636302c46d9443b2129cf94b96f17cb43c9",
+  "all_read_tape_chunk_hashes_verified": true,
+  "script_sha256": "d8e68905c5ecd937546985af6bd89e5cf33e9d81fc0f35ea1287cabc0f2d635e",
+  "scope": "Actual recorded mesh witnesses/materials and source pure force law only; any explicit pair translations are isolated operator probes, not authored scene evidence. Before-contact snapshots and after-setup supports are verification inputs, not model inference inputs or training admission. No independent SDF/query completeness, new state/history step, frictional-mesh scenario, quality or realtime claim."
+}

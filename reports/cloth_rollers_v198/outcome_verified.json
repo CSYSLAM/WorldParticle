@@ -1,0 +1,20 @@
+{
+  "status": "BOUNDED_FORWARD_GATHERS_STILL_RETAIN_BACKWARD_SOURCE_FEATURES_AND_OOM",
+  "failed_window_index": 700,
+  "both_forward_hops_accepted": true,
+  "failed_requested_allocation_mib": 22,
+  "failed_torch_allocated_gib": 9.87,
+  "failed_reserved_unused_mib": 122.67,
+  "completed_full_backbone_cases": [],
+  "unexecuted_windows": [
+    4,
+    0,
+    1400,
+    3000
+  ],
+  "child_exit_code": 1,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Same frozen source/full648/original5824/policy as prepared plan. Chunking source gathers did not prevent autograd retaining every gathered feature. New sparse-transpose VJP requires component and full-window validation; no course admission."
+}

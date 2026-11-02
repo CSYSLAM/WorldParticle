@@ -225,13 +225,7 @@ def merge_group(value, sizes, rounds):
     return value,sizes
 
 
-def relation_members(h,slots,row_count,*,chunk_rows=0):
-    """Accumulate the same ordered slot sums with bounded gather temporaries.
-
-    Each slot names each relation row at most once. In-place additions are
-    completed before the result is used, so their VJP does not need previous
-    member values. The default retains the original dense execution path.
-    """
+def _relation_member_values(h,slots,row_count,chunk_rows):
     members=h.new_zeros(len(h),row_count,h.shape[-1])
     for rows,ids in slots:
         if chunk_rows and len(rows):
@@ -240,6 +234,51 @@ def relation_members(h,slots,row_count,*,chunk_rows=0):
                 members.index_add_(1,selected,h[:,ids[begin:begin+chunk_rows]])
         else:members=members.index_add(1,rows,h[:,ids])
     return members
+
+
+class _BoundedRelationMembers(torch.autograd.Function):
+    """A sparse linear map needs its indices, not gathered feature values."""
+    @staticmethod
+    def forward(ctx,h,slots,row_count,chunk_rows,dense_forward):
+        ctx.input_shape=tuple(h.shape);ctx.chunk_rows=chunk_rows
+        ctx.save_for_backward(*(value for slot in slots for value in slot))
+        return _relation_member_values(h,slots,row_count,0 if dense_forward else chunk_rows)
+
+    @staticmethod
+    def backward(ctx,gradient):
+        result=gradient.new_zeros(ctx.input_shape)
+        positions=ctx.saved_tensors
+        slots=tuple(zip(positions[::2],positions[1::2]))
+        # Reverse the original ordered accumulation. Repeated node IDs use
+        # its sparse transpose; every feature/slot participates exactly once.
+        for rows,ids in reversed(slots):
+            starts=tuple(range(0,len(rows),ctx.chunk_rows)) or (0,)
+            for begin in reversed(starts):
+                selected=rows[begin:begin+ctx.chunk_rows]
+                result.index_add_(1,ids[begin:begin+ctx.chunk_rows],gradient[:,selected])
+        return result,None,None,None,None
+
+
+def relation_members(h,slots,row_count,*,chunk_rows=0):
+    """Keep original ordered slot sums and an exact sparse-transpose VJP.
+
+    Positive bounds limit both forward and backward gather temporaries. Only
+    incidence indices are saved; no full gathered feature copies survive.
+    The default retains the original dense autograd execution path.
+    """
+    if chunk_rows:return _BoundedRelationMembers.apply(h,slots,row_count,chunk_rows,False)
+    return _relation_member_values(h,slots,row_count,0)
+
+
+def relation_messages(row,slots,node_count,active,*,chunk_rows):
+    """Original per-slot message reductions; retain only incidence indices.
+
+    Forward keeps whole-slot index_add order for repeated destination nodes.
+    The sparse-transpose backward limits its gathers by the same row bound.
+    """
+    masked=torch.where(active[...,None].bool(),row,0.)
+    positions=tuple((ids,rows) for rows,ids in slots)
+    return _BoundedRelationMembers.apply(masked,positions,node_count,chunk_rows,True)
 
 
 class HeterogeneousBackbone(nn.Module):
@@ -292,10 +331,14 @@ class HeterogeneousBackbone(nn.Module):
         row=row+self.relation_members(members/member_count.clamp_min(1)[None])
         row=self.relation_condition(row,torch.cat((material,material_mask),-1))
         degree=h.new_zeros(len(h),graph.n,1);message=torch.zeros_like(h)
+        bounded_messages=bool(self.relation_condition.checkpoint_rows)
+        if bounded_messages:
+            message=relation_messages(row,layout.slots,graph.n,active,
+                                      chunk_rows=self.relation_condition.checkpoint_rows)
         condition=h.new_zeros(len(h),graph.n,18)
         for rows,ids in layout.slots:
             keep=active[:,rows,None].to(h.dtype)
-            message=message.index_add(1,ids,torch.where(keep.bool(),row[:,rows],0.))
+            if not bounded_messages:message=message.index_add(1,ids,torch.where(keep.bool(),row[:,rows],0.))
             degree=degree.index_add(1,ids,keep)
             condition=condition.index_add(1,ids,torch.where(keep.bool(),torch.cat((material[:,rows],material_mask[:,rows]),-1),0.))
         bypass=message/degree.clamp_min(1)
