@@ -1,0 +1,17 @@
+{
+  "status": "BOUNDED_FULL_PILE_MEMORY_FAILURE_PRESERVED",
+  "worker": "/home/oem/code/worldparticle/.local/validation_pile_metric_v151",
+  "worker_commit": "ed37aaa",
+  "child_pid": 1572173,
+  "child_exit_code": 1,
+  "profile_sha256": "6a84870d9ef8775a0d4a0bc334ec6065272209d6d9417ed611e3b45110516c16",
+  "log_sha256": "c3ca618aadeed303c7e686cbbee74c5d2a1e051488b07313476197b6a71e06de",
+  "sampled_peak_rss_gib": 17.953022003173828,
+  "failure_site": "rigid_contact_rows.evaluate: self_metric block matrix product during updated row evaluation",
+  "failed_allocation_bytes": 114922944,
+  "secondary_failure": "Verifier tried to hash the 1.99 GiB compressed data with read_bytes while allocation-limited; MemoryError prevented final verification JSON. Log and parent profile remain complete. Streamed hashing is now verified against qualified data digest.",
+  "full_pile_cpu_backprop_pass": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Original complete4000-body asset and399038 candidates at window300. Unchanged648 model/Adam,24GiB RSS interrupt and36GiB virtual bound. This does not establish a lower end-to-end memory peak or CUDA admission."
+}

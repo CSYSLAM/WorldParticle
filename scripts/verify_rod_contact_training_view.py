@@ -13,6 +13,14 @@ sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 
 
+def file_sha256(path):
+    # A qualified full authored trajectory can exceed 2 GB. Provenance must
+    # still be reportable after an allocation failure, without reading it
+    # into another contiguous bytes object.
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, required=True);parser.add_argument('--report', type=Path, required=True)
@@ -161,7 +169,7 @@ def main():
             'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
                                              **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
             'explicit_geometry_removal_contract':args.bundle_release_events,'Dahl_history_features':args.dahl_history_features,
-            'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+            'data_sha256':file_sha256(args.data),'checkpoint_sha256':file_sha256(checkpoint),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'implementation_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

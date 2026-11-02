@@ -1,0 +1,162 @@
+{
+  "status": "EXISTING_NATIVE_FINAL_ACCEPTED_HISTORY_CONFIRMED",
+  "archive": "reports/rod_joint_v143/native_full960_cpu.npz",
+  "sha256": "55b78524fcc90d6d6ac87796c6efa33f5c0bb30c697f76af7a078d0f42c0f443",
+  "saved_final_fields": {
+    "final_accepted_body_pose_float64": {
+      "shape": [
+        115,
+        7
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_dual": {
+      "shape": [
+        1,
+        105,
+        6
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_kappa": {
+      "shape": [
+        1,
+        105,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_increment": {
+      "shape": [
+        1,
+        105,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_stress": {
+      "shape": [
+        1,
+        105,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_previous_x": {
+      "shape": [
+        1,
+        116,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_previous_q": {
+      "shape": [
+        1,
+        116,
+        4
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_initialized": {
+      "shape": [
+        1
+      ],
+      "dtype": "bool"
+    },
+    "final_history__joint_angle_prev": {
+      "shape": [
+        1,
+        9
+      ],
+      "dtype": "float64"
+    },
+    "final_history__contact_match_keys": {
+      "shape": [
+        1,
+        1217
+      ],
+      "dtype": "int64"
+    },
+    "final_history__contact_match_positions": {
+      "shape": [
+        1,
+        1217,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "final_history__contact_match_normals": {
+      "shape": [
+        1,
+        1217,
+        3
+      ],
+      "dtype": "float32"
+    },
+    "final_history__contact_match_count": {
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "int32"
+    },
+    "final_history__contact_match_frame": {
+      "shape": [
+        1,
+        2
+      ],
+      "dtype": "int32"
+    },
+    "final_history__contact_query_generation": {
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "int32"
+    },
+    "final_history__contact_dual": {
+      "shape": [
+        1,
+        1217,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__contact_normal": {
+      "shape": [
+        1,
+        1217,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_native_v": {
+      "shape": [
+        1,
+        116,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_history__rod_native_omega": {
+      "shape": [
+        1,
+        116,
+        3
+      ],
+      "dtype": "float64"
+    },
+    "final_accepted_body_velocity_float64": {
+      "shape": [
+        115,
+        6
+      ],
+      "dtype": "float64"
+    }
+  },
+  "correction": "The runner already saved final accepted float64 pose/velocity and full rod/contact/winding history. Earlier progress prose saying only pose/velocity was saved was inaccurate. The original failure result remains unchanged.",
+  "remaining_missing_input": "Exact rejected-call controls, external wrench, freshly prescribed native pose and controller clock are not explicit archive fields; verify reconstruction from authored controller before an exact replay claim.",
+  "new_optimizer_updates": 0,
+  "scope": "Inventory of existing failure evidence, not a dynamics replay or a task pass."
+}
