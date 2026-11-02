@@ -51,6 +51,7 @@ def main():
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
+    parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
@@ -78,7 +79,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
-    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS,selected_parent_record
+    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS,RUNTIME_MIGRATION_KEYS,selected_parent_record
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -92,6 +93,7 @@ def main():
     if args.checkpoint_neural_encoder:config['neural_encoder_checkpointing']=True
     if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
     if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
+    if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
@@ -145,7 +147,7 @@ def main():
         assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
         runtime_overrides=manifest.get('model_configuration_overrides',{})
-        assert all(k in PHYSICAL_KEYS and v is True for k,v in runtime_overrides.items())
+        assert all(k in RUNTIME_MIGRATION_KEYS and v is True for k,v in runtime_overrides.items())
         assert config=={**recovered['model_config'],**runtime_overrides}
         assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
@@ -205,7 +207,7 @@ def main():
                                              'old32_checkpoint_sha256':sha(baseline_path)},
             'resume_evidence':resume_evidence,'resumed_valid_updates':resumed_steps,
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
-            'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Ordinary-demo first course; all51 targets remain. Development is not held-out material/topology or complete native acceptance.'}
+            'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Current pure-VBD target is42; nine external-solver demos are excluded by user scope. Development is not held-out material/topology or complete native acceptance.'}
     def persist(status=None):
         report.update(completed_updates=len(samples),current_trial_optimizer_updates=len(samples)-resumed_steps,selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
         if status:report['status']=status
@@ -234,9 +236,13 @@ def main():
                       load_self(path,wp,newton,args.device,state_device='cpu') if loader=='self' and args.host_self_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
-        if loader=='self' and self_query!='chunked':
+        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None):
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']=self_query
+            if row.get('self_contact_max_rows') is not None:
+                capacity=row['self_contact_max_rows']
+                if type(capacity) is not int or capacity<=0:raise ValueError('Positive complete self-contact capacity required')
+                scene.metadata['self_contact_max_rows']=capacity
             scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
         return scene,states
     def advance(network,row,scene,states,current,index):

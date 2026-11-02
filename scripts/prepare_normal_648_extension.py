@@ -21,22 +21,27 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal'),default='mixed')
+    parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
     parser.add_argument('--elastic-prestress-metric',action='store_true',help='Explicitly migrate the elastic metric; requires matching effective-runtime proofs and unchanged inherited development caps')
+    parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
-    evidence=json.loads((parent/'inference_checkpoint.json').read_text())
+    export_path=args.selected_export if args.selected_export else parent/'inference_checkpoint.json'
+    evidence=json.loads(export_path.read_text())
     producer=json.loads((parent/'training.json').read_text())
-    from wp_vbd.development_baseline import extend_policies
+    from wp_vbd.development_baseline import extend_policies,selected_parent_record
+    selected_parent_record(producer)
     expected_config=copy.deepcopy(producer['config'])
     if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
     if args.elastic_prestress_metric:expected_config['elastic_prestress_metric']=True
+    if args.compact_frozen_contact_metric:expected_config['compact_frozen_contact_metric']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
     proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
-    assert producer['status']=='TRAINING_COMPLETED' and producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
+    assert producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
     assert digest(parent/'training.json')==evidence['source_training_report_sha256']
     trial=ROOT/evidence['source_trial_checkpoint']
     assert digest(trial)==evidence['source_trial_checkpoint_sha256']
@@ -51,15 +56,18 @@ def main():
                         'cloth_hanging_self_train_default':('self','hanging_full_backbone_cuda.json')},
         'coupled_normal':{'rigid_soft_train_default':('mixed','rigid_soft_full_backbone_cuda.json'),
                           'soft_cloth_train_default':('self','soft_cloth_full_backbone_cuda.json')},
-        'gift_normal':{'softbody_gift_train_default':('self','gift_full_backbone_cuda.json')}}
+        'gift_normal':{'softbody_gift_train_default':('self','gift_full_backbone_cuda.json')},
+        'dat_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json')}}
     pairs=courses[args.course]
-    if args.course in ('coupled_normal','gift_normal'):
+    if args.course in ('coupled_normal','gift_normal','dat_normal'):
         specifications=(('rigid_soft_train_default','rigid_soft_v72','MIXED_TEACHER_DATA_ADMITTED',
                          [800,900],[1100]),
                         ('soft_cloth_train_default','soft_cloth_v66','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
                          [400,800],[1600])) if args.course=='coupled_normal' else (
                         ('softbody_gift_train_default','softbody_gift_v93','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [1500,1800,2100],[3000]),)
+                         [1500,1800,2100],[3000]),) if args.course=='gift_normal' else (
+                        ('dat_rigid_soft_train_default','rigid_soft_self_v94','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [100,300,600],[1000]),)
         for label,stage,status,starts,validation in specifications:
             qualification_path=ROOT/'reports'/stage/'data_qualification.json'
             qualification=json.loads(qualification_path.read_text())
@@ -72,13 +80,14 @@ def main():
                          'qualified_train_starts':starts,'validation_starts':validation,
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
                          'data_qualification_sha256':digest(qualification_path)})
+            if args.course=='dat_normal':full[-1]['self_contact_max_rows']=1000000
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
         proof_path=proof_directory/filename;proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course=='gift_normal':
+        if runtime_overrides or args.course in ('gift_normal','dat_normal'):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
@@ -93,15 +102,18 @@ def main():
             assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
         assert proof['new_optimizer_updates']==0 and proof['full_vbd_prediction_calls']==0
         assert proof['gpu_resource_budget']['observed_process_max_mib']<=12*1024
-        if args.course in ('coupled_normal','gift_normal'):
+        if args.course in ('coupled_normal','gift_normal','dat_normal'):
             cases=proof['results'] if loader=='mixed' else proof['cases']
             assert sorted(r['index'] for r in cases)==sorted(row['qualified_train_starts']+row['validation_starts'])
             assert proof['effective_trainable_parameters']==46882811 and proof['adam_moments_resident_during_forward_backward']
             if loader=='mixed':assert proof['host_mixed_trajectories']
             else:
                 assert proof['broad_phase']=='kdtree'
-                assert all(r['active_soft_cloth_self_rows']>0 and all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
-                if args.course=='gift_normal':
+                assert all(all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
+                if args.course=='dat_normal':
+                    assert all(r['active_dynamic_particle_body_rows']>0 and all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
+                else:assert all(r['active_soft_cloth_self_rows']>0 for r in cases)
+                if args.course in ('gift_normal','dat_normal'):
                     assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
                     if expected_config.get('contact_metric_ray_step'):
                         assert all(len(r['contact_metric_ray_scales'])==2 and all(len(step)==4 for step in r['contact_metric_ray_scales']) for r in cases)
@@ -133,7 +145,7 @@ def main():
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),
                                      'inference_checkpoint_sha256':evidence['checkpoint_sha256'],'selected_updates':evidence['selected_updates']},
                     new_dataset_preflight_sha256=proofs,
-                    scope=f'Continue the same selected648-wide model and Adam state with {len(pairs)} qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. All51 targets and full native quality/realtime remain required.')
+                    scope=f'Continue the same selected648-wide model and Adam state with {len(pairs)} qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. Current pure-VBD target42 and full native quality/realtime remain required.')
     manifest['source_manifests_sha256'][str((parent/'data_manifest.json').relative_to(ROOT))]=digest(parent/'data_manifest.json')
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')

@@ -1,5 +1,6 @@
 """Verify actual loaded contact windows before optimizer admission."""
 import argparse
+import gc
 import hashlib
 import json
 import os
@@ -110,6 +111,7 @@ def main():
         current = select(states, slice(physical_index, physical_index+1))
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
+        active_dynamic_particle_body=0
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
@@ -142,6 +144,7 @@ def main():
                 raise AssertionError(failure)
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
+            active_dynamic_particle_body=max(active_dynamic_particle_body,diagnostic.get('active_dynamic_particle_body_rows',0))
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
             for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
             ray_scales.append(diagnostic.get('contact_metric_ray_scales',[]))
@@ -183,6 +186,7 @@ def main():
         results.append({'index': index, 'two_hop_loss': float(objective.detach()),
                         'loss_scale':loss_scale,'requested_contact_family':args.contact_family,
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
+                        'active_dynamic_particle_body_rows':active_dynamic_particle_body,
                         'active_soft_cloth_self_rows':active_soft_cloth,
                         'minimum_geometric_proposal_scale':minimum_geometry_scale,
                         'contact_metric_ray_scales':ray_scales,
@@ -197,6 +201,10 @@ def main():
         print(json.dumps(results[-1]),flush=True)
         del current,predicted,target,objective,diagnostic,gradients
         model.zero_grad(set_to_none=True)
+        # Non-reentrant encoder checkpoints can leave Python reference cycles
+        # after backward. Match the production trainer's per-window release;
+        # empty_cache alone cannot release still-referenced CUDA tensors.
+        gc.collect()
         if args.device.startswith('cuda'):torch.cuda.empty_cache()
     result = {'status': 'PASS', 'device': args.device, 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
