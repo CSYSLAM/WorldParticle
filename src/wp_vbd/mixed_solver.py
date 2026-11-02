@@ -175,6 +175,10 @@ class MixedSolver(nn.Module):
             from .constitutive_coarse import ConstitutiveCoarseGain
             self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32),scope=config.get('constitutive_coarse_scope','all'))
             self.architecture_id='shared_constitutive_v21'
+        if self.protected_response is not None:
+            self.protected_response.compact_relations=bool(config.get('compact_neural_relations',False))
+            if hasattr(self.protected_response,'hierarchy'):
+                self.protected_response.hierarchy.compact_relations=self.protected_response.compact_relations
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):

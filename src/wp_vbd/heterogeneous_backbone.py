@@ -220,6 +220,12 @@ class HeterogeneousBackbone(nn.Module):
             if len(ids):h=h.index_copy(1,ids,tokenizer(node_features[:,ids]))
         if plan.topology_owner!=id(graph) or plan.generation!=int(getattr(graph,'topology_generation',0)):raise ValueError('Stale interaction graph plan')
         layout=graph.layout
+        if getattr(self,'compact_relations',False):
+            from .neural_relations import active_layout
+            layout,selected=active_layout(layout,active)
+            relation_features=relation_features[:,selected]
+            material=material[:,selected];material_mask=material_mask[:,selected]
+            active=active[:,selected]
         relation_features=torch.where(active[...,None].bool(),relation_features,0.)
         material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
         material_mask=torch.where(active[...,None].bool(),material_mask,0.)

@@ -21,8 +21,12 @@ def main():
     parser.add_argument('--self-max-rows',type=int)
     parser.add_argument('--retain-self-iterate',action='store_true')
     parser.add_argument('--self-geometric-step',action='store_true')
+    parser.add_argument('--compact-neural-relations',action='store_true')
+    parser.add_argument('--train-shared-backbone',action='store_true')
+    parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
+    if args.train_shared_backbone and args.typed_self_learning:parser.error('Full backbone training includes all relation rows; typed-only masking is a separate policy')
     if args.report.exists():
         raise FileExistsError(args.report)
     import torch
@@ -53,15 +57,19 @@ def main():
     newton.solvers.SolverVBD.step = forbidden
     checkpoint = args.checkpoint
     stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
-    config={**stored['config']['model'],'particle_self_contact_v58':True}
+    config={**(stored['config']['model'] if 'config' in stored else stored['model_config']),'particle_self_contact_v58':True}
     if args.retain_self_iterate:config['self_retain_accepted_primal_iterate']=True
     if args.self_geometric_step:config['self_geometric_step_cap']=True
+    if args.compact_neural_relations:config['compact_neural_relations']=True
     model = MixedSolver(config).eval()
     model.load_state_dict(stored['model'])
-    _,effective_parameters=configure_parameters(model,typed_self=args.typed_self_learning)
+    if args.train_shared_backbone:
+        for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
+        effective_parameters=sum(p.numel() for p in model.parameters() if p.requires_grad)
+    else:_,effective_parameters=configure_parameters(model,typed_self=args.typed_self_learning)
     results = []
     for index in args.indices:
-        if not 0<=index<len(states['x'])-2:raise ValueError('Two complete physical prediction steps required')
+        if not 0<=index<len(states['x'])-args.horizon:raise ValueError('Complete physical prediction horizon required')
         model.zero_grad(set_to_none=True)
         current = select(states, slice(index, index+1))
         objective = current.x.new_zeros(())
@@ -69,7 +77,7 @@ def main():
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
-        for offset in range(2):
+        for offset in range(args.horizon):
             step = index+offset
             set_controls(scene, states, step)
             pins=scene.fixed_particle_ids
@@ -89,7 +97,7 @@ def main():
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
-            objective = objective+loss(scene, predicted, target)/2
+            objective = objective+loss(scene, predicted, target)/args.horizon
             current = predicted
         objective.backward()
         gradients = [p.grad for p in model.parameters() if p.requires_grad and p.grad is not None]
@@ -99,6 +107,11 @@ def main():
         assert active_ground>0 if args.contact_family=='particle_shape' else all(value>0 for value in active_self.values())
         if args.contact_family=='soft_cloth':assert active_soft_cloth>0
         typed_gradients={}
+        backbone_gradients={}
+        if args.train_shared_backbone:
+            for prefix in ('hierarchy.encoder','hierarchy.decoder','hierarchy.material'):
+                backbone_gradients[prefix]=sum(float(p.grad.norm()) for name,p in model.protected_response.named_parameters() if name.startswith(prefix) and p.grad is not None)
+            assert all(value>0 for value in backbone_gradients.values()),backbone_gradients
         if args.typed_self_learning:
             parameter=dict(model.named_parameters())[EMBEDDING]
             typed_gradients={str(k):float(parameter.grad[k].norm()) for k in (9,10)}
@@ -109,7 +122,8 @@ def main():
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
                         'active_soft_cloth_self_rows':active_soft_cloth,
                         'minimum_geometric_proposal_scale':minimum_geometry_scale,
-                        'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': True,'maximum_prescribed_pin_motion_m':pin_motion,
+                        'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': args.horizon==2,'all_requested_steps_accepted':True,'prediction_horizon':args.horizon,'maximum_prescribed_pin_motion_m':pin_motion,
+                        'backbone_gradient_norms':backbone_gradients,
                         'self_relation_embedding_gradient_norms':typed_gradients})
         print(json.dumps(results[-1]),flush=True)
     result = {'status': 'PASS', 'device': 'cpu', 'demo': scene.metadata['official_demo'],
@@ -119,6 +133,8 @@ def main():
               'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,
+              'full_shared_backbone_gradients_enabled':args.train_shared_backbone,
+              'compact_neural_relations':args.compact_neural_relations,
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'scope': 'Actual source-state two-hop contact windows with finite nonzero shared-head gradients before optimization. Self loads and optional typed gradients are separate from ground contact. No optimizer update, complete rollout or selected admission claim.'}

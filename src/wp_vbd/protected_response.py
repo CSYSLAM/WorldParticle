@@ -209,6 +209,10 @@ class InvariantPortResponse(nn.Module):
 
     def encode(self, scene, state, physical, baseline, relation, dt):
         layout = scene.layout
+        if getattr(self,'compact_relations',False):
+            from .neural_relations import active_layout
+            layout,selected=active_layout(layout,relation[...,27])
+            relation=relation[:,selected]
         position = centers(scene, state)
         batch = len(position)
         mobile = scene.movable
