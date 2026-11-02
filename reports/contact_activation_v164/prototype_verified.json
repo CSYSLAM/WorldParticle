@@ -1,0 +1,23 @@
+{
+  "status": "NORMAL_ACTIVATION_BOUND_MATH_AND_EXACT_FAILURE_CANDIDATE_PROBE_VERIFIED",
+  "independent_paths": "reports/contact_activation_v163/independent_paths_cpu.json",
+  "independent_paths_sha256": "6e7fd643a72eaeb1c1db8a179d4c3d36d0659d5b4491ca94674693083acd00d1",
+  "exact_failure_probe": "reports/contact_activation_v164/slide_bound_probe_cpu.json",
+  "exact_failure_probe_sha256": "2ee7963ed953ccf076ee347b9938c7a982b043ebdc0b6d97988354fbf253c4ec",
+  "module_sha256": "c5fe64d02a400b48b6f38056d1799ec4fddfb473e6282b00d4e2bdd806b2b6b2",
+  "independent_sampled_path_states": 198144,
+  "four_rejected_correction_directions_have_valid_scaled_candidate_under_original_tolerance": true,
+  "probe_scales": [
+    0.017742997423285892,
+    0.0177364412480404,
+    0.017733187006869315,
+    0.017735118183219448
+  ],
+  "original_actual_call_still_reproduces_failure_exactly": true,
+  "model_integration_enabled": false,
+  "new_neural_parameters": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "remaining": "Implement the cap on prospective interaction groups for correction rounds only, preserving the already accepted warm predictor. Recheck numerical units, gradient policy, disconnection, restart/rollback, unchanged development caps and full native slide duration before any promotion.",
+  "scope": "One-component113-mobile-body diagnostic and independent normal-path bound. No full-step fix, universal convergence, active-friction/material bound, selected training or native task pass."
+}

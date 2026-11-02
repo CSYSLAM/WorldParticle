@@ -3,6 +3,7 @@ import argparse
 import functools
 import hashlib
 import importlib
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -102,6 +103,11 @@ def main():
         from wp_vbd import rigid_contact_system as contacts,general_joint_system as joints
         choose_original=stepper.choose;energy_original=physics.merit;path_original=physics.path_feasible
         motion_original=solver.oracle.motion;active_trace=[]
+        bound_path=ROOT/'src/wp_vbd/contact_activation_bound.py'
+        bound_module=None
+        if bound_path.exists():
+            bound_spec=importlib.util.spec_from_file_location('activation_bound_probe',bound_path)
+            bound_module=importlib.util.module_from_spec(bound_spec);bound_spec.loader.exec_module(bound_module)
         def observed_merit(scene,state,start,tx,tq,context,frozen):
             value=energy_original(scene,state,start,tx,tq,context,frozen)
             if active_trace:
@@ -168,6 +174,37 @@ def main():
                 merit_gradient_physical_residual_max_difference=float(difference.max()),
                 gradient_residual_largest_difference_body=(flat//6)%scene.n,
                 merit_gradient_norm=float(gradient.norm()),physical_residual_norm=float(residual.norm()))
+            if bound_module is not None:
+                with torch.no_grad():
+                    c=context.contacts;motion=update*scene.dof
+                    _,_,skeleton,_,raw=c.geometry(scene,current)
+                    arm=skeleton-current.x[:,c.owners]
+                    jacobian=torch.einsum('ri,brsij->brsj',c.normal,frozen['relative_skeleton_jacobian'])
+                    linear=-(jacobian*motion[:,c.owners]).sum((-1,-2))
+                    remainder=.5*(arm.norm(dim=-1)*motion[:,c.owners,3:].square().sum(-1)).sum(-1)
+                    added=bound_module.normal_activation_curvature(raw,linear,remainder,
+                        scene.metadata['contact_alpha']*context.depth0,c.material[None])
+                    denominator=metric_curvature+float(added.sum())
+                    descent=-float((residual*motion).sum())
+                    cap=min(1.,descent/max(denominator,1e-300)) if descent>0 else 0.
+                    trial=stepper.move(scene,current,motion*cap,torch.ones_like(current.x[...,0]))
+                    trial,retract_valid=physics.retract(scene,trial)
+                    path_valid=path_original(scene,current,trial);motion_valid,_=motion_original(start,trial)
+                    before=energy_original(scene,current,start,tx,tq,context,frozen)
+                    after=energy_original(scene,trial,start,tx,tq,context,frozen)
+                    full=stepper.move(scene,current,motion,torch.ones_like(current.x[...,0]))
+                    _,travel=motion_original(current,full)
+                    group_options={'metric_active':frozen['topology_active']} if 'topology_active' in frozen else {}
+                    groups=physics.acceptance_groups(scene,c,frozen['raw_depth'],travel,**group_options)
+                    group_records=[]
+                    for ids in groups:
+                        old=float(before[:,ids].sum());new=float(after[:,ids].sum())
+                        group_records.append({'mobile_entities':int(scene.movable[ids].sum()),'before':old,'after':new,
+                            'within_original_energy_tolerance':new<=old+1e-12+abs(old)*1e-7})
+                record['activation_bound_probe']={'module_sha256':sha(bound_path),'additional_normal_curvature':float(added.sum()),
+                    'global_diagnostic_scale':cap,'material_path_and_motion_valid':bool((retract_valid&path_valid&motion_valid).all()),
+                    'acceptance_groups':group_records,'all_groups_within_original_energy_tolerance':all(g['within_original_energy_tolerance'] for g in group_records),
+                    'scope':'Read-only analytic scaled candidate using existing residual/metric and complete original packet. The actual call still uses its original update and must reproduce the original failure. This global diagnostic scale is not a solver implementation.'}
             traces.append(record);active_trace.append(record)
             try:result=choose_original(scene,current,start,update,tx,tq,context,frozen,alphas,physics=physics)
             finally:active_trace.pop()
