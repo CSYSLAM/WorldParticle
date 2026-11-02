@@ -66,6 +66,18 @@ def history_keys(scene):
     return {'contact_match_'+name for name in cache_fields(scene)} | {'contact_query_generation', 'contact_dual', 'contact_normal'}
 
 
+def reset(scene, state):
+    """Explicitly invalidate the matching/numeric cache, retaining rod state.
+
+    Episode teleports still need the full rod/native reset contract. This
+    operation only cold-starts contact history at the next fresh query.
+    """
+    validate(scene,state)
+    from .data import State
+    history={**state.history,**initial_history(scene,state)}
+    return State(state.x,state.q,state.v,state.omega,history)
+
+
 def validate(scene, state):
     expected = initial_history(scene, state)
     history = state.history
@@ -138,7 +150,8 @@ def tangent_warm_start(scene, state, contacts, rho_n):
     indices = contacts.match_index
     old_count = int(state.history['contact_match_count'][0, 0])
     frame = state.history['contact_match_frame'][0]
-    provenance = int(frame[0]) == 1 and contacts.match_generation == int(frame[1])
+    provenance = (int(frame[0]) == 1 and contacts.match_generation == int(frame[1])
+                  and contacts.stream_id==id(scene.geometry_oracle.contacts))
     if not provenance:
         indices=torch.full_like(indices,-1)
     if bool((indices >= old_count).any()):

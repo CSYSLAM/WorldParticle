@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "mode": "latest",
+      "case": "matched",
+      "max_error_against_pinned_local_kernels": 3.382563590337284e-09,
+      "tangent_norm": 0.5471748363065844,
+      "gradient_norm": 0.6694794277176173
+    },
+    {
+      "mode": "latest",
+      "case": "stale_generation",
+      "max_error_against_pinned_local_kernels": 0.0,
+      "tangent_norm": 0.0,
+      "gradient_norm": 0.0
+    },
+    {
+      "mode": "latest",
+      "case": "foreign_buffer",
+      "max_error_against_pinned_local_kernels": 0.0,
+      "tangent_norm": 0.0,
+      "gradient_norm": 0.0
+    },
+    {
+      "mode": "sticky",
+      "case": "matched",
+      "max_error_against_pinned_local_kernels": 6.132240187861626e-09,
+      "tangent_norm": 0.0,
+      "gradient_norm": 0.0
+    },
+    {
+      "mode": "sticky",
+      "case": "stale_generation",
+      "max_error_against_pinned_local_kernels": 0.0,
+      "tangent_norm": 0.0,
+      "gradient_norm": 0.0
+    },
+    {
+      "mode": "sticky",
+      "case": "foreign_buffer",
+      "max_error_against_pinned_local_kernels": 0.0,
+      "tangent_norm": 0.0,
+      "gradient_norm": 0.0
+    }
+  ],
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "explicit_reset_preserves_input": true,
+  "reference_kernel_sha256": "61b9c28f001c2a368a9c6cde71472ad486a1327b047cd95b2ca792a35af92816",
+  "script_sha256": "a8954bfb6d7535086ff3e4a0a2ff6d2cbecd9a9e559500a29d185fa5afc6da8c",
+  "module_sha256": "0bbcf138b6922484b1c8478aa522b0a12d036029f3dac0a34d908a5e8b1b66ff",
+  "scope": "Local pinned warm-start/retention kernels only. Includes cone clipping, rotated normal, noncompressive history, zero support/material/friction, new contact and stale/foreign provenance. No full VBD, original-demo training or complete accuracy certification."
+}

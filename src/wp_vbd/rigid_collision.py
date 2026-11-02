@@ -26,6 +26,7 @@ class RigidContacts:
     matching_mode:str='disabled'
     match_index:torch.Tensor|None=None
     match_generation:int=-1
+    stream_id:int=0
 
     @classmethod
     def snapshot(cls,model,contacts,wp,*,dtype=torch.float64):
@@ -61,7 +62,7 @@ class RigidContacts:
         return cls(owner,pair,torch.stack(values[:2],1),torch.stack(values[2:4],1),normal,
             torch.stack((take('rigid_contact_margin0'),take('rigid_contact_margin1')),-1),velocity,ke,kd,mu,
             material('shape_margin').sum(-1),slots,native_tensor(wp,contacts.rigid_contact_point_id)[:count][slots].long().clone(),
-            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity,matching,match_index,match_generation)
+            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity,matching,match_index,match_generation,id(contacts))
 
     def geometry(self,scene,state):
         origin=state.x-so3.rotate(state.q,scene.body_com)

@@ -28,6 +28,13 @@ class RodContactExampleSolver(ContactExampleSolver):
                  'shape_margin', 'shape_collision_radius', 'shape_flags', 'shape_gap',
                  'joint_type', 'joint_parent', 'joint_child', 'joint_X_p', 'joint_X_c', 'joint_axis',
                  'joint_q_start', 'joint_qd_start', 'joint_target_q', 'joint_target_qd', 'joint_enabled')
+        if scene.metadata.get('cross_step_contact_history'):
+            # Runtime material/filter edits require rebuilding this accepted
+            # cache and the associated material history, never silent reuse.
+            names+=('joint_target_ke','joint_target_kd','shape_material_ke','shape_material_kd',
+                    'shape_material_mu')
+        self.static_filter_pairs=(torch.as_tensor(source_model.shape_collision_filter_pairs.pairs_array().copy())
+                                  if scene.metadata.get('cross_step_contact_history') else None)
         self.static_source = {name: wp.to_torch(getattr(source_model, name)).clone() for name in names
                               if getattr(source_model, name, None) is not None}
 
@@ -73,6 +80,10 @@ class RodContactExampleSolver(ContactExampleSolver):
 
     def refresh(self, control):
         model = self.source_model; spec = self.scene.rod
+        if self.static_filter_pairs is not None:
+            current=torch.as_tensor(model.shape_collision_filter_pairs.pairs_array().copy())
+            if not torch.equal(current,self.static_filter_pairs):
+                raise ValueError('Rod/contact collision filtering changed; rebuild complete history')
         for name, expected in self.static_source.items():
             if not torch.equal(self.wp.to_torch(getattr(model, name)), expected):
                 raise ValueError('Rod/contact static asset changed; rebuild complete history: '+name)
