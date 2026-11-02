@@ -155,6 +155,10 @@ def valid_state(scene, state):
 
 def diagnostics(scene, result):
     c = scene.candidates.self_contacts
+    participating=(c.ports.owners>=0)&(c.ports.weights>0).any(1)
+    kinds=scene.kind[c.ports.ids]
+    cross=((kinds==0)&participating).any(-1)&((kinds==1)&participating).any(-1)
     return {'self_candidate_rows_by_kind': {str(kind): int((c.kind == kind).sum()) for kind in (9, 10)},
             'active_self_rows_by_kind': {str(kind): int((result['self_rows']['active'] & (c.kind == kind)[None]).sum()) for kind in (9, 10)},
+            'active_soft_cloth_self_rows':int((result['self_rows']['active']&cross[None]).sum()),
             'self_EE_reciprocal_topology_rule': 'union_of_source_directional_exclusions'}

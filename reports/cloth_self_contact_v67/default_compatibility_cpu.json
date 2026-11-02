@@ -1,0 +1,16 @@
+{
+  "status": "SELF_RETENTION_DEFAULT_OFF_BITEXACT",
+  "checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "physical_steps": 2,
+  "state_and_history_arrays_compared": 14,
+  "all_output_state_history_and_iteration_diagnostics_bitexact": true,
+  "known_late_strict_failure_preserved": true,
+  "default_self_retention": false,
+  "source_sha256": {
+    "reports/cloth_self_contact_v64/twist_strict_frozen_2627_cpu.json": "4bd41f29cee70178e1cf186740233f0cb1f18e639a0c7848684047c287f793d5",
+    "reports/cloth_self_contact_v64/twist_strict_current_2627_cpu.json": "a413ebf120424cc8e1eac2fec72787d87f067ca940fe9cc0e533d2f2f7cb3170"
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "One real late self window, including its unchanged rejection. Not complete30-demo native behavior or CUDA certification."
+}

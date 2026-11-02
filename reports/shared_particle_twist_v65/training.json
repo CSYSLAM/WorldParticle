@@ -1,0 +1,10 @@
+{
+  "status": "FAILED_BEFORE_OPTIMIZATION",
+  "failure": "RuntimeError('Validation rejected cloth_twist_self_train_default 2628')",
+  "completed_updates": 0,
+  "selected_step": 0,
+  "source_git_commit": "a13cb76cf5c578de638518117554dc35b5aa7c9f",
+  "parent_checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "full_vbd_prediction_calls": 0,
+  "new_training_admissions": 0
+}

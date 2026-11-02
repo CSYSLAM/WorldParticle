@@ -89,8 +89,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
     rod_retention=scene.metadata.get('contract')=='rod_shape_contact_com_v40' and bool(model.config.get('rod_retain_accepted_primal_iterate',False))
-    allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))) or rod_retention
-    retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention
+    self_retention=scene.metadata.get('contract')=='elastic_surface_joint_self_contact_v58' and bool(model.config.get('self_retain_accepted_primal_iterate',False))
+    allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))) or rod_retention or self_retention
+    retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention or self_retention
     progressed=torch.zeros_like(roots) if retain_accepted else None
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[]

@@ -36,8 +36,10 @@ def main():
     p.add_argument('--include-particle-self',action='store_true')
     p.add_argument('--include-particle-hanging',action='store_true')
     p.add_argument('--include-particle-twist',action='store_true')
+    p.add_argument('--retain-self-iterate',action='store_true')
     args=p.parse_args()
     if args.include_particle_twist:args.include_particle_hanging=True
+    if args.retain_self_iterate and not args.include_particle_twist:p.error('Self retention requires the explicit real VF/EE curriculum')
     if args.include_particle_hanging:
         args.include_particle_self=True
         if args.device!='cpu':p.error('Sphere-tree hanging curriculum currently requires CPU geometry')
@@ -88,6 +90,7 @@ def main():
     if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v60','shared_rod_memory_v54',28
     if args.include_particle_hanging:stage,parent_stage,inherited_count='shared_particle_hanging_v63','shared_particle_self_v60',29
     if args.include_particle_twist:stage,parent_stage,inherited_count='shared_particle_twist_v65','shared_particle_hanging_v63',30
+    if args.retain_self_iterate:stage='shared_particle_twist_v68'
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -115,6 +118,7 @@ def main():
     if args.retain_accepted_iterate:config['model']['retain_accepted_primal_iterate']=True
     if args.include_rod_memory:config['model'].update(rod_prescribed_removal_events=True,rod_dahl_history_features=True,rod_native_float64_state=True)
     if args.include_particle_self:config['model']['particle_self_contact_v58']=True
+    if args.retain_self_iterate:config['model']['self_retain_accepted_primal_iterate']=True
     config['training'].update(steps=args.updates,learning_rate=args.learning_rate,batch_size=1,horizon=2,validation_interval=args.validation_interval,trainable_prefixes=['protected_response.coarse_response.'])
     config['training']['development_regression_floor']=regression_floor
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
@@ -196,6 +200,7 @@ def main():
         model.eval();metrics={}
         with torch.no_grad():
             for label,scene,states,joint,_,starts in episodes:
+                print(f'validation dataset={label} starts={starts}',flush=True)
                 by_object={}
                 for index in starts:
                     current=select(states,slice(index,index+1))
@@ -314,6 +319,21 @@ def main():
         view=json.loads(paths[2].read_text());assert view['status']=='PASS' and view['checkpoint_sha256']==parent_sha
         assert view['effective_trainable_parameters']==97
         protocol['particle_twist_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if args.retain_self_iterate:
+        rejected_path=ROOT/'reports/shared_particle_twist_v65/training.json'
+        rejected=json.loads(rejected_path.read_text())
+        assert rejected['status']=='FAILED_BEFORE_OPTIMIZATION' and rejected['completed_updates']==rejected['selected_step']==0
+        verification=ROOT/'reports/cloth_self_contact_v67/retention_cpu.json'
+        verified=json.loads(verification.read_text())
+        assert verified['status']=='SELF_RETAINED_ITERATE_CPU_PASS' and verified['checkpoint_sha256']==parent_sha
+        assert verified['data_sha256']==next(row['sha256'] for row in rows if row['dataset_id']=='cloth_twist_self_train_default')
+        compatibility=ROOT/'reports/cloth_self_contact_v67/default_compatibility_cpu.json'
+        assert json.loads(compatibility.read_text())['status']=='SELF_RETENTION_DEFAULT_OFF_BITEXACT'
+        protocol['self_iterate_retention']='Explicit self-contact policy: each entity needs an already selected regular iterate or the unchanged numerical-root condition in K=4. Keep all finite inverse, response, motion, feature-path, material and complete-history checks. Completely stalled steps reject; no added iteration or teacher correction.'
+        protocol['model_config_overrides']['self_retain_accepted_primal_iterate']=True
+        protocol['self_retention_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in (verification,compatibility)}
+        protocol['discarded_preflight_report_sha256']=hashlib.sha256(rejected_path.read_bytes()).hexdigest()
+        protocol['discarded_preflight_optimizer_samples_imported']=0
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter()

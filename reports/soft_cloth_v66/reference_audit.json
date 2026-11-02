@@ -1,0 +1,37 @@
+{
+  "status": "FULL_CLOTH_SOURCE_TRACE_AUDITED",
+  "source_final_failure": null,
+  "demo": "multiphysics.example_softbody_dropping_to_cloth",
+  "frames": 360,
+  "physical_substeps": 3600,
+  "physical_seconds": 6.0,
+  "source_particle_count": 1877,
+  "source_material_and_control_budget_preserved": true,
+  "accepted_dynamic_particle_continuity_bitexact": true,
+  "source_final_check_after_full_trace": "PASS",
+  "prescribed_particle_count": 82,
+  "prescribed_command_changes": 0,
+  "physical_self_contact_margin_m": 0.01,
+  "peak_source_candidate_unique_pairs": {
+    "VF": 822,
+    "EE": 2280
+  },
+  "F64_loaded_pairs_at_accepted_outputs": {
+    "VF": 42369,
+    "EE": 158432
+  },
+  "steps_with_loaded_pairs": {
+    "VF": 1159,
+    "EE": 1107
+  },
+  "source_sentinel_slots_excluded_explicitly": 0,
+  "source_pairs_without_positive_output_separation_certificate": 0,
+  "maximum_recorded_particle_speed_m_s": 6.861232280731201,
+  "offline_collector_vbd_calls": 3600,
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "manifest_sha256": "2db9606a4582955530588dd3a723684101b8c9b3042839c6f3925bf55f39e292",
+  "script_sha256": "d8de3c6cdd5d9d27c35a04c371af258f6da3754626007488e05ffb35b89c0c3c",
+  "scope": "Complete original-budget trace continuity, final task checks and independent closest-feature coverage on source-reported pairs. Source candidate buffers describe source refresh times; this is not a new-model candidate-completeness, convergence-teacher or training-admission result."
+}

@@ -14,6 +14,7 @@ PARENTS={
     'shared_particle_self_v60':'shared_rod_memory_v54',
     'shared_particle_hanging_v63':'shared_particle_self_v60',
     'shared_particle_twist_v65':'shared_particle_hanging_v63',
+    'shared_particle_twist_v68':'shared_particle_hanging_v63',
     'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
@@ -36,7 +37,8 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    particle_twist=args.stage=='shared_particle_twist_v65'
+    self_retained=args.stage=='shared_particle_twist_v68'
+    particle_twist=args.stage in ('shared_particle_twist_v65','shared_particle_twist_v68')
     particle_hanging=args.stage=='shared_particle_hanging_v63' or particle_twist
     particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60') or particle_hanging
     rod_memory=args.stage=='shared_rod_memory_v54' or particle_self
@@ -67,6 +69,7 @@ def main():
     if rod_memory:allowed=['rod_dahl_history_features','rod_native_float64_state','rod_prescribed_removal_events']
     if particle_self:allowed=['particle_self_contact_v58']
     if particle_hanging:allowed=[]
+    if self_retained:allowed=['self_retain_accepted_primal_iterate']
     assert changed_config==allowed
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
@@ -174,6 +177,15 @@ def main():
                       self_relation_embedding_change_norms=embedding_delta,
                       all_other_nn_tensors_and_fourteen_relation_rows_bitexact=True,
                       nonzero_self_contact_learning_claimed=True,self_contact_relation_embeddings_unchanged=False)
+    if self_retained:
+        failed=ROOT/'reports/shared_particle_twist_v65/training.json'
+        assert hashlib.sha256(failed.read_bytes()).hexdigest()==manifest['discarded_preflight_report_sha256']
+        assert json.loads(failed.read_text())['completed_updates']==0
+        assert manifest['discarded_preflight_optimizer_samples_imported']==0
+        assert selected['config']['model']['self_retain_accepted_primal_iterate']
+        for source,digest in manifest['self_retention_verification_sha256'].items():assert hashlib.sha256((ROOT/source).read_bytes()).hexdigest()==digest
+        result['discarded_zero_update_preflight_not_imported']=True
+        result['new_model_config_changes']=['self_retain_accepted_primal_iterate']
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

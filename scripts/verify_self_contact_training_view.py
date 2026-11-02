@@ -16,7 +16,7 @@ def main():
     parser.add_argument('--indices',type=int,nargs='+',default=[880,950,1050,1300,1700])
     parser.add_argument('--broad-phase',choices=('chunked','kdtree'),default='chunked')
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt')
-    parser.add_argument('--contact-family',choices=('particle_shape','self'),default='particle_shape')
+    parser.add_argument('--contact-family',choices=('particle_shape','self','soft_cloth'),default='particle_shape')
     parser.add_argument('--typed-self-learning',action='store_true')
     args = parser.parse_args()
     if args.report.exists():
@@ -58,6 +58,7 @@ def main():
         current = select(states, slice(index, index+1))
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
+        active_soft_cloth=0
         pin_motion=0.
         for offset in range(2):
             step = index+offset
@@ -74,6 +75,7 @@ def main():
                 for row in diagnostic['iterations']]}
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
+            active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
@@ -85,6 +87,7 @@ def main():
         norm = sum(float(p.grad.norm()) for name,p in model.named_parameters() if name.startswith(HEAD) and p.grad is not None)
         assert norm > 1e-8
         assert active_ground>0 if args.contact_family=='particle_shape' else all(value>0 for value in active_self.values())
+        if args.contact_family=='soft_cloth':assert active_soft_cloth>0
         typed_gradients={}
         if args.typed_self_learning:
             parameter=dict(model.named_parameters())[EMBEDDING]
@@ -94,6 +97,7 @@ def main():
             assert torch.count_nonzero(parameter.grad[keep])==0
         results.append({'index': index, 'two_hop_loss': float(objective.detach()),
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
+                        'active_soft_cloth_self_rows':active_soft_cloth,
                         'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': True,'maximum_prescribed_pin_motion_m':pin_motion,
                         'self_relation_embedding_gradient_norms':typed_gradients})
         print(json.dumps(results[-1]),flush=True)

@@ -28,6 +28,9 @@ def main():
     with np.load(static) as data:
         triangles=data['solver0__model__tri_indices'];edges=data['solver0__model__edge_indices'][:,2:]
         mobile=(data['solver0__model__particle_inv_mass']>0)&((data['solver0__model__particle_flags']&int(newton.ParticleFlags.ACTIVE))!=0)
+        material_kind=np.ones(len(mobile),dtype=np.int64)
+        tets=data['solver0__model__tet_indices']
+        if len(tets):material_kind[np.unique(tets)]=0
     from wp_vbd.self_contact_query import interaction_geometry
     cfg=manifest['solvers'][0]['configuration'];assert cfg['particle_enable_self_contact']
     margin,_=interaction_geometry(cfg)
@@ -35,6 +38,7 @@ def main():
     def forbidden(*args,**kwargs):raise AssertionError('Full VBD forbidden during trace qualification audit')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     count=0;previous=None;peak={key:0 for key in ('VF','EE')};loaded={key:0 for key in peak};loaded_steps={key:0 for key in peak};zero_bound=0;sentinel_slots=0;maximum_velocity=0.;pin_command_changes=0
+    cross_loaded={key:0 for key in peak};cross_steps={key:[] for key in peak}
     for values,timing in read_tape(a.tape):
         assert timing['sequence']==count and timing['solver_slot']==0
         incoming=values['input__particle_q'];out=values['output__particle_q'];velocity=values['output__particle_qd']
@@ -52,6 +56,12 @@ def main():
                 pairs=np.unique(np.sort(pairs,axis=-1),axis=0)
                 owners=np.concatenate((edges[pairs[:,0]],edges[pairs[:,1]]),-1)
             geometry=compute(positions[owners]);active=geometry.distance<margin
+            kinds=torch.from_numpy(material_kind[owners])
+            participating=(geometry.weights>0).any(1)
+            cross=((kinds==0)&participating).any(-1)&((kinds==1)&participating).any(-1)
+            cross_active=active&cross
+            cross_loaded[name]+=int(cross_active.sum())
+            if bool(cross_active.any()):cross_steps[name].append(count)
             peak[name]=max(peak[name],len(pairs));loaded[name]+=int(active.sum());loaded_steps[name]+=int(active.any())
             zero_bound+=int((geometry.separation_lower_bound<=0).sum())
         previous=out;previous_velocity=velocity;last_velocity=velocity;count+=1
@@ -60,6 +70,12 @@ def main():
     failure=None
     try:example.test_final()
     except Exception as error:failure=repr(error)
+    def ranges(indices):
+        result=[]
+        for index in indices:
+            if result and index==result[-1][1]:result[-1][1]=index+1
+            else:result.append([index,index+1])
+        return result
     result={'status':'FULL_CLOTH_SOURCE_TRACE_AUDITED' if failure is None else 'SOURCE_FINAL_REVIEW_REQUIRED','source_final_failure':failure,
             'demo':manifest['id'],'frames':manifest['frames_completed'],'physical_substeps':count,'physical_seconds':count*example.sim_dt,
             'source_particle_count':len(previous),'source_material_and_control_budget_preserved':True,
@@ -67,6 +83,8 @@ def main():
             'prescribed_particle_count':int((~mobile).sum()),'prescribed_command_changes':pin_command_changes,
             'physical_self_contact_margin_m':margin,
             'peak_source_candidate_unique_pairs':peak,'F64_loaded_pairs_at_accepted_outputs':loaded,'steps_with_loaded_pairs':loaded_steps,
+            'F64_loaded_soft_cloth_pairs_at_accepted_outputs':cross_loaded,
+            'source_input_indices_with_soft_cloth_load_ranges':{key:ranges(values) for key,values in cross_steps.items()},
             'source_sentinel_slots_excluded_explicitly':sentinel_slots,'source_pairs_without_positive_output_separation_certificate':zero_bound,
             'maximum_recorded_particle_speed_m_s':maximum_velocity,
             'offline_collector_vbd_calls':count,'full_vbd_prediction_calls':0,'new_optimizer_updates':0,'new_training_admissions':0,

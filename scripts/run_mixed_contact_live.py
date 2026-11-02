@@ -27,12 +27,14 @@ def main():
     parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
+    parser.add_argument('--retain-self-iterate',action='store_true',help='Experimental fixed-budget retention of already accepted regular self-contact iterates')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental host sphere-tree prefilter with original F64 postfilter on the owning device')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
     if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
+    if args.retain_self_iterate and not args.particle_self_contact:parser.error('Self iterate retention requires the complete self-contact assembly')
     if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
     if args.report.exists(): raise FileExistsError(args.report)
     for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale'):
@@ -63,6 +65,7 @@ def main():
     if args.predictive_contact_metric:model_config['predictive_contact_metric']=True
     if args.allow_internal_stall:model_config['allow_internal_stall']=True
     if args.particle_self_contact:model_config['particle_self_contact_v58']=True
+    if args.retain_self_iterate:model_config['self_retain_accepted_primal_iterate']=True
     network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
@@ -174,6 +177,8 @@ def main():
     if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
     if args.particle_self_contact:
         result['runtime_model_config_overrides']['particle_self_contact_v58']=True
+        if args.retain_self_iterate:result['runtime_model_config_overrides']['self_retain_accepted_primal_iterate']=True
+        result['self_accepted_primal_iterate_policy']=bool(model_config.get('self_retain_accepted_primal_iterate',False))
         result['self_motion_budget_m']=args.self_motion_budget
         result['maximum_active_self_rows_by_kind']={str(kind):max((row[str(kind)] for row in self_counts),default=0) for kind in (9,10)}
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
