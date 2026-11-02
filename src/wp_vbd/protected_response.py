@@ -208,6 +208,35 @@ class InvariantPortResponse(nn.Module):
         nn.init.zeros_(self.factor.weight)
         nn.init.zeros_(self.factor.bias)
 
+    def stream_local_messages(self,h,row_features,active,slot_counts,positions):
+        """Complete the local relation MLP in bounded checkpointed chunks."""
+        from contextlib import nullcontext
+        from torch.utils.checkpoint import checkpoint
+        from .heterogeneous_backbone import relation_members,relation_messages
+        bound=getattr(self,'relation_chunk_rows',0)
+        if bound<=0:raise ValueError('Positive complete local relation chunk bound required')
+        host=bool(getattr(self,'checkpoint_inputs_on_cpu',False));device=h.device
+        node=h.to('cpu') if host else h
+        gathered=torch.zeros_like(h);count=row_features.shape[1]
+        for begin in tuple(range(0,count,bound)) or (0,):
+            end=min(begin+bound,count);local=[]
+            for rows,ids in positions:
+                selected=(rows>=begin)&(rows<end)
+                local.append((rows[selected]-begin,ids[selected]))
+            def evaluate(value,features,enabled,denominator,*,slots=tuple(local)):
+                value=value.to(device)
+                pooled=relation_members(value,slots,features.shape[1],chunk_rows=bound)
+                message=self.message(torch.cat((pooled/denominator.clamp_min(1)[None,:,None],features),-1))
+                message=message*enabled[...,None]
+                return relation_messages(message,slots,value.shape[1],torch.ones_like(enabled,dtype=torch.bool),chunk_rows=bound)
+            storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if host else nullcontext()
+            with storage:
+                partial=checkpoint(evaluate,node,row_features[:,begin:end].contiguous(),
+                    active[:,begin:end].to(h.dtype).contiguous(),slot_counts[begin:end].to(h.dtype).contiguous(),
+                    use_reentrant=False,preserve_rng_state=False)
+            gathered=gathered+partial
+        return gathered
+
     def encode(self, scene, state, physical, baseline, relation, dt):
         layout = scene.layout
         if getattr(self,'compact_relations',False):
@@ -277,14 +306,17 @@ class InvariantPortResponse(nn.Module):
         extent = extent / slots.clamp_min(1)[None, :, None]
         row_features = torch.cat((relation[..., 9:18], kind, relation[..., :9].norm(dim=-1, keepdim=True), relation[..., 18:27].norm(dim=-1, keepdim=True), extent), -1).to(dtype)
         for _ in range(2):
-            pooled = h.new_zeros(batch, len(layout.incidence), h.shape[-1])
-            for rows, ids in layout.slots:
-                pooled = pooled.index_add(1, rows, h[:, ids])
-            message = self.message(torch.cat((pooled / slots.clamp_min(1).to(dtype)[None, :, None], row_features), -1))
-            message = message * active.to(dtype)[..., None]
-            gathered = torch.zeros_like(h)
-            for rows, ids in layout.slots:
-                gathered = gathered.index_add(1, ids, message[:, rows])
+            if getattr(self,'relation_chunk_rows',0) and self.training and torch.is_grad_enabled():
+                gathered=self.stream_local_messages(h,row_features,active,slots,layout.slots)
+            else:
+                pooled = h.new_zeros(batch, len(layout.incidence), h.shape[-1])
+                for rows, ids in layout.slots:
+                    pooled = pooled.index_add(1, rows, h[:, ids])
+                message = self.message(torch.cat((pooled / slots.clamp_min(1).to(dtype)[None, :, None], row_features), -1))
+                message = message * active.to(dtype)[..., None]
+                gathered = torch.zeros_like(h)
+                for rows, ids in layout.slots:
+                    gathered = gathered.index_add(1, ids, message[:, rows])
             updated = h + self.update(torch.cat((h, gathered / degree.clamp_min(1).to(dtype)[..., None]), -1))
             h = torch.where(mobile[None, :, None], updated, initial)
         return h, features

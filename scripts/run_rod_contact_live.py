@@ -19,6 +19,8 @@ def main():
     parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--bounded-analytic-contact-buffers',action='store_true',help='Count the complete current primitive AABB witness bound before allocating contact buffers')
+    parser.add_argument('--sdf-mesh-contacts',action='store_true',help='Explicit experimental native SDF mesh witnesses in the composed rod/finite-joint scene')
+    parser.add_argument('--massless-prescribed',action='store_true',help='Include native zero-mass/zero-inverse-mass bodies in accepted boundary-pose history')
     parser.add_argument('--frames', type=int, default=360); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
@@ -88,6 +90,9 @@ def main():
         from wp_vbd.rod_joint_runtime import RodJointExampleSolver as RodContactExampleSolver
     export_options={'contact_policy':contact_policy}
     if args.bounded_analytic_contact_buffers:export_options['bounded_analytic_buffers']=True
+    if args.sdf_mesh_contacts or args.massless_prescribed:
+        if not np.any(finite):raise ValueError('Explicit mesh/massless boundary path currently requires the composed finite-joint adapter')
+        export_options.update(sdf_mesh_contacts=args.sdf_mesh_contacts,massless_prescribed=args.massless_prescribed)
     scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device,**export_options)
     solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
     if configuration.get('rod_prescribed_removal_events') and args.demo=='cable.example_cable_bundle_hysteresis':
@@ -132,6 +137,9 @@ def main():
               'scene_contract':scene.metadata['contract'],
               'finite_joint_count':len(scene.joint_spec.owners) if hasattr(scene,'joint_spec') else 0,
               'prescribed_body_ids':scene.metadata.get('prescribed_body_ids',[]),
+              'rigid_mesh_contact_contract':scene.metadata.get('rigid_mesh_contact_contract'),
+              'mesh_shape_ids':scene.metadata.get('mesh_shape_ids',[]),
+              'prescribed_body_policy':scene.metadata.get('prescribed_body_policy'),
               'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
               'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
               'gpu_resource_budget':budget.report(),

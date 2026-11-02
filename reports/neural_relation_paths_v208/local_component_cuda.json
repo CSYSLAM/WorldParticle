@@ -1,0 +1,346 @@
+{
+  "status": "BOTH_LOCAL_RELATION_SWEEPS_STREAMING_FORWARD_AND_FULL_VJP_PASS",
+  "device": "cuda:0",
+  "cases": [
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 3.244635926664719e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 3.7735871905474067e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.6292487766022044e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.1554588139715816e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.604204668478615e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 7.901601553577288e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 5.198723494198145e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 5.669923729980427e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 6.908323657482832e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 5.798934347094659e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 8.307684275868794e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.070830937797501e-15
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.571725854824119e-15
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.3269574721496403e-15
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.4930428963224594e-15
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.3273185689329293e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.936887085590444e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 5.814640490640713e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.3622544937351717e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 4.761649832636919e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.4314161751856375e-06
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 9.149707547322899e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.6351806857443e-06
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 8.978281376027666e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.7372340831329979e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.0854716836643253e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 1.485501422859738e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": true,
+      "maximum_output_input_parameter_fp64_oracle_error": 2.79919122693786e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 2.7215363837232656e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": false,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 3.0845073146080807e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": false,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 2.3361538111548857e-15
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 257,
+      "host_node_shared_once": true,
+      "outer_checkpoint": true,
+      "local_sweeps": 2,
+      "forward_bitexact": false,
+      "maximum_output_input_parameter_fp64_oracle_error": 2.876545593292415e-15
+    }
+  ],
+  "gpu_resource_budget": {
+    "enabled": true,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 836.0,
+    "process_observations": 1,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 142369280,
+    "peak_torch_reserved_bytes": 165675008
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "module_sha256": {
+    "protected_response.py": "dcbb9dc2b67c415a7e7c946a0e149f18d4569807da171ce315f186a2eb415118",
+    "hierarchical_response.py": "46200b024deba9d769352e41720a35458e1ae81c64168af3fcac975972ad8a0e",
+    "heterogeneous_backbone.py": "ece5aa1b96393d0e0a34e71f62bceb820e986488ce3d44858a381afa4f4fb070"
+  },
+  "script_sha256": "cee83fcefbc1bfba49241ffcd95659a612b86c6702bba90ab33bfb9006128596",
+  "scope": "Both original local message/update sweeps, complete648 channels and original denominator/active algebra; output, initial node, relation, active and all used/unused parameter gradients compared with independent dense FP64. Empty relations, prescribed nodes, host sharing and outer checkpoint covered. Original physical guards and model weights unchanged; full physical CUDA phases remain separate."
+}

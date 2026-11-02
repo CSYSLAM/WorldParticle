@@ -1,0 +1,76 @@
+{
+  "status": "THREE_COMPLETE_CUDA_WINDOWS_BUT_OTHER_LOCAL_ENCODER_BACKWARD_OOM",
+  "completed_windows": [
+    700,
+    4,
+    0
+  ],
+  "completed_case_metrics": [
+    {
+      "index": 700,
+      "two_hop_loss": 12.162265419710009,
+      "backbone_gradient_norms": {
+        "hierarchy.encoder": 0.03875733844367968,
+        "hierarchy.decoder": 0.023571009704644652,
+        "hierarchy.material": 0.009486344948868464
+      },
+      "self_relation_embedding_gradient_norms": {
+        "9": 7.247221219586208e-05,
+        "10": 0.000256849656580016
+      },
+      "peak_cuda_allocated_bytes": 9893337088,
+      "peak_cuda_reserved_bytes": 10418651136,
+      "observed_process_gpu_mib": 10814.0,
+      "backward_geometry_queries": 0,
+      "accepted_history_unchanged_by_backward": true
+    },
+    {
+      "index": 4,
+      "two_hop_loss": 0.1836865913676155,
+      "backbone_gradient_norms": {
+        "hierarchy.encoder": 6.0719285907557055e-05,
+        "hierarchy.decoder": 3.833482793202253e-05,
+        "hierarchy.material": 1.4712056327192968e-05
+      },
+      "self_relation_embedding_gradient_norms": {
+        "9": 9.673439649304783e-08,
+        "10": 3.7715784628744586e-07
+      },
+      "peak_cuda_allocated_bytes": 7640441344,
+      "peak_cuda_reserved_bytes": 8059355136,
+      "observed_process_gpu_mib": 8564.0,
+      "backward_geometry_queries": 0,
+      "accepted_history_unchanged_by_backward": true
+    },
+    {
+      "index": 0,
+      "two_hop_loss": 3.2670701012224197,
+      "backbone_gradient_norms": {
+        "hierarchy.encoder": 0.00255241361465397,
+        "hierarchy.decoder": 0.001643526565878739,
+        "hierarchy.material": 0.0006131181101309835
+      },
+      "self_relation_embedding_gradient_norms": {
+        "9": 4.031069238408236e-06,
+        "10": 1.639030597289093e-05
+      },
+      "peak_cuda_allocated_bytes": 8147901440,
+      "peak_cuda_reserved_bytes": 8615100416,
+      "observed_process_gpu_mib": 9094.0,
+      "backward_geometry_queries": 0,
+      "accepted_history_unchanged_by_backward": true
+    }
+  ],
+  "failed_window": 1400,
+  "failed_stage": "local_protected_response_gathered_index_add_outer_encoder_recompute",
+  "failed_requested_mib": 222,
+  "failed_torch_allocated_gib": 9.76,
+  "failed_reserved_unused_mib": 194.79,
+  "unexecuted_windows": [
+    3000
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Full5824/shared648/residentAdam/two-hop and source0.8cm envelope. Complete hierarchy streaming solved700 and4/0; separate local MLP path still materialized wide rows at1400. No full five-phase qualification or course admission."
+}

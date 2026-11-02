@@ -8,6 +8,24 @@ from .rod_contact_system import history_keys,validate_history
 
 
 class RodContactExampleSolver(ContactExampleSolver):
+    @property
+    def body_body_contact_counts(self):
+        """Current owned witness incidence for the original viewer diagnostic."""
+        count=self.scene.world
+        values=torch.zeros(count,device=self.scene.device,dtype=torch.int32)
+        candidates=getattr(self.scene,'candidates',None)
+        if candidates is not None:
+            owners=candidates.owners.reshape(-1)
+            owners=owners[(owners>=0)&(owners<count)]
+            values.index_add_(0,owners,torch.ones(len(owners),device=values.device,dtype=values.dtype))
+        return self.wp.array(values.cpu().numpy(),dtype=self.wp.int32,device=self.source_model.device)
+
+    @property
+    def body_body_contact_buffer_pre_alloc(self):
+        # This backend has no separate per-body truncation. Its complete
+        # global query buffer is the bound displayed by the source diagnostic.
+        return len(self.oracle.contacts.rigid_contact_shape0)
+
     def __init__(self, network, scene, native, dt, wp, newton, source_model, *, learned=True):
         initial = scene.initial_state(source_model, wp)
         super().__init__(network, scene, initial, dt, wp, newton, source_model, learned=learned)

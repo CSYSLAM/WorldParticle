@@ -326,7 +326,8 @@ class HeterogeneousBackbone(nn.Module):
         from torch.utils.checkpoint import checkpoint
         bound=self.relation_condition.checkpoint_rows
         if bound<=0:raise ValueError('Positive complete relation chunk bound required')
-        message=torch.zeros_like(h);count=features.shape[1]
+        message=torch.zeros_like(h);count=features.shape[1];device=h.device
+        node=h.to('cpu') if self.relation_condition.checkpoint_inputs_on_cpu else h
         for begin in tuple(range(0,count,bound)) or (0,):
             end=min(begin+bound,count)
             local=[]
@@ -334,10 +335,10 @@ class HeterogeneousBackbone(nn.Module):
                 selected=(rows>=begin)&(rows<end)
                 local.append((rows[selected]-begin,ids[selected]))
             def evaluate(node,rf,mat,mm,enabled,kind,*,positions=tuple(local)):
-                return self._relation_chunk(node,rf,mat,mm,enabled,kind,positions,movable)
+                return self._relation_chunk(node.to(device),rf,mat,mm,enabled,kind,positions,movable)
             storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if self.relation_condition.checkpoint_inputs_on_cpu else nullcontext()
             with storage:
-                partial=checkpoint(evaluate,h,features[:,begin:end].contiguous(),material[:,begin:end].contiguous(),
+                partial=checkpoint(evaluate,node,features[:,begin:end].contiguous(),material[:,begin:end].contiguous(),
                     mask[:,begin:end].contiguous(),active[:,begin:end].contiguous(),kinds[begin:end].contiguous(),
                     use_reentrant=False,preserve_rng_state=False)
             message=message+partial

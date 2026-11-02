@@ -1,0 +1,47 @@
+{
+  "status": "FULL_NATIVE_TRACKING_FAILURE_REPRODUCED_FROM_SOURCE_COMMAND_KERNEL",
+  "frames": 960,
+  "table_body": 1,
+  "prescribed_pulley_bodies": [
+    3,
+    7
+  ],
+  "maximum_tracking_error_m": 0.11975377053022385,
+  "rms_tracking_error_m": 0.06712147324967534,
+  "worst_frame": 784,
+  "worst_time_seconds": 13.066666666666666,
+  "worst_expected_xy_m": [
+    -0.05000000074505806,
+    0.028022058308124542
+  ],
+  "worst_actual_xy_m": [
+    0.05326903238892555,
+    -0.03261186555027962
+  ],
+  "maximum_prescribed_pulley_raw_pose_difference": 0.0,
+  "actual_xy_peak_to_peak_m": [
+    0.059128742665052414,
+    0.09530360996723175
+  ],
+  "commanded_xy_peak_to_peak_m": [
+    0.10000000149011612,
+    0.11999999731779099
+  ],
+  "original_maximum_tolerance_m": 0.005,
+  "full_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "plot": "reports/contact_motion_v185/tracking_audit_cpu.png",
+  "source_command_clock": "Exact float32 increment each physical substep; compare the last command of each source frame.",
+  "sha256": {
+    "/home/oem/code/worldparticle/reports/contact_motion_v185/native_full960_cpu.json": "5c73b23510d5bcf27afd8236206060b5f873eafe6e189570863b259667a63fc8",
+    "/home/oem/code/worldparticle/reports/contact_motion_v185/native_full960_cpu.npz": "93ccf6a5635841df0fc7eed701410c996ceaa644be15b7bcd03e619f94f07a75",
+    "/home/oem/code/engine/newton/newton/examples/cable/example_cable_cross_slide_table.py": "be3f2286a438746f4ad921ef5ea31bdb3c42db8ad151decef04275f4254301e7",
+    "/home/oem/code/worldparticle/scripts/audit_slide_tracking.py": "8f19277b07739a53a9cb8b763e05031ae6243068f3e8dd617e4deca8b6beb88a",
+    "reports/contact_motion_v185/tracking_audit_cpu.png": "3ccfb04647603fa4f9fd65b40fd278e4a3ee7484f5a1644158da743ba8e95fd5"
+  },
+  "scope": "Actual accepted native rollout and original command kernel only; no teacher trajectory or solver replay. Tracking failure is reproduced, actuator input reproduction quantified. Does not identify the sole cause, repair quality or certify realtime."
+}
