@@ -1,0 +1,82 @@
+{
+  "status": "RJ45_RECORDED_CONTROLLER_POSE_PHASE_AUDIT_COMPLETE",
+  "device": "cpu",
+  "source_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "source_file_sha256": "c931aa7af450760c7ad6824e942bf9c5346e22dfd5d0db2c2ea65a5d544385cf",
+  "manifest_sha256": "ed85bd053eac55eea016ccd39831616d002234b8d5390af4dd660fe46c026068",
+  "static_sha256": "7ad747f8eee763ae33276f8b33396636302c46d9443b2129cf94b96f17cb43c9",
+  "asset_sha256": "50c95bcfb63544777f9148d548aac6f16b62f65cacbaaa9316453d579de4b4fa",
+  "calls": 720,
+  "transitions": 719,
+  "body_count": 37,
+  "rod_joints": 34,
+  "finite_joints": 2,
+  "mesh_shapes": 3,
+  "prescribed_massless_body_ids": [
+    2,
+    3,
+    4,
+    5,
+    36
+  ],
+  "dynamic_pose_edited_transitions": 719,
+  "maximum_dynamic_external_pose_edit_radians": 0.029014044012850633,
+  "next_solver_previous_pose_matches_unaligned_previous_output_bitexact": true,
+  "dynamic_body_origins_unchanged_by_controller_bitexact": true,
+  "controller_velocity_phase_matches_next_input_bitexact": true,
+  "source_cpu_controller_maximum_q_error_radians": 5.274024280941996e-07,
+  "source_cpu_controller_maximum_x_error_m": 0.0,
+  "source_cpu_controller_matches_recorded_phase_with_float32_tolerance": true,
+  "examples": [
+    {
+      "next_sequence": 1,
+      "maximum_dynamic_pose_edit_radians": 0.023760905318889452,
+      "cpu_source_controller_q_error_radians": 4.3009427015279e-07,
+      "cpu_source_controller_x_error_m": 0.0
+    },
+    {
+      "next_sequence": 2,
+      "maximum_dynamic_pose_edit_radians": 0.02345768815636324,
+      "cpu_source_controller_q_error_radians": 2.6688931071401745e-07,
+      "cpu_source_controller_x_error_m": 0.0
+    },
+    {
+      "next_sequence": 3,
+      "maximum_dynamic_pose_edit_radians": 0.020083009769231115,
+      "cpu_source_controller_q_error_radians": 2.655604902976589e-07,
+      "cpu_source_controller_x_error_m": 0.0
+    },
+    {
+      "next_sequence": 4,
+      "maximum_dynamic_pose_edit_radians": 0.01790210138874861,
+      "cpu_source_controller_q_error_radians": 4.2953420102782313e-07,
+      "cpu_source_controller_x_error_m": 0.0
+    },
+    {
+      "next_sequence": 5,
+      "maximum_dynamic_pose_edit_radians": 0.01811477650677295,
+      "cpu_source_controller_q_error_radians": 3.6345258823157617e-07,
+      "cpu_source_controller_x_error_m": 0.0
+    }
+  ],
+  "forbidden_calls": {
+    "vbd_construct": 0,
+    "vbd_step": 0,
+    "sdf_build": 0,
+    "model_finalize": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Existing720-call raw trace and the actual source CPU controller kernels only. Previous accepted physical history remains unaligned while caller pose inputs are edited. No model/SDF reconstruction, collision completeness, qualified teacher, neural prediction, training or GPU admission. CPU/recorded-controller comparison uses the stated float32 tolerance.",
+  "script_sha256": "f040f206126d43a2abef5ef60048e7ee7c5a0a121ce92d6751564d7a178906eb",
+  "torch_caller_editor": {
+    "transitions": 719,
+    "maximum_origin_error_m": 8.765554732476155e-13,
+    "maximum_rotation_error_radians": 1.2142181750645436e-06,
+    "velocities_match_source_bitexact": true,
+    "physical_history_preserved_bitexact": true,
+    "uses_only_previous_output_and_static_frames": true,
+    "implementation_sha256": "37c1f6d90acb1ed230605ad341aae85f60e2552433d2efa8d64aa488abe8b709",
+    "scope": "Causal pose-phase component on existing raw transitions; not dynamics, a qualified teacher, mesh collision or training admission."
+  }
+}

@@ -21,6 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--trace', type=Path, default=ROOT/'.local/official_substeps_v1/contacts.example_contacts_rj45_plug')
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--torch-editor', action='store_true', help='Also verify the causal differentiable COM-state editor on every recorded transition')
     args = parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -65,6 +66,19 @@ def main():
     plug_pos = wp.vec3(*fields['body_q'][0, :3])
     anchor_offsets = tuple(.5*(points[i]+points[i+1])-plug_pos for i in range(k))
     anchor_rotations = tuple(wp.quat(*(float(v) for v in frame)) for frame in rod.quaternions[:k])
+    editor=None;torch_x_error=0.;torch_q_error=0.;torch_velocity_bitexact=True;torch_history_bitexact=True
+    if args.torch_editor:
+        import torch
+        from wp_vbd import math3d as so3
+        from wp_vbd.data import State
+        from wp_vbd.caller_pose import RigidCallerPose
+        torch.set_num_threads(1)
+        editor=RigidCallerPose(torch.as_tensor(fields['body_com'],dtype=torch.float64),
+            torch.as_tensor(align,dtype=torch.long),torch.as_tensor(next_ids,dtype=torch.long),
+            torch.tensor([list(v) for v in align_offsets],dtype=torch.float64),
+            torch.as_tensor(anchors,dtype=torch.long),torch.zeros(k,dtype=torch.long),
+            torch.tensor([list(v) for v in anchor_offsets],dtype=torch.float64),
+            torch.tensor([list(v) for v in anchor_rotations],dtype=torch.float64))
     pose = wp.empty(n, dtype=wp.transform, device='cpu')
     velocity = wp.empty(n, dtype=wp.spatial_vector, device='cpu')
     aid = wp.array(align, dtype=int, device='cpu');nxt = wp.array(next_ids, dtype=int, device='cpu')
@@ -100,6 +114,19 @@ def main():
             x_error = float(np.linalg.norm(predicted[:, :3]-new[:, :3], axis=-1).max(initial=0.))
             velocity_bitexact &= np.array_equal(velocity.numpy(), current['input__body_qd'])
             maximum_q_error = max(maximum_q_error, q_error);maximum_x_error = max(maximum_x_error, x_error)
+            if editor is not None:
+                raw=torch.as_tensor(old.astype(np.float64))[None]
+                raw_velocity=torch.as_tensor(previous['output__body_qd'].astype(np.float64))[None]
+                center=raw[...,:3]+so3.rotate(raw[...,3:],editor.body_com)
+                history={'previous_unaligned_pose':raw.clone(),'sentinel':torch.tensor([71.])}
+                before={key:value.clone() for key,value in history.items()}
+                edited_state=editor.apply(State(center,raw[...,3:],raw_velocity[...,:3],raw_velocity[...,3:],history),align_previous_output=True)
+                edited_origin=edited_state.x-so3.rotate(edited_state.q,editor.body_com)
+                torch_x_error=max(torch_x_error,float(np.linalg.norm(edited_origin[0].numpy()-new[:,:3],axis=-1).max(initial=0.)))
+                torch_q_error=max(torch_q_error,float(angle(edited_state.q[0].numpy(),new[:,3:]).max(initial=0.)))
+                edited_velocity=torch.cat((edited_state.v,edited_state.omega),-1)[0].numpy()
+                torch_velocity_bitexact &= np.array_equal(edited_velocity,current['input__body_qd'].astype(np.float64))
+                torch_history_bitexact &= edited_state.history is history and all(torch.equal(value,history[key]) for key,value in before.items())
             if len(examples) < 5 and changed:
                 examples.append({'next_sequence': sequence, 'maximum_dynamic_pose_edit_radians': float(travel.max()),
                                  'cpu_source_controller_q_error_radians': q_error, 'cpu_source_controller_x_error_m': x_error})
@@ -107,6 +134,9 @@ def main():
         previous = current;sequence += 1
     assert sequence == manifest['physical_vbd_calls'] and transitions == sequence-1
     assert all(value == 0 for value in counts.values())
+    if editor is not None:
+        assert torch_x_error<=1e-7 and torch_q_error<=5e-5
+        assert torch_velocity_bitexact and torch_history_bitexact
     types, shape_types = fields['joint_type'], fields['shape_type']
     result = {'status': 'RJ45_RECORDED_CONTROLLER_POSE_PHASE_AUDIT_COMPLETE', 'device': 'cpu',
               'source_commit': manifest['source_sha'], 'source_file_sha256': sha(source.__file__),
@@ -130,6 +160,12 @@ def main():
                        'No model/SDF reconstruction, collision completeness, qualified teacher, neural prediction, '
                        'training or GPU admission. CPU/recorded-controller comparison uses the stated float32 tolerance.',
               'script_sha256': sha(__file__)}
+    if editor is not None:
+        result['torch_caller_editor']={'transitions':transitions,'maximum_origin_error_m':torch_x_error,
+            'maximum_rotation_error_radians':torch_q_error,'velocities_match_source_bitexact':torch_velocity_bitexact,
+            'physical_history_preserved_bitexact':torch_history_bitexact,'uses_only_previous_output_and_static_frames':True,
+            'implementation_sha256':sha(ROOT/'src/wp_vbd/caller_pose.py'),
+            'scope':'Causal pose-phase component on existing raw transitions; not dynamics, a qualified teacher, mesh collision or training admission.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps(result, indent=2))
