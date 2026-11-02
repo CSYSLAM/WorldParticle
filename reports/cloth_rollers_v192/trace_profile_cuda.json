@@ -1,0 +1,72 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 2308879,
+  "child_exit_code": 0,
+  "child_argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "scripts/trace_self_window_acceptance.py",
+    "--implementation-root",
+    ".local/validation_rollers_nested_v190",
+    "--baseline",
+    "reports/cloth_rollers_v190/full_backbone_remaining_cuda.json",
+    "--report",
+    "reports/cloth_rollers_v192/decision_trace_cuda.json",
+    "--verifier-report",
+    "reports/cloth_rollers_v192/reproduced_failure_cuda.json"
+  ],
+  "elapsed_seconds": 194.633010214995,
+  "host_virtual_allocation_limit_gib": null,
+  "host_virtual_allocation_limit_disabled": true,
+  "host_rss_interrupt_threshold_gib": 32.0,
+  "sampled_peak_rss_bytes": 22906421248,
+  "interrupted_for_rss": false,
+  "interrupt_reason": null,
+  "interrupted_for_memory": false,
+  "minimum_available_memory_reserve_gib": 6.0,
+  "sampled_minimum_system_available_bytes": 23827730432,
+  "phase_records": [
+    {
+      "phase": "window_begin",
+      "index": 4
+    },
+    {
+      "phase": "query_begin",
+      "index": 4
+    },
+    {
+      "phase": "forward_begin",
+      "index": 4
+    },
+    {
+      "phase": "forward_end",
+      "index": 4,
+      "accepted": true
+    },
+    {
+      "phase": "query_begin",
+      "index": 5
+    },
+    {
+      "phase": "forward_begin",
+      "index": 5
+    },
+    {
+      "phase": "forward_end",
+      "index": 5,
+      "accepted": false
+    },
+    {
+      "phase": "diagnostic_gpu_idle",
+      "seconds": 143.41817927100055
+    }
+  ],
+  "rss_samples_seconds_bytes_file": "reports/cloth_rollers_v192/trace_profile_cuda.rss.jsonl",
+  "rss_samples_sha256": "2f073d9f18af70297b5d0452f278ed82da68748feaa1d82bd6caebc47e111966",
+  "rss_sample_count": 3873,
+  "log": "reports/cloth_rollers_v192/trace_profile_cuda.log",
+  "log_sha256": "b6ec56361f7c08613c587351bee7a20603dc3710622005ad4756e5f23008f872",
+  "script_sha256": "d900c9eed28c2915144d942ff9626bd6101fc5ff16ca0ac33739e2b57dafe2a3",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}
