@@ -225,6 +225,23 @@ def merge_group(value, sizes, rounds):
     return value,sizes
 
 
+def relation_members(h,slots,row_count,*,chunk_rows=0):
+    """Accumulate the same ordered slot sums with bounded gather temporaries.
+
+    Each slot names each relation row at most once. In-place additions are
+    completed before the result is used, so their VJP does not need previous
+    member values. The default retains the original dense execution path.
+    """
+    members=h.new_zeros(len(h),row_count,h.shape[-1])
+    for rows,ids in slots:
+        if chunk_rows and len(rows):
+            for begin in range(0,len(rows),chunk_rows):
+                selected=rows[begin:begin+chunk_rows]
+                members.index_add_(1,selected,h[:,ids[begin:begin+chunk_rows]])
+        else:members=members.index_add(1,rows,h[:,ids])
+    return members
+
+
 class HeterogeneousBackbone(nn.Module):
     """Four DOF tokenizers, shared FiLM/attention and typed latent readout.
 
@@ -267,10 +284,10 @@ class HeterogeneousBackbone(nn.Module):
         material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
         material_mask=torch.where(active[...,None].bool(),material_mask,0.)
         row=self.relation_state(relation_features)+self.relation_kind(layout.relation_kind)[None]
-        members=h.new_zeros(len(h),len(layout.incidence),self.width)
+        members=relation_members(h,layout.slots,len(layout.incidence),
+                                 chunk_rows=self.relation_condition.checkpoint_rows)
         member_count=h.new_zeros(len(layout.incidence),1)
         for rows,ids in layout.slots:
-            members=members.index_add(1,rows,h[:,ids])
             member_count=member_count.index_add(0,rows,graph.movable[ids,None].to(h.dtype))
         row=row+self.relation_members(members/member_count.clamp_min(1)[None])
         row=self.relation_condition(row,torch.cat((material,material_mask),-1))

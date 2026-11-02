@@ -1,0 +1,10 @@
+{
+  "status": "INITIAL_COMPONENT_FAILURES_CORRECTED_WITHOUT_PHYSICAL_POLICY_CHANGES",
+  "empty_relation_initial_probe": "Bounded empty slots initially changed zero-valued input/upstream gradients to None; empty slots now execute the original empty index_add so connectivity matches. No initial pass was recorded.",
+  "cuda_initial_probe": "Deterministic CuBLAS environment was not set before device initialization; the standalone verifier now sets the same4096:8 configuration as production before Torch import.",
+  "failed_cuda_log_sha256": "6637236bf67b5e83f59b4813ea3a1587d4d3a0d3b9c79cd5a84687b4fbec778d",
+  "final_cpu_report_sha256": "277fd173ac0077a8f7d4fe234c30853c6cb892b365f6f66e11b2e2bcc0f1c9f2",
+  "final_cuda_report_sha256": "2a790990edcba907ef04d205ce057926d305ec9040bdfebfafac41df0cc065c1",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

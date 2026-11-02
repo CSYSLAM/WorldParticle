@@ -1,0 +1,34 @@
+{
+  "status": "DEVELOPMENT_COMPARATOR_INHERITANCE_REGRESSION_PASS",
+  "actual_v96_policy_matches_new_preparation_rule": true,
+  "gift_comparison_policy": {
+    "self_retain_accepted_primal_iterate": true,
+    "self_geometric_step_cap": true,
+    "contact_metric_ray_step": true
+  },
+  "legacy_rule_would_reset_gift_on_unchanged_runtime_extension": true,
+  "unchanged_inherited_comparators": 34,
+  "future_fixture_cases": 35,
+  "actual_failed_v96_selected_prefix_policy_preserved": true,
+  "failed_parent_selected_step": 525,
+  "unselected_parent_calls_excluded": 57,
+  "fixture_scope": "Synthetic selected record for serialization/inheritance only; no actual v96 selection or new asset admission.",
+  "invalid_cases_rejected": [
+    "running_parent",
+    "failed_parent_without_failure",
+    "selected_beyond_completed_calls",
+    "missing_selected_parent",
+    "dropped_inherited_comparator",
+    "unrecorded_matched_policy",
+    "neural_configuration_override",
+    "nonboolean_physical_setting"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "reports/shared_normal_648_v96/pretraining_development.json": "d135183e6df791b9a56b3085922fd0c50f2ff7c95bd148a8354d5b02737a4784",
+    "src/wp_vbd/development_baseline.py": "68b7830a981bf79c035e0e9b2ea5bba74165363061bc733d7c3b5e11c2c08040",
+    "scripts/verify_development_baseline.py": "1a34a579319cbb7380fff4de40263ce032378a7c288dacd41b7c2a45d85382b2"
+  },
+  "scope": "Real v96 comparator provenance and a clearly synthetic later extension. Original comparisons remain fixed; tests add no training or native quality."
+}

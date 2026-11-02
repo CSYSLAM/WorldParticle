@@ -10,10 +10,12 @@ CONTRACT='rod_finite_joint_contact_com_v143'
 JOINT_CONTRACT='objective_finite_and_rod_v143'
 
 
-def export_model(model,configuration,identifier,newton,dt,device='cpu',*,contact_policy=None,bounded_analytic_buffers=False):
+def export_model(model,configuration,identifier,newton,dt,device='cpu',*,contact_policy=None,bounded_analytic_buffers=False,
+                 sdf_mesh_contacts=False,massless_prescribed=False):
     values,metadata,rod=export_components(model,configuration,identifier,newton,dt,
         contact_policy=contact_policy,allow_general_joints=True,prescribed_motion=True,
-        bounded_analytic_buffers=bounded_analytic_buffers)
+        bounded_analytic_buffers=bounded_analytic_buffers,sdf_mesh_contacts=sdf_mesh_contacts,
+        massless_prescribed=massless_prescribed)
     spec=export_spec(model,configuration,newton,device,allow_rods=True)
     if not len(spec.owners):raise ValueError('The composed adapter requires finite joints as well as rods')
     # Every authored non-FREE relation must have exactly one constitutive
@@ -26,6 +28,8 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu',*,contact
         joint_history_contract='single_axis_winding_v26',
         prescribed_rod_pose_history='accepted_full_com_pose_v143',
         scope='Owned analytic rods, finite BALL/FIXED/REVOLUTE/PRISMATIC/D6 joints and explicit prescribed COM poses in one response. No mesh, particles, mimic or external solver ownership.')
+    if sdf_mesh_contacts:
+        metadata['scope']='Experimental owned rod/finite-joint COM assembly with explicit native SDF-mesh local witness contacts and accepted boundary poses. Mesh queries, force fidelity, training and native task quality require separate validation; no particles, mimic or external ownership.'
     scene=RodJointContactScene(values,metadata,rod,spec,device)
     scene.joint_controls=read_controls(spec,model.control())
     return scene

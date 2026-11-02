@@ -61,6 +61,7 @@ def main():
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--contact-activation-ray-step',action='store_true')
+    parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -77,6 +78,8 @@ def main():
     from wp_vbd.training_scope import load_scope,validate_rows
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
     resource_policy=manifest.get('resource_policy',{})
+    if resource_policy.get('host_self_trajectories',False) and not args.host_self_trajectories:
+        parser.error('This qualified course requires --host-self-trajectories to keep the original GPU budget')
     if 'checkpoint_relation_ffn_rows' in resource_policy:
         required=resource_policy['checkpoint_relation_ffn_rows']
         if type(required) is not int or required<=0 or args.checkpoint_relation_ffn_rows!=required:
@@ -129,6 +132,7 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
+    if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']

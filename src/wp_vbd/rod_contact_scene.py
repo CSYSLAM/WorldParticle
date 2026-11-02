@@ -12,7 +12,14 @@ CONTRACT = 'rod_shape_contact_com_v40'
 
 
 def export_components(model, configuration, identifier, newton, dt, *, contact_policy=None,
-                      allow_general_joints=False, prescribed_motion=False,bounded_analytic_buffers=False):
+                      allow_general_joints=False, prescribed_motion=False,bounded_analytic_buffers=False,
+                      sdf_mesh_contacts=False,massless_prescribed=False):
+    if type(sdf_mesh_contacts) is not bool or type(massless_prescribed) is not bool:
+        raise ValueError('Explicit boolean mesh and massless-boundary contracts required')
+    if massless_prescribed and not prescribed_motion:
+        raise ValueError('Massless boundary motion needs explicit accepted prescribed-pose history')
+    if sdf_mesh_contacts and (contact_policy is not None or bounded_analytic_buffers):
+        raise ValueError('SDF witnesses require fresh queries without analytic-only capacity or matched history')
     if configuration.get('rigid_contact_history') and contact_policy is None:
         raise ValueError('Cross-step contact cache needs its explicit history contract')
     if contact_policy is not None and not configuration.get('rigid_contact_history'):
@@ -24,6 +31,10 @@ def export_components(model, configuration, identifier, newton, dt, *, contact_p
         raise ValueError('Proxy/flagged kinematic ownership needs its explicit adapter')
     allowed = [int(getattr(newton.GeoType, key)) for key in
                ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')]
+    if sdf_mesh_contacts:
+        allowed.append(int(newton.GeoType.MESH))
+        if not np.any(model.shape_type.numpy()==int(newton.GeoType.MESH)):
+            raise ValueError('Explicit SDF mesh contact path requires authored mesh geometry')
     if np.any(~np.isin(model.shape_type.numpy(), allowed)):
         raise ValueError('First rod/contact path admits analytic shapes only')
     rod, rod_metadata = export_rods(model, configuration, identifier, newton, dt,
@@ -57,7 +68,18 @@ def export_components(model, configuration, identifier, newton, dt, *, contact_p
         metadata['contact_history_capacity'],metadata['contact_capacity_policy']=capacity(model,SimpleNamespace(metadata=metadata),newton)
     if prescribed_motion:
         values['body_flags']=flags.copy()
-        metadata['prescribed_body_ids']=np.flatnonzero(flags==int(newton.BodyFlags.KINEMATIC)).tolist()
+        prescribed=flags==int(newton.BodyFlags.KINEMATIC)
+        if massless_prescribed:
+            mass=values['mass'];inverse_mass=values['inverse_mass']
+            if not np.isfinite(mass).all() or not np.isfinite(inverse_mass).all() or np.any(mass<0) or np.any(inverse_mass<0) or np.any((mass==0)&(inverse_mass!=0)):
+                raise ValueError('Finite nonnegative consistent massless boundary data required')
+            prescribed=prescribed|((mass==0)&(inverse_mass==0))
+            metadata['prescribed_body_policy']='native_kinematic_or_zero_mass_zero_inverse_mass_v195'
+        metadata['prescribed_body_ids']=np.flatnonzero(prescribed).tolist()
+    if sdf_mesh_contacts:
+        metadata.update(contacts='fresh_sdf_mesh_rigid_shape',
+            rigid_mesh_contact_contract='frozen_native_local_witnesses_v195',
+            mesh_shape_ids=np.flatnonzero(model.shape_type.numpy()==int(newton.GeoType.MESH)).tolist())
     if bounded_analytic_buffers:
         shapes=[int(getattr(newton.GeoType,name)) for name in ('CAPSULE','SPHERE','PLANE')]
         if not np.isin(model.shape_type.numpy(),shapes).all():

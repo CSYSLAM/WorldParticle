@@ -21,7 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal','rod_contact_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal','rod_contact_normal','rollers_normal'),default='mixed')
     parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
@@ -29,6 +29,9 @@ def main():
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--contact-activation-ray-step',action='store_true')
+    parser.add_argument('--contact-motion-ray-step',action='store_true')
+    parser.add_argument('--checkpoint-relation-ffn-rows',type=int,default=0)
+    parser.add_argument('--checkpoint-attention-blocks',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--extension-learning-rate',type=float,help='Declare a uniform rate change while retaining selected Adam moments and RNG')
     parser.add_argument('--learning-rate-reason',help='Required explanation for an explicit continuation rate change')
@@ -36,6 +39,9 @@ def main():
     rod_courses=('matched_rod_normal','rod_joint_normal','rod_contact_normal')
     if args.course=='rod_contact_normal' and not (args.checkpoint_contact_rows and args.host_step_saved_tensors):
         parser.error('The complete contact-rod course requires explicit row recomputation and host step storage')
+    if args.checkpoint_relation_ffn_rows<0:parser.error('Nonnegative relation FFN checkpoint bound required')
+    if args.course=='rollers_normal' and not (args.contact_motion_ray_step and args.checkpoint_contact_rows and args.host_step_saved_tensors and args.checkpoint_relation_ffn_rows>0 and args.checkpoint_attention_blocks):
+        parser.error('Complete rollers require the explicit remaining-motion policy and qualified full-backbone memory settings')
     if (args.extension_learning_rate is None)!=(args.learning_rate_reason is None):parser.error('A learning-rate change and its reason must be supplied together')
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
@@ -51,6 +57,9 @@ def main():
     if args.compact_frozen_contact_metric:expected_config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:expected_config['contact_row_checkpointing']=True
     if args.contact_activation_ray_step:expected_config['contact_activation_ray_step']=True
+    if args.contact_motion_ray_step:expected_config['contact_motion_ray_step']=True
+    if args.checkpoint_relation_ffn_rows:expected_config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
+    if args.checkpoint_attention_blocks:expected_config['checkpoint_attention_blocks']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
     proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
     assert producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
@@ -84,11 +93,12 @@ def main():
         'poker_normal':{'poker_cards_prescribed_train_default':('self','full_backbone_cuda.json')},
         'matched_rod_normal':{'cable_plectoneme_train_default':('rod','plectoneme_full_backbone_cuda.json'),
                               'cable_twist_buckling_train_default':('rod','buckling_full_backbone_cuda.json')},
-        'rod_joint_normal':{'cable_cross_slide_table_train_default':('rod','cross_slide_table_full_backbone_cuda.json')}}
+        'rod_joint_normal':{'cable_cross_slide_table_train_default':('rod','cross_slide_table_full_backbone_cuda.json')},
+        'rollers_normal':{'cloth_rollers_train_default':('self','full_backbone_five_phases_cuda.json')}}
     courses['rod_contact_normal']={**courses['matched_rod_normal'],**courses['rod_joint_normal'],
                                   'cable_pile_train_default':('rod','pile_full_backbone_cuda.json')}
     pairs=courses[args.course]
-    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal',*rod_courses)
+    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal',*rod_courses)
     if args.course in complete_courses:
         specifications_by_course={
             'coupled_normal':(('rigid_soft_train_default','rigid_soft_v72/data_qualification.json','MIXED_TEACHER_DATA_ADMITTED',
@@ -101,6 +111,8 @@ def main():
                          [100,300,600],[1000]),),
             'poker_normal':(('poker_cards_prescribed_train_default','poker_cards_v123/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
                              [743,900,1800],[5000]),),
+            'rollers_normal':(('cloth_rollers_train_default','cloth_rollers_v114/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                               [0,4,700,1400],[3000]),),
             'matched_rod_normal':(('cable_plectoneme_train_default','rod_matched_v134/plectoneme_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
                                    [4300,4797],[5800]),
                                   ('cable_twist_buckling_train_default','rod_matched_v134/buckling_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
@@ -129,6 +141,10 @@ def main():
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
                          'data_qualification_sha256':digest(qualification_path)})
             if args.course in ('dat_normal','dat_twist_normal','poker_normal'):full[-1]['self_contact_max_rows']=1000000
+            if args.course=='rollers_normal':
+                assert qualification['particle_count']==5824 and qualification['body_count']==0
+                full[-1].update(self_contact_max_rows=3000000,self_contact_responsive_pairs_only=True,
+                                self_contact_motion_budget=.8)
             if args.course in rod_courses:
                 import numpy as np
                 with np.load(path,allow_pickle=False) as archive:metadata=json.loads(str(archive['metadata']))
@@ -148,7 +164,7 @@ def main():
         proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal',*rod_courses):
+        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal',*rod_courses):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         if bool(proof.get('host_step_saved_tensors',False))!=args.host_step_saved_tensors:
@@ -198,6 +214,22 @@ def main():
                     assert all(all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
                     assert any(r['active_prescribed_particle_body_rows_by_body'].get('1',0)>0 for r in cases),'The moving sphere must carry real particle contact load'
                     assert proof.get('host_encoder_checkpoint_inputs') and proof['encoder_recomputation_enabled']
+                elif label=='cloth_rollers_train_default':
+                    assert all(all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
+                    assert proof['host_encoder_checkpoint_inputs'] and proof['encoder_recomputation_enabled']
+                    assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
+                    assert proof['responsive_self_pairs_only'] and proof['self_contact_pair_scope']=='at_least_one_responsive_primitive_vertex'
+                    # Legacy report key carries the source coordinate unit;
+                    # this authored scene uses cm (0.8 source units = 0.008m).
+                    assert proof['self_contact_motion_budget_m']==.8 and proof['self_candidate_capacity']==3000000
+                    assert proof['checkpoint_relation_ffn_rows']==args.checkpoint_relation_ffn_rows and proof['checkpoint_attention_blocks']
+                    assert proof['host_allocator_trimming_enabled'] and proof['reference_storage']['constant_time_storage_enabled']
+                    assert proof['reference_storage']['unique_tensor_storage_bytes']<proof['reference_storage']['logical_bytes']
+                    assert proof['gpu_compute_window_duty_cycle']==.25
+                    gpu=proof['gpu_resource_budget']
+                    assert gpu['enabled'] and gpu['process_budget_gib']==12 and gpu['torch_allocator_cap_gib']==10 and gpu['native_reserve_gib']==2
+                    assert all(r['all_requested_steps_accepted'] and r['prediction_horizon']==2 and r['backward_geometry_queries']==0 and r['accepted_history_unchanged_by_backward'] for r in cases)
+                    assert all(len(r['contact_motion_ray_scales'])==2 and all(len(hop)==5 and all(all(cap['valid']) for cap in hop) for hop in r['contact_motion_ray_scales']) for r in cases)
                 else:assert all(r['active_soft_cloth_self_rows']>0 for r in cases)
                 if args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal'):
                     assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
@@ -246,6 +278,13 @@ def main():
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True}
     if args.course in rod_courses:
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True,'host_rod_trajectories':True}
+    if args.course=='rollers_normal':
+        manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True,
+            'host_self_trajectories':True,'compact_host_reference_constants':True,'trim_host_allocator':True}
+    if args.checkpoint_relation_ffn_rows:
+        manifest['resource_policy']={**manifest.get('resource_policy',{}),'checkpoint_relation_ffn_rows':args.checkpoint_relation_ffn_rows}
+    if args.checkpoint_attention_blocks:
+        manifest['resource_policy']={**manifest.get('resource_policy',{}),'checkpoint_attention_blocks':True}
     if args.host_step_saved_tensors:
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_step_saved_tensors':True}
     args.report.parent.mkdir(parents=True,exist_ok=True)

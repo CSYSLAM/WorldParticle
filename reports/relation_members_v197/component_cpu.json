@@ -1,0 +1,500 @@
+{
+  "status": "RELATION_MEMBER_GATHER_FORWARD_AND_FULL_VJP_PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.300998718499305e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 2.3419238714695247e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 2.3419362823371125e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 1.841539550534407e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 2.639271968258453e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.142169677397557e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.9366477026848407e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.140429579041344e-07
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.98823855865607e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.618468389031983e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.524011605668174e-16
+    },
+    {
+      "width": 32,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 5.95632042486974e-16
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 2.898145653225043e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.536921632087667e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.7471611611588274e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 2.9954403734575326e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.206338840709498e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 5.443623179633139e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 3.703984293895232e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float32",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 4.105541991784224e-07
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 0,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 19,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": true,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 0.0
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 8.097052151193213e-16
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": false,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 6.676281985257114e-16
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": false,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 8.117996531445397e-16
+    },
+    {
+      "width": 648,
+      "dtype": "torch.float64",
+      "rows": 1031,
+      "outer_checkpoint": true,
+      "checkpoint_inputs_on_cpu": true,
+      "forward_bitexact": true,
+      "all_input_parameter_gradients_bitexact": false,
+      "maximum_fp64_oracle_relative_l2_or_normalized_max_error": 7.731036834000693e-16
+    }
+  ],
+  "gpu_resource_budget": {
+    "enabled": false,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 0,
+    "process_observations": 0,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "b3c4e93f8d9e7ad87d0d7f7c683668581a9d569aed30425fe4a32cf70d9a64d8",
+  "backbone_sha256": "ea4743287b6f04a78f6bf43be0172a14b52aa7d65b32d776e4c0f6285a110e5f",
+  "scope": "Pure original ordered slot sums with bounded gathers and in-place accumulation before consumption; exact forward, input/upstream/downstream parameter VJPs against independent FP64. No physical candidate, model width or weight changes. Full rollers phases and training require separate evidence."
+}
