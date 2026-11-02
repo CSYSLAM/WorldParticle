@@ -1,0 +1,27 @@
+{
+  "status": "EXACT_BOUND_CPU_ROLLOUT_PROCESS_VERIFIED_LIVE",
+  "pid": 2685430,
+  "start_ticks": 7872957,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/validation_elastic_rod_v223/scripts/run_elastic_rod_live.py",
+    "--headless",
+    "--device",
+    "cpu",
+    "--frames",
+    "300",
+    "--checkpoint",
+    "/home/oem/code/worldparticle/checkpoints/shared_normal_648_v161/shared_step_000832.pt",
+    "--parameters",
+    "/home/oem/code/worldparticle/configs/native_five_families.json",
+    "--report",
+    "/home/oem/code/worldparticle/reports/elastic_rod_v223/native_300frames_cpu.json"
+  ],
+  "worker": "/home/oem/code/worldparticle/.local/validation_elastic_rod_v223",
+  "worker_commit": "0bc0282bdc3d1a14039c1740976ff0b3e9ec5497",
+  "plan_sha256": "074c8f555e7c7225b426ed482121607c4d64709af48d84305a78a7a2b0c8db38",
+  "launch_sha256": "e389c7bdddab0c9770a3807391dfed57097b2f05b97d3b0c12f15c756805cf84",
+  "scope": "Adds explicit PID to the archived start-ticks/argv identity and verifies the running process/cwd. No completed rollout or quality claim."
+}
