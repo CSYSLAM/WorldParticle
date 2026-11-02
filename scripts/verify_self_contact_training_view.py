@@ -13,6 +13,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--data', type=Path, default=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz')
+    parser.add_argument('--indices',type=int,nargs='+',default=[880,950,1050,1300,1700])
+    parser.add_argument('--broad-phase',choices=('chunked','kdtree'),default='chunked')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -31,18 +34,24 @@ def main():
     wp.set_device('cpu')
     path = args.data
     scene, states = load_reference(path, wp, newton)
+    if args.broad_phase!='chunked':
+        from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+        source=scene.geometry_oracle.source_model
+        scene.metadata['self_contact_broad_phase']=args.broad_phase
+        scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
     def forbidden(*unused, **kwargs):
         raise AssertionError('Full VBD forbidden during training view checks')
     newton.solvers.SolverVBD.__init__ = forbidden
     newton.solvers.SolverVBD.step = forbidden
-    checkpoint = ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt'
+    checkpoint = args.checkpoint
     stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
     model = MixedSolver({**stored['config']['model'], 'particle_self_contact_v58': True}).eval()
     model.load_state_dict(stored['model'])
     for name, value in model.named_parameters():
         value.requires_grad_(name.startswith('protected_response.coarse_response.'))
     results = []
-    for index in (880, 950, 1050, 1300, 1700):
+    for index in args.indices:
+        if not 0<=index<len(states['x'])-2:raise ValueError('Two complete physical prediction steps required')
         model.zero_grad(set_to_none=True)
         current = select(states, slice(index, index+1))
         objective = current.x.new_zeros(())
@@ -75,10 +84,10 @@ def main():
               'data_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'cases': results,
               'all_other_model_tensors_loaded_unchanged': True, 'fixed_dof_exact': True,
               'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
-              'nonzero_self_contact_learning_claimed': False,
+              'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              'scope': 'Five actual source-state two-hop bending/ground windows with finite nonzero shared-head gradients before optimization. Self row counts are separate; zero active self rows cannot establish self-contact learning. No complete rollout or selected admission claim.'}
+              'scope': 'Actual source-state two-hop material/ground windows with finite nonzero shared-head gradients before optimization. Self row counts are separate; zero active self rows cannot establish self-contact learning. No complete rollout or selected admission claim.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({key: value for key, value in result.items() if key != 'implementation_sha256'}, indent=2))

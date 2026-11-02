@@ -32,7 +32,11 @@ def main():
     p.add_argument('--task-scale-selection',action='store_true')
     p.add_argument('--include-rod-memory',action='store_true')
     p.add_argument('--include-particle-self',action='store_true')
+    p.add_argument('--include-particle-hanging',action='store_true')
     args=p.parse_args()
+    if args.include_particle_hanging:
+        args.include_particle_self=True
+        if args.device!='cpu':p.error('Sphere-tree hanging curriculum currently requires CPU geometry')
     if args.include_particle_self:args.include_rod_memory=True
     if args.include_rod_memory:args.include_prescribed_rods=True;args.retain_accepted_iterate=True;args.task_scale_selection=True
     if args.retain_accepted_iterate and not args.include_prescribed_rods:p.error('Iterate retention currently requires the explicit prescribed-rod curriculum')
@@ -77,6 +81,7 @@ def main():
     if args.task_scale_selection:stage='shared_rod_driven_v50'
     if args.include_rod_memory:stage,parent_stage,inherited_count='shared_rod_memory_v54','shared_rod_driven_v50',27
     if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v60','shared_rod_memory_v54',28
+    if args.include_particle_hanging:stage,parent_stage,inherited_count='shared_particle_hanging_v63','shared_particle_self_v60',29
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -126,6 +131,7 @@ def main():
     if args.include_prescribed_rods:filenames.append('cable_twist_fresh_authored.npz')
     if args.include_rod_memory:filenames.append('cable_bundle_fresh_authored.npz')
     if args.include_particle_self:filenames.append('cloth_bending_self_authored.npz')
+    if args.include_particle_hanging:filenames.append('cloth_hanging_self_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -142,9 +148,15 @@ def main():
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
-        self_contact=filename=='cloth_bending_self_authored.npz'
-        if self_contact:path=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz'
+        self_contact=filename in ('cloth_bending_self_authored.npz','cloth_hanging_self_authored.npz')
+        if filename=='cloth_bending_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz'
+        if filename=='cloth_hanging_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v61/hanging_authored.npz'
         scene,states=(load_self_contact if self_contact else load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
+        if self_contact and args.include_particle_hanging:
+            from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+            source=scene.geometry_oracle.source_model
+            scene.metadata['self_contact_broad_phase']='kdtree'
+            scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
         label='rigid_contact_train_default' if filename=='rigid_contact_128.npz' else filename.removesuffix('_authored.npz')+'_train_default'
         if filename=='cable_twist_fresh_authored.npz':label='cable_twist_train_default'
         if filename=='cable_bundle_fresh_authored.npz':label='cable_bundle_hysteresis_train_default'
@@ -269,6 +281,14 @@ def main():
         paths=[ROOT/'reports/cloth_self_contact_v60'/name for name in ('system_cpu.json','default_compatibility.json','training_view_cpu.json')]
         for path in paths:assert json.loads(path.read_text())['status']=='PASS',path
         protocol['particle_self_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if args.include_particle_hanging:
+        protocol['operator_provenance']='Direct parent is actual selected29 v60. Replay all nineteen affected older datasets and the original2145-particle cloth hanging in the same head. Explicit CPU sphere-tree prefilter preserves ordered candidates and actual inference; no optimizer samples imported from geometry/performance probes.'
+        protocol['particle_hanging_sampling']='Alternate early-ground starts [880,1300) and settled-ground starts [1400,0.6*T). Actual loaded ground rows and gradient above Adam epsilon required in both; VF/EE load counts stay separate. No changed frame rate, material, particle count or controller.'
+        protocol['particle_hanging_geometry_override']='CPU conservative AABB sphere-tree prefilter for both particle-self episodes; physical law, row weights, motion bounds and fixed four-round solver unchanged.'
+        paths=[ROOT/'reports/cloth_self_contact_v62'/name for name in ('spatial_cpu.json','native_equivalence_cpu.json','hanging_parent29_training_view_cpu.json')]
+        for path in paths:assert json.loads(path.read_text())['status'] in ('PASS','NATIVE_SPATIAL_EQUIVALENCE_PASS'),path
+        view=json.loads(paths[-1].read_text());assert view['checkpoint_sha256']==parent_sha
+        protocol['particle_hanging_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
@@ -302,6 +322,10 @@ def main():
                 index=rng.randrange(100,599) if counts[label]%2==0 else 5*(rng.randrange(600,900)//5)
             if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
                 index=20*rng.randrange(5,60) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
+            hanging_phase=None
+            if label=='cloth_hanging_self_train_default':
+                hanging_phase='early_ground' if counts[label]%2==0 else 'settled_ground'
+                index=rng.randrange(880,1300) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
             memory_phase=None
             if scene.metadata.get('dahl_prescribed_fresh_training_schema'):
                 phase=counts[label]%4;memory_phase=('loading','holding','release','released')[phase]
@@ -345,6 +369,7 @@ def main():
                 samples[-1].update(active_soft_feature_rows=surface_active,joint_target_input_change=target_change)
             if scene.metadata.get('contract')=='elastic_surface_joint_self_contact_v58':
                 samples[-1].update(active_particle_shape_rows=mixed_active,active_self_rows_by_kind=self_active)
+                if hanging_phase:samples[-1]['hanging_phase']=hanging_phase
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
                 if memory_phase:samples[-1].update(rod_memory_phase=memory_phase,causal_Dahl_stress_max=rod_memory_stress,explicit_geometry_removals=rod_geometry_removals)
@@ -382,6 +407,9 @@ def main():
                 if args.include_particle_self:
                     loaded=[s for s in samples if s['dataset']=='cloth_bending_self_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and bool(loaded)
+                if args.include_particle_hanging:
+                    loaded=[s for s in samples if s['dataset']=='cloth_hanging_self_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
+                    eligible=eligible and all(any(s['hanging_phase']==phase for s in loaded) for phase in ('early_ground','settled_ground'))
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}

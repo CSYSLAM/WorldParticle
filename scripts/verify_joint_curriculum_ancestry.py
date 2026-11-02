@@ -12,6 +12,7 @@ from wp_vbd.mixed_solver import MixedSolver
 PARENTS={
     'shared_particle_self_v59':'shared_rod_memory_v54',
     'shared_particle_self_v60':'shared_rod_memory_v54',
+    'shared_particle_hanging_v63':'shared_particle_self_v60',
     'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
@@ -34,7 +35,8 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60')
+    particle_hanging=args.stage=='shared_particle_hanging_v63'
+    particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60') or particle_hanging
     rod_memory=args.stage=='shared_rod_memory_v54' or particle_self
     prescribed_rods=args.stage=='shared_rod_driven_v45' or retained or rod_memory
     rod_branch=args.stage=='shared_rod_branch_v43' or prescribed_rods
@@ -59,6 +61,7 @@ def main():
     if retained:allowed.append('retain_accepted_primal_iterate');allowed.sort()
     if rod_memory:allowed=['rod_dahl_history_features','rod_native_float64_state','rod_prescribed_removal_events']
     if particle_self:allowed=['particle_self_contact_v58']
+    if particle_hanging:allowed=[]
     assert changed_config==allowed
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
@@ -151,6 +154,11 @@ def main():
         result['selected_loaded_bending_ground_samples']=loaded
         result['nonzero_self_contact_learning_claimed']=False
         result['self_contact_relation_embeddings_unchanged']=True
+    if particle_hanging:
+        loaded=[s for s in samples if s['dataset']=='cloth_hanging_self_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>1e-8]
+        assert all(any(s['hanging_phase']==phase for s in loaded) for phase in ('early_ground','settled_ground'))
+        result['selected_loaded_full_resolution_hanging_samples']=loaded
+        result['new_model_config_changes']=[]
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

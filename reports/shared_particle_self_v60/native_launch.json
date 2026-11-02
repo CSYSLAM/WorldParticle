@@ -16,7 +16,10 @@
     "cases": 10,
     "log": "/tmp/wp-v60-affected-native.log",
     "summary": "reports/shared_particle_self_v60/affected_native_summary.json",
-    "long_prior_mixed_URDF_surface_rod_tasks": "SEPARATE_PENDING"
+    "long_prior_mixed_URDF_surface_rod_tasks": "SEPARATE_PENDING",
+    "status": "ALL_TEN_REQUESTED_CASES_SOURCE_FINAL_PASS",
+    "unique_demos": 9,
+    "negative_pitch_is_additional_case": true
   },
   "window": {
     "initial_30_frame_report": "reports/shared_particle_self_v60/bending_window_30_cpu.json",
