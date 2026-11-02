@@ -38,7 +38,10 @@ def worker(args):
     report['environment'] = {'python': sys.executable, 'warp': wp.__version__, 'numpy': np.__version__, 'mujoco': version('mujoco'), 'mujoco_warp': version('mujoco-warp'), 'overrides': os.environ.get('WP_OFFICIAL_REFERENCE_OVERRIDE'), 'device': args.device}
     begin = time.perf_counter()
     try:
-        example, solvers, arguments = make_example(args.worker, reference=True, allow_capture=False, preserve_defaults=True)
+        capacity={name:value for name,value in (('particle_vertex_contact_buffer_size',args.particle_vertex_capacity),
+                                               ('particle_edge_contact_buffer_size',args.particle_edge_capacity)) if value is not None}
+        example, solvers, arguments = make_example(args.worker, reference=True, allow_capture=False, preserve_defaults=True,contact_capacity=capacity)
+        if capacity:report['contact_capacity_overrides']=capacity
         report['collision_refresh_policy'] = 'authored'
         if args.fresh_rod_contacts:
             from wp_vbd.rod_input_policy import refresh_every_substep
@@ -148,10 +151,14 @@ def main():
     parser.add_argument('--overrides', type=Path, default=ROOT / '.local/official_ref_overrides')
     parser.add_argument('--retry-failed', action='store_true', help='Archive failed/outdated tapes before retrying; current successful tapes remain unchanged')
     parser.add_argument('--fresh-rod-contacts', action='store_true', help='Explicit supported cable numerical reference variant: refresh collision every physical step; keep original assets/material/control')
+    parser.add_argument('--particle-vertex-capacity',type=int,help='Explicit source contact capacity expansion after a recorded overflow')
+    parser.add_argument('--particle-edge-capacity',type=int,help='Explicit source contact capacity expansion after a recorded overflow')
     args = parser.parse_args()
     from wp_vbd.reference_tape import TRACE_FEATURE_SET
     if args.frames < 1 or args.chunk_steps < 1:
         parser.error('frames and chunk-steps must be positive')
+    if any(value is not None and value<=0 for value in (args.particle_vertex_capacity,args.particle_edge_capacity)):
+        parser.error('Contact capacities must be positive')
     if args.worker:
         return worker(args)
     active_worker = None
@@ -185,7 +192,10 @@ def main():
             # device. A ready CPU tape must not satisfy a later CUDA request.
             requested_device = row.get('environment', {}).get('device', 'cuda:0') == args.device
             requested_policy = row.get('collision_refresh_policy', 'authored') == ('every_physical_substep' if args.fresh_rod_contacts else 'authored')
-            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device and requested_policy:
+            requested_capacity={name:value for name,value in (('particle_vertex_contact_buffer_size',args.particle_vertex_capacity),
+                                                               ('particle_edge_contact_buffer_size',args.particle_edge_capacity)) if value is not None}
+            capacity_matches=row.get('contact_capacity_overrides',{})==requested_capacity
+            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device and requested_policy and capacity_matches:
                 results.append(row)
                 persist_summary()
                 continue
@@ -205,6 +215,8 @@ def main():
             raise ValueError(f'Existing partial/short tape retained; use a fresh output path or archive it explicitly: {identifier}')
         command = ['uv', 'run', '--no-sync', '--offline', '--project', str(NEWTON), 'python', str(Path(__file__).resolve()), '--worker', identifier, '--device', args.device, '--frames', str(args.frames), '--chunk-steps', str(args.chunk_steps), '--max-gb', str(args.max_gb), '--output', str(args.output), '--reports', str(args.reports)]
         if args.fresh_rod_contacts: command.append('--fresh-rod-contacts')
+        for flag,value in (('--particle-vertex-capacity',args.particle_vertex_capacity),('--particle-edge-capacity',args.particle_edge_capacity)):
+            if value is not None:command.extend((flag,str(value)))
         with (args.reports / (identifier + '.log')).open('w') as log:
             process = subprocess.Popen(command, cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             active_worker = process

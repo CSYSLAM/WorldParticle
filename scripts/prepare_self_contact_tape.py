@@ -37,7 +37,8 @@ def main():
     manifest = json.loads(manifest_path.read_text())
     assert manifest['id'] == args.demo and manifest['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY'
     assert manifest['vbd_instances'] == 1 and manifest['source_sha'] == '25298aea1691e060c86f95e8d2b773c898c006d3'
-    example, configurations, _ = make_example(args.demo, reference=False, preserve_defaults=True)
+    capacity=manifest.get('contact_capacity_overrides',{})
+    example, configurations, _ = make_example(args.demo, reference=False, preserve_defaults=True,contact_capacity=capacity)
     asset = example.model
     if len(configurations) != 1 or asset.body_count or asset.joint_count:
         raise ValueError('First self trace qualifier explicitly supports particle-only assets')
@@ -126,6 +127,7 @@ def main():
                 'source_trace_manifest_sha256': hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
                 'source_soft_material': {name: getattr(asset, name) for name in ('soft_contact_ke', 'soft_contact_kd', 'soft_contact_mu')},
                 'teacher_target': 'Authored finite-budget states; no converged-teacher claim. New reciprocal EE topology and independent path geometry are explicit research model choices, not hidden source equivalence.'}
+    if capacity:metadata['reference_contact_capacity_overrides']=capacity
     args.output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.output, **{key: value.numpy() for key, value in scene.values.items()},
                         **{'joint__'+key: value.numpy() for key, value in vars(scene.joint_spec).items()},

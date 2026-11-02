@@ -19,7 +19,8 @@ def load_reference(path, wp, newton, device='cpu'):
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
     if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Qualified complete self-contact reference required')
-    example, configurations, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
+    example, configurations, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True,
+                                              contact_capacity=metadata.get('reference_contact_capacity_overrides'))
     if len(configurations) != 1:
         raise ValueError('A single owned self-contact subsystem is required')
     if 'self_shape_full_surface' not in metadata or authored_full_surface(example) != metadata['self_shape_full_surface']:

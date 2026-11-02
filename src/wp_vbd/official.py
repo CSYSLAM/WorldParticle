@@ -9,7 +9,11 @@ import sys
 NEWTON_ROOT=Path('/home/oem/code/engine/newton')
 
 
-def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False,host_scalar_compat=False):
+def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False,host_scalar_compat=False,contact_capacity=None):
+    capacity=dict(contact_capacity or {})
+    allowed={'particle_vertex_contact_buffer_size','particle_edge_contact_buffer_size'}
+    if set(capacity)-allowed or any(type(value) is not int or value<=0 for value in capacity.values()):
+        raise ValueError('Only explicit positive particle contact buffer capacities may be overridden')
     sys.path.insert(0,str(NEWTON_ROOT))
     import newton
     import newton.examples
@@ -28,6 +32,7 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
     class TrackedSolver(original if reference else InferenceOnly):
         _worldparticle_vbd_original=original
         def __init__(self,*args,**kwargs):
+            kwargs.update(capacity)
             bound=inspect.signature(original).bind(*args,**kwargs);bound.apply_defaults()
             values={key:value for key,value in bound.arguments.items() if key not in ('model','collision_pipeline')}
             if iterations is not None:kwargs['iterations']=iterations
