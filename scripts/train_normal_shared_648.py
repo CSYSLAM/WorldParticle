@@ -85,7 +85,7 @@ def main():
     @functools.wraps(original_init)
     def forbidden(*unused,**kwargs):raise AssertionError('Complete SolverVBD is forbidden in training predictions')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
-    checkpoints=ROOT/'checkpoints/shared_normal_648_v81';checkpoints.mkdir(parents=True,exist_ok=True)
+    checkpoints=ROOT/'checkpoints'/directory.name;checkpoints.mkdir(parents=True,exist_ok=True)
     counts={r['dataset_id']:0 for r in rows};samples=[];history=[];selected=0;best=None
     begin=time.perf_counter();rng=random.Random(20261102)
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,

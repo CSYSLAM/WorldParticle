@@ -192,9 +192,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         eligible=owners>=0
         if hasattr(context.contacts,'soft'):
             soft=context.contacts.soft.ports
-            begin=context.contacts.rigid_count
+            soft_begin=context.contacts.rigid_count
             eligible=eligible.clone()
-            eligible[begin:begin+len(soft.owners)]&=(soft.weights>0).any(1)
+            eligible[soft_begin:soft_begin+len(soft.owners)]&=(soft.weights>0).any(1)
         mobile=scene.movable[owners.clamp_min(0)]&eligible
         particles=scene.metadata.get('particle_count',0)
         bodies=scene.metadata.get('body_count',0)
