@@ -1,0 +1,96 @@
+{
+  "status": "PASS",
+  "empty_and_nonempty_native_array_cases": [
+    {
+      "dtype": "<class 'warp._src.types.int32'>",
+      "length": 0,
+      "shape": [
+        0
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.int32'>",
+      "length": 2,
+      "shape": [
+        2
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.float32'>",
+      "length": 0,
+      "shape": [
+        0
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.float32'>",
+      "length": 2,
+      "shape": [
+        2
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.vec3f'>",
+      "length": 0,
+      "shape": [
+        0,
+        3
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.vec3f'>",
+      "length": 2,
+      "shape": [
+        2,
+        3
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.quatf'>",
+      "length": 0,
+      "shape": [
+        0,
+        4
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.quatf'>",
+      "length": 2,
+      "shape": [
+        2,
+        4
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.transformf'>",
+      "length": 0,
+      "shape": [
+        0,
+        7
+      ]
+    },
+    {
+      "dtype": "<class 'warp._src.types.transformf'>",
+      "length": 2,
+      "shape": [
+        2,
+        7
+      ]
+    }
+  ],
+  "effective_trainable_parameters": 97,
+  "pytorch_trainable_parameter_storage": 545,
+  "optimizer_steps_in_isolated_probe": 3,
+  "unrelated_fourteen_rows_bitexact": true,
+  "all_other_nn_tensors_bitexact": true,
+  "typed_row_change_norms": {
+    "9": 0.0016971719451248646,
+    "10": 0.0016971472650766373
+  },
+  "nonzero_decay_counterexample_confirmed": true,
+  "production_checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "production_checkpoint_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "c1759ef154e739229f30c4be83f3285c6e835b45eb8cfdd89dec69be011052a1",
+  "scope": "CPU array ABI and optimizer isolation only. Artificial gradients do not establish physical VF/EE learning or selected production updates."
+}

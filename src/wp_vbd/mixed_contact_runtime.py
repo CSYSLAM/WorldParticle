@@ -8,12 +8,7 @@ from . import math3d as so3
 from .data import State
 from .mixed_collision import MixedContacts
 from .mixed_contact_system import validate_history, imposed_path_feasible
-
-
-def native_tensor(wp, array):
-    # Warp's CPU __array_interface__ conversion fails for null pointers in
-    # valid empty arrays. Its explicit numpy() method preserves their shape.
-    return wp.to_torch(array) if array.size else torch.as_tensor(array.numpy(), device=str(array.device))
+from .native_array import native_tensor
 
 
 class MixedCollisionOracle:

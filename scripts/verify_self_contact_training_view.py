@@ -1,4 +1,4 @@
-"""Verify actual ground-loaded bending windows before optimizer admission."""
+"""Verify actual loaded contact windows before optimizer admission."""
 import argparse
 import hashlib
 import json
@@ -16,6 +16,8 @@ def main():
     parser.add_argument('--indices',type=int,nargs='+',default=[880,950,1050,1300,1700])
     parser.add_argument('--broad-phase',choices=('chunked','kdtree'),default='chunked')
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_rod_memory_v54/shared_strict.pt')
+    parser.add_argument('--contact-family',choices=('particle_shape','self'),default='particle_shape')
+    parser.add_argument('--typed-self-learning',action='store_true')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -28,6 +30,7 @@ def main():
     from wp_vbd.mixed_experiment import select, external_inputs, loss
     from wp_vbd.mixed_contact_data import apply_pin_input, query
     from wp_vbd.general_joint_data import set_controls
+    from wp_vbd.self_contact_learning import configure_parameters,EMBEDDING,HEAD
     torch.set_num_threads(1)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init()
@@ -47,8 +50,7 @@ def main():
     stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
     model = MixedSolver({**stored['config']['model'], 'particle_self_contact_v58': True}).eval()
     model.load_state_dict(stored['model'])
-    for name, value in model.named_parameters():
-        value.requires_grad_(name.startswith('protected_response.coarse_response.'))
+    _,effective_parameters=configure_parameters(model,typed_self=args.typed_self_learning)
     results = []
     for index in args.indices:
         if not 0<=index<len(states['x'])-2:raise ValueError('Two complete physical prediction steps required')
@@ -56,14 +58,20 @@ def main():
         current = select(states, slice(index, index+1))
         objective = current.x.new_zeros(())
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
+        pin_motion=0.
         for offset in range(2):
             step = index+offset
             set_controls(scene, states, step)
+            pins=scene.fixed_particle_ids
+            if len(pins):pin_motion=max(pin_motion,float((states['input_pin_x'][step:step+1]-current.history['pin_x_prev']).norm(dim=-1).max()))
             current = apply_pin_input(scene, current, states, step)
             query(scene, current, wp)
+            print(f'predict index={step} candidates={len(scene.candidates.owners)}',flush=True)
             predicted, diagnostic = model(scene, current, scene.metadata['dt'],
                                            **external_inputs(states, slice(step, step+1)))
-            assert bool(diagnostic['accepted'].all())
+            assert bool(diagnostic['accepted'].all()),{'index':step,'iterations':[
+                {**{k:v for k,v in row.items() if k!='selected'},'rejected_mobile':sum(not value and bool(scene.movable[i]) for i,value in enumerate(row['selected'][0]))}
+                for row in diagnostic['iterations']]}
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
             for key, value in diagnostic['active_self_rows_by_kind'].items():
@@ -74,20 +82,31 @@ def main():
         objective.backward()
         gradients = [p.grad for p in model.parameters() if p.requires_grad and p.grad is not None]
         assert gradients and all(bool(torch.isfinite(value).all()) for value in gradients)
-        norm = sum(float(value.norm()) for value in gradients)
-        assert active_ground > 0 and norm > 1e-8
+        norm = sum(float(p.grad.norm()) for name,p in model.named_parameters() if name.startswith(HEAD) and p.grad is not None)
+        assert norm > 1e-8
+        assert active_ground>0 if args.contact_family=='particle_shape' else all(value>0 for value in active_self.values())
+        typed_gradients={}
+        if args.typed_self_learning:
+            parameter=dict(model.named_parameters())[EMBEDDING]
+            typed_gradients={str(k):float(parameter.grad[k].norm()) for k in (9,10)}
+            assert all(value>0 for value in typed_gradients.values())
+            keep=[k for k in range(16) if k not in (9,10)]
+            assert torch.count_nonzero(parameter.grad[keep])==0
         results.append({'index': index, 'two_hop_loss': float(objective.detach()),
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
-                        'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': True})
+                        'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': True,'maximum_prescribed_pin_motion_m':pin_motion,
+                        'self_relation_embedding_gradient_norms':typed_gradients})
+        print(json.dumps(results[-1]),flush=True)
     result = {'status': 'PASS', 'device': 'cpu', 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               'data_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'cases': results,
               'all_other_model_tensors_loaded_unchanged': True, 'fixed_dof_exact': True,
               'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
+              'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,
               'implementation_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              'scope': 'Actual source-state two-hop material/ground windows with finite nonzero shared-head gradients before optimization. Self row counts are separate; zero active self rows cannot establish self-contact learning. No complete rollout or selected admission claim.'}
+              'scope': 'Actual source-state two-hop contact windows with finite nonzero shared-head gradients before optimization. Self loads and optional typed gradients are separate from ground contact. No optimizer update, complete rollout or selected admission claim.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps({key: value for key, value in result.items() if key != 'implementation_sha256'}, indent=2))

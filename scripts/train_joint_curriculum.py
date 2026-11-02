@@ -1,6 +1,8 @@
 """Calibrate affected joint/contact contracts and audit inherited shared learning.
 
-Only the shared coarse readout may change. Legacy relation kinds 0..6 outside
+Normally only the shared coarse readout changes. The explicit typed-self
+curriculum also admits the existing VF/EE relation embedding rows 9/10.
+Legacy relation kinds 0..6 outside
 the new finite-joint contract have gain exactly one for all readout weights;
 their active inherited NN parameters and physics stay unchanged. Every
 affected old contact episode is replayed. Counts distinguish new optimizer
@@ -33,7 +35,9 @@ def main():
     p.add_argument('--include-rod-memory',action='store_true')
     p.add_argument('--include-particle-self',action='store_true')
     p.add_argument('--include-particle-hanging',action='store_true')
+    p.add_argument('--include-particle-twist',action='store_true')
     args=p.parse_args()
+    if args.include_particle_twist:args.include_particle_hanging=True
     if args.include_particle_hanging:
         args.include_particle_self=True
         if args.device!='cpu':p.error('Sphere-tree hanging curriculum currently requires CPU geometry')
@@ -67,6 +71,7 @@ def main():
     if args.include_particle_self:
         from wp_vbd.self_contact_data import load_reference as load_self_contact
     from wp_vbd import math3d as so3
+    from wp_vbd.self_contact_learning import configure_parameters,assert_frozen,EMBEDDING
     torch.set_num_threads(1);torch.manual_seed(20261101);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     stage='shared_mixed_contact_v33' if args.include_mixed else 'shared_urdf_v32' if args.include_urdf else 'shared_prescribed_v30' if args.include_prescribed else 'shared_contact_observables_v29' if args.include_conveyor else 'shared_joint_contacts_v28' if args.include_cradle else 'shared_mimic_v27' if args.include_mimic else 'shared_joints_v26'
@@ -82,6 +87,7 @@ def main():
     if args.include_rod_memory:stage,parent_stage,inherited_count='shared_rod_memory_v54','shared_rod_driven_v50',27
     if args.include_particle_self:stage,parent_stage,inherited_count='shared_particle_self_v60','shared_rod_memory_v54',28
     if args.include_particle_hanging:stage,parent_stage,inherited_count='shared_particle_hanging_v63','shared_particle_self_v60',29
+    if args.include_particle_twist:stage,parent_stage,inherited_count='shared_particle_twist_v65','shared_particle_hanging_v63',30
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -113,9 +119,10 @@ def main():
     config['training']['development_regression_floor']=regression_floor
     model=MixedSolver(config['model']).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.coarse_response.scope=='active_contact_or_finite_joint'
-    for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
-    assert sum(p.numel() for p in model.parameters() if p.requires_grad)==33
-    optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=args.learning_rate,weight_decay=1e-4)
+    groups,effective_parameters=configure_parameters(model,typed_self=args.include_particle_twist)
+    config['training']['trainable_prefixes']=['protected_response.coarse_response.']+([EMBEDDING+'[9:11]'] if args.include_particle_twist else [])
+    config['training']['effective_trainable_parameters']=effective_parameters
+    optimizer=torch.optim.AdamW(groups,lr=args.learning_rate)
     episodes=[];rows=[]
     filenames=['rigid_contact_128.npz','balance_bird_authored.npz','domino_spiral_authored.npz','basic_shapes_authored.npz','basic_joints_authored.npz']
     if args.include_mimic:filenames.append('mimic_default.npz')
@@ -132,6 +139,7 @@ def main():
     if args.include_rod_memory:filenames.append('cable_bundle_fresh_authored.npz')
     if args.include_particle_self:filenames.append('cloth_bending_self_authored.npz')
     if args.include_particle_hanging:filenames.append('cloth_hanging_self_authored.npz')
+    if args.include_particle_twist:filenames.append('cloth_twist_self_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -148,9 +156,10 @@ def main():
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
-        self_contact=filename in ('cloth_bending_self_authored.npz','cloth_hanging_self_authored.npz')
+        self_contact=filename in ('cloth_bending_self_authored.npz','cloth_hanging_self_authored.npz','cloth_twist_self_authored.npz')
         if filename=='cloth_bending_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz'
         if filename=='cloth_hanging_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v61/hanging_authored.npz'
+        if filename=='cloth_twist_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v64/twist_authored.npz'
         scene,states=(load_self_contact if self_contact else load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         if self_contact and args.include_particle_hanging:
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
@@ -163,6 +172,7 @@ def main():
         size=len(states['x'])-1;train_range=(100,min(900,int(.6*size)))
         if surface or rod_contact:train_range=(100,int(.6*size))
         if self_contact:train_range=(880,int(.6*size))
+        if filename=='cloth_twist_self_authored.npz':train_range=(800,int(.6*size))
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
         episodes.append((label,scene,states,joint,train_range,validation))
         rows.append({'dataset_id':label,'demo':scene.metadata['official_demo'],'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'teacher_iterations':scene.metadata['teacher_iterations'],'split':'train_temporal_prefix_and_validation_suffix','train_start_range':list(train_range),'validation_starts':validation})
@@ -287,13 +297,33 @@ def main():
         protocol['particle_hanging_geometry_override']='CPU conservative AABB sphere-tree prefilter for both particle-self episodes; physical law, row weights, motion bounds and fixed four-round solver unchanged.'
         paths=[ROOT/'reports/cloth_self_contact_v62'/name for name in ('spatial_cpu.json','native_equivalence_cpu.json','hanging_parent29_training_view_cpu.json')]
         for path in paths:assert json.loads(path.read_text())['status'] in ('PASS','NATIVE_SPATIAL_EQUIVALENCE_PASS'),path
-        view=json.loads(paths[-1].read_text());assert view['checkpoint_sha256']==parent_sha
+        view=json.loads(paths[-1].read_text())
+        if not args.include_particle_twist:assert view['checkpoint_sha256']==parent_sha
         protocol['particle_hanging_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
+    if args.include_particle_twist:
+        protocol['operator_provenance']='Direct parent is the real selected30 v63 checkpoint. Replay all twenty affected datasets plus the original 2500-particle moving-boundary twist. The existing shared 33-scalar response head and two 32-wide VF/EE latent rows train together; no per-demo weights or new neural parameters.'
+        protocol['trainable_parameters']=effective_parameters
+        protocol['pytorch_trainable_parameter_storage']=sum(p.numel() for p in model.parameters() if p.requires_grad)
+        protocol['typed_embedding_optimizer']={'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'reason':'Actual typed latent gradients are much smaller than the scalar-head gradients; prevent Adam epsilon from rounding every FP32 embedding update away. Head epsilon remains 1e-8.'}
+        protocol['inheritance_rule']='Only the head and existing relation embedding rows 9/10 may change. Embedding gradients are masked, decay is zero and optimizer moments start empty. All fourteen unrelated rows and every other NN tensor remain bitexact. All twenty affected datasets replay; ten legacy demos still execute exact parent/child comparisons.'
+        protocol['particle_twist_sampling']='Alternate earlier loaded starts [800,1300) and later loaded starts [1400,0.6*T). Require both VF and EE loads, actual prescribed pin motion, finite nonzero gradients in both typed rows and a head gradient above Adam epsilon. Temporal validation suffix remains unchanged.'
+        protocol['particle_twist_reference_scope']='Original four-iteration production-budget trace, with audited continuity, source final checks and actual source self loads. This is not a converged teacher or a full-rollout quality certificate.'
+        paths=[ROOT/'reports/cloth_self_contact_v64'/name for name in ('twist_data_qualification.json','twist_reference_audit.json','twist_typed_training_view_cpu.json')]
+        assert json.loads(paths[0].read_text())['status']=='SELF_CONTACT_TEACHER_DATA_QUALIFIED'
+        assert json.loads(paths[1].read_text())['status']=='FULL_CLOTH_SOURCE_TRACE_AUDITED'
+        view=json.loads(paths[2].read_text());assert view['status']=='PASS' and view['checkpoint_sha256']==parent_sha
+        assert view['effective_trainable_parameters']==97
+        protocol['particle_twist_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
-    begin=time.perf_counter();reference=validate();best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
+    begin=time.perf_counter()
+    try:reference=validate()
+    except Exception as error:
+        (directory/'training.json').write_text(json.dumps({'status':'FAILED_BEFORE_OPTIMIZATION','failure':repr(error),'completed_updates':0,'selected_step':0,'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'new_training_admissions':0},indent=2)+'\n')
+        raise
+    best=float('inf');selected=0;counts={e[0]:0 for e in episodes};selected_counts={};history=[];samples=[]
     frozen={n:v.clone() for n,v in model.state_dict().items() if not n.startswith('protected_response.coarse_response.')}
-    report={'status':'RUNNING','reference_validation':reference,'optimization_samples':samples,'history':history,'config':config,'current_stage_trainable_parameters':33,'inherited_active_training_demos':inherited_count,'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')}}
+    report={'status':'RUNNING','reference_validation':reference,'optimization_samples':samples,'history':history,'config':config,'current_stage_trainable_parameters':effective_parameters,'inherited_active_training_demos':inherited_count,'parent_checkpoint_sha256':parent_sha,'full_vbd_prediction_calls':0,'implementation_sha256':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')}}
     source_root=(ROOT/'src').resolve();loaded_sources={}
     for name,module in list(sys.modules.items()):
         filename=getattr(module,'__file__',None)
@@ -326,6 +356,10 @@ def main():
             if label=='cloth_hanging_self_train_default':
                 hanging_phase='early_ground' if counts[label]%2==0 else 'settled_ground'
                 index=rng.randrange(880,1300) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
+            twist_phase=None
+            if label=='cloth_twist_self_train_default':
+                twist_phase='earlier_loaded' if counts[label]%2==0 else 'later_loaded'
+                index=rng.randrange(800,1300) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
             memory_phase=None
             if scene.metadata.get('dahl_prescribed_fresh_training_schema'):
                 phase=counts[label]%4;memory_phase=('loading','holding','release','released')[phase]
@@ -334,8 +368,11 @@ def main():
             scale=(config.get('loss_reference_dt',scene.metadata['dt'])/scene.metadata['dt'])**4
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
             rod_pin_rotation=0.
+            self_pin_motion=0.
             retained_iterates=0;rod_memory_stress=0.;rod_geometry_removals=0;self_active={str(kind):0 for kind in (9,10)}
             for offset in range(2):
+                if twist_phase:
+                    self_pin_motion=max(self_pin_motion,float((states['input_pin_x'][index+offset:index+offset+1]-current.history['pin_x_prev']).norm(dim=-1).max()))
                 if memory_phase:
                     rod_memory_stress=max(rod_memory_stress,float(current.history['rod_stress'].detach().abs().max()))
                     rod_geometry_removals+=int(states['input_geometry_removal_mask'][index+offset].sum())
@@ -356,6 +393,13 @@ def main():
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training objective')
             objective.backward();gradient=clip_gradient_norm_fp64([p for p in model.parameters() if p.requires_grad],1.)
             if not bool(torch.isfinite(gradient)):raise RuntimeError('Nonfinite shared-head gradient')
+            typed_gradients={}
+            head_gradient=0.
+            if args.include_particle_twist:
+                for name,p in model.named_parameters():
+                    if p.grad is None:continue
+                    if name==EMBEDDING:typed_gradients={str(k):float(p.grad[k].norm()) for k in (9,10)}
+                    if name.startswith('protected_response.coarse_response.'):head_gradient+=float(p.grad.norm())
             optimizer.step();counts[label]+=1;samples.append({'update':update,'dataset':label,'index':index,'loss':float(objective),'gradient_norm':float(gradient)})
             if args.retain_accepted_iterate:
                 samples[-1]['retained_accepted_iterate_entities']=retained_iterates
@@ -370,6 +414,7 @@ def main():
             if scene.metadata.get('contract')=='elastic_surface_joint_self_contact_v58':
                 samples[-1].update(active_particle_shape_rows=mixed_active,active_self_rows_by_kind=self_active)
                 if hanging_phase:samples[-1]['hanging_phase']=hanging_phase
+                if twist_phase:samples[-1].update(twist_phase=twist_phase,imposed_pin_motion_m=self_pin_motion,self_relation_embedding_gradient_norms=typed_gradients,shared_head_gradient_norm_sum=head_gradient)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
                 if memory_phase:samples[-1].update(rod_memory_phase=memory_phase,causal_Dahl_stress_max=rod_memory_stress,explicit_geometry_removals=rod_geometry_removals)
@@ -410,6 +455,9 @@ def main():
                 if args.include_particle_hanging:
                     loaded=[s for s in samples if s['dataset']=='cloth_hanging_self_train_default' and s.get('active_particle_shape_rows',0)>0 and s['gradient_norm']>optimizer.defaults['eps']]
                     eligible=eligible and all(any(s['hanging_phase']==phase for s in loaded) for phase in ('early_ground','settled_ground'))
+                if args.include_particle_twist:
+                    loaded=[s for s in samples if s['dataset']=='cloth_twist_self_train_default' and all(s.get('active_self_rows_by_kind',{}).get(str(k),0)>0 and s.get('self_relation_embedding_gradient_norms',{}).get(str(k),0)>0 for k in (9,10)) and s.get('imposed_pin_motion_m',0)>0 and s.get('shared_head_gradient_norm_sum',0)>optimizer.defaults['eps']]
+                    eligible=eligible and all(any(s['twist_phase']==phase for s in loaded) for phase in ('earlier_loaded','later_loaded'))
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}
@@ -419,12 +467,15 @@ def main():
                 if eligible and all(v>0 for v in counts.values()) and score<best:
                     best=score;selected=update;selected_counts=counts.copy();save(update,'shared.pt')
                 print(f'validation={update} score={score:.9g} eligible={eligible} selected={selected}',flush=True);progress('RUNNING',update)
-        assert all(torch.equal(value,model.state_dict()[name]) for name,value in frozen.items())
+        assert_frozen(model,frozen,typed_self=args.include_particle_twist)
         save(args.updates,'last.pt');report['frozen_active_parameters_bitexact']=True;progress('TRAINING_COMPLETED',args.updates)
     except Exception as error:
         report['failure']=repr(error);save(len(samples),'rejected.pt');progress('FAILED',len(samples));raise
     if not selected:raise RuntimeError('No trained candidate passed the per-object caps')
     chosen=torch.load(checkpoints/'shared.pt',weights_only=True,map_location='cpu');model.load_state_dict(chosen['model']);model.eval()
+    assert_frozen(model,frozen,typed_self=args.include_particle_twist)
+    if args.include_particle_twist:
+        assert all(not torch.equal(chosen['model'][EMBEDDING][k],parent_stored['model'][EMBEDDING][k]) for k in (9,10))
     assert all(v>0 for v in chosen['sampled_updates'].values())
     selected_samples=[v for v in samples if v['update']<=selected]
     nonzero={key:sum(s['dataset']==key and s['gradient_norm']>0 for s in selected_samples) for key in selected_counts}
@@ -457,6 +508,11 @@ def main():
     demos=sorted({r['official_demo'] for r in lineage.values() if r['official_demo']});assert len(demos)==inherited_count+(1 if args.include_rod_contact else 2 if args.include_surface_joints else 1)
     evidence={'status':'CANDIDATE_FROZEN_FOR_TASK_CHECKS','checkpoint':str(target.relative_to(ROOT)),'checkpoint_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'parent_checkpoint_sha256':parent_sha,'selected_new_updates':selected,'completed_current_trial_updates':args.updates,'trained_official_demo_count':len(demos),'trained_official_demos':demos,'current_stage_optimizer_datasets':selected_counts,'current_stage_nonzero_gradient_updates':nonzero,'selected_checkpoint_datasets':list(lineage.values()),'count_scope':'Cumulative real optimizer samples in selected active-weight ancestry plus this selected trial. Parent counts are never presented as new updates; data eligibility grants no count.','inherited_legacy_behavior_audit':audited,'frozen_active_parameters_bitexact':True,'trainable_parameter_names':[n for n,p in model.named_parameters() if p.requires_grad],'candidate_relative_validation_score':best,'all_object_validation_caps_passed':True,'full_vbd_prediction_calls':0,'scope':'One shared 84139-parameter model, same coarse head for contacts and finite joints. Newly sampled joint is now actually trained; complete native tasks, other 36 demos, self-contact, mixed external exchange and realtime remain separate gates.'}
     evidence['scope']=f'One shared 84139-parameter model. Selected real training ancestry covers {len(demos)}/51 official demos; {51-len(demos)} remain. Current affected contact, finite joint and optional ideal mimic datasets all have actual gradients. Complete native behavior, general self-contact, external exchange and realtime are independent gates.'
+    evidence['effective_trainable_parameters']=effective_parameters
+    if args.include_particle_twist:
+        evidence['trainable_embedding_rows']={EMBEDDING:[9,10]}
+        evidence['all_other_nn_tensors_and_fourteen_relation_rows_bitexact']=True
+        evidence['self_contact_relation_embeddings_unchanged']=False
     (directory/'checkpoint.json').write_text(json.dumps(evidence,indent=2)+'\n');print(json.dumps({k:evidence[k] for k in ('status','checkpoint_sha256','selected_new_updates','trained_official_demo_count','candidate_relative_validation_score')},indent=2),flush=True)
 
 

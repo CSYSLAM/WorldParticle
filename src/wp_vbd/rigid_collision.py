@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import torch
 from . import math3d as so3
+from .native_array import native_tensor
 
 
 @dataclass
@@ -30,15 +31,15 @@ class RigidContacts:
         for name in ('_reduction_overflow','_soft_contact_source_overflow'):
             value=getattr(contacts,name,None)
             if value is not None and bool(wp.to_torch(value).any()):raise ValueError('Collision reduction/source overflow')
-        pair=torch.stack((wp.to_torch(contacts.rigid_contact_shape0)[:count],wp.to_torch(contacts.rigid_contact_shape1)[:count]),-1).long().clone()
+        pair=torch.stack((native_tensor(wp,contacts.rigid_contact_shape0)[:count],native_tensor(wp,contacts.rigid_contact_shape1)[:count]),-1).long().clone()
         if bool(((pair>=model.shape_count)|(pair < -1)).any()):raise ValueError('Invalid collision shape index')
         slots=torch.where((pair>=0).all(-1))[0];pair=pair[slots]
-        def take(name):return wp.to_torch(getattr(contacts,name))[:count][slots].clone().to(dtype)
-        owner=wp.to_torch(model.shape_body).long()[pair].clone()
+        def take(name):return native_tensor(wp,getattr(contacts,name))[:count][slots].clone().to(dtype)
+        owner=native_tensor(wp,model.shape_body).long()[pair].clone()
         if bool((owner < -1).any()):raise ValueError('Invalid collision body owner')
         owner=torch.where(owner<0,model.body_count,owner)
         if bool((owner>model.body_count).any()):raise ValueError('Invalid collision body owner')
-        def material(name):return wp.to_torch(getattr(model,name))[pair].clone().to(dtype)
+        def material(name):return native_tensor(wp,getattr(model,name))[pair].clone().to(dtype)
         normal=take('rigid_contact_normal')
         values=[take('rigid_contact_point0'),take('rigid_contact_point1'),take('rigid_contact_offset0'),take('rigid_contact_offset1'),normal]
         if not all(bool(torch.isfinite(value).all()) for value in values):raise ValueError('Nonfinite collision geometry')
@@ -52,7 +53,7 @@ class RigidContacts:
         if any(not bool(torch.isfinite(value).all()) or bool((value<0).any()) for value in (ke,kd,mu)):raise ValueError('Invalid contact materials')
         return cls(owner,pair,torch.stack(values[:2],1),torch.stack(values[2:4],1),normal,
             torch.stack((take('rigid_contact_margin0'),take('rigid_contact_margin1')),-1),velocity,ke,kd,mu,
-            material('shape_margin').sum(-1),slots,wp.to_torch(contacts.rigid_contact_point_id)[:count][slots].long().clone(),
+            material('shape_margin').sum(-1),slots,native_tensor(wp,contacts.rigid_contact_point_id)[:count][slots].long().clone(),
             int(wp.to_torch(contacts.contact_generation)[0]),count,capacity)
 
     def geometry(self,scene,state):

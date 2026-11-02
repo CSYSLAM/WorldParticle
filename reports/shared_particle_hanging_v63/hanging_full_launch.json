@@ -1,0 +1,16 @@
+{
+  "status": "RUNNING",
+  "source_commit": "ac322b2",
+  "source_worktree": ".local/validation_particle_cuda_v64",
+  "pid_at_launch": 3268879,
+  "session_at_launch": 29102,
+  "checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "device": "cuda:0",
+  "frames": 360,
+  "physical_steps_requested": 3600,
+  "self_motion_budget_m": 0.04,
+  "broad_phase": "chunked",
+  "log": "/tmp/wp-v63-hanging-full-cuda.log",
+  "report": "reports/shared_particle_hanging_v63/hanging_full_360_cuda.json",
+  "scope": "Launch is not a terminal task result or quality acceptance."
+}

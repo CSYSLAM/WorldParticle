@@ -13,6 +13,7 @@ PARENTS={
     'shared_particle_self_v59':'shared_rod_memory_v54',
     'shared_particle_self_v60':'shared_rod_memory_v54',
     'shared_particle_hanging_v63':'shared_particle_self_v60',
+    'shared_particle_twist_v65':'shared_particle_hanging_v63',
     'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
@@ -35,7 +36,8 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    particle_hanging=args.stage=='shared_particle_hanging_v63'
+    particle_twist=args.stage=='shared_particle_twist_v65'
+    particle_hanging=args.stage=='shared_particle_hanging_v63' or particle_twist
     particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60') or particle_hanging
     rod_memory=args.stage=='shared_rod_memory_v54' or particle_self
     prescribed_rods=args.stage=='shared_rod_driven_v45' or retained or rod_memory
@@ -52,9 +54,12 @@ def main():
     assert sum(selected['sampled_updates'].values())==selected['step']
     prefix='protected_response.coarse_response.'
     assert selected['model'].keys()==before['model'].keys()
-    unchanged=all(torch.equal(value,selected['model'][name]) for name,value in before['model'].items() if not name.startswith(prefix));assert unchanged
+    from wp_vbd.self_contact_learning import assert_frozen,EMBEDDING
+    unchanged=all(torch.equal(value,selected['model'][name]) for name,value in before['model'].items() if not name.startswith(prefix))
+    if not particle_twist:assert unchanged
     delta=sum(float((selected['model'][name].double()-value.double()).square().sum()) for name,value in before['model'].items() if name.startswith(prefix))**.5;assert delta>0
     model=MixedSolver(selected['config']['model']);model.load_state_dict(selected['model'])
+    assert_frozen(model,before['model'],typed_self=particle_twist)
     changed_config=sorted(key for key in before['config']['model'].keys()|selected['config']['model'].keys() if before['config']['model'].get(key)!=selected['config']['model'].get(key))
     allowed=['constitutive_coarse_scope'] if args.stage=='shared_joints_v26' else ['allow_internal_stall','mixed_component_batch','predictive_contact_metric'] if args.stage=='shared_mixed_bag_v36' else []
     if prescribed_rods:allowed=['rod_contact_force_ports','rod_prescribed_fresh_inputs']
@@ -159,6 +164,16 @@ def main():
         assert all(any(s['hanging_phase']==phase for s in loaded) for phase in ('early_ground','settled_ground'))
         result['selected_loaded_full_resolution_hanging_samples']=loaded
         result['new_model_config_changes']=[]
+    if particle_twist:
+        loaded=[s for s in samples if s['dataset']=='cloth_twist_self_train_default' and all(s.get('active_self_rows_by_kind',{}).get(str(k),0)>0 and s.get('self_relation_embedding_gradient_norms',{}).get(str(k),0)>0 for k in (9,10)) and s.get('imposed_pin_motion_m',0)>0 and s.get('shared_head_gradient_norm_sum',0)>1e-8]
+        assert all(any(s['twist_phase']==phase for s in loaded) for phase in ('earlier_loaded','later_loaded'))
+        embedding_delta={str(k):float((selected['model'][EMBEDDING][k].double()-before['model'][EMBEDDING][k].double()).norm()) for k in (9,10)}
+        assert all(value>0 for value in embedding_delta.values())
+        assert manifest['trainable_parameters']==training['current_stage_trainable_parameters']==97
+        result.update(selected_loaded_moving_self_samples=loaded,effective_trainable_parameters=97,
+                      self_relation_embedding_change_norms=embedding_delta,
+                      all_other_nn_tensors_and_fourteen_relation_rows_bitexact=True,
+                      nonzero_self_contact_learning_claimed=True,self_contact_relation_embeddings_unchanged=False)
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 

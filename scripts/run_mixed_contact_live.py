@@ -159,7 +159,8 @@ def main():
              'vbd.example_vbd_gripper_soft_triangle': 'gripper_triangle_train_default',
              'vbd.example_vbd_gripper_soft_grid': 'gripper_grid_train_default',
              'cloth.example_cloth_bending': 'cloth_bending_self_train_default',
-             'cloth.example_cloth_hanging': 'cloth_hanging_self_train_default'}.get(args.demo)
+             'cloth.example_cloth_hanging': 'cloth_hanging_self_train_default',
+             'cloth.example_cloth_twist': 'cloth_twist_self_train_default'}.get(args.demo)
     result['current_mixed_training_samples'] = stored.get('sampled_updates', {}).get(label, 0)
     result['active_weight_mixed_training_samples'] = samples.get(label, 0)
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'

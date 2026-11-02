@@ -10,6 +10,7 @@ import torch
 from . import math3d as so3
 from .contact_ports import PointPorts
 from .data import State
+from .native_array import native_tensor
 
 
 def native_state(model, native, wp):
@@ -53,7 +54,7 @@ class SoftSurfacePorts:
         if not 0 <= count <= capacity:
             raise ValueError('Native soft feature capacity overflow')
         def take(name):
-            return wp.to_torch(getattr(contacts, name))[:count].clone()
+            return native_tensor(wp, getattr(contacts, name))[:count].clone()
         corners = take('soft_contact_indices').long()
         bary = take('soft_contact_barycentric')
         shape = take('soft_contact_shape').long()
@@ -69,7 +70,7 @@ class SoftSurfacePorts:
             raise ValueError('Particle-only view disagrees with full feature metadata')
         if bool(((shape < 0) | (shape >= model.shape_count)).any()):
             raise ValueError('Invalid native soft feature shape')
-        body = wp.to_torch(model.shape_body).long()[shape]
+        body = native_tensor(wp, model.shape_body).long()[shape]
         if bool(((body < -1) | (body >= model.body_count)).any()):
             raise ValueError('Invalid rigid soft-feature owner')
         n, b = model.particle_count, model.body_count
@@ -89,7 +90,7 @@ class SoftSurfacePorts:
         # including corners whose barycentric contact weight is zero.
         radii = wp.to_torch(model.particle_radius).double()
         radius = torch.where(valid, radii[corners.clamp_min(0)], 0.).amax(-1)
-        margin = wp.to_torch(model.shape_margin)[shape].clone().double()
+        margin = native_tensor(wp, model.shape_margin)[shape].clone().double()
         velocity = take('soft_contact_body_vel').double()
         if not bool(torch.isfinite(radius).all() & torch.isfinite(margin).all() & torch.isfinite(velocity).all()) or bool((radius < 0).any() | (margin < 0).any()):
             raise ValueError('Invalid soft-feature radius, margin or velocity')

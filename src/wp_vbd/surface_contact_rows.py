@@ -11,6 +11,7 @@ import torch
 
 from . import math3d as so3
 from .rigid_contact_rows import ContactContext, evaluate
+from .native_array import native_tensor
 
 
 @dataclass
@@ -23,10 +24,10 @@ class SurfaceMaterial:
 def export_material(model, snapshot, wp, newton):
     allowed = [int(getattr(newton.GeoType, name)) for name in
                ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')]
-    kind = wp.to_torch(model.shape_type)[snapshot.shape].long()
+    kind = native_tensor(wp, model.shape_type)[snapshot.shape].long()
     if not bool(torch.isin(kind, kind.new_tensor(allowed)).all()) or bool((snapshot.rigid_primitive >= 0).any()):
         raise ValueError('Mesh primitive force eligibility requires its separate filter')
-    def shape(name): return wp.to_torch(getattr(model, name))[snapshot.shape].double().clone()
+    def shape(name): return native_tensor(wp, getattr(model, name))[snapshot.shape].double().clone()
     ke = .5*(shape('shape_material_ke')+model.soft_contact_ke)
     kd = .5*(shape('shape_material_kd')+model.soft_contact_kd)
     mu_shape = shape('shape_material_mu'); mu_soft = ke.new_tensor(model.soft_contact_mu)
