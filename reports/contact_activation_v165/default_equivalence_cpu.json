@@ -1,0 +1,16 @@
+{
+  "status": "DISABLED_ACTIVATION_POLICY_ALL_GRADIENTS_OUTPUT_HISTORY_BITEXACT",
+  "reference": "reports/contact_recompute_v153/legacy_eager_cpu.json",
+  "actual": "reports/contact_activation_v165/default_regression_cpu.json",
+  "reference_sha256": "5ef2a057886c6a94ebe4c9ed3f2959a6d9146f3d7039434592522289c00a4e89",
+  "actual_sha256": "ef088e66bc4ff65362c4bd306ecf3f07e2815af3528747012d20b2641231b4fa",
+  "compared_fields": [
+    "two_step_loss",
+    "shared_head_gradient_norm",
+    "parameter_gradient_sha256",
+    "two_hop_output_sha256",
+    "two_hop_history_sha256"
+  ],
+  "new_optimizer_updates": 0,
+  "scope": "Same complete648 plectoneme CPU two-hop regression, with the new policy disabled. No enabled-policy native quality claim."
+}

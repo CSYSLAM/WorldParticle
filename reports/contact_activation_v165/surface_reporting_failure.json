@@ -1,0 +1,11 @@
+{
+  "status": "SURFACE_VERIFIER_REPORTING_FAILURE_PRESERVED",
+  "log": ".local/logs/activation_v165_surface_cpu.log",
+  "log_sha256": "9f457bc79b883040d1faeb13d69cf9a49504851336746cc15ee169797e4c872a",
+  "failure": "KeyError: self_contact_max_rows in final report construction",
+  "source": "Older small bending scene omits the optional metadata key; actual query capacity is available on scene.geometry_oracle.self_query.max_rows.",
+  "qualified_runtime_pass": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Reporter failure, not a solver failure or an accepted family proof. Keep this evidence when correcting the reporter and rerunning the small case."
+}

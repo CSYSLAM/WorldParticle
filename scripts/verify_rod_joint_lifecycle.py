@@ -14,6 +14,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--contact-activation-ray-step',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -37,7 +38,9 @@ def main():
     example,solvers,_=make_example('cable.example_cable_cross_slide_table',reference=False,preserve_defaults=True)
     asset=example.model;dt=example.sim_dt;cfg=solvers[0][1];policy=authored_policy(example)
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
-    model=MixedSolver(stored['config']['model']).eval();model.load_state_dict(stored['model'])
+    config=dict(stored['config']['model'])
+    if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
+    model=MixedSolver(config).eval();model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
     source_pose=asset.body_q.numpy().copy()
     def runtime(native):
@@ -124,6 +127,7 @@ def main():
     branch_error=float((committed.history['joint_angle_prev']-current.history['joint_angle_prev']-turns).abs().max())
     assert branch_error<1e-12,branch_error
     result={'status':'AUTHORED_ROD_FINITE_JOINT_NATIVE_LIFECYCLE_CPU_PASS','demo':'cable.example_cable_cross_slide_table',
+        'effective_model_config':config,'model_configuration_overrides':{k:v for k,v in config.items() if stored['config']['model'].get(k)!=v},
         'body_count':asset.body_count,'rod_count':len(first.scene.rod.joints),'finite_joint_count':len(first.scene.joint_spec.owners),
         'active_neural_parameters':sum(p.numel() for n,p in model.named_parameters() if n.startswith('protected_response.')),
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'native_prescribed_pose_max_error':fixed_error,

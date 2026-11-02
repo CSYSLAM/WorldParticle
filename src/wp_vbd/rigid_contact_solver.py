@@ -22,7 +22,7 @@ def acceptance_groups(scene,c,depth,travel,*,labels=False):
     return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
 
 
-def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None):
+def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None,acceptance_labels=None,prepared_geometric=None,geometry_prepared=False):
     c=context.contacts;oracle=scene.geometry_oracle
     energy=merit if physics is None else physics.merit
     grouping=acceptance_groups if physics is None else physics.acceptance_groups
@@ -32,12 +32,16 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     fast=bool(getattr(scene,'fast_rigid_contact',False))
     group_options={}
     if 'topology_active' in frozen:group_options['metric_active']=frozen['topology_active']
-    groups=grouping(scene,c,frozen['raw_depth'],travel,labels=fast,**group_options)
+    if acceptance_labels is None:
+        groups=grouping(scene,c,frozen['raw_depth'],travel,labels=fast,**group_options)
+    else:
+        groups=acceptance_labels if fast else [torch.where(acceptance_labels==label)[0]
+            for label in torch.unique(acceptance_labels[scene.movable]).tolist()]
     if fast:old_group=before.new_zeros(before.shape).index_add(1,groups,before)
     selected=torch.zeros_like(current.x[...,0],dtype=torch.bool);chosen=current
     used=torch.zeros_like(current.x[...,0])
-    scaled=None
-    if physics is not None and hasattr(physics,'proposal_scale'):
+    scaled=prepared_geometric
+    if not geometry_prepared and physics is not None and hasattr(physics,'proposal_scale'):
         scaled=physics.proposal_scale(scene,current,update)
     if scaled is not None:
         cap,cap_valid,detail=scaled
@@ -45,7 +49,7 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         context.geometric_step_valid=getattr(context,'geometric_step_valid',torch.ones_like(cap_valid))&cap_valid
     for alpha in alphas:
         trial_scale=torch.full_like(used,alpha)
-        if scaled is not None:trial_scale=trial_scale*cap
+        if scaled is not None and not geometry_prepared:trial_scale=trial_scale*cap
         candidate=move(scene,current,update,trial_scale)
         feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
         if physics is not None:candidate,feasible=physics.retract(scene,candidate)
@@ -73,7 +77,8 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
                     good=good&changed.any(-1)
                 take[:,ids]=good[:,None]&~selected[:,ids]
         chosen=State(torch.where(take[...,None],candidate.x,chosen.x),torch.where(take[...,None],candidate.q,chosen.q),start.v,start.omega)
-        selected|=take;used=torch.where(take,alpha if scaled is None else trial_scale,used)
+        feedback_scale=alpha if scaled is None else (alpha*cap if geometry_prepared else trial_scale)
+        selected|=take;used=torch.where(take,feedback_scale,used)
     selected=selected|~scene.movable[None]
     return chosen,selected,used
 
@@ -115,7 +120,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention or self_retention
     progressed=torch.zeros_like(roots) if retain_accepted else None
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
-    iterations=[];metric_ray_scales=[]
+    iterations=[];metric_ray_scales=[];activation_ray_scales=[]
     for _ in range(model.config.get('unroll',4)):
         # The previous evaluated row contributes its tangent dual through
         # context; its other readout/metric arrays have no later consumer.
@@ -148,7 +153,24 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
             scale=(radius/extent[:,ids].amax(-1,keepdim=True).clamp_min(radius)).clamp_max(1)
             update=update.index_copy(1,ids,update[:,ids]*scale[...,None])
         update=update*model.config.get('relaxation',.8)
-        chosen,selected,used=choose(scene,current,start,update,tx,tq,context,contact,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
+        acceptance_labels=None
+        prepared_geometric=None
+        if model.config.get('contact_activation_ray_step',False):
+            from .contact_activation_step import scale_proposal as activation_scale
+            grouping=acceptance_groups if physics is None else physics.acceptance_groups
+            if physics is not None and hasattr(physics,'proposal_scale'):
+                prepared_geometric=physics.proposal_scale(scene,current,update)
+                if prepared_geometric is not None:update=update*prepared_geometric[0][...,None]
+            with torch.no_grad():
+                full=move(scene,current,update,torch.ones_like(current.x[...,0]))
+                _,travel=scene.geometry_oracle.motion(current,full)
+                options={'metric_active':contact['topology_active']} if 'topology_active' in contact else {}
+                acceptance_labels=grouping(scene,context.contacts,contact['raw_depth'],travel,labels=True,**options)
+            update,activation_valid,activation_detail=activation_scale(scene,current,context,contact,metric,response_residual,update,acceptance_labels)
+            valid=valid&activation_valid;activation_ray_scales.append(activation_detail)
+        choices={'physics':physics}
+        if acceptance_labels is not None:choices.update(acceptance_labels=acceptance_labels,prepared_geometric=prepared_geometric,geometry_prepared=True)
+        chosen,selected,used=choose(scene,current,start,update,tx,tq,context,contact,model.config.get('line_search',[1.,.5,.25,.125,.0625]),**choices)
         small=(physical[...,:3].abs().amax(-1)<=scene.length*5e-7)&(physical[...,3:].abs().amax(-1)<=2e-6)
         small=small&(coarse_r[...,:3].abs().amax(-1)<=scene.length*5e-7)&(coarse_r[...,3:].abs().amax(-1)<=2e-6)
         dual_change=(contact['tangent_force']-context.dual_t).norm(dim=-1)/context.rho_t.clamp_min(1e-30)
@@ -193,6 +215,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
     if metric_ray_scales:
         diagnostic['contact_metric_ray_scales']=metric_ray_scales
+    if activation_ray_scales:
+        diagnostic['contact_activation_ray_scales']=activation_ray_scales
     if hasattr(context.contacts,'source_kind'):
         particle_shape=context.contacts.source_kind==1
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())

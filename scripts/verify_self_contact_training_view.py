@@ -30,6 +30,7 @@ def main():
     parser.add_argument('--self-geometric-step',action='store_true')
     parser.add_argument('--compact-neural-relations',action='store_true')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
+    parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
@@ -90,6 +91,7 @@ def main():
     if args.self_geometric_step:config['self_geometric_step_cap']=True
     if args.compact_neural_relations:config['compact_neural_relations']=True
     if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
+    if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     model = MixedSolver(config).to(args.device).eval()
@@ -126,7 +128,7 @@ def main():
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
-        ray_scales=[]
+        ray_scales=[];activation_scales=[]
         for offset in range(args.horizon):
             step = physical_index+offset
             set_controls(scene, states, step)
@@ -161,6 +163,7 @@ def main():
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
             for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
             ray_scales.append(diagnostic.get('contact_metric_ray_scales',[]))
+            activation_scales.append(diagnostic.get('contact_activation_ray_scales',[]))
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
@@ -173,7 +176,18 @@ def main():
         norm = sum(float(p.grad.norm()) for name,p in model.named_parameters() if name.startswith(HEAD) and p.grad is not None)
         assert norm > 1e-8
         if args.contact_family!='none':
-            assert active_ground>0 if args.contact_family=='particle_shape' else all(value>0 for value in active_self.values())
+            family_loaded=active_ground>0 if args.contact_family=='particle_shape' else all(value>0 for value in active_self.values())
+            if not family_loaded:
+                failure={'status':'REQUESTED_CONTACT_FAMILY_NOT_EXERCISED','device':args.device,
+                    'demo':scene.metadata['official_demo'],'index':index,'requested_contact_family':args.contact_family,
+                    'active_particle_shape_rows':active_ground,'active_self_rows_by_kind':active_self,
+                    'two_hop_accepted':True,'finite_nonzero_head_gradient_norm_sum':norm,
+                    'effective_model_config':config,'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+                    'data_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'new_optimizer_updates':optimizer_updates,
+                    'new_training_admissions':0,'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                    'scope':'The rollout/backward completed but the requested physical family was not loaded. This is insufficient coverage, not a qualified family proof or an inferred solver failure.'}
+                args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(failure,indent=2)+'\n')
+                raise AssertionError('Requested contact family was not exercised; failure evidence saved')
         if args.contact_family=='soft_cloth':assert active_soft_cloth>0
         typed_gradients={}
         backbone_gradients={}
@@ -208,6 +222,7 @@ def main():
                         'backbone_gradient_norms':backbone_gradients,
                         'seconds':time.perf_counter()-begin,'optimizer_step_executed':args.profile_optimizer_step,
                         'self_relation_embedding_gradient_norms':typed_gradients})
+        results[-1]['contact_activation_ray_scales']=activation_scales
         if args.device.startswith('cuda'):
             results[-1].update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),
                                peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(),
