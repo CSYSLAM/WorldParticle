@@ -28,7 +28,7 @@ def main():
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
-    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental CPU sphere-tree prefilter preserving the original F64 candidate rule')
+    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental host sphere-tree prefilter with original F64 postfilter on the owning device')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
@@ -178,6 +178,8 @@ def main():
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
         result['self_shape_full_surface']=scene.metadata['self_shape_full_surface']
         result['self_contact_broad_phase']=scene.metadata['self_contact_broad_phase']
+        result['source_bvh_rebuild_requests']=solver.source_bvh_rebuild_requests
+        result['self_geometry_query_policy']='Fresh expanded geometry every physical step; authored frame BVH rebuild requests acknowledged without physical advancement'
         result['self_scene_camera']=self_camera
         result['authored_shape_contact_feature_eligibility_preserved']=True
         result['selected_official_training_admissions_added']=0

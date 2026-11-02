@@ -63,6 +63,10 @@ def main():
     scene = export_model(asset, configuration, None, newton, dt, motion_budget=.01)
     native = asset.state()
     runtime = SelfContactExampleSolver(model, scene, dt, wp, newton, asset, native)
+    initial_history={key:value.clone() for key,value in runtime.history.items()}
+    runtime.rebuild_bvh(native)
+    assert runtime.source_bvh_rebuild_requests==1 and runtime.steps==runtime.oracle.queries==0
+    assert all(torch.equal(value,runtime.history[key]) for key,value in initial_history.items())
     start = runtime.read(native)
     candidates = runtime.oracle.query(start)
     scene.candidates, scene.candidate_kind, scene.geometry_oracle = candidates, candidates.relation_kind, runtime.oracle
@@ -173,6 +177,7 @@ def main():
         'native_two_steps_restart_state_and_history_bitexact': True,
         'native_failed_predictor_output_history_clock_rollback': True,
         'first_step_imposed_pin_motion_envelope_checked': True,
+        'authored_BVH_refresh_hint_advances_no_physics_or_history': True,
         'nonzero_unrepresented_material_activation_rejected_before_prediction': True,
         'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
         'implementation_sha256': {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')},

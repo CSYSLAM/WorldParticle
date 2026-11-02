@@ -13,13 +13,11 @@ from .self_contact_rows import safe_norm
 
 
 def query_pairs(query, positions, kind, capacity):
-    if positions.device.type != 'cpu':
-        raise ValueError('Experimental sphere-tree prefilter currently supports CPU geometry only')
     from scipy.spatial import cKDTree
-    left = torch.arange(query.particle_count)[:, None] if kind == 9 else query.edges
+    left = torch.arange(query.particle_count,device=positions.device)[:, None] if kind == 9 else query.edges
     right = query.triangles if kind == 9 else query.edges
     if not len(left) or not len(right):
-        return torch.empty(0, 2, dtype=torch.long)
+        return torch.empty(0, 2, dtype=torch.long,device=positions.device)
     source, target = positions[left], positions[right]
     lower, upper = source.amin(1), source.amax(1)
     low, high = target.amin(1), target.amax(1)
@@ -34,20 +32,23 @@ def query_pairs(query, positions, kind, capacity):
     radius = query.query_radius+radius_a+radius_b.max()+outward
     if not bool(torch.isfinite(center_a).all() & torch.isfinite(center_b).all() & torch.isfinite(radius).all()):
         raise ValueError('Self-contact spatial query exceeded its finite arithmetic domain')
-    tree = cKDTree(center_b.numpy(), compact_nodes=True, balanced_tree=True)
+    # The conservative tree is host geometry indexing. Postfiltering, F64
+    # feature geometry and all physics stay on the owning Torch device.
+    tree = cKDTree(center_b.cpu().numpy(), compact_nodes=True, balanced_tree=True)
+    host_centers=center_a.cpu().numpy();host_radii=radius.cpu().numpy()
     keys = query.filter_keys[0 if kind == 9 else 1]
     right_world = query.world[right[:, 0]]
     found = []
     for begin in range(0, len(left), query.chunk_size):
         end = min(begin+query.chunk_size, len(left))
-        neighbors = tree.query_ball_point(center_a[begin:end].numpy(), radius[begin:end].numpy(),
+        neighbors = tree.query_ball_point(host_centers[begin:end], host_radii[begin:end],
                                            eps=0., workers=1, return_sorted=True)
         sizes = np.fromiter(map(len, neighbors), dtype=np.int64, count=len(neighbors))
         count = int(sizes.sum())
         if not count:
             continue
-        a = torch.from_numpy(np.repeat(np.arange(begin, end, dtype=np.int64), sizes))
-        b = torch.tensor(np.concatenate(neighbors).astype(np.int64, copy=False), dtype=torch.long)
+        a = torch.from_numpy(np.repeat(np.arange(begin, end, dtype=np.int64), sizes)).to(positions.device)
+        b = torch.as_tensor(np.concatenate(neighbors).astype(np.int64, copy=False), dtype=torch.long,device=positions.device)
         mask = (query.world[left[a, 0]] == right_world[b]) | (query.world[left[a, 0]] < 0) | (right_world[b] < 0)
         mask &= ~(left[a, :, None] == right[b, None, :]).any((-1, -2))
         if kind == 10:
@@ -71,4 +72,4 @@ def query_pairs(query, positions, kind, capacity):
         if capacity < 0:
             raise ValueError('Self-contact candidate capacity exceeded; no partial snapshot is admissible')
         found.append(pairs)
-    return torch.cat(found) if found else torch.empty(0, 2, dtype=torch.long)
+    return torch.cat(found) if found else torch.empty(0, 2, dtype=torch.long,device=positions.device)

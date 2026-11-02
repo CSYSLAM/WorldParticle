@@ -1,0 +1,11 @@
+{
+  "status": "INITIAL_CUDA_STATE_BITEXACT_CHECK_FAILED",
+  "device": "cuda:0",
+  "failure": "Actual x tensor differed after query/port/feature comparisons had passed.",
+  "inference": "Initial script did not enable the deterministic Torch configuration used by the native launcher; effect remains to be isolated.",
+  "exact_numeric_differences": "NOT_CAPTURED_IN_INITIAL_ATTEMPT",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "log_sha256": "18dfd3fd282ff8aacf028cfe62963b2bee2a7da666b928d87a1038681e2ad5b6",
+  "log": "/tmp/wp-v64-spatial-cuda-verification.log"
+}

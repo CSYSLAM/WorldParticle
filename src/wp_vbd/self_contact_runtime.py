@@ -72,6 +72,7 @@ class SelfContactExampleSolver(MixedContactExampleSolver):
         super().__init__(network, scene, dt, wp, newton, source_model, learned=learned,
                          oracle_type=SelfContactCollisionOracle)
         self.newton = newton
+        self.source_bvh_rebuild_requests=0
         initial = self.read(initial_native)
         self.history['pin_x_prev'] = initial.x[:, scene.fixed_particle_ids].detach().clone()
         self.history['pin_initialized'] = torch.ones(1, device=scene.device, dtype=torch.bool)
@@ -87,3 +88,12 @@ class SelfContactExampleSolver(MixedContactExampleSolver):
 
     def validate_start(self, start):
         validate_history(self.scene, start)
+
+    def rebuild_bvh(self, state):
+        # Some authored controllers request a frame-start BVH refresh. This
+        # backend builds fresh complete geometry at EVERY physical query, after
+        # its boundary input; no stale BVH is retained between calls.
+        value=native_tensor(self.wp,state.particle_q)
+        if value.shape!=(self.scene.metadata['particle_count'],3) or not bool(torch.isfinite(value).all()):
+            raise ValueError('Finite matched particles required for a geometry rebuild request')
+        self.source_bvh_rebuild_requests+=1

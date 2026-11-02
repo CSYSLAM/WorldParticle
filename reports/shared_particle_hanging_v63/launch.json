@@ -1,11 +1,11 @@
 {
-  "status": "LAUNCH_RECORD_ONLY_TRAINING_RESULT_PENDING",
+  "status": "TRAINING_COMPLETED_SELECTED96_ANCESTRY_PASS",
   "source_commit": "875fcc4",
   "source_worktree": ".local/training_particle_hanging_v63",
   "pid_at_launch": 3227758,
   "session_at_launch": 26499,
   "parent_checkpoint_sha256": "fab6d3143c6b3a83a372e4eb7a166d913eb857e45e29acf5d3f604d418636736",
-  "current_selected_official_coverage": "29/51",
+  "current_selected_official_coverage": "30/51",
   "requested_updates": 96,
   "validation_interval": 48,
   "affected_datasets": 20,
@@ -15,5 +15,8 @@
   "new_official_demo_target": "cloth.example_cloth_hanging",
   "original_particle_count": 2145,
   "log": "/tmp/wp-v63-training.log",
-  "note": "Launch/current optimization does not grant coverage. Only actually selected optimizer ancestry can admit demo30."
+  "note": "Launch/current optimization does not grant coverage. Only actually selected optimizer ancestry can admit demo30.",
+  "selected_checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "completed_updates": 96,
+  "selected_updates": 96
 }

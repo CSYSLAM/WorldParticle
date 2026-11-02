@@ -64,8 +64,8 @@ class SelfContactQuery:
         if type(chunk_size) is not int or chunk_size <= 0 or type(max_rows) is not int or max_rows <= 0:
             raise ValueError('Positive integer query chunk size and row capacity required')
         self.device = torch.device(device)
-        if broad_phase not in ('chunked', 'kdtree') or broad_phase == 'kdtree' and self.device.type != 'cpu':
-            raise ValueError('Known broad phase and CPU sphere-tree ownership required')
+        if broad_phase not in ('chunked', 'kdtree'):
+            raise ValueError('Known self-contact broad phase required')
         self.broad_phase = broad_phase
         self.particle_count = model.particle_count
         self.node_count = model.particle_count+model.body_count+1
