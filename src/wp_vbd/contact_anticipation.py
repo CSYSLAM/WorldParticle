@@ -6,7 +6,7 @@ A metric based on the finite one-dimensional constitutive response resolves
 that gap without adding primal iterations or shrinking the declared alpha set.
 """
 import torch
-from .mixed_metric import MetricTerm
+from .mixed_metric import frozen_contact_term
 from .data import State
 from . import math3d as so3
 
@@ -57,4 +57,7 @@ def metric(scene,state,forecast,elastic,contacts,result,residual):
     weight=torch.where((current<0)&(target_depth>0),weight,0.)
     valid=(inverse.info==0).all(-1)&torch.isfinite(weight).all(-1)&torch.isfinite(inverse_value).flatten(1).all(-1)
     topology=result['active']|(weight>0)
-    return [MetricTerm(contacts.owners,jacobian[:,:,None].detach(),weight[...,None].detach())],topology,valid
+    term=frozen_contact_term(contacts,jacobian[:,:,None].detach(),weight[...,None].detach(),
+                             compact=bool(getattr(scene,'compact_frozen_contact_metric',False)),
+                             cache_name='_normal_anticipation_metric_selection')
+    return [term],topology,valid

@@ -23,6 +23,30 @@ class MetricTerm:
     topology_key: object = None
 
 
+def frozen_contact_term(contacts, jacobian, weight, *, compact=False, cache_name):
+    """Omit only exactly zero frozen metric rows, keeping candidate order.
+
+    Geometry, constitutive forces and accepted contact history still retain
+    every candidate. Cache identity must change when the selected incidence
+    changes, even if its shape stays the same.
+    """
+    ids = contacts.owners
+    if not compact:
+        return MetricTerm(ids, jacobian, weight)
+    if jacobian.requires_grad or weight.requires_grad:
+        raise ValueError('Contact metric compaction requires frozen rows and weights')
+    if not bool(torch.isfinite(jacobian).all()) or not bool(torch.isfinite(weight).all()):
+        raise ValueError('Contact metric compaction requires finite rows and weights')
+    selected = torch.where((weight != 0).any(0).any(-1))[0]
+    selected_ids = ids[selected]
+    cache = getattr(contacts, cache_name, None)
+    if cache is None or not torch.equal(cache[0], selected) or not torch.equal(cache[2], selected_ids):
+        cache = (selected.detach().clone(), object(), selected_ids.clone())
+        setattr(contacts, cache_name, cache)
+    selected, topology_key, ids = cache
+    return MetricTerm(ids, jacobian[:, selected], weight[:, selected], topology_key)
+
+
 def metric_topology(scene):
     base=[scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices],scene.joints,scene.attachments]
     result=base+[ids for enabled,ids in zip(scene.material_damping_flags,(scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices])) if enabled]
@@ -106,7 +130,8 @@ class FrozenMixedMetric:
     def diagonal(self):
         diagonal = self.local.clone()
         for term in self.terms:
-            contribution = torch.einsum('brcsi,brc,brcsj->brsij', term.jacobian, term.weight, term.jacobian)
+            weighted = term.jacobian * term.weight[..., None, None]
+            contribution = torch.einsum('brcsi,brcsj->brsij', weighted, term.jacobian)
             diagonal = diagonal.index_add(1, term.ids.flatten(), contribution.flatten(1, 2))
         return diagonal * self.dof[None, :, :, None] * self.dof[None, :, None, :]
 
@@ -117,7 +142,11 @@ class FrozenMixedMetric:
         for term in self.terms:
             jacobian = term.jacobian.to(value.dtype)
             restricted = torch.einsum('brcsi,brsiq->brcq', jacobian, value[:, term.ids])
-            reaction = torch.einsum('brcsi,brcq,brc->brsiq', jacobian, restricted, term.weight.to(value.dtype))
+            # Explicitly contract W with Jv before the pullback. A three-input
+            # einsum can otherwise materialize R*C*S*6*Q for every component,
+            # retaining hundreds of MB per call in a large contact graph.
+            weighted = restricted * term.weight.to(value.dtype)[..., None]
+            reaction = torch.einsum('brcsi,brcq->brsiq', jacobian, weighted)
             result = result.index_add(1, term.ids.flatten(), reaction.flatten(1, 2))
         return result * mask
 

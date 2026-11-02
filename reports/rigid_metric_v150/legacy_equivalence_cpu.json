@@ -1,0 +1,86 @@
+{
+  "status": "LEGACY_ROD_FULL_BACKBONE_RECORDED_GRADIENTS_EXACT_LOSS_ROUNDOFF_ONLY",
+  "reference": "reports/analytic_capacity_v146/legacy_rod_cpu.json",
+  "reference_sha256": "21470bc8a7251d26130a2c728df7d8c5c6e308beca34ffe076c5d8b5cf53b98c",
+  "actual": "reports/rigid_metric_v150/legacy_rod_cpu.json",
+  "actual_sha256": "982c0844b7a07bafdbc48c57344c672dc645eff3577b07bc9b56e09a0f4c6584",
+  "loss_absolute_difference": 5.811323644522304e-17,
+  "comparison": {
+    "two_step_loss": {
+      "old": 0.003406084636298925,
+      "new": 0.0034060846362989833
+    },
+    "shared_head_gradient_norm": {
+      "old": 0.06894512787946698,
+      "new": 0.06894512787946698
+    },
+    "nonfinite_gradient_entries": {
+      "old": 0,
+      "new": 0
+    },
+    "actual_evaluated_rows": {
+      "old": [
+        {
+          "active_rigid_contact_rows": 18,
+          "rod_rows_with_nonzero_wrench": 79
+        },
+        {
+          "active_rigid_contact_rows": 18,
+          "rod_rows_with_nonzero_wrench": 79
+        }
+      ],
+      "new": [
+        {
+          "active_rigid_contact_rows": 18,
+          "rod_rows_with_nonzero_wrench": 79
+        },
+        {
+          "active_rigid_contact_rows": 18,
+          "rod_rows_with_nonzero_wrench": 79
+        }
+      ]
+    },
+    "causal_input_Dahl_stress_max": {
+      "old": [
+        0.0,
+        0.0
+      ],
+      "new": [
+        0.0,
+        0.0
+      ]
+    },
+    "matched_rigid_contact_rows": {
+      "old": [
+        223,
+        140
+      ],
+      "new": [
+        223,
+        140
+      ]
+    },
+    "backbone_gradient_norms": {
+      "old": {
+        "hierarchy.encoder": 4.31597555056642e-07,
+        "hierarchy.decoder": 4.4955397022200114e-07,
+        "hierarchy.material": 9.672601218090038e-08
+      },
+      "new": {
+        "hierarchy.encoder": 4.31597555056642e-07,
+        "hierarchy.decoder": 4.4955397022200114e-07,
+        "hierarchy.material": 9.672601218090038e-08
+      }
+    },
+    "two_hop_accepted": {
+      "old": true,
+      "new": true
+    },
+    "optimizer_step_executed": {
+      "old": false,
+      "new": false
+    }
+  },
+  "new_optimizer_updates": 0,
+  "scope": "Recorded total and encoder/decoder/material gradient norms and evaluated rows are bitexact; scalar loss differs only by double roundoff. No all-gradient-tensor or full trajectory equivalence claim."
+}

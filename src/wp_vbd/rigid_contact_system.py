@@ -4,7 +4,7 @@ import math
 import torch
 from . import math3d as so3
 from .data import State
-from .mixed_metric import FrozenMixedMetric,MetricTerm
+from .mixed_metric import FrozenMixedMetric,frozen_contact_term
 from .rigid_contact_rows import ContactContext,evaluate
 from .coarse_response import rigid_component_modes
 
@@ -42,7 +42,9 @@ def rows(scene,state,start,context):
     normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
     eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
     tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
-    terms=[MetricTerm(c.owners,normal_j.detach(),normal_weight[...,None].detach()),MetricTerm(c.owners,tangent_j.detach(),eigen.clamp_min(0).detach())]
+    compact=bool(getattr(scene,'compact_frozen_contact_metric',False))
+    terms=[frozen_contact_term(c,normal_j.detach(),normal_weight[...,None].detach(),compact=compact,cache_name='_normal_metric_selection'),
+           frozen_contact_term(c,tangent_j.detach(),eigen.clamp_min(0).detach(),compact=compact,cache_name='_tangent_metric_selection')]
     residual=state.x.new_zeros(len(state.x),scene.n,6)
     wrench=torch.cat((result['force'],result['torque']),-1)
     residual=residual.index_add(1,c.owners.flatten(),-wrench.flatten(1,2))
