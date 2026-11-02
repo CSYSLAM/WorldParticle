@@ -167,6 +167,17 @@ def main():
                          'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
                          'new_course_selection_requires_all_added_demos':True}
         del recovered,prior,recovered_raw,prior_raw
+    matched_baseline=None
+    original_comparison_demos=set()
+    baseline_physical_overrides={}
+    if manifest.get('model_configuration_overrides'):
+        assert args.extend_from,'A runtime migration requires an explicit selected parent'
+        original_comparison_demos={r.get('demo') or 'coupled_replay' for r in prior_manifest['scenes']}
+        physical_keys=('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step')
+        baseline_config={**baseline.config,**{key:config.get(key,False) for key in physical_keys}}
+        baseline_physical_overrides={k:v for k,v in baseline_config.items() if v!=baseline.config.get(k)}
+        matched_baseline=MixedSolver(baseline_config).to(args.device).eval()
+        matched_baseline.load_state_dict(baseline.state_dict())
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
@@ -175,6 +186,10 @@ def main():
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
+            'development_comparison_policy':{'inherited_demos':'unchanged original32 physical configuration and existing caps',
+                                             'new_demos':'same32 neural weights with explicitly matched physical proposal/retention settings',
+                                             'new_demo_baseline_physical_overrides':baseline_physical_overrides,
+                                             'old32_checkpoint_sha256':sha(baseline_path)},
             'resume_evidence':resume_evidence,'resumed_valid_updates':resumed_steps,
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
             'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Ordinary-demo first course; all51 targets remain. Development is not held-out material/topology or complete native acceptance.'}
@@ -246,11 +261,15 @@ def main():
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
                 if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
-                for network in (baseline,model):
+                use_matched=matched_baseline is not None and key not in original_comparison_demos
+                comparison=matched_baseline if use_matched else baseline
+                for network in (comparison,model):
                     current=select(states,slice(physical_index,physical_index+1))
                     for offset in range(2):
                         current,d=advance(network,row,scene,states,current,physical_index+offset)
-                        if not bool(d['accepted'].all()):raise RuntimeError(f'Development prediction rejected {key} {index+offset}')
+                        if not bool(d['accepted'].all()):
+                            network_label='shared648' if network is model else ('old32_matched_physics' if use_matched else 'old32_original_physics')
+                            raise RuntimeError(f'Development prediction rejected {key} {index+offset} network={network_label}')
                     outputs.append(current)
                 from wp_vbd import math3d as so3
                 target=select(states,slice(physical_index+2,physical_index+3));by_object=[]
@@ -261,7 +280,8 @@ def main():
                         dq=so3.log(so3.multiply(current.q[:,mask],so3.conjugate(target.q[:,mask])))*scene.body[mask][None,:,None]
                         values.append(float((1e4*dx.square()+100*dq.square()).mean()))
                     by_object.append({'object':obj,'old32':values[0],'new648':values[1],'within_cap':values[1]<=values[0]+.2*max(values[0],.1)})
-                metrics.append({'demo':key,'index':index,'objects':by_object})
+                metrics.append({'demo':key,'index':index,'objects':by_object,
+                                'comparison_baseline':'old32_matched_physical_policy' if use_matched else 'old32_original_physical_policy'})
                 if args.device.startswith('cuda'):metrics[-1]['observed_process_gpu_mib']=budget.observe(force=True)
                 print(json.dumps({'development':metrics[-1]}),flush=True)
                 del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
@@ -269,12 +289,21 @@ def main():
     if args.development_only:
         path=directory/'pretraining_development.json'
         if path.exists():raise FileExistsError(path)
-        metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
+        try:metrics=validate()
+        except Exception as error:
+            write(path,{'status':'EFFECTIVE_RUNTIME_DEVELOPMENT_EXCEPTION','failure':repr(error),
+                        'data_manifest_sha256':sha(args.manifest),'config':config,
+                        'development_comparison_policy':report['development_comparison_policy'],
+                        'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256'],
+                        'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0})
+            raise
+        caps=all(o['within_cap'] for r in metrics for o in r['objects'])
         result={'status':'EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' if caps else 'EFFECTIVE_RUNTIME_DEVELOPMENT_FAILED',
                 'device':args.device,'data_manifest_sha256':sha(args.manifest),'config':config,
                 'source_git_commit':report['source_git_commit'],'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256'],
                 'parent_checkpoint_sha256':resume_evidence['checkpoint_sha256'] if resume_evidence else None,
                 'parent_selected_step':resumed_steps,'metrics':metrics,'all_mobile_objects_within_existing_caps':caps,
+                'development_comparison_policy':report['development_comparison_policy'],
                 'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
                 'resource_budget':report['resource_budget'],'seconds':time.perf_counter()-begin,
                 'gpu_resource_budget':budget.report(),
