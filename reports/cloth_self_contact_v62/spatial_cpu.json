@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "scipy_version": "1.17.1",
+  "cases": [
+    {
+      "asset": "two_layers",
+      "particles": 18,
+      "phase": "initial",
+      "candidate_VF_EE": [
+        100,
+        202
+      ],
+      "chunked_seconds": 0.0023670520167797804,
+      "sphere_tree_seconds": 0.08052837499417365,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "two_layers",
+      "particles": 18,
+      "phase": "small_deformation",
+      "candidate_VF_EE": [
+        104,
+        218
+      ],
+      "chunked_seconds": 0.0016297409310936928,
+      "sphere_tree_seconds": 0.0020333922002464533,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "two_layers",
+      "particles": 18,
+      "phase": "large_common_translation",
+      "candidate_VF_EE": [
+        112,
+        226
+      ],
+      "chunked_seconds": 0.0015235329046845436,
+      "sphere_tree_seconds": 0.001981304958462715,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "newton.examples.cloth.example_cloth_bending",
+      "particles": 14,
+      "phase": "initial",
+      "candidate_VF_EE": [
+        1,
+        19
+      ],
+      "chunked_seconds": 0.0013042159844189882,
+      "sphere_tree_seconds": 0.0016328769270330667,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "newton.examples.cloth.example_cloth_bending",
+      "particles": 14,
+      "phase": "small_deformation",
+      "candidate_VF_EE": [
+        1,
+        19
+      ],
+      "chunked_seconds": 0.0011714091524481773,
+      "sphere_tree_seconds": 0.0015796080697327852,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "newton.examples.cloth.example_cloth_bending",
+      "particles": 14,
+      "phase": "large_common_translation",
+      "candidate_VF_EE": [
+        1,
+        19
+      ],
+      "chunked_seconds": 0.0011667499784380198,
+      "sphere_tree_seconds": 0.0015683569945394993,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "newton.examples.cloth.example_cloth_hanging",
+      "particles": 2145,
+      "phase": "initial",
+      "candidate_VF_EE": [
+        0,
+        5953
+      ],
+      "chunked_seconds": 3.167516622925177,
+      "sphere_tree_seconds": 0.04469520295970142,
+      "all_ordered_geometry_and_ports_bitexact": true
+    },
+    {
+      "asset": "newton.examples.cloth.example_cloth_hanging",
+      "particles": 2145,
+      "phase": "small_deformation",
+      "candidate_VF_EE": [
+        0,
+        5953
+      ],
+      "chunked_seconds": 3.073517866898328,
+      "sphere_tree_seconds": 0.04222200391814113,
+      "all_ordered_geometry_and_ports_bitexact": true
+    }
+  ],
+  "actual_shared29_prediction_state_velocity_and_history_bitexact": true,
+  "loaded_prediction_demo": "cloth.example_cloth_bending",
+  "loaded_prediction_index": 950,
+  "capacity_overflow_rejected": true,
+  "no_neural_weight_changes": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": {
+    "self_contact_spatial.py": "a5a9c7ef4f2e68bf72f5523668b7890b9cfdfc6cea2f49cad1ff485fd19e263d",
+    "self_contact_query.py": "e194b3218dd2f461d4554d1a4e3ac96dfdfd68afa73aef3b032b35ee41dfb837"
+  },
+  "script_sha256": "b06edd2ca5fc8899dd8bde4cc63a66b2a4a15980d82fae5596e42c5265ee3a15",
+  "scope": "Exact ordered F64 AABB candidate/port/path results on tested assets, including original 2145-particle cloth, deformation and large common translations. Tree encloses full boxes, not only primitives. One actual shared prediction agrees bitexact. Query timings are concurrent-host observations, not isolated full-step speed or realtime certification."
+}

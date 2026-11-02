@@ -1,0 +1,172 @@
+{
+  "status": "PROFILE_CAPTURED",
+  "source_commit": "1d77d5b",
+  "demo": "cloth.example_cloth_hanging",
+  "steps": 10,
+  "particles": 2145,
+  "profiled_total_seconds": 73.10894729900018,
+  "largest_model_functions": [
+    {
+      "module": "mixed_contact_runtime.py",
+      "line": 91,
+      "function": "step",
+      "calls": 10,
+      "self_seconds": 0.024954421,
+      "cumulative_seconds": 65.837628822
+    },
+    {
+      "module": "mixed_contact_runtime.py",
+      "line": 33,
+      "function": "query",
+      "calls": 10,
+      "self_seconds": 0.00019042,
+      "cumulative_seconds": 41.74714239
+    },
+    {
+      "module": "self_contact_runtime.py",
+      "line": 23,
+      "function": "snapshot",
+      "calls": 10,
+      "self_seconds": 0.0006560810000000001,
+      "cumulative_seconds": 41.702068606000005
+    },
+    {
+      "module": "self_contact_query.py",
+      "line": 187,
+      "function": "snapshot",
+      "calls": 10,
+      "self_seconds": 0.058106325,
+      "cumulative_seconds": 41.673744828000004
+    },
+    {
+      "module": "self_contact_query.py",
+      "line": 141,
+      "function": "_query_pairs",
+      "calls": 20,
+      "self_seconds": 16.442431333000002,
+      "cumulative_seconds": 41.526838006000006
+    },
+    {
+      "module": "mixed_solver.py",
+      "line": 178,
+      "function": "forward",
+      "calls": 10,
+      "self_seconds": 0.002645105,
+      "cumulative_seconds": 24.049014866
+    },
+    {
+      "module": "rigid_contact_solver.py",
+      "line": 64,
+      "function": "step",
+      "calls": 10,
+      "self_seconds": 0.082698981,
+      "cumulative_seconds": 24.045838246000002
+    },
+    {
+      "module": "self_contact_rows.py",
+      "line": 35,
+      "function": "safe_norm",
+      "calls": 1610,
+      "self_seconds": 0.919779344,
+      "cumulative_seconds": 12.494690506000001
+    },
+    {
+      "module": "protected_response.py",
+      "line": 329,
+      "function": "protected_update",
+      "calls": 40,
+      "self_seconds": 0.006394964,
+      "cumulative_seconds": 11.370493522
+    },
+    {
+      "module": "vector_response.py",
+      "line": 53,
+      "function": "forward",
+      "calls": 40,
+      "self_seconds": 0.0025895650000000003,
+      "cumulative_seconds": 9.364340554
+    },
+    {
+      "module": "component_batch.py",
+      "line": 155,
+      "function": "vector_response",
+      "calls": 40,
+      "self_seconds": 0.075065012,
+      "cumulative_seconds": 9.361514361000001
+    },
+    {
+      "module": "rigid_contact_solver.py",
+      "line": 25,
+      "function": "choose",
+      "calls": 50,
+      "self_seconds": 0.037198249,
+      "cumulative_seconds": 5.718479619
+    },
+    {
+      "module": "self_contact_system.py",
+      "line": 57,
+      "function": "system",
+      "calls": 40,
+      "self_seconds": 0.013938301,
+      "cumulative_seconds": 4.076681729000001
+    },
+    {
+      "module": "self_contact_system.py",
+      "line": 84,
+      "function": "merit",
+      "calls": 300,
+      "self_seconds": 0.060045549000000004,
+      "cumulative_seconds": 4.059914375
+    },
+    {
+      "module": "hierarchical_response.py",
+      "line": 51,
+      "function": "encode",
+      "calls": 40,
+      "self_seconds": 0.004663822000000001,
+      "cumulative_seconds": 3.9699114570000003
+    },
+    {
+      "module": "contact_ports.py",
+      "line": 61,
+      "function": "geometry",
+      "calls": 1130,
+      "self_seconds": 1.0825017970000002,
+      "cumulative_seconds": 3.8189240140000003
+    },
+    {
+      "module": "self_contact_rows.py",
+      "line": 71,
+      "function": "geometry",
+      "calls": 560,
+      "self_seconds": 0.055369211,
+      "cumulative_seconds": 3.7568152930000003
+    },
+    {
+      "module": "protected_response.py",
+      "line": 23,
+      "function": "metric_action",
+      "calls": 120,
+      "self_seconds": 0.002843134,
+      "cumulative_seconds": 2.8180440840000003
+    },
+    {
+      "module": "mixed_metric.py",
+      "line": 104,
+      "function": "__call__",
+      "calls": 120,
+      "self_seconds": 0.19226452300000002,
+      "cumulative_seconds": 2.814959212
+    },
+    {
+      "module": "self_contact_rows.py",
+      "line": 115,
+      "function": "merit",
+      "calls": 300,
+      "self_seconds": 0.055525136,
+      "cumulative_seconds": 2.337920898
+    }
+  ],
+  "profile_sha256": "7502ce002955bcbc55c97556ea6cc3de7814d90bec36bd30dfe25330ecb2d8a1",
+  "scope": "Concurrent-host CPU cProfile, including whole program; cumulative times overlap. Source-query work dominates this run. Not an isolated benchmark or realtime claim."
+}

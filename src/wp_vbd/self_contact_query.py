@@ -56,7 +56,7 @@ class SelfContactSnapshot:
 
 
 class SelfContactQuery:
-    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000):
+    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked'):
         if not configuration['particle_enable_self_contact']:
             raise ValueError('An explicitly enabled self-contact model is required')
         if not math.isfinite(motion_budget) or motion_budget <= 0:
@@ -64,6 +64,9 @@ class SelfContactQuery:
         if type(chunk_size) is not int or chunk_size <= 0 or type(max_rows) is not int or max_rows <= 0:
             raise ValueError('Positive integer query chunk size and row capacity required')
         self.device = torch.device(device)
+        if broad_phase not in ('chunked', 'kdtree') or broad_phase == 'kdtree' and self.device.type != 'cpu':
+            raise ValueError('Known broad phase and CPU sphere-tree ownership required')
+        self.broad_phase = broad_phase
         self.particle_count = model.particle_count
         self.node_count = model.particle_count+model.body_count+1
         self.motion_budget = float(motion_budget)
@@ -139,6 +142,9 @@ class SelfContactQuery:
         return vf, ee
 
     def _query_pairs(self, positions, kind, capacity):
+        if self.broad_phase == 'kdtree':
+            from .self_contact_spatial import query_pairs
+            return query_pairs(self, positions, kind, capacity)
         left = torch.arange(self.particle_count, device=self.device)[:, None] if kind == 9 else self.edges
         right = self.triangles if kind == 9 else self.edges
         keys = self.filter_keys[0 if kind == 9 else 1]

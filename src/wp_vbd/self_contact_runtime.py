@@ -17,7 +17,8 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
                          motion_budget=scene.metadata['self_contact_motion_budget'],
                          full_surface=scene.metadata['self_shape_full_surface'])
         self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
-                                           device=scene.device, motion_budget=self.motion_budget)
+                                           device=scene.device, motion_budget=self.motion_budget,
+                                           broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'))
         self.self_snapshot = None
 
     def snapshot(self, state):

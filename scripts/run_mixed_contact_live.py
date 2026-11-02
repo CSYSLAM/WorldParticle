@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
+    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental CPU sphere-tree prefilter preserving the original F64 candidate rule')
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
@@ -90,8 +91,24 @@ def main():
     extra={}
     if args.particle_self_contact:
         from wp_vbd.self_contact_scene import authored_full_surface
-        extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example)}
+        extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example),'broad_phase':args.self_broad_phase}
     scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
+    self_camera=None
+    if args.particle_self_contact and not args.headless:
+        # The standalone viewer starts at ground level, while some official
+        # cloth assets start ten metres up. Frame the asset and ground together
+        # so the live fall remains visible throughout the original task.
+        points=scene.rest_x[:-1].detach().cpu().numpy()
+        lower,upper=points.min(0),points.max(0)
+        up=int(viewer.camera.up_axis)
+        planes=model.shape_type.numpy()==int(newton.GeoType.PLANE)
+        if planes.any():lower[up]=min(lower[up],float(model.shape_transform.numpy()[planes,up].min()))
+        center=(lower+upper)/2;distance=max(1.5*float(np.linalg.norm(upper-lower)),4.)
+        viewer.set_camera(wp.vec3(0.,0.,0.),pitch=-18.,yaw=90.)
+        direction=np.asarray(tuple(viewer.camera.get_front()))
+        eye=center-distance*direction
+        viewer.set_camera(wp.vec3(*eye))
+        self_camera={'position':eye.tolist(),'target':center.tolist(),'pitch_deg':-18.,'yaw_deg':90.}
     if args.particle_self_contact:
         solver = SelfContactExampleSolver(network, scene, example.sim_dt, wp, newton, model, example.state_0, learned=not args.disable_learning)
     elif args.surface_joints:
@@ -158,6 +175,8 @@ def main():
         result['maximum_active_self_rows_by_kind']={str(kind):max((row[str(kind)] for row in self_counts),default=0) for kind in (9,10)}
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
         result['self_shape_full_surface']=scene.metadata['self_shape_full_surface']
+        result['self_contact_broad_phase']=scene.metadata['self_contact_broad_phase']
+        result['self_scene_camera']=self_camera
         result['authored_shape_contact_feature_eligibility_preserved']=True
         result['selected_official_training_admissions_added']=0
         result['experimental_self_contact_transfer']=True
