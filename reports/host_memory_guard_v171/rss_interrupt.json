@@ -1,0 +1,27 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 1797530,
+  "child_exit_code": -2,
+  "child_argv": [
+    ".venv/bin/python",
+    "-c",
+    "import time; storage=bytearray(256*1024**2); time.sleep(2)"
+  ],
+  "elapsed_seconds": 0.10161810199497268,
+  "host_virtual_allocation_limit_gib": 1.0,
+  "host_rss_interrupt_threshold_gib": 0.08,
+  "sampled_peak_rss_bytes": 226385920,
+  "interrupted_for_rss": true,
+  "interrupt_reason": "rss_threshold",
+  "interrupted_for_memory": true,
+  "minimum_available_memory_reserve_gib": 0.0,
+  "sampled_minimum_system_available_bytes": 30143844352,
+  "phase_records": [],
+  "rss_samples_seconds_bytes_file": "reports/host_memory_guard_v171/rss_interrupt.rss.jsonl",
+  "rss_samples_sha256": "e72e29d4470b2893115acdbbc81c7476ccc50bdf12d2f3e753677957685f1e17",
+  "rss_sample_count": 2,
+  "log": "reports/host_memory_guard_v171/rss_interrupt.log",
+  "log_sha256": "6a27f08d9dd454bf9d2e48fbf5819245a91066550ec43615b95cc631163f2b2c",
+  "script_sha256": "05c673cbb0c6a668f613de73f02c997be30dbdd5cc992e44ea1b959619eb67ea",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}
