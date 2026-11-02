@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--checkpoint',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--contact-activation-ray-step',action='store_true')
+    parser.add_argument('--contact-motion-ray-step',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -40,6 +41,7 @@ def main():
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     config=dict(stored['config']['model'])
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
+    if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     model=MixedSolver(config).eval();model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
     source_pose=asset.body_q.numpy().copy()

@@ -1,0 +1,101 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 2218512,
+  "child_exit_code": 0,
+  "child_argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "scripts/verify_self_contact_training_view.py",
+    "--data",
+    ".local/cloth_self_contact_v64/twist_authored.npz",
+    "--checkpoint",
+    "checkpoints/shared_normal_648_v129/shared_step_000704.pt",
+    "--device",
+    "cpu",
+    "--indices",
+    "2000",
+    "--broad-phase",
+    "kdtree",
+    "--self-max-rows",
+    "800000",
+    "--contact-family",
+    "self",
+    "--train-shared-backbone",
+    "--horizon",
+    "2",
+    "--resident-adam",
+    "--host-self-trajectories",
+    "--compact-reference-constants",
+    "--trim-host-allocator",
+    "--host-encoder-inputs",
+    "--retain-self-iterate",
+    "--self-geometric-step",
+    "--compact-neural-relations",
+    "--contact-metric-ray-step",
+    "--elastic-prestress-metric",
+    "--compact-frozen-contact-metric",
+    "--checkpoint-contact-rows",
+    "--trace-phases",
+    "--fingerprint-gradients",
+    "--report",
+    "reports/contact_motion_v184/self_default_backward_cpu.json"
+  ],
+  "elapsed_seconds": 104.3362467209954,
+  "host_virtual_allocation_limit_gib": 36.0,
+  "host_virtual_allocation_limit_disabled": false,
+  "host_rss_interrupt_threshold_gib": 14.0,
+  "sampled_peak_rss_bytes": 8720850944,
+  "interrupted_for_rss": false,
+  "interrupt_reason": null,
+  "interrupted_for_memory": false,
+  "minimum_available_memory_reserve_gib": 6.0,
+  "sampled_minimum_system_available_bytes": 21299847168,
+  "phase_records": [
+    {
+      "phase": "window_begin",
+      "index": 2000
+    },
+    {
+      "phase": "query_begin",
+      "index": 2000
+    },
+    {
+      "phase": "forward_begin",
+      "index": 2000
+    },
+    {
+      "phase": "forward_end",
+      "index": 2000,
+      "accepted": true
+    },
+    {
+      "phase": "query_begin",
+      "index": 2001
+    },
+    {
+      "phase": "forward_begin",
+      "index": 2001
+    },
+    {
+      "phase": "forward_end",
+      "index": 2001,
+      "accepted": true
+    },
+    {
+      "phase": "backward_begin",
+      "index": 2000
+    },
+    {
+      "phase": "backward_end",
+      "index": 2000
+    }
+  ],
+  "rss_samples_seconds_bytes_file": "reports/contact_motion_v184/self_default_profile_cpu.rss.jsonl",
+  "rss_samples_sha256": "043d2391999453d490ec90b360adadb17a12a2269b6bb999ba59de77083bf2aa",
+  "rss_sample_count": 2077,
+  "log": "reports/contact_motion_v184/self_default_profile_cpu.log",
+  "log_sha256": "89e6ffaa6240b8daf08f70e8795481aa79cb6e14bcba8ce2e74bf1866d16eafc",
+  "script_sha256": "d900c9eed28c2915144d942ff9626bd6101fc5ff16ca0ac33739e2b57dafe2a3",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}

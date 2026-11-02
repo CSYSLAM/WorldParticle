@@ -1,0 +1,35 @@
+{
+  "status": "CONTACT_MOTION_POLICY_LOCAL_NATIVE_BACKWARD_AND_DEFAULT_GATES_PASS",
+  "fixed_correction_rounds": 4,
+  "fixed_line_search_scales": [
+    1.0,
+    0.5,
+    0.25,
+    0.125,
+    0.0625
+  ],
+  "unchanged_surface_motion_budget_m": 0.030113664269447327,
+  "failed_native_substep": 8215,
+  "same_checkpoint_disabled_rejects_enabled_accepts": true,
+  "restart_rejection_retry_and_history_checks_pass": true,
+  "full648_resident_adam_two_hop_indices": [
+    1200,
+    4800,
+    8500
+  ],
+  "all_shared_encoder_decoder_material_gradients_positive": true,
+  "backward_geometry_queries": 0,
+  "accepted_history_unchanged_by_backward": true,
+  "default_disabled_self_parameter_gradient_slots_bitexact": 306,
+  "evidence_sha256": {
+    "bound_cpu.json": "38992a38b817eb85b6afaf97eee9016978c8c5791adc8c02c7d1275bbc1c4231",
+    "native_failed_step_cpu.json": "f3ddb3ddbe6e5b4f69713dc45acf150e9e08d2efe2a300bbdad6ce08bbc2e345",
+    "lifecycle_cpu.json": "1b14a2671c508da6cd297f0695c7f4a2fc80b1f514cc9be472915a23970ebedf",
+    "slide_backward_cpu.json": "916b4406210e068d5dae8fa5a2763d9931f2ecd56725bd4c55ccc1560dac7092",
+    "default_equivalence_cpu.json": "c5624f175b3ca92711666d7b0e747fc278902df57d7bdd9d763b72917fd5f541"
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Optional proposal bound, default disabled. Preserves query envelope/contacts/merit/path/iteration/alpha/history rules. Only one archived native rejection was repaired; full fresh native duration, enabled-policy CUDA/all development and quality/realtime remain unproven."
+}

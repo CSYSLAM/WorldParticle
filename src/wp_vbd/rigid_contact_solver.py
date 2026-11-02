@@ -22,7 +22,7 @@ def acceptance_groups(scene,c,depth,travel,*,labels=False):
     return [torch.where(graph.interaction_id==i)[0] for i in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id==i].any())]
 
 
-def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None,acceptance_labels=None,prepared_geometric=None,geometry_prepared=False):
+def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None,acceptance_labels=None,prepared_geometric=None,geometry_prepared=False,remaining_motion_scale=False):
     c=context.contacts;oracle=scene.geometry_oracle
     energy=merit if physics is None else physics.merit
     grouping=acceptance_groups if physics is None else physics.acceptance_groups
@@ -47,9 +47,16 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         cap,cap_valid,detail=scaled
         context.geometric_step_caps=getattr(context,'geometric_step_caps',[])+[detail]
         context.geometric_step_valid=getattr(context,'geometric_step_valid',torch.ones_like(cap_valid))&cap_valid
+    if remaining_motion_scale:
+        from .contact_motion_step import proposal_scale
+        effective=update if scaled is None or geometry_prepared else update*scaled[0][...,None]
+        motion_cap,motion_cap_valid,motion_detail=proposal_scale(scene,start,current,effective)
+        context.motion_step_caps=getattr(context,'motion_step_caps',[])+[motion_detail]
+        context.motion_step_valid=getattr(context,'motion_step_valid',torch.ones_like(motion_cap_valid))&motion_cap_valid
     for alpha in alphas:
         trial_scale=torch.full_like(used,alpha)
         if scaled is not None and not geometry_prepared:trial_scale=trial_scale*cap
+        if remaining_motion_scale:trial_scale=trial_scale*motion_cap[:,None]
         candidate=move(scene,current,update,trial_scale)
         feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
         if physics is not None:candidate,feasible=physics.retract(scene,candidate)
@@ -58,11 +65,12 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         motion_ok,_=oracle.motion(start,candidate)
         motion_ok=motion_ok&feasible
         if scaled is not None:motion_ok=motion_ok&cap_valid
+        if remaining_motion_scale:motion_ok=motion_ok&motion_cap_valid
         with torch.no_grad():value=energy(scene,candidate,start,tx,tq,context,frozen)
         if fast:
             new_group=value.new_zeros(value.shape).index_add(1,groups,value)
             good=(new_group<=old_group+1e-12+old_group.abs()*1e-7)&motion_ok[:,None]&torch.isfinite(new_group)
-            if scaled is not None:
+            if scaled is not None or remaining_motion_scale:
                 changed=((candidate.x!=current.x).any(-1)|(candidate.q!=current.q).any(-1))&scene.movable[None]
                 changed_groups=torch.zeros_like(changed,dtype=torch.long).index_add(1,groups,changed.long())
                 good=good&(changed_groups>0)
@@ -72,12 +80,14 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
             for ids in groups:
                 old=before[:,ids].sum(-1);new=value[:,ids].sum(-1)
                 good=(new<=old+1e-12+old.abs()*1e-7)&motion_ok&torch.isfinite(new)
-                if scaled is not None:
+                if scaled is not None or remaining_motion_scale:
                     changed=(candidate.x[:,ids]!=current.x[:,ids]).any(-1)|(candidate.q[:,ids]!=current.q[:,ids]).any(-1)
                     good=good&changed.any(-1)
                 take[:,ids]=good[:,None]&~selected[:,ids]
         chosen=State(torch.where(take[...,None],candidate.x,chosen.x),torch.where(take[...,None],candidate.q,chosen.q),start.v,start.omega)
         feedback_scale=alpha if scaled is None else (alpha*cap if geometry_prepared else trial_scale)
+        if remaining_motion_scale:
+            feedback_scale=alpha*motion_cap[:,None] if scaled is None else (alpha*cap*motion_cap[:,None] if geometry_prepared else trial_scale)
         selected|=take;used=torch.where(take,feedback_scale,used)
     selected=selected|~scene.movable[None]
     return chosen,selected,used
@@ -107,7 +117,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     current=start;feedback=torch.ones_like(start.x[...,0]);roots=torch.zeros_like(feedback,dtype=torch.bool)
     frozen=evaluate_rows(scene,current,start,context)
     warm=torch.cat((tx-start.x,so3.log(so3.multiply(tq,so3.conjugate(start.q)))),-1)
-    current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
+    current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics,remaining_motion_scale=bool(model.config.get('contact_motion_ray_step',False)))
     # Only the chosen state survives the predictor line search. Keeping its
     # initial row dictionary also keeps every unused dense contact Jacobian
     # and metric factor alive for the complete differentiable unroll.
@@ -168,7 +178,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
                 acceptance_labels=grouping(scene,context.contacts,contact['raw_depth'],travel,labels=True,**options)
             update,activation_valid,activation_detail=activation_scale(scene,current,context,contact,metric,response_residual,update,acceptance_labels)
             valid=valid&activation_valid;activation_ray_scales.append(activation_detail)
-        choices={'physics':physics}
+        choices={'physics':physics,'remaining_motion_scale':bool(model.config.get('contact_motion_ray_step',False))}
         if acceptance_labels is not None:choices.update(acceptance_labels=acceptance_labels,prepared_geometric=prepared_geometric,geometry_prepared=True)
         chosen,selected,used=choose(scene,current,start,update,tx,tq,context,contact,model.config.get('line_search',[1.,.5,.25,.125,.0625]),**choices)
         small=(physical[...,:3].abs().amax(-1)<=scene.length*5e-7)&(physical[...,3:].abs().amax(-1)<=2e-6)
@@ -206,6 +216,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
     if allow_stall:valid=valid&(progressed if retain_accepted else selected).all(-1)
     if hasattr(context,'geometric_step_valid'):valid=valid&context.geometric_step_valid
+    if hasattr(context,'motion_step_valid'):valid=valid&context.motion_step_valid
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
     if physics is not None:valid=valid&physics.valid_state(scene,result)
@@ -217,6 +228,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         diagnostic['contact_metric_ray_scales']=metric_ray_scales
     if activation_ray_scales:
         diagnostic['contact_activation_ray_scales']=activation_ray_scales
+    if hasattr(context,'motion_step_caps'):
+        diagnostic['contact_motion_ray_scales']=context.motion_step_caps
+        diagnostic['contact_motion_domain_valid']=bool(context.motion_step_valid.all())
     if hasattr(context.contacts,'source_kind'):
         particle_shape=context.contacts.source_kind==1
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())

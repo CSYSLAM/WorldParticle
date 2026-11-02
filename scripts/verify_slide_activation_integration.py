@@ -1,4 +1,4 @@
-"""Replay one autonomous native failure with the optional activation policy."""
+"""Replay one autonomous failure with activation or remaining-motion scaling."""
 import argparse
 import functools
 import hashlib
@@ -18,11 +18,17 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--snapshot',type=Path,required=True);parser.add_argument('--provenance',type=Path,required=True)
     parser.add_argument('--checkpoint',type=Path,required=True);parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--motion-ray-step',action='store_true',help='Compare remaining-motion scaling on the recorded activation-policy failure')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     provenance=json.loads(args.provenance.read_text())
     assert provenance['snapshot_sha256']==sha(args.snapshot) and provenance['checkpoint_sha256']==sha(args.checkpoint)
-    assert provenance['replayed_failure_string_exact'] and provenance['accepted_steps']==1457
+    assert provenance['replayed_failure_string_exact'] and provenance['accepted_steps']>0
+    if not args.motion_ray_step:assert provenance['accepted_steps']==1457
+    count=provenance['accepted_steps']
+    baseline=json.loads(Path(provenance['baseline']).read_text())
+    assert sha(Path(provenance['baseline']))==provenance['baseline_sha256']
+    assert baseline['demo']=='cable.example_cable_cross_slide_table'
     import numpy as np
     import torch
     import warp as wp
@@ -48,7 +54,8 @@ def main():
         example,solvers,_=make_example('cable.example_cable_cross_slide_table',reference=False,preserve_defaults=True)
         asset=example.model;dt=example.sim_dt
         scene=export_model(asset,solvers[0][1],'cable.example_cable_cross_slide_table',newton,dt,'cpu',contact_policy=authored_policy(example))
-        config={**stored['config']['model'],'contact_activation_ray_step':enabled}
+        config={**stored['config']['model'],**baseline['runtime_model_config_overrides']}
+        config['contact_motion_ray_step' if args.motion_ray_step else 'contact_activation_ray_step']=enabled
         network=MixedSolver(config).eval();network.load_state_dict(stored['model'])
         for name,key in [('body_q','native_body_pose'),('body_qd','native_body_velocity'),('body_f','native_body_force')]:
             getattr(example.state_0,name).assign(values[key])
@@ -57,7 +64,8 @@ def main():
         solver=RodJointExampleSolver(network,scene,example.state_0,dt,wp,newton,asset)
         history={name.removeprefix('history__'):torch.as_tensor(value.copy()) for name,value in values.items() if name.startswith('history__')}
         solver.history={**history,'rod_native_v':torch.as_tensor(values['v'].copy()),'rod_native_omega':torch.as_tensor(values['omega'].copy())}
-        solver.steps=1457;solver.refresh(control)
+        solver.steps=count;solver.refresh(control)
+        assert solver.oracle.motion_budget==baseline['surface_motion_budget_m']
         current=solver.read(example.state_0)
         assert all(np.array_equal(getattr(current,name).numpy(),values[name]) for name in ('x','q','v','omega')),'Restored physical input differs'
         before={k:v.clone() for k,v in solver.history.items()};out_before=example.state_1.body_q.numpy().copy()
@@ -73,30 +81,35 @@ def main():
         finally:stepper.choose=choose_original
         warm.append(calls[0] if calls else None)
         accepted=failure is None
-        record={'activation_policy_enabled':enabled,'accepted':accepted,'failure':failure,'choose_calls':len(calls),
+        record={'activation_policy_enabled':bool(config.get('contact_activation_ray_step',False)),
+            'motion_policy_enabled':bool(config.get('contact_motion_ray_step',False)),
+            'accepted':accepted,'failure':failure,'choose_calls':len(calls),
             'physical_steps_after':solver.steps,'collision_queries':solver.oracle.queries,
             'iteration_count':len(solver.last_diagnostic['iterations']) if solver.last_diagnostic else None,
-            'contact_activation_ray_scales':solver.last_diagnostic.get('contact_activation_ray_scales') if solver.last_diagnostic else None}
+            'contact_activation_ray_scales':solver.last_diagnostic.get('contact_activation_ray_scales') if solver.last_diagnostic else None,
+            'contact_motion_ray_scales':solver.last_diagnostic.get('contact_motion_ray_scales') if solver.last_diagnostic else None}
         if accepted:
-            assert solver.steps==1458 and solver.oracle.queries==1
+            assert solver.steps==count+1 and solver.oracle.queries==1
             assert len(calls)==5 and len(solver.last_diagnostic['iterations'])==config['unroll']==4
             assert config['line_search']==stored['config']['model']['line_search']
             assert torch.equal(solver.history['contact_query_generation'],before['contact_query_generation']+1)
             pins=scene.prescribed_ids.numpy();assert np.array_equal(example.state_1.body_q.numpy()[pins],values['native_body_pose'][pins])
             record['history_committed_once']=True;record['prescribed_pose_output_bitexact']=True
         else:
-            assert solver.steps==1457 and all(torch.equal(v,solver.history[k]) for k,v in before.items())
+            assert solver.steps==count and all(torch.equal(v,solver.history[k]) for k,v in before.items())
             assert np.array_equal(example.state_1.body_q.numpy(),out_before)
             record['rejected_history_and_output_unchanged']=True
         cases.append(record)
+    assert cases[0]['failure']==provenance['failure'],'Disabled policy must reproduce the original failure exactly'
     warm_exact=warm[0] is not None and warm[1] is not None and all(torch.equal(warm[0][k],warm[1][k]) for k in ('x','q','selected','used'))
     passed=not cases[0]['accepted'] and cases[1]['accepted'] and warm_exact and vbd_calls=={'construct':0,'step':0}
-    report={'status':'SLIDE_FAILED_NATIVE_STEP_ACTIVATION_POLICY_PASS' if passed else 'SLIDE_ACTIVATION_INTEGRATION_FAILED',
+    status=('SLIDE_FAILED_NATIVE_STEP_MOTION_POLICY_PASS' if args.motion_ray_step else 'SLIDE_FAILED_NATIVE_STEP_ACTIVATION_POLICY_PASS') if passed else 'SLIDE_ACTIVATION_OR_MOTION_INTEGRATION_FAILED'
+    report={'status':status,'tested_physical_substep':count,'remaining_motion_policy_comparison':args.motion_ray_step,
         'cases':cases,'warm_predictor_state_selection_and_feedback_bitexact':warm_exact,
         'snapshot_sha256':sha(args.snapshot),'provenance_sha256':sha(args.provenance),'checkpoint_sha256':sha(args.checkpoint),
         'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_calls':vbd_calls,'teacher_trajectory_reads':0,
         'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
-        'scope':'One reconstructed autonomous1457 failure input on the current implementation, unchanged648 checkpoint and original4 correction rounds/5 alphas/guards. Full native duration, backward/lifecycle, CUDA and development regressions remain separate.'}
+        'scope':f'One reconstructed autonomous{count} failure input on the current implementation, unchanged648 checkpoint and original4 correction rounds/5 alphas/guards. Full native duration, backward/lifecycle, CUDA and development regressions remain separate.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     print(json.dumps({k:v for k,v in report.items() if k not in ('cases','module_sha256')},indent=2))
     if not passed:raise SystemExit(1)

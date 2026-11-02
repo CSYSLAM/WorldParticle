@@ -1,0 +1,200 @@
+{
+  "status": "CONTACT_REMAINING_MOTION_RAY_BOUND_CPU_PASS",
+  "cases": [
+    {
+      "fraction": 0.0,
+      "proposal_magnitude": 0.0,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 6.372730023719626e-19,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.0,
+      "proposal_magnitude": 0.001,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.0037358943274408557,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.0,
+      "proposal_magnitude": 1.0,
+      "scale": [
+        0.030354951690649685,
+        0.04024816251477947
+      ],
+      "maximum_sampled_surface_travel": 0.09900000000000002,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.0,
+      "proposal_magnitude": 8.0,
+      "scale": [
+        0.004611254779009519,
+        0.0036888058524393455
+      ],
+      "maximum_sampled_surface_travel": 0.09900000000000007,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.5,
+      "proposal_magnitude": 0.0,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.050000000000000065,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.5,
+      "proposal_magnitude": 0.001,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.05121585216481498,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.5,
+      "proposal_magnitude": 1.0,
+      "scale": [
+        0.017713669524367044,
+        0.018322061017934998
+      ],
+      "maximum_sampled_surface_travel": 0.0744228933098261,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.5,
+      "proposal_magnitude": 8.0,
+      "scale": [
+        0.00230531315664561,
+        0.002695118537172558
+      ],
+      "maximum_sampled_surface_travel": 0.09692204172134593,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.95,
+      "proposal_magnitude": 0.0,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.09500000000000003,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.95,
+      "proposal_magnitude": 0.001,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.09757136376462319,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.95,
+      "proposal_magnitude": 1.0,
+      "scale": [
+        0.0015986640353284867,
+        0.0016299791337138784
+      ],
+      "maximum_sampled_surface_travel": 0.09817559799339524,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.95,
+      "proposal_magnitude": 8.0,
+      "scale": [
+        0.00018145597425730755,
+        0.00024236426865147987
+      ],
+      "maximum_sampled_surface_travel": 0.09758331121648084,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.999999,
+      "proposal_magnitude": 0.0,
+      "scale": [
+        1.0,
+        1.0
+      ],
+      "maximum_sampled_surface_travel": 0.09999990000000004,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.999999,
+      "proposal_magnitude": 0.001,
+      "scale": [
+        3.3089220444264325e-05,
+        3.098640605457759e-05
+      ],
+      "maximum_sampled_surface_travel": 0.09999995675830702,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.999999,
+      "proposal_magnitude": 1.0,
+      "scale": [
+        3.061607738906963e-08,
+        2.6838651658126244e-08
+      ],
+      "maximum_sampled_surface_travel": 0.09999995695184488,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 0.999999,
+      "proposal_magnitude": 8.0,
+      "scale": [
+        4.292130011351688e-09,
+        3.06557151633179e-09
+      ],
+      "maximum_sampled_surface_travel": 0.0999999525570349,
+      "unchanged_budget": 0.1
+    },
+    {
+      "fraction": 1.01,
+      "proposal_magnitude": 0.0,
+      "invalid_current_rejected": true
+    },
+    {
+      "fraction": 1.01,
+      "proposal_magnitude": 0.001,
+      "invalid_current_rejected": true
+    },
+    {
+      "fraction": 1.01,
+      "proposal_magnitude": 1.0,
+      "invalid_current_rejected": true
+    },
+    {
+      "fraction": 1.01,
+      "proposal_magnitude": 8.0,
+      "invalid_current_rejected": true
+    }
+  ],
+  "actual_oracle_class": "wp_vbd.rigid_contact_runtime.CollisionOracle",
+  "physical_budget_unchanged": 0.1,
+  "all_original_line_search_scales_and_intermediate_path_samples_checked": true,
+  "frozen_scale_vjp_preserved": true,
+  "invalid_current_and_nonfinite_update_rejected": true,
+  "invalid_safety_rejections": 3,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "module_sha256": {
+    "contact_motion_step.py": "93c691d6d34c9fdb55b4cb63ff176bdf79019fc6ddf66298edd75a1b171d9dbc",
+    "rigid_contact_solver.py": "01231985caf21864546ed553099ef1b7408aa6aedd62adad77325722fcb8d5aa"
+  },
+  "script_sha256": "7c30d8a071b7cb8eb6ffcdb6bca5ee05eb322550cd600a6557fee9c1477f98be",
+  "scope": "Translation-plus-radius/geodesic collision envelope on unprojected affine/Exp rays; original guards still decide acceptance. No native task, full-model backward, CUDA, quality or realtime certification."
+}
