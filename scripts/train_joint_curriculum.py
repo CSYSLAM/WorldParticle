@@ -37,7 +37,9 @@ def main():
     p.add_argument('--include-particle-hanging',action='store_true')
     p.add_argument('--include-particle-twist',action='store_true')
     p.add_argument('--retain-self-iterate',action='store_true')
+    p.add_argument('--include-soft-cloth',action='store_true')
     args=p.parse_args()
+    if args.include_soft_cloth:args.include_particle_twist=True;args.retain_self_iterate=True
     if args.include_particle_twist:args.include_particle_hanging=True
     if args.retain_self_iterate and not args.include_particle_twist:p.error('Self retention requires the explicit real VF/EE curriculum')
     if args.include_particle_hanging:
@@ -91,6 +93,7 @@ def main():
     if args.include_particle_hanging:stage,parent_stage,inherited_count='shared_particle_hanging_v63','shared_particle_self_v60',29
     if args.include_particle_twist:stage,parent_stage,inherited_count='shared_particle_twist_v65','shared_particle_hanging_v63',30
     if args.retain_self_iterate:stage='shared_particle_twist_v68'
+    if args.include_soft_cloth:stage,parent_stage,inherited_count='shared_soft_cloth_v70','shared_particle_twist_v68',31
     directory=ROOT/'reports'/stage;checkpoints=ROOT/'checkpoints'/stage
     directory.mkdir(parents=True,exist_ok=True);checkpoints.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Archive a previous curriculum trial before changing it')
@@ -144,6 +147,7 @@ def main():
     if args.include_particle_self:filenames.append('cloth_bending_self_authored.npz')
     if args.include_particle_hanging:filenames.append('cloth_hanging_self_authored.npz')
     if args.include_particle_twist:filenames.append('cloth_twist_self_authored.npz')
+    if args.include_soft_cloth:filenames.append('soft_cloth_self_authored.npz')
     for filename in filenames:
         joint=filename in ('basic_joints_authored.npz','mimic_default.npz','newton_cradle_authored.npz','conveyor_forces_authored.npz','conveyor_authored.npz','urdf_authored.npz');path=ROOT/('.local/general_joint_v26' if joint else '.local/rigid_contact_v21')/filename
         if filename=='mimic_default.npz':path=ROOT/'.local/mimic_v27/default_authored.npz'
@@ -160,10 +164,11 @@ def main():
         if filename=='cable_y_junction_authored.npz':path=ROOT/'.local/rod_branch_v43/y_junction_authored.npz'
         if filename=='cable_twist_fresh_authored.npz':path=ROOT/'.local/rod_prescribed_v44/twist_fresh_authored.npz'
         if filename=='cable_bundle_fresh_authored.npz':path=ROOT/'.local/rod_memory_v52/bundle_fresh_authored.npz'
-        self_contact=filename in ('cloth_bending_self_authored.npz','cloth_hanging_self_authored.npz','cloth_twist_self_authored.npz')
+        self_contact=filename in ('cloth_bending_self_authored.npz','cloth_hanging_self_authored.npz','cloth_twist_self_authored.npz','soft_cloth_self_authored.npz')
         if filename=='cloth_bending_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v60/bending_authored.npz'
         if filename=='cloth_hanging_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v61/hanging_authored.npz'
         if filename=='cloth_twist_self_authored.npz':path=ROOT/'.local/cloth_self_contact_v64/twist_authored.npz'
+        if filename=='soft_cloth_self_authored.npz':path=ROOT/'.local/soft_cloth_v66/dropping_authored.npz'
         scene,states=(load_self_contact if self_contact else load_rod_contact if rod_contact else load_surface if surface else load_mixed if filename in ('soft_rigid_authored.npz','soft_rigid_mix_authored.npz') else load_joint if joint else load_contact)(path,wp,newton,args.device)
         if self_contact and args.include_particle_hanging:
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
@@ -178,6 +183,7 @@ def main():
         if surface or rod_contact:train_range=(100,int(.6*size))
         if self_contact:train_range=(880,int(.6*size))
         if filename=='cloth_twist_self_authored.npz':train_range=(800,int(.6*size))
+        if filename=='soft_cloth_self_authored.npz':train_range=(300,1800)
         validation=[950,1070,1190,1310,1430] if filename=='rigid_contact_128.npz' else np.linspace(int(.64*size),size-3,5,dtype=int).tolist()
         episodes.append((label,scene,states,joint,train_range,validation))
         rows.append({'dataset_id':label,'demo':scene.metadata['official_demo'],'path':str(path.relative_to(ROOT)),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'teacher_iterations':scene.metadata['teacher_iterations'],'split':'train_temporal_prefix_and_validation_suffix','train_start_range':list(train_range),'validation_starts':validation})
@@ -319,7 +325,8 @@ def main():
         paths=[ROOT/'reports/cloth_self_contact_v64'/name for name in ('twist_data_qualification.json','twist_reference_audit.json','twist_typed_training_view_cpu.json')]
         assert json.loads(paths[0].read_text())['status']=='SELF_CONTACT_TEACHER_DATA_QUALIFIED'
         assert json.loads(paths[1].read_text())['status']=='FULL_CLOTH_SOURCE_TRACE_AUDITED'
-        view=json.loads(paths[2].read_text());assert view['status']=='PASS' and view['checkpoint_sha256']==parent_sha
+        view=json.loads(paths[2].read_text());assert view['status']=='PASS'
+        if not args.include_soft_cloth:assert view['checkpoint_sha256']==parent_sha
         assert view['effective_trainable_parameters']==97
         protocol['particle_twist_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     if args.retain_self_iterate:
@@ -328,7 +335,8 @@ def main():
         assert rejected['status']=='FAILED_BEFORE_OPTIMIZATION' and rejected['completed_updates']==rejected['selected_step']==0
         verification=ROOT/'reports/cloth_self_contact_v67/retention_cpu.json'
         verified=json.loads(verification.read_text())
-        assert verified['status']=='SELF_RETAINED_ITERATE_CPU_PASS' and verified['checkpoint_sha256']==parent_sha
+        assert verified['status']=='SELF_RETAINED_ITERATE_CPU_PASS'
+        if not args.include_soft_cloth:assert verified['checkpoint_sha256']==parent_sha
         assert verified['data_sha256']==next(row['sha256'] for row in rows if row['dataset_id']=='cloth_twist_self_train_default')
         compatibility=ROOT/'reports/cloth_self_contact_v67/default_compatibility_cpu.json'
         assert json.loads(compatibility.read_text())['status']=='SELF_RETENTION_DEFAULT_OFF_BITEXACT'
@@ -340,6 +348,17 @@ def main():
         protocol['self_retention_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in (verification,compatibility,capacity)}
         protocol['discarded_preflight_report_sha256']=hashlib.sha256(rejected_path.read_bytes()).hexdigest()
         protocol['discarded_preflight_optimizer_samples_imported']=0
+    if args.include_soft_cloth:
+        protocol['operator_provenance']='Direct parent is selected31 v68. Replay all twenty-one affected datasets plus the original1877-particle cloth/tet falling-contact episode. The same97 active head/typed-embedding scalars train; all other NN tensors and fourteen unrelated rows remain frozen. The parent already enables self iterate retention; no new model configuration or physical law.'
+        assert parent_stored['config']['model']['self_retain_accepted_primal_iterate']
+        protocol['soft_cloth_sampling']='Alternate impact-contact starts [300,400) and later loaded starts [1400,1800). Both phases need actual cross-soft/cloth rows, actual VF and EE loads, finite nonzero typed-row gradients and a shared-head gradient above Adam epsilon. Source ranges were independently audited; actual learner rows remain the admission gate.'
+        paths=[ROOT/'reports/soft_cloth_v66'/name for name in ('data_qualification.json','reference_coupling_audit.json','reciprocal_system_cpu_final.json','parent31_loaded_training_view_cpu.json')]
+        assert json.loads(paths[0].read_text())['status']=='SELF_CONTACT_TEACHER_DATA_QUALIFIED'
+        assert json.loads(paths[1].read_text())['status']=='FULL_CLOTH_SOURCE_TRACE_AUDITED'
+        assert json.loads(paths[2].read_text())['status']=='SOFT_CLOTH_RECIPROCAL_SYSTEM_PASS'
+        view=json.loads(paths[3].read_text());assert view['status']=='PASS' and view['checkpoint_sha256']==parent_sha
+        assert all(case['active_soft_cloth_self_rows']>0 for case in view['cases'])
+        protocol['soft_cloth_verification_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
     (directory/'data_manifest.json').write_text(json.dumps(protocol,indent=2)+'\n')
     (directory/'training_script.py').write_bytes(Path(__file__).read_bytes())
     begin=time.perf_counter()
@@ -386,6 +405,10 @@ def main():
             if label=='cloth_twist_self_train_default':
                 twist_phase='earlier_loaded' if counts[label]%2==0 else 'later_loaded'
                 index=rng.randrange(800,1300) if counts[label]%2==0 else rng.randrange(1400,train_range[1])
+            soft_cloth_phase=None
+            if label=='soft_cloth_self_train_default':
+                soft_cloth_phase='impact_contact' if counts[label]%2==0 else 'later_contact'
+                index=rng.randrange(300,400) if counts[label]%2==0 else rng.randrange(1400,1800)
             memory_phase=None
             if scene.metadata.get('dahl_prescribed_fresh_training_schema'):
                 phase=counts[label]%4;memory_phase=('loading','holding','release','released')[phase]
@@ -395,6 +418,7 @@ def main():
             mixed_motion=0.;mixed_active=0;surface_active={str(size):0 for size in (1,2,3)};rod_contacts=0;rod_rows=0
             rod_pin_rotation=0.
             self_pin_motion=0.
+            soft_cloth_active=0
             retained_iterates=0;rod_memory_stress=0.;rod_geometry_removals=0;self_active={str(kind):0 for kind in (9,10)}
             for offset in range(2):
                 if twist_phase:
@@ -413,6 +437,7 @@ def main():
                 mixed_active=max(mixed_active,d.get('active_particle_shape_rows',0))
                 for key,value in d.get('active_soft_feature_rows',{}).items():surface_active[key]=max(surface_active[key],value)
                 for key,value in d.get('active_self_rows_by_kind',{}).items():self_active[key]=max(self_active[key],value)
+                soft_cloth_active=max(soft_cloth_active,d.get('active_soft_cloth_self_rows',0))
                 rod_contacts=max(rod_contacts,d.get('active_rigid_contact_rows',0));rod_rows=max(rod_rows,d.get('rod_rows_with_nonzero_wrench',0))
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training rejected {label} {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))*scale/2
@@ -441,6 +466,7 @@ def main():
                 samples[-1].update(active_particle_shape_rows=mixed_active,active_self_rows_by_kind=self_active)
                 if hanging_phase:samples[-1]['hanging_phase']=hanging_phase
                 if twist_phase:samples[-1].update(twist_phase=twist_phase,imposed_pin_motion_m=self_pin_motion,self_relation_embedding_gradient_norms=typed_gradients,shared_head_gradient_norm_sum=head_gradient)
+                if soft_cloth_phase:samples[-1].update(soft_cloth_phase=soft_cloth_phase,active_soft_cloth_self_rows=soft_cloth_active,self_relation_embedding_gradient_norms=typed_gradients,shared_head_gradient_norm_sum=head_gradient)
             if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
                 samples[-1].update(active_rigid_contact_rows=rod_contacts,rod_rows_with_nonzero_wrench=rod_rows)
                 if memory_phase:samples[-1].update(rod_memory_phase=memory_phase,causal_Dahl_stress_max=rod_memory_stress,explicit_geometry_removals=rod_geometry_removals)
@@ -484,6 +510,9 @@ def main():
                 if args.include_particle_twist:
                     loaded=[s for s in samples if s['dataset']=='cloth_twist_self_train_default' and all(s.get('active_self_rows_by_kind',{}).get(str(k),0)>0 and s.get('self_relation_embedding_gradient_norms',{}).get(str(k),0)>0 for k in (9,10)) and s.get('imposed_pin_motion_m',0)>0 and s.get('shared_head_gradient_norm_sum',0)>optimizer.defaults['eps']]
                     eligible=eligible and all(any(s['twist_phase']==phase for s in loaded) for phase in ('earlier_loaded','later_loaded'))
+                if args.include_soft_cloth:
+                    loaded=[s for s in samples if s['dataset']=='soft_cloth_self_train_default' and s.get('active_soft_cloth_self_rows',0)>0 and all(s.get('active_self_rows_by_kind',{}).get(str(k),0)>0 and s.get('self_relation_embedding_gradient_norms',{}).get(str(k),0)>0 for k in (9,10)) and s.get('shared_head_gradient_norm_sum',0)>optimizer.defaults['eps']]
+                    eligible=eligible and all(any(s['soft_cloth_phase']==phase for s in loaded) for phase in ('impact_contact','later_contact'))
                 score=sum(1+(metrics[k]-reference[k])/max(reference[k],regression_floor) for k in metrics)/len(metrics)
                 if args.include_urdf:
                     by_dataset={}

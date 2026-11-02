@@ -166,6 +166,7 @@ def main():
              'cloth.example_cloth_bending': 'cloth_bending_self_train_default',
              'cloth.example_cloth_hanging': 'cloth_hanging_self_train_default',
              'cloth.example_cloth_twist': 'cloth_twist_self_train_default'}.get(args.demo)
+    if args.demo=='multiphysics.example_softbody_dropping_to_cloth':label='soft_cloth_self_train_default'
     result['current_mixed_training_samples'] = stored.get('sampled_updates', {}).get(label, 0)
     result['active_weight_mixed_training_samples'] = samples.get(label, 0)
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'

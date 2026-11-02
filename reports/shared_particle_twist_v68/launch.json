@@ -1,0 +1,25 @@
+{
+  "status": "RUNNING_PREFLIGHT_VALIDATION",
+  "source_commit": "23be4758ea2db7a559ced00a6b8f88522923eacd",
+  "source_worktree": ".local/training_particle_twist_v68",
+  "pid_at_launch": 3290280,
+  "session_at_launch": 82841,
+  "parent_checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "requested_updates": 96,
+  "validation_interval": 48,
+  "affected_datasets": 21,
+  "effective_trainable_parameters": 97,
+  "pytorch_trainable_parameter_storage": 545,
+  "typed_embedding_rows": [
+    9,
+    10
+  ],
+  "self_candidate_capacity_for_twist": 400000,
+  "self_retain_accepted_primal_iterate": true,
+  "device": "cpu",
+  "log": "/tmp/wp-v68-training.log",
+  "current_selected_official_coverage": "30/51",
+  "new_target": "cloth.example_cloth_twist",
+  "failed_v65_optimizer_samples_imported": 0,
+  "note": "Preflight and launch grant no optimization or selected admission; parent30 is still current."
+}

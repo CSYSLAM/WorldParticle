@@ -15,6 +15,7 @@ PARENTS={
     'shared_particle_hanging_v63':'shared_particle_self_v60',
     'shared_particle_twist_v65':'shared_particle_hanging_v63',
     'shared_particle_twist_v68':'shared_particle_hanging_v63',
+    'shared_soft_cloth_v70':'shared_particle_twist_v68',
     'shared_rod_memory_v54':'shared_rod_driven_v50',
     'shared_joints_v26':'shared_legacy_suite_v25',
     'shared_mimic_v27':'shared_joints_v26',
@@ -37,8 +38,9 @@ def main():
     parent_stage=PARENTS[args.stage]
     surface=args.stage=='shared_surface_joint_v39'
     retained=args.stage in ('shared_rod_driven_v47','shared_rod_driven_v50')
-    self_retained=args.stage=='shared_particle_twist_v68'
-    particle_twist=args.stage in ('shared_particle_twist_v65','shared_particle_twist_v68')
+    soft_cloth=args.stage=='shared_soft_cloth_v70'
+    self_retained=args.stage in ('shared_particle_twist_v68','shared_soft_cloth_v70')
+    particle_twist=args.stage in ('shared_particle_twist_v65','shared_particle_twist_v68','shared_soft_cloth_v70')
     particle_hanging=args.stage=='shared_particle_hanging_v63' or particle_twist
     particle_self=args.stage in ('shared_particle_self_v59','shared_particle_self_v60') or particle_hanging
     rod_memory=args.stage=='shared_rod_memory_v54' or particle_self
@@ -70,6 +72,7 @@ def main():
     if particle_self:allowed=['particle_self_contact_v58']
     if particle_hanging:allowed=[]
     if self_retained:allowed=['self_retain_accepted_primal_iterate']
+    if soft_cloth:allowed=[]
     assert changed_config==allowed
     samples=[s for s in training['optimization_samples'] if s['update']<=selected['step']]
     for label,count in selected['sampled_updates'].items():
@@ -186,6 +189,12 @@ def main():
         for source,digest in manifest['self_retention_verification_sha256'].items():assert hashlib.sha256((ROOT/source).read_bytes()).hexdigest()==digest
         result['discarded_zero_update_preflight_not_imported']=True
         result['new_model_config_changes']=['self_retain_accepted_primal_iterate']
+    if soft_cloth:
+        loaded=[s for s in samples if s['dataset']=='soft_cloth_self_train_default' and s.get('active_soft_cloth_self_rows',0)>0 and all(s.get('active_self_rows_by_kind',{}).get(str(k),0)>0 and s.get('self_relation_embedding_gradient_norms',{}).get(str(k),0)>0 for k in (9,10)) and s.get('shared_head_gradient_norm_sum',0)>1e-8]
+        assert all(any(s['soft_cloth_phase']==phase for s in loaded) for phase in ('impact_contact','later_contact'))
+        for source,digest in manifest['soft_cloth_verification_sha256'].items():assert hashlib.sha256((ROOT/source).read_bytes()).hexdigest()==digest
+        result['selected_cross_soft_cloth_loaded_samples']=loaded
+        result['new_model_config_changes']=[]
     (directory/'weight_ancestry_audit.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 
