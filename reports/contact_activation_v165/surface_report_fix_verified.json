@@ -1,0 +1,18 @@
+{
+  "status": "OPTIONAL_SCENE_METADATA_REPORT_FIX_LEAVES_SURFACE_NUMERICS_EXACT",
+  "current_report": "reports/contact_activation_v165/surface_backward_cpu.json",
+  "current_sha256": "bf0ae3b3368609032e8d4035afafe8e68d43d0a3ced3bbecb05dcdd77e5431db",
+  "prior_failed_report_log": ".local/logs/activation_v165_surface_cpu.log",
+  "prior_log_sha256": "9f457bc79b883040d1faeb13d69cf9a49504851336746cc15ee169797e4c872a",
+  "compared_fields": [
+    "index",
+    "two_hop_loss",
+    "active_particle_shape_rows",
+    "active_self_rows_by_kind",
+    "backbone_gradient_norms",
+    "contact_activation_ray_scales"
+  ],
+  "actual_query_capacity": 200000,
+  "new_optimizer_updates": 0,
+  "scope": "Report metadata now reads the instantiated query. Both original completed windows have identical loss, rows, gradients and activation scales. No full-task or selected training claim."
+}

@@ -252,7 +252,7 @@ def main():
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'responsive_self_pairs_only':bool(scene.metadata.get('self_contact_responsive_pairs_only',False)),
               'self_contact_motion_budget_m':scene.metadata['self_contact_motion_budget'],
-              'self_candidate_capacity':scene.metadata['self_contact_max_rows'],
+              'self_candidate_capacity':scene.geometry_oracle.self_query.max_rows,
               'self_contact_pair_scope':'at_least_one_responsive_primitive_vertex' if scene.metadata.get('self_contact_responsive_pairs_only',False) else 'all_authored_topology_pairs',
               'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,
               'full_shared_backbone_gradients_enabled':args.train_shared_backbone,
