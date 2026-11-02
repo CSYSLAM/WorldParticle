@@ -1,0 +1,90 @@
+Warp CUDA error 100: no CUDA-capable device is detected (in function init_cuda_driver, /builds/omniverse/warp/warp/native/cuda_util.cpp:333)
+Warp UserWarning: Kernel cache artifacts from a previous Warp version were found in '/home/oem/code/worldparticle/.local/p0/warp-cache'. These will be ignored. You can safely delete them.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, CUDA driver not available (NVRTC compilation available)
+   Devices:
+     "cpu"      : "x86_64"
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module warp._src.coloring 811e0ea load on device 'cpu' took 1.18 ms  (cached)
+Module newton._src.utils.mesh 92b663b load on device 'cpu' took 0.31 ms  (cached)
+Module newton._src.geometry.bvh 4ca29f5 load on device 'cpu' took 0.22 ms  (cached)
+Module newton._src.viewer.kernels 23844fe load on device 'cpu' took 1.23 ms  (cached)
+{"host_allocator_trim": {"phase": "reference_model_ready", "index": null, "rss_before_bytes": 3028877312, "rss_after_bytes": 3028811776, "observed_rss_decrease_bytes": 65536, "unreachable_objects_collected": 655, "glibc_trim_return": 1}}
+{"phase": "window_begin", "index": 0}
+{"phase": "query_begin", "index": 0}
+Module newton._src.sim.collide b4a2d06 load on device 'cpu' took 1.04 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 1da0602 load on device 'cpu' took 0.19 ms  (cached)
+Module newton._src.geometry.narrow_phase b72af6e load on device 'cpu' took 0.15 ms  (cached)
+Module newton._src.geometry.contact_sort 28f11ac load on device 'cpu' took 0.13 ms  (cached)
+Module newton._src.geometry.kernels 66b1bfd load on device 'cpu' took 1.09 ms  (cached)
+{"host_allocator_trim": {"phase": "query_complete", "index": 0, "rss_before_bytes": 4197253120, "rss_after_bytes": 3854176256, "observed_rss_decrease_bytes": 343076864, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+predict index=0 candidates=1329091
+{"phase": "forward_begin", "index": 0}
+{"phase": "forward_end", "index": 0, "accepted": true}
+{"host_allocator_trim": {"phase": "forward_complete", "index": 0, "rss_before_bytes": 15734788096, "rss_after_bytes": 13225099264, "observed_rss_decrease_bytes": 2509688832, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+{"phase": "query_begin", "index": 1}
+{"host_allocator_trim": {"phase": "query_complete", "index": 1, "rss_before_bytes": 14953459712, "rss_after_bytes": 14025818112, "observed_rss_decrease_bytes": 927641600, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+predict index=1 candidates=1329450
+{"phase": "forward_begin", "index": 1}
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/scripts/verify_self_contact_training_view.py", line 323, in <module>
+    main()
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/scripts/verify_self_contact_training_view.py", line 173, in main
+    predicted, diagnostic = model(scene, current, scene.metadata['dt'],
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/mixed_solver.py", line 196, in forward
+    return self._forward_step(scene,start,dt,learned=learned,force=force,torque=torque)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/mixed_solver.py", line 237, in _forward_step
+    return step(self,scene,start,dt,learned,force,torque,physics=physics)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/rigid_contact_solver.py", line 138, in step
+    update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/protected_response.py", line 348, in protected_update
+    local,valid,gain=model.protected_response(scene,state,complement,w,baseline,relation,physical,coarse,metric,dt,return_coarse_gain=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/vector_response.py", line 58, in forward
+    return vector_response(self,scene,state,residual,whitening,baseline,relation,physical,coarse,metric,dt,return_coarse_gain)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/component_batch.py", line 161, in vector_response
+    h, _ = module.encode(scene, state, physical, baseline, relation, dt) if module.mode == 'learned' else (physical.new_zeros(len(physical), scene.n, module.width), None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/hierarchical_response.py", line 79, in encode
+    return checkpoint(evaluate,state.x,state.q,state.v,state.omega,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/_compile.py", line 51, in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py", line 838, in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 495, in checkpoint
+    ret = function(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/hierarchical_response.py", line 72, in evaluate
+    return self._encode(frozen,current,force,inverse,relations,dt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/hierarchical_response.py", line 84, in _encode
+    old,features=super().encode(scene,state,physical,baseline,relation,dt)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/vector_response.py", line 43, in encode
+    normalized=dimensionless_relations(scene,relation,dt)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_allocator_v177/src/wp_vbd/vector_response.py", line 29, in dimensionless_relations
+    return torch.cat((relation[...,:9],parameter,relation[...,18:]),-1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

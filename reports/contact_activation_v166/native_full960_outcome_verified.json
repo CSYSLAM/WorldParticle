@@ -1,0 +1,40 @@
+{
+  "status": "EXPERIMENTAL_SLIDE_FULL_RUN_REJECTED_AT_REPORTED_SUBSTEP_8215",
+  "producer_commit": "92e36f0a34db9186676c4c7d4687df7bc7d5a322",
+  "checkpoint_sha256": "f0ea2c2cd19ba5ed88fd0c4e73f4a2c5b6a9ae928f13f3cf0fd0a3893f715e04",
+  "checkpoint_step": 704,
+  "requested_frames": 960,
+  "completed_frames": 821,
+  "reported_physical_substeps": 8215,
+  "reported_physical_seconds": 13.691666666666666,
+  "original_test_final": "NOT_RUN",
+  "full_trajectory_passed": false,
+  "selected832_was_tested": false,
+  "report_sha256": "4e57d9eb696da2168fbdd3489056739d32fc1cbc322fed6c902b7ef48ce49c98",
+  "local_archive": "reports/contact_activation_v166/native_full960_cpu.npz",
+  "local_archive_sha256": "551592fb5ed5f43ae5ec9d1049a23a9bf59a23b90d49556084569bdb4dfd1a41",
+  "archive_checks": {
+    "recorded_states": 8216,
+    "last_recorded_substep": 8215,
+    "all_recorded_values_finite": true,
+    "accepted_history_fields": 18,
+    "all_reported_history_fields_preserved": true,
+    "float64_pose_shape": [
+      115,
+      7
+    ],
+    "float64_velocity_shape": [
+      115,
+      6
+    ]
+  },
+  "producer_source_and_runner_match_launch": true,
+  "runtime_model_config_overrides": {
+    "contact_activation_ray_step": true
+  },
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Terminal native CPU run of selected704 with experimental activation cap. It progressed beyond the earlier1457 stop but did not complete960 frames or original final checks. It does not validate selected832 or realtime. Local full accepted-state/history archive is preserved for causal failure replay; it is not added to Git."
+}
