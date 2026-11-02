@@ -22,35 +22,54 @@ def begin(scene,start,contacts,dt):
     return SimpleNamespace(contacts=contacts,depth0=depth,c0_t=c0_t,rho_n=rho_n,rho_t=rho_t,dual_t=torch.zeros_like(delta),dt=dt)
 
 
-def rows(scene,state,start,context):
-    c=context.contacts;origin,q,skeleton,surface,raw=c.geometry(scene,state)
+def _row_values(scene,c,x,q,previous_x,previous_q,depth0,c0_t,rho_n,rho_t,dual_t,dt):
+    """Pure physical row evaluation; no query, cache or history publication."""
+    state=State(x,q,None,None);material_start=State(previous_x,previous_q,None,None)
+    origin,q,skeleton,surface,raw=c.geometry(scene,state)
     if not len(c.owners):
         empty=raw;return {'residual':state.x.new_zeros(len(state.x),scene.n,6),'terms':[],'active':empty.bool(),'raw_depth':raw,'effective_depth':raw,'normal_load':empty,'tangent_residual':surface[:,:,0],'tangent_force':surface[:,:,0],'valid':empty.new_ones(empty.shape,dtype=torch.bool),'damping_active':empty}
-    previous_origin,previous_q,old_skeleton,old_surface,_=c.geometry(scene,getattr(context,'material_start',start))
-    alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*context.depth0)
+    previous_origin,previous_q,old_skeleton,old_surface,_=c.geometry(scene,material_start)
+    alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*depth0)
     normal_load=c.material[None]*effective.clamp_min(0)
     # At the finite normal ALM fixed point lambda_n=K*C. Inserting it into
     # k_eff*C+s*lambda gives exactly K*C for every positive numerical rho.
     # Tangential Coulomb duals remain explicit and are not eliminated.
-    dual=context.dual_t+normal_load[...,None]*c.normal
-    ctx=ContactContext(c.material[None],context.rho_n,context.rho_t,c.damping[None],c.mu[None],dual,(1-alpha)*context.c0_t,c.mu.new_full((1,len(c.mu)),scene.metadata['friction_epsilon']),context.dt)
+    dual=dual_t+normal_load[...,None]*c.normal
+    ctx=ContactContext(c.material[None],rho_n,rho_t,c.damping[None],c.mu[None],dual,(1-alpha)*c0_t,c.mu.new_full((1,len(c.mu)),scene.metadata['friction_epsilon']),dt)
     result=evaluate(origin,q,previous_origin,previous_q,scene.body_com[c.owners],c.points,c.offsets,c.normal,effective,c.surface_velocity,ctx)
     active=(normal_load>0)&(c.material[None]>0)&scene.movable[c.owners].any(-1)[None]
-    approach=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)/context.dt
+    approach=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)/dt
     damping=c.damping[None]*(approach<0)*active
-    normal_weight=(c.material[None]+damping/context.dt)*active
+    normal_weight=(c.material[None]+damping/dt)*active
     normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
     eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
     tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
-    compact=bool(getattr(scene,'compact_frozen_contact_metric',False))
-    terms=[frozen_contact_term(c,normal_j.detach(),normal_weight[...,None].detach(),compact=compact,cache_name='_normal_metric_selection'),
-           frozen_contact_term(c,tangent_j.detach(),eigen.clamp_min(0).detach(),compact=compact,cache_name='_tangent_metric_selection')]
     residual=state.x.new_zeros(len(state.x),scene.n,6)
     wrench=torch.cat((result['force'],result['torque']),-1)
     residual=residual.index_add(1,c.owners.flatten(),-wrench.flatten(1,2))
-    slip=surface[:,:,1]-old_surface[:,:,1]-surface[:,:,0]+old_surface[:,:,0]+c.surface_velocity*context.dt
-    tangent=-(slip-(slip*c.normal).sum(-1,keepdim=True)*c.normal)+(1-alpha)*context.c0_t
-    result.update(residual=residual*scene.dof,terms=terms,active=active,raw_depth=raw,effective_depth=effective,normal_load=normal_load,tangent_residual=tangent,surface=surface,skeleton=skeleton,damping_active=damping)
+    slip=surface[:,:,1]-old_surface[:,:,1]-surface[:,:,0]+old_surface[:,:,0]+c.surface_velocity*dt
+    tangent=-(slip-(slip*c.normal).sum(-1,keepdim=True)*c.normal)+(1-alpha)*c0_t
+    result.update(residual=residual*scene.dof,active=active,raw_depth=raw,effective_depth=effective,normal_load=normal_load,tangent_residual=tangent,surface=surface,skeleton=skeleton,damping_active=damping,
+                  _normal_j=normal_j.detach(),_normal_weight=normal_weight[...,None].detach(),
+                  _tangent_j=tangent_j.detach(),_tangent_weight=eigen.clamp_min(0).detach())
+    return result
+
+
+def rows(scene,state,start,context):
+    c=context.contacts;previous=getattr(context,'material_start',start)
+    arguments=(scene,c,state.x,state.q,previous.x,previous.q,context.depth0,context.c0_t,
+               context.rho_n,context.rho_t,context.dual_t,context.dt)
+    if getattr(scene,'contact_row_checkpointing',False) and torch.is_grad_enabled() and len(c.owners):
+        from torch.utils.checkpoint import checkpoint
+        # Tensor inputs bind this evaluation's numerical duals and poses.
+        # Recomputing the pure rows never reads the subsequently updated
+        # context/scene candidates and never repeats an accepted transaction.
+        result=checkpoint(_row_values,*arguments,use_reentrant=False,preserve_rng_state=False)
+    else:result=_row_values(*arguments)
+    if len(c.owners):
+        compact=bool(getattr(scene,'compact_frozen_contact_metric',False))
+        result['terms']=[frozen_contact_term(c,result.pop('_normal_j'),result.pop('_normal_weight'),compact=compact,cache_name='_normal_metric_selection'),
+                         frozen_contact_term(c,result.pop('_tangent_j'),result.pop('_tangent_weight'),compact=compact,cache_name='_tangent_metric_selection')]
     return result
 
 

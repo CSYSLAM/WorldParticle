@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 PHYSICAL_KEYS=frozenset(('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step','elastic_prestress_metric'))
-RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric'}
+RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric','contact_row_checkpointing'}
 
 
 def validate_policy(policy):

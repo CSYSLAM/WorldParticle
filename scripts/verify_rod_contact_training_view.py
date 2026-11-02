@@ -34,6 +34,8 @@ def main():
     parser.add_argument('--resident-adam',action='store_true')
     parser.add_argument('--host-rod-trajectories',action='store_true')
     parser.add_argument('--host-encoder-inputs',action='store_true')
+    parser.add_argument('--checkpoint-contact-rows',action='store_true',help='Recompute pure physical contact rows in backward; keep all candidates and history')
+    parser.add_argument('--gradient-fingerprints',action='store_true',help='Record complete parameter gradient and two-hop output hashes for execution comparisons')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--trace-phases',action='store_true',help='Flush CPU-memory phase records and allow SIGUSR1 stack diagnostics')
@@ -71,6 +73,7 @@ def main():
     checkpoint=args.checkpoint
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
     configuration=dict(stored['config']['model'])
+    if args.checkpoint_contact_rows:configuration['contact_row_checkpointing']=True
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
     if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True
@@ -117,8 +120,14 @@ def main():
                 names=('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')
                 if scene.metadata.get('finite_rod_training_schema'):names+=('finite_joint_rows_with_nonzero_wrench',)
                 rows.append({key:diagnostic[key] for key in names})
+            queries_before_backward=scene.geometry_oracle.queries
+            history_versions={key:value._version for key,value in (current.history or {}).items()}
             phase('backward_begin',index=index)
             objective.backward();phase('backward_complete',index=index)
+            if scene.geometry_oracle.queries!=queries_before_backward:
+                raise RuntimeError('Backward recomputation performed another geometry query')
+            if history_versions!={key:value._version for key,value in (current.history or {}).items()}:
+                raise RuntimeError('Backward recomputation mutated accepted physical history')
             available=[value.grad for value in model.parameters() if value.requires_grad and value.grad is not None]
             norm=torch.stack([gradient.double().square().sum() for gradient in available]).sum().sqrt()
             nonfinite=sum(int((~torch.isfinite(gradient)).sum()) for gradient in available);finite=nonfinite==0
@@ -126,10 +135,19 @@ def main():
                             'nonfinite_gradient_entries':nonfinite,'actual_evaluated_rows':rows,
                             'causal_input_Dahl_stress_max':history_stress,
                             ('matched_rigid_contact_rows' if scene.metadata.get('cross_step_contact_history') else 'explicit_geometry_removals'):events})
+            results[-1].update(backward_geometry_queries=0,accepted_history_versions_unchanged_by_backward=True)
             if args.full_backbone:
                 results[-1]['backbone_gradient_norms']={prefix:sum(float(value.grad.double().norm()) for name,value in model.named_parameters()
                     if name.startswith('protected_response.'+prefix) and value.grad is not None)
                     for prefix in ('hierarchy.encoder','hierarchy.decoder','hierarchy.material')}
+            if args.gradient_fingerprints:
+                def tensor_sha(value):
+                    array=value.detach().cpu().contiguous().numpy()
+                    return hashlib.sha256(memoryview(array).cast('B') if array.size else b'').hexdigest()
+                results[-1]['parameter_gradient_sha256']={name:tensor_sha(value.grad) if value.grad is not None else None
+                    for name,value in model.named_parameters() if value.requires_grad}
+                results[-1]['two_hop_output_sha256']={key:tensor_sha(getattr(current,key)) for key in ('x','q','v','omega')}
+                results[-1]['two_hop_history_sha256']={key:tensor_sha(value) for key,value in (current.history or {}).items()}
             if args.device.startswith('cuda'):
                 torch.cuda.synchronize()
                 results[-1].update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved(),

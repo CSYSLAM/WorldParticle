@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--index',type=int,required=True);parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--host-rss-gib',type=float,default=24.)
     parser.add_argument('--host-address-gib',type=float,default=36.)
+    parser.add_argument('--checkpoint-contact-rows',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError('Keep previous memory failures and profiles')
     if not 0<args.host_rss_gib<args.host_address_gib:parser.error('Positive RSS threshold below virtual allocation bound required')
@@ -28,6 +29,7 @@ def main():
           '--checkpoint',args.checkpoint,'--device','cpu','--indices',str(args.index),'--full-backbone',
           '--resident-adam','--host-rod-trajectories','--host-encoder-inputs','--gpu-memory-gib','12',
           '--duty-cycle','.25','--trace-phases','--report',str(verification)]
+    if args.checkpoint_contact_rows:argv.append('--checkpoint-contact-rows')
     assert not verification.exists() and not log.exists()
     def limit():
         bound=int(args.host_address_gib*1024**3)

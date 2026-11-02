@@ -27,6 +27,7 @@ def main():
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
     parser.add_argument('--elastic-prestress-metric',action='store_true',help='Explicitly migrate the elastic metric; requires matching effective-runtime proofs and unchanged inherited development caps')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
+    parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--extension-learning-rate',type=float,help='Declare a uniform rate change while retaining selected Adam moments and RNG')
     parser.add_argument('--learning-rate-reason',help='Required explanation for an explicit continuation rate change')
     args=parser.parse_args()
@@ -43,6 +44,7 @@ def main():
     if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
     if args.elastic_prestress_metric:expected_config['elastic_prestress_metric']=True
     if args.compact_frozen_contact_metric:expected_config['compact_frozen_contact_metric']=True
+    if args.checkpoint_contact_rows:expected_config['contact_row_checkpointing']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
     proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
     assert producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
