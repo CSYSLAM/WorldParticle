@@ -36,6 +36,15 @@ def joint_rows(scene,state,context,*,frozen_bound=None):
     return result
 
 
+def joint_energy(scene,state,context,*,frozen_bound=None):
+    current=scene.joint_coordinates(state,context.previous_angle,jacobian=False)
+    spec=scene.joint_spec
+    if scene.metadata.get('prescribed_pose_history'):spec=SimpleNamespace(**{**vars(spec),'enabled':spec.enabled&scene.movable[spec.owners].any(-1)})
+    result=evaluate(spec,current,context.joint_start,context.dt,context.targets,context.target_rates,frozen_bound=frozen_bound,derivatives=False)
+    effort=context.efforts*spec.enabled[None,:,None]
+    return result['energy']-(effort*current.axis).sum(-1)
+
+
 def merge(scene,state,result,joint):
     ids=scene.joint_spec.owners
     result['residual']=result['residual'].index_add(1,ids.flatten(),joint['pair_residual'].flatten(1,2))*scene.dof
@@ -57,9 +66,10 @@ def system(scene,state,start,tx,tq,context):
 
 def merit(scene,state,start,tx,tq,context,frozen):
     energy=contact.merit(scene,state,start,tx,tq,context,frozen)
-    joint=joint_rows(scene,state,context,frozen_bound=frozen['joint_rows']['bound_lower']);ids=scene.joint_spec.owners
+    if not len(scene.joint_spec.owners):return energy
+    joint=joint_energy(scene,state,context,frozen_bound=frozen['joint_rows']['bound_lower']);ids=scene.joint_spec.owners
     mobile=scene.movable[ids];count=mobile.sum(-1).clamp_min(1)
-    for side in (0,1):energy=energy.index_add(1,ids[:,side],joint['energy']*(mobile[:,side]/count)[None])
+    for side in (0,1):energy=energy.index_add(1,ids[:,side],joint*(mobile[:,side]/count)[None])
     return energy
 
 

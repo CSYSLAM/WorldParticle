@@ -60,3 +60,9 @@ v88新增104次更新的进程观测最高约7.31GiB。第304次的URDF/挂布CU
 搬运复测中，CPU保留整条轨迹、仅传当前窗口与整条GPU轨迹的输出、历史、
 loss和全部参数梯度逐元素一致；长轨迹案例进程采样10.35→6.20GiB，另含
 移动固定点的案例也严格一致。后续可显式使用`--host-mixed-trajectories`。
+
+关节候选的能量评估已补充跳过Jacobian的路径。一般关节、mimic、运动学
+传送带、刚柔抓取四项真实CPU两步的状态、历史、接受选择、loss及全部
+共享参数梯度，与不可变555231a完整Jacobian评估逐元素相同；见
+`reports/shared_648_perf_v91/joint_energy_real_paths_cpu.json`。这项优化尚未
+测量CUDA收益，不影响v90正在运行的固定源码，也不更改物理接受预算。

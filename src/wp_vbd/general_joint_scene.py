@@ -84,9 +84,9 @@ class JointContactScene(RigidContactScene):
         for key in ('_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
             if hasattr(self,key):delattr(self,key)
 
-    def joint_coordinates(self,state,previous):
+    def joint_coordinates(self,state,previous,*,jacobian=True):
         ids=self.joint_spec.owners
-        return coordinates(self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],previous_angle=previous)
+        return coordinates(self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],previous_angle=previous,jacobian=jacobian)
 
     def initial_state(self,model,wp):
         state=super().initial_state(model,wp);previous=self.joint_spec.coordinate_offset[None,:,3]

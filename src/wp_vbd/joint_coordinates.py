@@ -11,11 +11,13 @@ from . import math3d as so3
 from .response_operator import skew
 
 
-def log_coordinates(parent,child,parent_rest,child_rest,*,source_approx=False):
+def log_coordinates(parent,child,parent_rest,child_rest,*,source_approx=False,jacobian=True):
     relative=so3.multiply(so3.conjugate(parent),child)
     rest=so3.multiply(so3.conjugate(parent_rest),child_rest)
     aligned=so3.normalize(so3.multiply(relative,so3.conjugate(rest)))
-    value=so3.log(aligned);s=skew(value)
+    value=so3.log(aligned)
+    if not jacobian:return value,None
+    s=skew(value)
     identity=torch.eye(3,device=value.device,dtype=value.dtype)
     rotation=so3.matrix(parent)
     if source_approx:
@@ -28,7 +30,7 @@ def log_coordinates(parent,child,parent_rest,child_rest,*,source_approx=False):
     return value,covector
 
 
-def d6_angular_coordinates(axes,count,parent,child):
+def d6_angular_coordinates(axes,count,parent,child,*,jacobian=True):
     if count not in (2,3):raise ValueError('D6 Euler coordinates require two or three angular axes')
     a0,a1=axes[...,0,:],axes[...,1,:]
     if count==2:
@@ -48,12 +50,13 @@ def d6_angular_coordinates(axes,count,parent,child):
     if count==2:
         coords=coords[...,[0,2,1]];world1,world2=world2,world1
     determinant=(world0*torch.linalg.cross(world1,world2)).sum(-1)
+    if not jacobian:return coords,None,determinant.abs()>=1e-4
     safe=torch.where(determinant<0,-1.,1.)*determinant.abs().clamp_min(1e-4)
     covector=torch.stack((torch.linalg.cross(world1,world2),torch.linalg.cross(world2,world0),torch.linalg.cross(world0,world1)),-2)/safe[...,None,None]
     return coords,covector,determinant.abs()>=1e-4
 
 
-def anchor_coordinates(position,rotation,com,frames):
+def anchor_coordinates(position,rotation,com,frames,*,jacobian=True):
     """Parent-frame separation and its exact two-body COM-pose Jacobian.
 
     Differentiating the parent frame is essential for prismatic/D6 joints.
@@ -64,6 +67,7 @@ def anchor_coordinates(position,rotation,com,frames):
     parent_r=so3.matrix(parent_q);inverse=parent_r.transpose(-1,-2)
     delta=anchors[...,1,:]-anchors[...,0,:]
     value=(inverse@delta[...,None])[...,0]
+    if not jacobian:return value,None,anchors,parent_q
     identity=torch.eye(3,device=value.device,dtype=value.dtype).expand(*value.shape[:-1],3,3)
     parent_arm=anchors[...,1,:]-position[...,0,:]
     child_arm=anchors[...,1,:]-position[...,1,:]
