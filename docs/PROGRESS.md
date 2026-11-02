@@ -2,7 +2,7 @@
 
 当前用户范围已改为“只训练全部纯VBD demo”，外部动力学耦合例子排除。
 固定51项历史清单中，42项属于当前纯VBD目标，选中525次实际覆盖33/42，余9项。
-当前57份数据/33项续训清单已独立核对，未包含外部求解器耦合；新训练入口在
+原57份数据/33项续训清单及新58份/34项DAT课程均已独立核对，未包含外部求解器耦合；训练入口在
 CUDA初始化前拒绝9项外部例子及未知/匿名绕过项。配置及审计在
 `configs/pure_vbd_demo_scope.json`、`reports/pure_vbd_scope_v103/`。
 剩余：cross_slide_table/pile/plectoneme/twist_buckling四项cable，poker_cards/
@@ -10,6 +10,31 @@ rollers/twist三项布料，RJ45，以及DAT刚柔。多类型对象在同一模
 及自接触仍需完成；不再推进MuJoCo/XPBD/MPM/Featherstone外部求解器交换。
 外部耦合新原型已保存到本地分支`research/parked-external-coupling-v102`
 （a150337），并从当前研究工作区移开，未加入训练。
+
+v108–v112已完成密集粒子接触的通用内存优化：直接计算法向导数；只对冻结
+非零求解度量建行；按块计算全部候选的逆块柔顺度；用仿射粒子权重表示力
+回传和速度，不再为纯粒子接触保存两端完整3×6 Jacobian。真实DOF、候选、
+力、神经关系、四轮预算和接受/历史规则保留。刚体或重复owner保留密集路径。
+完整DAT CPU两步对照的状态/历史/接受选择/loss及全部46882811参数梯度差0；
+独立稠密算子、虚功、重复owner、缓存拓扑、反力读出和分块内存界检查通过。
+报告在`reports/particle_normal_v108/`、`reports/anticipation_metric_v109/`、
+`reports/bounded_compliance_v110/`及`reports/factorized_ports_v111/`。
+
+DAT在100/300/600/1000四个真实接触阶段均完成CUDA两步全主干反传，含常驻
+Adam、刚柔及VF/EE实际非零梯度。进程采样最高10764MiB（约10.51GiB），
+Torch峰值allocated约9.07GiB、reserved约9.53GiB，仍为12/10GiB预算。
+连续窗口检查需与训练一样在释放图后collect Python循环引用，单独empty_cache
+不足；修正后四阶段连续通过，早先OOM证据保留。采样不是进程瞬时峰值保证。
+
+新课程58份数据/34项官方demo已准备，训练窗口100/300/600与开发1000分离，
+旧57份回放逐值保留。固定5bb0c06工作区已启动35项/1482物体的训练前开发
+检查，DAT新增8物体首先通过；检查全部通过后，守护入口才会自动恢复525次
+Adam/RNG，执行525→699课程，并保留原阈值。GPU一次只运行一个本任务进程，
+25%占空比不变。准备、GPU检查和交接条件见`reports/shared_normal_648_v112/`
+的`implementation_admission.json`、`data_manifest.json`及`continuation_plan.json`；
+动态阶段见`continuation_journal.json`，该日志未作为静态证据提交。
+当前DAT新增选中训练计数仍0，正式覆盖仍33/42，不将反传检查计作训练或原生
+完整效果/实时验收。最新扑克104.93s计时来自更早v106原型，未重测本轮优化。
 
 扑克初始一帧（20物理子步）已完成CPU/CUDA实测：1340.98s/124.91s，
 同525次权重的实验性冻结零接触度量压缩为104.93s。CUDA两次进程采样最高
@@ -21,11 +46,12 @@ rollers/twist三项布料，RJ45，以及DAT刚柔。多类型对象在同一模
 
 v100在第680次完整保存模型/Adam/RNG及原课程前缀后，为GPU测试正常停止，
 没有丢弃已完成更新。v107固定cdc8ae5工作区已严格恢复，681次从原定
-replay_coupled/0继续，现已完成696次优化并进行开发筛选；582/639次未合格，
+replay_coupled/0继续，已完成696次优化并正常退出；582/639/696次均未合格，
 正式选中权重仍525次。物理模块与原4af1289逐文件一致，保留原比较策略和
 上限；12GiB进程预算、10GiB Torch上限、25%占空比不变。证据在
 `reports/shared_normal_648_v100/stop_for_gpu_step_000680.json`和
-`reports/shared_normal_648_v107/launch_verified.json`。筛选完成前不计新权重合格。
+`reports/shared_normal_648_v107/terminal_audit.json`。三次均仅原软刚物体10略超
+原上限；696次误差0.076851，对应原上限0.074519，没有放宽阈值或替换选中权重。
 
 v100已从固定源码4af1289完成525次权重的四个礼物CUDA预检查，并准备原57份
 数据/33项demo的同课程配置迁移；34项原开发回归已通过，原比较策略/上限不变。
