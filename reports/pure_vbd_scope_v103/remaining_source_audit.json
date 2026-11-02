@@ -1,0 +1,189 @@
+{
+  "status": "REMAINING_NINE_PURE_VBD_SOURCE_CONFIGURATIONS_AUDITED",
+  "examples": [
+    {
+      "demo": "cable.example_cable_cross_slide_table",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 1200,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 115,
+          "joint_type_counts": {
+            "0": 2,
+            "1": 5,
+            "2": 2,
+            "7": 105
+          },
+          "massless_body_count": 0,
+          "self_contact": false,
+          "retained_contact_history": true,
+          "external_rigid_integration": false,
+          "teacher_iterations": 5
+        }
+      ]
+    },
+    {
+      "demo": "cable.example_cable_pile",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 1200,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 4000,
+          "joint_type_counts": {
+            "4": 100,
+            "7": 3900
+          },
+          "massless_body_count": 0,
+          "self_contact": false,
+          "retained_contact_history": true,
+          "external_rigid_integration": false,
+          "teacher_iterations": 5
+        }
+      ]
+    },
+    {
+      "demo": "cable.example_cable_plectoneme",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 960,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 80,
+          "joint_type_counts": {
+            "7": 79
+          },
+          "massless_body_count": 2,
+          "self_contact": false,
+          "retained_contact_history": true,
+          "external_rigid_integration": false,
+          "teacher_iterations": 20
+        }
+      ]
+    },
+    {
+      "demo": "cloth.example_cloth_poker_cards",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 2400,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 1820,
+          "bodies": 2,
+          "joint_type_counts": {
+            "4": 2
+          },
+          "massless_body_count": 2,
+          "self_contact": true,
+          "retained_contact_history": false,
+          "external_rigid_integration": false,
+          "teacher_iterations": 10
+        }
+      ]
+    },
+    {
+      "demo": "cloth.example_cloth_rollers",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 1200,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 5824,
+          "bodies": 0,
+          "joint_type_counts": {},
+          "massless_body_count": 0,
+          "self_contact": true,
+          "retained_contact_history": false,
+          "external_rigid_integration": false,
+          "teacher_iterations": 12
+        }
+      ]
+    },
+    {
+      "demo": "cloth.example_cloth_twist",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 1200,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 2500,
+          "bodies": 0,
+          "joint_type_counts": {},
+          "massless_body_count": 0,
+          "self_contact": true,
+          "retained_contact_history": false,
+          "external_rigid_integration": false,
+          "teacher_iterations": 4
+        }
+      ]
+    },
+    {
+      "demo": "contacts.example_contacts_rj45_plug",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 720,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 37,
+          "joint_type_counts": {
+            "1": 1,
+            "4": 1,
+            "6": 1,
+            "7": 34
+          },
+          "massless_body_count": 5,
+          "self_contact": false,
+          "retained_contact_history": false,
+          "external_rigid_integration": false,
+          "teacher_iterations": 12
+        }
+      ]
+    },
+    {
+      "demo": "multiphysics.example_vbd_dat_rigid_soft",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 480,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 2357,
+          "bodies": 6,
+          "joint_type_counts": {
+            "4": 6
+          },
+          "massless_body_count": 0,
+          "self_contact": true,
+          "retained_contact_history": false,
+          "external_rigid_integration": false,
+          "teacher_iterations": 8
+        }
+      ]
+    },
+    {
+      "demo": "vbd.example_cable_twist_buckling",
+      "teacher_trace_admitted_for_training": false,
+      "raw_recorded_vbd_calls": 720,
+      "solvers": [
+        {
+          "slot": 0,
+          "particles": 0,
+          "bodies": 64,
+          "joint_type_counts": {
+            "7": 63
+          },
+          "massless_body_count": 2,
+          "self_contact": false,
+          "retained_contact_history": true,
+          "external_rigid_integration": false,
+          "teacher_iterations": 10
+        }
+      ]
+    }
+  ],
+  "scope": "Actual fixed-source raw trace assets/configuration, not admission or successful inference. Completeness, initial history, causal inputs, full-backbone gradients and resource budget still require verification."
+}

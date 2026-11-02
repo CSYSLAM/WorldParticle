@@ -36,6 +36,8 @@ def main():
     recovered=torch.load(trial,weights_only=True,map_location='cpu')
     assert recovered['step']==producer['selected_step'] and recovered['model_config']==producer['config']
     manifest_path=parent/'data_manifest.json';manifest=deepcopy(json.loads(manifest_path.read_text()))
+    from wp_vbd.training_scope import load_scope,validate_rows
+    manifest['training_scope']=validate_rows(manifest['scenes'],load_scope(ROOT))
     assert recovered['data_manifest_sha256']==digest(manifest_path)
     samples=[row for row in producer['optimization_samples'] if row['update']<=recovered['step']]
     assert [row['update'] for row in samples]==list(range(1,recovered['step']+1))

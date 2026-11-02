@@ -6,8 +6,10 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'src'))
 
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -17,6 +19,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--export',type=Path,default=ROOT/'reports/shared_normal_648_v84/inference_checkpoint.json')
     parser.add_argument('--output-prefix',type=Path,default=ROOT/'reports/shared_normal_648_v84/training_coverage')
+    parser.add_argument('--scope',choices=('pure_vbd','historical_all51'),default='pure_vbd')
     args=parser.parse_args()
     import torch
     evidence=json.loads(args.export.read_text())
@@ -46,14 +49,20 @@ def main():
     inventory=json.loads((ROOT/'reports/official_demos/coverage.json').read_text())
     target_ids={r['id'] for r in inventory['examples']}
     assert len(target_ids)==51 and set(positive)<=target_ids
+    active_targets=target_ids
+    if args.scope=='pure_vbd':
+        from wp_vbd.training_scope import load_scope
+        active_targets=set(load_scope(ROOT)['target_demos'])
+        assert set(positive)<=active_targets,'An excluded external demo entered the current selected model'
     rows=[]
     for identifier in sorted(target_ids):
-        rows.append({'id':identifier,'target_training':True,
+        rows.append({'id':identifier,'target_training':identifier in active_targets,
                      'actual_sampled_training_updates':positive[identifier],
                      'trained':positive[identifier]>0,
                      'inference_acceptance':'NOT_YET_FULLY_QUALIFIED_FOR_SELECTED_648_CHECKPOINT',
-                     'current_training_status':'SAMPLED_BY_ACTIVE_ARCHITECTURE' if positive[identifier] else 'PENDING_648_CHANGED_WEIGHT_TRAINING'})
+                     'current_training_status':'EXCLUDED_EXTERNAL_SOLVER_BY_USER_SCOPE' if identifier not in active_targets else 'SAMPLED_BY_ACTIVE_ARCHITECTURE' if positive[identifier] else 'PENDING_648_CHANGED_WEIGHT_TRAINING'})
     result={'status':'SELECTED_648_ACTUAL_WEIGHT_ANCESTRY_AUDITED','candidate_count':51,
+            'active_scope':args.scope,'target_training_count':len(active_targets),'excluded_external_demo_count':51-len(active_targets),
             'training_architecture':stored['architecture']+'_width648',
             'checkpoint':evidence['checkpoint'],'checkpoint_sha256':evidence['checkpoint_sha256'],
             'training_report':str(report_path.relative_to(ROOT)),
@@ -61,8 +70,8 @@ def main():
             'optimizer_count_scope':'Selected prefix samples with nonzero gradient and actual parameter scalar change; resumed prefix counted once',
             'actual_optimizer_calls':len(samples),'positive_changed_weight_samples':len(changed),
             'initial_nonofficial_probe_updates':evidence['initial_nonofficial_probe_updates'],
-            'actually_sampled_in_shared_training':len(positive),'not_yet_trained':51-len(positive),
-            'all_trained':len(positive)==51,'all_inference_accepted':False,
+            'actually_sampled_in_shared_training':len(positive),'not_yet_trained':len(active_targets-set(positive)),
+            'all_trained':active_targets<=set(positive),'all_inference_accepted':False,
             'historical_neural_coverage_inherited':False,
             'official_demo_counts_embedded_and_verified':embedded_counts,
             'scope':'One selected648-wide model only. Short native execution and development endpoint caps do not certify complete trajectories, held-out parameter response, visual quality or physical realtime.',

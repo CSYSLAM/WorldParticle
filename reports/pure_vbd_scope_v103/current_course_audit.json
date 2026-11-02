@@ -1,0 +1,476 @@
+{
+  "status": "PURE_VBD_SCOPE_CURRENT_COURSE_AND_SELECTED_PREFIX_AUDITED",
+  "scope": "pure_vbd_only",
+  "target_official_demo_count": 42,
+  "excluded_external_demo_count": 9,
+  "scheduled_official_demos": [
+    "basic.example_basic_conveyor",
+    "basic.example_basic_conveyor_forces",
+    "basic.example_basic_dzhanibekov",
+    "basic.example_basic_joints",
+    "basic.example_basic_mimic_joint",
+    "basic.example_basic_shapes",
+    "basic.example_basic_urdf",
+    "cable.example_cable_bundle_hysteresis",
+    "cable.example_cable_initial_rest_pose",
+    "cable.example_cable_twist",
+    "cable.example_cable_y_junction",
+    "cloth.example_cloth_bending",
+    "cloth.example_cloth_hanging",
+    "contacts.example_balance_bird",
+    "contacts.example_domino_spiral",
+    "contacts.example_newton_cradle",
+    "multiphysics.example_rigid_soft_contact",
+    "multiphysics.example_softbody_dropping_to_cloth",
+    "multiphysics.example_softbody_gift",
+    "softbody.example_softbody_hanging",
+    "vbd.example_cable_bend_stiffness",
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_michell_threshold",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cable_twist_transfer",
+    "vbd.example_cloth_stiff_material_hanging",
+    "vbd.example_cloth_stiff_material_stretch",
+    "vbd.example_vbd_gripper_soft_grid",
+    "vbd.example_vbd_gripper_soft_triangle",
+    "vbd.example_vbd_rigid_rigid_contact",
+    "vbd.example_vbd_soft_rigid_contact",
+    "vbd.example_vbd_soft_rigid_mix_contact"
+  ],
+  "scheduled_official_demo_count": 33,
+  "same_backend_legacy_replay_datasets": 16,
+  "policy": "Only standalone VBD dynamics; optional other-backend comparison branches are not executed. Same-model rigid/soft/cloth/rod interactions remain in scope.",
+  "selected_checkpoint_step": 525,
+  "selected_checkpoint_sha256": "95b9e3b7b00fa84f9b74f05030eba73699f94459ad1cf0ac4e3b5938e1bf3f26",
+  "actually_selected_trained_official_demo_count": 33,
+  "remaining_pure_demos": [
+    "cable.example_cable_cross_slide_table",
+    "cable.example_cable_pile",
+    "cable.example_cable_plectoneme",
+    "cloth.example_cloth_poker_cards",
+    "cloth.example_cloth_rollers",
+    "cloth.example_cloth_twist",
+    "contacts.example_contacts_rj45_plug",
+    "multiphysics.example_vbd_dat_rigid_soft",
+    "vbd.example_cable_twist_buckling"
+  ],
+  "remaining_pure_demo_count": 9,
+  "excluded_external_demos": [
+    "cloth.example_cloth_franka",
+    "multiphysics.example_franka_cable_ik_pick_place",
+    "multiphysics.example_mujoco_franka_vbd_cable_admm_solver",
+    "multiphysics.example_mujoco_vbd_admm_solver",
+    "multiphysics.example_mujoco_vbd_coupled_solver",
+    "multiphysics.example_proxy_joint_gripper",
+    "multiphysics.example_vbd_mpm_coupled_solver",
+    "multiphysics.example_xpbd_vbd_coupled_solver",
+    "softbody.example_softbody_franka"
+  ],
+  "metadata_checks": [
+    {
+      "dataset": "softbody_gift_train_default",
+      "path": ".local/softbody_gift_v93/gift_runtime_authored.npz",
+      "official_demo": "multiphysics.example_softbody_gift",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "rigid_soft_train_default",
+      "path": ".local/rigid_soft_v72/rigid_soft_authored.npz",
+      "official_demo": "multiphysics.example_rigid_soft_contact",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "soft_cloth_train_default",
+      "path": ".local/soft_cloth_v66/dropping_authored.npz",
+      "official_demo": "multiphysics.example_softbody_dropping_to_cloth",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "urdf_train_default",
+      "path": ".local/packed_world_v32/urdf_authored.npz",
+      "official_demo": "basic.example_basic_urdf",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cloth_hanging_self_train_default",
+      "path": ".local/cloth_self_contact_v61/hanging_authored.npz",
+      "official_demo": "cloth.example_cloth_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "soft_rigid_train_default",
+      "path": ".local/mixed_contact_v33/soft_rigid_authored.npz",
+      "official_demo": "vbd.example_vbd_soft_rigid_contact",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "soft_rigid_mix_train_default",
+      "path": ".local/mixed_bag_v36/soft_rigid_mix_authored.npz",
+      "official_demo": "vbd.example_vbd_soft_rigid_mix_contact",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "rigid_contact_train_default",
+      "path": ".local/rigid_contact_v21/rigid_contact_128.npz",
+      "official_demo": "vbd.example_vbd_rigid_rigid_contact",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "balance_bird_train_default",
+      "path": ".local/rigid_contact_v21/balance_bird_authored.npz",
+      "official_demo": "contacts.example_balance_bird",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "domino_spiral_train_default",
+      "path": ".local/rigid_contact_v21/domino_spiral_authored.npz",
+      "official_demo": "contacts.example_domino_spiral",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic_shapes_train_default",
+      "path": ".local/rigid_contact_v21/basic_shapes_authored.npz",
+      "official_demo": "basic.example_basic_shapes",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic_joints_train_default",
+      "path": ".local/general_joint_v26/basic_joints_authored.npz",
+      "official_demo": "basic.example_basic_joints",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "mimic_default.npz_train_default",
+      "path": ".local/mimic_v27/default_authored.npz",
+      "official_demo": "basic.example_basic_mimic_joint",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "newton_cradle_train_default",
+      "path": ".local/general_joint_v28/newton_cradle_authored.npz",
+      "official_demo": "contacts.example_newton_cradle",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "conveyor_forces_train_default",
+      "path": ".local/contact_observables_v29/conveyor_forces_authored.npz",
+      "official_demo": "basic.example_basic_conveyor_forces",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "conveyor_train_default",
+      "path": ".local/prescribed_motion_v30/conveyor_authored.npz",
+      "official_demo": "basic.example_basic_conveyor",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "gripper_triangle_train_default",
+      "path": ".local/surface_joint_v38/triangle_authored.npz",
+      "official_demo": "vbd.example_vbd_gripper_soft_triangle",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "gripper_grid_train_default",
+      "path": ".local/surface_joint_v38/grid_authored.npz",
+      "official_demo": "vbd.example_vbd_gripper_soft_grid",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cable_initial_rest_pose_train_default",
+      "path": ".local/rod_shape_contact_v40/initial_rest_pose_authored.npz",
+      "official_demo": "cable.example_cable_initial_rest_pose",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cable_y_junction_train_default",
+      "path": ".local/rod_branch_v43/y_junction_authored.npz",
+      "official_demo": "cable.example_cable_y_junction",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cable_twist_train_default",
+      "path": ".local/rod_prescribed_v44/twist_fresh_authored.npz",
+      "official_demo": "cable.example_cable_twist",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cable_bundle_hysteresis_train_default",
+      "path": ".local/rod_memory_v52/bundle_fresh_authored.npz",
+      "official_demo": "cable.example_cable_bundle_hysteresis",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "cloth_bending_self_train_default",
+      "path": ".local/cloth_self_contact_v60/bending_authored.npz",
+      "official_demo": "cloth.example_cloth_bending",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "path": ".local/rod_chain_v12/transfer_cpu256_full.npz",
+      "official_demo": "vbd.example_cable_twist_transfer",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train",
+      "path": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "official_demo": "vbd.example_cable_twist_transfer",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "path": ".local/refined_transfer_v14/train_extra_cpu256.npz",
+      "official_demo": "vbd.example_cable_twist_transfer",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_twist_transfer/refined_train_extra",
+      "path": ".local/refined_transfer_v14/validation_cpu256.npz",
+      "official_demo": "vbd.example_cable_twist_transfer",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_512.npz",
+      "official_demo": "softbody.example_softbody_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train",
+      "path": ".local/shared_multitype_reference_v20/softbody_validation_512.npz",
+      "official_demo": "softbody.example_softbody_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "path": ".local/shared_multitype_reference_v20/softbody_train_extra_512.npz",
+      "official_demo": "softbody.example_softbody_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "softbody.example_softbody_hanging/refined_train_extra",
+      "path": ".local/shared_multitype_reference_v20/softbody_validation_512.npz",
+      "official_demo": "softbody.example_softbody_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "path": ".local/qualified_windows_v20/cloth_train.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train",
+      "path": ".local/qualified_windows_v20/cloth_validation.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "path": ".local/qualified_windows_v20/cloth_train_extra.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cloth_stiff_material_hanging/qualified_train_extra",
+      "path": ".local/qualified_windows_v20/cloth_validation.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_hanging",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "path": ".local/qualified_windows_v20/rigid_train.npz",
+      "official_demo": "basic.example_basic_dzhanibekov",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train",
+      "path": ".local/qualified_windows_v20/rigid_validation.npz",
+      "official_demo": "basic.example_basic_dzhanibekov",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "path": ".local/qualified_windows_v20/rigid_train_extra.npz",
+      "official_demo": "basic.example_basic_dzhanibekov",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "basic.example_basic_dzhanibekov/qualified_train_extra",
+      "path": ".local/qualified_windows_v20/rigid_validation.npz",
+      "official_demo": "basic.example_basic_dzhanibekov",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "path": ".local/refined_analytic_v16/analytic_cpu256_full.npz",
+      "official_demo": "vbd.example_cable_bend_twist_analytic",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train",
+      "path": ".local/refined_analytic_v20/validation_cpu256.npz",
+      "official_demo": "vbd.example_cable_bend_twist_analytic",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "path": ".local/refined_analytic_v20/train_extra_cpu256.npz",
+      "official_demo": "vbd.example_cable_bend_twist_analytic",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_twist_analytic/refined_train_extra",
+      "path": ".local/refined_analytic_v20/validation_cpu256.npz",
+      "official_demo": "vbd.example_cable_bend_twist_analytic",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "stretch_train",
+      "path": ".local/official_v5/controlled/stretch_train.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_stretch",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "stretch_train",
+      "path": ".local/official_v5/controlled/stretch_validation.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_stretch",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "stretch_train_extra",
+      "path": ".local/official_v5/controlled/stretch_train_extra.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_stretch",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "stretch_train_extra",
+      "path": ".local/official_v5/controlled/stretch_validation.npz",
+      "official_demo": "vbd.example_cloth_stiff_material_stretch",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train.npz",
+      "official_demo": "vbd.example_cable_bend_stiffness",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_validation.npz",
+      "official_demo": "vbd.example_cable_bend_stiffness",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train_extra",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_train_extra.npz",
+      "official_demo": "vbd.example_cable_bend_stiffness",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_bend_stiffness/train_extra",
+      "path": ".local/rod_history_v9/vbd.example_cable_bend_stiffness_validation.npz",
+      "official_demo": "vbd.example_cable_bend_stiffness",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train.npz",
+      "official_demo": "vbd.example_cable_torsion_material_mapping",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_validation.npz",
+      "official_demo": "vbd.example_cable_torsion_material_mapping",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train_extra",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_train_extra.npz",
+      "official_demo": "vbd.example_cable_torsion_material_mapping",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_torsion_material_mapping/train_extra",
+      "path": ".local/rod_history_v9/vbd.example_cable_torsion_material_mapping_validation.npz",
+      "official_demo": "vbd.example_cable_torsion_material_mapping",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_dahl_hysteresis/refined_temporal",
+      "path": ".local/rod_chain_v12/dahl_cpu1024_full.npz",
+      "official_demo": "vbd.example_cable_dahl_hysteresis",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    },
+    {
+      "dataset": "vbd.example_cable_michell_threshold/refined_temporal",
+      "path": ".local/refined_michell_v18/original_audit_cpu256.npz",
+      "official_demo": "vbd.example_cable_michell_threshold",
+      "external_rigid_integration": false,
+      "configuration_recorded": true
+    }
+  ],
+  "scope_configuration_sha256": "33e6c049a1ccd8785fe4e83d2ada95957239344ed996ae5dc6e740b544f77199",
+  "manifest_sha256": "07d415fdc8f82376d5119f0d752a0dd70b9fa7ff7a432df86e78485af45fe676",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope_note": "Current user-defined pure-VBD target is42. Historical51 reports remain unchanged; nine external-dynamics examples are excluded, not counted as trained. Executing standalone VBD paths does not include optional other-solver comparisons. Complete native task and realtime acceptance remain unproven."
+}

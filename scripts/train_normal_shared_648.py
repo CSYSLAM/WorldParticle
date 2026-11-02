@@ -61,6 +61,9 @@ def main():
     if args.resume_from and args.extend_from:parser.error('Choose last-call recovery or selected-prefix extension')
     directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
+    from wp_vbd.training_scope import load_scope,validate_rows
+    manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    training_scope=validate_rows(rows,load_scope(ROOT))
     import torch
     import warp as wp
     import newton
@@ -80,7 +83,6 @@ def main():
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
-    manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
     assert subprocess.check_output(['git','rev-parse','HEAD'],cwd='/home/oem/code/engine/newton',text=True).strip()==manifest['newton_sha']
     assert len({r['dataset_id'] for r in rows})==len(rows),'Dataset IDs must be unique'
     initial=ROOT/manifest['initial_checkpoint'];assert sha(initial)==manifest['initial_checkpoint_sha256']
@@ -191,6 +193,7 @@ def main():
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
+            'training_scope':training_scope,
             'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},

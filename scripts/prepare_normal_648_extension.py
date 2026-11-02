@@ -109,6 +109,8 @@ def main():
         row.update(loader=loader,admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
         additional.append(row);proofs[str(proof_path.relative_to(ROOT))]=digest(proof_path)
     rows=additional+old_rows
+    from wp_vbd.training_scope import load_scope,validate_rows
+    training_scope=validate_rows(rows,load_scope(ROOT))
     assert len({r['dataset_id'] for r in rows})==len(rows)==len(old_rows)+len(pairs)
     for row in rows:
         assert digest(ROOT/row['path'])==row['sha256']
@@ -120,6 +122,7 @@ def main():
         assert producer['development_comparison_policy']['old32_checkpoint_sha256']==baseline_sha
     baseline_policies=extend_policies(producer,rows,expected_config)
     manifest.update(status='NORMAL_COURSE_EXTENSION_PREPARED_NOT_TRAINED',
+                    training_scope=training_scope,
                     scenes=rows,current_course_official_demos=demos,current_course_demo_count=len(demos),
                     current_course_dataset_count=len(rows),inherited_selected_official_demos=evidence['trained_official_demo_count'],
                     old32_demo_coverage_inherited=0,
