@@ -19,14 +19,18 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage',default='shared_normal_648_v84')
     parser.add_argument('--allow-running-selected',action='store_true',help='Freeze an already eligible selected prefix while later training continues')
+    parser.add_argument('--allow-failed-selected',action='store_true',help='Export only an eligible retained prefix of a failed stopped producer; preserve its failure evidence')
     args=parser.parse_args()
     import torch
     from wp_vbd.mixed_solver import MixedSolver
     directory=ROOT/'reports'/args.stage;checkpoints=ROOT/'checkpoints'/args.stage
     report_path=directory/'training.json';report_raw=report_path.read_bytes();report=json.loads(report_raw)
-    permitted=('TRAINING_COMPLETED','RUNNING') if args.allow_running_selected else ('TRAINING_COMPLETED',)
+    permitted=('TRAINING_COMPLETED',)+(('RUNNING',) if args.allow_running_selected else ())+ (('FAILED_WITH_RETAINED_WEIGHTS',) if args.allow_failed_selected else ())
     if report['status'] not in permitted or report['selected_step']<=0:
         raise ValueError('An eligible selected trained prefix is required; live export must be explicit')
+    if report['status']=='FAILED_WITH_RETAINED_WEIGHTS':
+        from wp_vbd.development_baseline import selected_parent_record
+        selected_parent_record(report)
     manifest_path=directory/'data_manifest.json';manifest=json.loads(manifest_path.read_text())
     source=checkpoints/'shared_candidate.pt';source_raw=source.read_bytes();source_digest=hashlib.sha256(source_raw).hexdigest()
     stored=torch.load(io.BytesIO(source_raw),weights_only=True,map_location='cpu');del source_raw
@@ -80,6 +84,7 @@ def main():
               'checkpoint_sha256':digest(target),'source_trial_checkpoint':str(source.relative_to(ROOT)),
               'source_trial_checkpoint_sha256':source_digest,'source_training_report':str(snapshot.relative_to(ROOT)),
               'source_training_report_sha256':report_digest,'producer_training_was_running':live,
+              'source_producer_status':report['status'],'source_producer_failure':report.get('failure'),
               'selected_updates':stored['step'],'completed_updates':report['completed_updates'],
               'trained_official_demo_count':len(demos),'trained_official_demos':demos,
               'selected_positive_changed_weight_samples':sum(active.values()),'initial_nonofficial_probe_updates':manifest['initial_probe_updates'],

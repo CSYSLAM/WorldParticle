@@ -1,0 +1,8 @@
+{
+  "status": "SUPERSEDED_BEFORE_CUDA_LAUNCH",
+  "plan_sha256": "ad245162f7c9999bb38fe21fbf89cd2a9217c91596c5d8e1d9b1491f7780e2f0",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "observed_utc": "2026-11-02T23:01:55.066379+00:00",
+  "superseded_evidence": "queue_cancellation_verified.json"
+}

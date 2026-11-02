@@ -21,7 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal','rod_contact_normal','rollers_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','matched_rod_normal','rod_joint_normal','rod_contact_normal','rollers_normal','rj45_caller_normal'),default='mixed')
     parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
@@ -30,6 +30,8 @@ def main():
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
+    parser.add_argument('--contact-structural-support',action='store_true')
+    parser.add_argument('--caller-pose-history',action='store_true')
     parser.add_argument('--checkpoint-relation-ffn-rows',type=int,default=0)
     parser.add_argument('--checkpoint-attention-blocks',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
@@ -42,6 +44,8 @@ def main():
     if args.checkpoint_relation_ffn_rows<0:parser.error('Nonnegative relation FFN checkpoint bound required')
     if args.course=='rollers_normal' and not (args.contact_motion_ray_step and args.checkpoint_contact_rows and args.host_step_saved_tensors and args.checkpoint_relation_ffn_rows>0 and args.checkpoint_attention_blocks):
         parser.error('Complete rollers require the explicit remaining-motion policy and qualified full-backbone memory settings')
+    if args.course=='rj45_caller_normal' and not (args.caller_pose_history and args.contact_structural_support and args.contact_activation_ray_step and args.contact_motion_ray_step and args.checkpoint_contact_rows and args.host_step_saved_tensors):
+        parser.error('Caller mesh course requires explicit qualified pose/contact policies and host/checkpoint storage')
     if (args.extension_learning_rate is None)!=(args.learning_rate_reason is None):parser.error('A learning-rate change and its reason must be supplied together')
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
@@ -58,6 +62,8 @@ def main():
     if args.checkpoint_contact_rows:expected_config['contact_row_checkpointing']=True
     if args.contact_activation_ray_step:expected_config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:expected_config['contact_motion_ray_step']=True
+    if args.contact_structural_support:expected_config['contact_structural_support']=True
+    if args.caller_pose_history:expected_config['rod_caller_pose_history']=True
     if args.checkpoint_relation_ffn_rows:expected_config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     if args.checkpoint_attention_blocks:expected_config['checkpoint_attention_blocks']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
@@ -94,11 +100,12 @@ def main():
         'matched_rod_normal':{'cable_plectoneme_train_default':('rod','plectoneme_full_backbone_cuda.json'),
                               'cable_twist_buckling_train_default':('rod','buckling_full_backbone_cuda.json')},
         'rod_joint_normal':{'cable_cross_slide_table_train_default':('rod','cross_slide_table_full_backbone_cuda.json')},
-        'rollers_normal':{'cloth_rollers_train_default':('self','full_backbone_five_phases_cuda.json')}}
+        'rollers_normal':{'cloth_rollers_train_default':('self','full_backbone_five_phases_cuda.json')},
+        'rj45_caller_normal':{'contacts_rj45_plug_train_default':('rod','full_backbone_cuda.json')}}
     courses['rod_contact_normal']={**courses['matched_rod_normal'],**courses['rod_joint_normal'],
                                   'cable_pile_train_default':('rod','pile_full_backbone_cuda.json')}
     pairs=courses[args.course]
-    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal',*rod_courses)
+    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal','rj45_caller_normal',*rod_courses)
     if args.course in complete_courses:
         specifications_by_course={
             'coupled_normal':(('rigid_soft_train_default','rigid_soft_v72/data_qualification.json','MIXED_TEACHER_DATA_ADMITTED',
@@ -113,6 +120,8 @@ def main():
                              [743,900,1800],[5000]),),
             'rollers_normal':(('cloth_rollers_train_default','cloth_rollers_v114/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
                                [0,4,700,1400],[3000]),),
+            'rj45_caller_normal':(('contacts_rj45_plug_train_default','rj45_caller_v216/data_qualification.json','RJ45_AUTHORED_CAUSAL_TEACHER_QUALIFIED_FOR_MESH_PREFLIGHT',
+                                   [0,5,240,480],[660]),),
             'matched_rod_normal':(('cable_plectoneme_train_default','rod_matched_v134/plectoneme_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
                                    [4300,4797],[5800]),
                                   ('cable_twist_buckling_train_default','rod_matched_v134/buckling_data_qualification.json','ROD_CONTACT_TEACHER_DATA_QUALIFIED',
@@ -130,7 +139,8 @@ def main():
         for label,stage,status,starts,validation in specifications:
             qualification_path=ROOT/'reports'/stage
             qualification=json.loads(qualification_path.read_text())
-            final_key='original_source_final_check' if args.course in rod_courses else 'source_final_check'
+            final_key=('source_original_final_check' if args.course=='rj45_caller_normal' else
+                       'original_source_final_check' if args.course in rod_courses else 'source_final_check')
             assert qualification['status']==status and qualification[final_key]=='PASS'
             path=Path(qualification['path']);path=path if path.is_absolute() else ROOT/path
             assert digest(path)==qualification['sha256']
@@ -154,6 +164,16 @@ def main():
                 if label=='cable_cross_slide_table_train_default':
                     assert metadata['finite_rod_training_schema']==qualification['finite_rod_training_schema']=='accepted_joint_controls_winding_v144'
                     assert qualification['finite_joint_count']>0
+            if args.course=='rj45_caller_normal':
+                import numpy as np
+                from wp_vbd.rigid_caller_program import SCHEMA
+                with np.load(path,allow_pickle=False) as archive:metadata=json.loads(str(archive['metadata']))
+                assert metadata['rigid_caller_training_schema']==SCHEMA and metadata['reference_final_check']=='PASS'
+                assert metadata['rigid_mesh_reference_schema']=='authored_sdf_mesh_identity_and_reference_mass_v216'
+                assert not metadata['cross_step_contact_history'] and len(metadata['mesh_geometry_identity'])==3
+                assert qualification['teacher_substeps']==metadata['teacher_substeps']==720 and metadata['teacher_frames']==120
+                assert qualification['body_count']==37 and qualification['rod_count']==34 and qualification['finite_joint_count']==2
+                full[-1]['teacher_iterations']=metadata['teacher_iterations']
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
@@ -164,7 +184,7 @@ def main():
         proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal',*rod_courses):
+        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal','rollers_normal','rj45_caller_normal',*rod_courses):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         if bool(proof.get('host_step_saved_tensors',False))!=args.host_step_saved_tensors:
@@ -180,7 +200,12 @@ def main():
             assert proof['effective_trainable_parameters']==46882811 and proof['full_shared_backbone_gradients_enabled']
             assert all(r['two_hop_accepted'] and r['shared_head_gradient_norm']>0
                        and all(value>0 for value in r['backbone_gradient_norms'].values()) for r in proof['results'])
-            assert proof['parameter_versions_unchanged'] and proof['cross_step_contact_history']
+            assert proof['parameter_versions_unchanged']
+            if args.course=='rj45_caller_normal':
+                assert not proof['cross_step_contact_history'] and proof['rigid_caller_training_schema']==SCHEMA
+                assert proof['implementation_sha256']=={p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')}
+                assert proof['new_training_admissions']==0
+            else:assert proof['cross_step_contact_history']
         else:
             assert proof['effective_trainable_parameters']==46882811 and proof['full_shared_backbone_gradients_enabled']
             assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
@@ -199,6 +224,12 @@ def main():
                     assert all(max(r['matched_rigid_contact_rows'])>0 for r in cases)
                 if label=='cable_cross_slide_table_train_default':
                     assert all(all(step['finite_joint_rows_with_nonzero_wrench']>0 for step in r['actual_evaluated_rows']) for r in cases)
+                if args.course=='rj45_caller_normal':
+                    assert all(r['backward_geometry_queries']==0 and r['accepted_history_versions_unchanged_by_backward']
+                        and not r['optimizer_step_executed'] and r['nonfinite_gradient_entries']==0 for r in cases)
+                    # Authored headless RJ45 can have zero finite-joint or mesh
+                    # load; do not invent load coverage from candidate counts.
+                    assert all(all('finite_joint_rows_with_nonzero_wrench' in step for step in r['actual_evaluated_rows']) for r in cases)
                 assert proof['duty_cycle']==.25
                 gpu=proof['gpu_resource_budget']
                 assert gpu['enabled'] and gpu['process_budget_gib']==12 and gpu['torch_allocator_cap_gib']==10 and gpu['native_reserve_gib']==2
@@ -246,6 +277,8 @@ def main():
         assert digest(ROOT/row['path'])==row['sha256']
         if row.get('validation_path'):assert digest(ROOT/row['validation_path'])==row['validation_sha256']
     demos=sorted({r['demo'] for r in rows if r.get('demo')})
+    if args.course=='rj45_caller_normal':
+        assert set(demos)==set(load_scope(ROOT)['target_demos']),'The final caller extension must retain all42 pure-VBD demos'
     assert len(demos)==evidence['trained_official_demo_count']+len(pairs) and set(evidence['trained_official_demos'])<set(demos)
     baseline_sha=digest(ROOT/'checkpoints/shared_particle_hanging_v63/shared_strict.pt')
     if producer.get('development_comparison_policy',{}).get('old32_checkpoint_sha256'):
@@ -276,7 +309,7 @@ def main():
     else:manifest.pop('optimizer_learning_rate_migration',None)
     if args.course=='poker_normal':
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True}
-    if args.course in rod_courses:
+    if args.course in (*rod_courses,'rj45_caller_normal'):
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True,'host_rod_trajectories':True}
     if args.course=='rollers_normal':
         manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True,

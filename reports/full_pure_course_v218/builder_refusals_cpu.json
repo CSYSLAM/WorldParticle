@@ -1,0 +1,68 @@
+{
+  "status": "REAL_LIVE_PARENT_AND_WRONG_CUDA_PROOF_REFUSALS_PASS",
+  "checks": [
+    {
+      "case": "live_parent",
+      "argv": [
+        "/home/oem/code/worldparticle/.venv/bin/python",
+        "-B",
+        "scripts/prepare_normal_648_extension.py",
+        "--course",
+        "rj45_caller_normal",
+        "--contact-activation-ray-step",
+        "--contact-motion-ray-step",
+        "--contact-structural-support",
+        "--caller-pose-history",
+        "--checkpoint-contact-rows",
+        "--host-step-saved-tensors",
+        "--checkpoint-relation-ffn-rows",
+        "8192",
+        "--checkpoint-attention-blocks",
+        "--parent-stage",
+        "shared_normal_648_v211",
+        "--selected-export",
+        "reports/shared_normal_648_v161/inference_checkpoint_step_000832.json",
+        "--report",
+        "/home/oem/code/worldparticle/.local/full_pure_course_v218_live_parent_must_not_exist.json"
+      ],
+      "exit_code": 1,
+      "expected_refusal": "A stopped terminal parent course",
+      "no_course_manifest_created": true
+    },
+    {
+      "case": "actual_other_family_gpu_proof",
+      "argv": [
+        "/home/oem/code/worldparticle/.venv/bin/python",
+        "-B",
+        "scripts/prepare_normal_648_extension.py",
+        "--course",
+        "rj45_caller_normal",
+        "--contact-activation-ray-step",
+        "--contact-motion-ray-step",
+        "--contact-structural-support",
+        "--caller-pose-history",
+        "--checkpoint-contact-rows",
+        "--host-step-saved-tensors",
+        "--checkpoint-relation-ffn-rows",
+        "8192",
+        "--checkpoint-attention-blocks",
+        "--parent-stage",
+        "shared_normal_648_v161",
+        "--selected-export",
+        "reports/shared_normal_648_v161/inference_checkpoint_step_000832.json",
+        "--preflight-directory",
+        "/home/oem/code/worldparticle/.local/full_pure_course_v218_wrong_proof",
+        "--report",
+        "/home/oem/code/worldparticle/.local/full_pure_course_v218_actual_other_family_gpu_proof_must_not_exist.json"
+      ],
+      "exit_code": 1,
+      "expected_refusal": "Preflight must use the exact effective runtime configuration",
+      "no_course_manifest_created": true
+    }
+  ],
+  "actual_wrong_family_proof_sha256": "57b699da844b10c9aeb3c478cbfe40ce849d5ce778301ce0805ae26f0f6160fc",
+  "builder_sha256": "1624f2ff974470be4983ecb3ca20850475086ee50afec394a9bf8276fa510dab",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Actual live41-demo report and actual unrelated successful rollers CUDA proof; no fake PASS evidence or positive42-demo course prepared."
+}

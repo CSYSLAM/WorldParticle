@@ -1,0 +1,21 @@
+{
+  "status": "CPU_QUEUE_SUPERSEDED_BEFORE_ANY_CUDA_PROBE",
+  "observed_utc": "2026-11-02T23:07:02.083847+00:00",
+  "queue_pid": 2612897,
+  "verified_original_identity": {
+    "start_ticks": 7651772,
+    "argv": [
+      "/home/oem/code/worldparticle/.venv/bin/python",
+      "-u",
+      "-B",
+      "/home/oem/code/worldparticle/.local/validation_rj45_caller_v217/scripts/run_queued_cuda_probe.py",
+      "--plan",
+      "/home/oem/code/worldparticle/reports/rj45_caller_v217/queued_launch.json"
+    ]
+  },
+  "previous_journal_sha256": "8f60629f380299e9bc47d87a9b64782f55a843e8eb57cc44ec557f71d06885d4",
+  "reason": "Bind the next probe to the stopped v211 course actual eligible selected checkpoint so its result can prepare the complete42-demo continuation. Fixed832 compatibility-only queue is superseded before GPU launch.",
+  "new_gpu_compute_jobs": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}
