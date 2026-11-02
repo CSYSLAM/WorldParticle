@@ -1,0 +1,42 @@
+{
+  "status": "INDEPENDENT_NATIVE_FREE_BODY_MOTION_MEASURED",
+  "demo": "basic.example_basic_dzhanibekov",
+  "native_runtime_status": "INFERENCE_EXECUTED",
+  "native_terminal_check": "PASS",
+  "native_report_sha256": "83aadd88d199c3c9f0306d6dd8e29dd3ece363055def4c0068fc9e9029f0d2c8",
+  "checkpoint_sha256": "a39699024a907f66a4dfb4f4089926087b2655ccac00a8c2c486b517006c1891",
+  "trajectory_sha256": "bdcbf37ec038ebd42eadc91546c286072d2f544b9ade734a5dabf435acaa8898",
+  "frames": 360,
+  "physical_seconds": 6.0,
+  "flip_observed": true,
+  "first_negative_stem_cosine_seconds": 1.6166666666666667,
+  "minimum_stem_cosine": -0.9998931788266645,
+  "maximum_center_of_mass_drift_m": 4.447034296362066e-09,
+  "initial_rotational_energy_j": 1727.351951599121,
+  "final_rotational_energy_ratio": 0.4636348397931507,
+  "minimum_rotational_energy_ratio": 0.4566841930495632,
+  "maximum_rotational_energy_ratio": 1.0,
+  "maximum_relative_world_angular_momentum_error": 0.3265880273496386,
+  "maximum_native_quaternion_norm_error": 1.0860091403941396e-07,
+  "native_authored_fps": 3.8893614561732726,
+  "native_physical_to_wall_ratio": 0.06482269093622121,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads": 0,
+  "reviewer_sha256": "40c28f4e5aafef59e547218c43f79a0f2b0b9c371f1c4df3b074e4b5247ae1d4",
+  "scope": "Independent NumPy measurements using native poses, COM velocities and exported body-frame inertia. Original flip/finite/COM terminal check is separate. Energy/angular momentum are measured without invented pass thresholds or a VBD speedup claim; full51/material/geometry/realtime acceptance remains incomplete.",
+  "same_asset_initial_state_and_static_fields_exact": true,
+  "offline_vbd_control": {
+    "report_sha256": "72cb3ad95d413e81adb7d2673413191d61457be264b676796dfd5ec9ef327de5",
+    "trajectory_sha256": "9acbcb83c3469674eaca773b3bebf77d539099683b5d34b5d86ec75817c8d889",
+    "full_vbd_reference_calls": 1440,
+    "final_rotational_energy_ratio": 0.44243052180069414,
+    "maximum_relative_world_angular_momentum_error": 0.33669956159991954,
+    "first_negative_stem_cosine_seconds": 1.6166666666666667
+  },
+  "comparison_to_authored_vbd": {
+    "stem_cosine_rmse": 0.504899848143,
+    "maximum_energy_ratio_absolute_difference": 0.03367943449804578,
+    "final_energy_ratio_absolute_difference": 0.021204317992456534,
+    "scope": "Same authored h and4 original VBD iterations, independent offline control. No ideal-physics equivalence or converged teacher claim."
+  }
+}
