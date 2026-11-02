@@ -18,14 +18,25 @@ contact_safety = 'FRESH_EXPANDED_RIGID_CONTACTS; FINITE_PENETRATION; NONANTIPARA
 
 def initial_history(scene, state):
     zeros = state.x.new_zeros(len(state.x), len(scene.rod.joints), 3)
-    return {'rod_dual': zeros.new_zeros(*zeros.shape[:-1], 6), 'rod_kappa': zeros.clone(),
+    history={'rod_dual': zeros.new_zeros(*zeros.shape[:-1], 6), 'rod_kappa': zeros.clone(),
             'rod_increment': zeros.clone(), 'rod_stress': zeros.clone(),
             'rod_previous_x': state.x.clone(), 'rod_previous_q': state.q.clone(),
             'rod_initialized': torch.zeros(len(state.x), device=scene.device, dtype=torch.bool)}
+    if scene.metadata.get('cross_step_contact_history'):
+        from .rigid_contact_memory import initial_history as contact_history
+        history.update(contact_history(scene,state))
+    return history
+
+
+def history_keys(scene):
+    if scene.metadata.get('cross_step_contact_history'):
+        from .rigid_contact_memory import history_keys as contact_keys
+        return HISTORY_KEYS|contact_keys(scene)
+    return HISTORY_KEYS
 
 
 def validate_history(scene, start):
-    if not isinstance(start.history, dict) or set(start.history) != HISTORY_KEYS:
+    if not isinstance(start.history, dict) or set(start.history) != history_keys(scene):
         raise ValueError('Complete accepted rod/contact history required')
     expected = initial_history(scene, start)
     for name, value in start.history.items():
@@ -33,6 +44,9 @@ def validate_history(scene, start):
             raise ValueError('Invalid rod/contact history: '+name)
     if not bool(((start.history['rod_previous_q'].square().sum(-1)-1).abs() < 1e-8).all()):
         raise ValueError('Previous rod/contact orientations must be normalized')
+    if scene.metadata.get('cross_step_contact_history'):
+        from .rigid_contact_memory import validate
+        validate(scene,start)
 
 
 def strain(scene, state):
@@ -53,6 +67,11 @@ def begin(scene, start, candidates, dt):
     previous = State(torch.where(use_previous, h['rod_previous_x'], start.x),
                      torch.where(use_previous, h['rod_previous_q'], start.q), start.v, start.omega)
     context = contact.begin(scene, start, candidates, dt); context.material_start = previous
+    if scene.metadata.get('cross_step_contact_history'):
+        from .rigid_contact_memory import tangent_warm_start
+        context.dual_t=tangent_warm_start(scene,start,candidates,context.rho_n)
+        context.contact_cache=scene.geometry_oracle.contact_history_proposal
+        context.matched_contact_history=True
     previous_c = strain(scene, previous)
     enabled = torch.ones_like(previous_c[..., 0], dtype=torch.bool)
     frozen, sigma, friction = memory.begin_dahl(memory.DahlMemory(h['rod_kappa'], h['rod_increment'], h['rod_stress']),
@@ -221,6 +240,9 @@ def finish(scene, start, output, context, accepted):
     candidate = {'rod_dual': context.rod.dual, 'rod_kappa': value.kappa, 'rod_increment': value.increment,
                  'rod_stress': value.stress, 'rod_previous_x': output.x, 'rod_previous_q': output.q,
                  'rod_initialized': torch.ones_like(start.history['rod_initialized'])}
+    if scene.metadata.get('cross_step_contact_history'):
+        from .rigid_contact_memory import commit
+        candidate.update(commit(scene,context,output))
     if any(not bool(torch.isfinite(v).all()) for v in candidate.values()):
         raise ValueError('Nonfinite rod/contact material history; physical step not committed')
     def choose(value, previous): return torch.where(accepted.reshape(len(accepted), *([1]*(value.ndim-1))), value, previous)

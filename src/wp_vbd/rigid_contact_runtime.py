@@ -18,27 +18,24 @@ class CollisionOracle:
         # larger than the sum of both endpoints' allowed surface travel.
         self.query_model=copy.copy(model)
         self.query_model.shape_gap=wp.array(model.shape_gap.numpy()+self.motion_budget/.85,dtype=wp.float32,device=model.device)
-        capacity=max(1024,model.rigid_contact_max or 0)
-        self.capacity_policy='source_capacity_with_1024_floor'
-        if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
-            # The source uses a spatial-neighbor heuristic. Expanded gaps can
-            # exceed it even at the unchanged authored initial configuration.
-            # For this exact primitive subset, pinned narrow phase emits <=2
-            # capsule/capsule or capsule/plane witnesses, <=1 for sphere pairs.
-            # Allocate its all-pair bound once; never truncate or retry a query.
-            from collections import Counter
-            types=Counter(model.shape_type.numpy().tolist())
-            capsule=int(newton.GeoType.CAPSULE);sphere=int(newton.GeoType.SPHERE);plane=int(newton.GeoType.PLANE)
-            if set(types)<=set((capsule,sphere,plane)):
-                c,s,p=(types[key] for key in (capsule,sphere,plane))
-                capacity=max(capacity,c*(c-1)+c*s+s*(s-1)//2+2*c*p+s*p)
-                self.capacity_policy='capsule_sphere_plane_all_pair_witness_bound'
-        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=capacity)
+        from .rigid_contact_capacity import capacity as complete_capacity
+        capacity,self.capacity_policy=complete_capacity(model,scene,newton)
+        matching={}
+        if scene.metadata.get('cross_step_contact_history'):
+            from .rigid_contact_memory import validate_policy
+            policy=validate_policy(scene.metadata['contact_matching_policy'])
+            if scene.metadata['contact_history_capacity']!=capacity:raise ValueError('Contact history/query capacity differs')
+            matching={'contact_matching':policy['mode'],'contact_matching_pos_threshold':policy['position_threshold'],
+                      'contact_matching_normal_dot_threshold':policy['normal_dot_threshold']}
+        self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=capacity,**matching)
         self.contacts=self.pipeline.contacts();self.query_state=self.query_model.state();self.queries=0
         self.maximum_candidate_count=0
 
     def query(self,state):
         if len(state.x)!=1:raise ValueError('First contact runtime explicitly requires batch_size=1')
+        if self.scene.metadata.get('cross_step_contact_history'):
+            from .rigid_contact_memory import restore_query
+            restore_query(self,state)
         n=self.scene.world
         pose=self.wp.to_torch(self.query_state.body_q)
         pose[:,:3].copy_((state.x[0,:n]-so3.rotate(state.q[0,:n],self.scene.body_com[:n])).detach())
@@ -46,6 +43,10 @@ class CollisionOracle:
         self.pipeline.collide(self.query_state,self.contacts)
         self.queries+=1
         result=RigidContacts.snapshot(self.query_model,self.contacts,self.wp)
+        if self.scene.metadata.get('cross_step_contact_history'):
+            from .rigid_contact_memory import capture_query
+            if len(result.owners)!=result.source_count:raise ValueError('Matched history requires a complete valid sorted contact stream')
+            self.contact_history_proposal=capture_query(self)
         self.maximum_candidate_count=max(self.maximum_candidate_count,result.source_count)
         return result
 

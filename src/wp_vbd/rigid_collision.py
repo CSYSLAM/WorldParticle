@@ -23,6 +23,9 @@ class RigidContacts:
     generation:int
     source_count:int
     capacity:int
+    matching_mode:str='disabled'
+    match_index:torch.Tensor|None=None
+    match_generation:int=-1
 
     @classmethod
     def snapshot(cls,model,contacts,wp,*,dtype=torch.float64):
@@ -51,10 +54,14 @@ class RigidContacts:
         velocity=take('rigid_contact_surface_velocity') if contacts.rigid_contact_surface_velocity is not None else torch.zeros_like(normal)
         ke=material('shape_material_ke').mean(-1);kd=material('shape_material_kd').mean(-1);mu=material('shape_material_mu').prod(-1).sqrt()
         if any(not bool(torch.isfinite(value).all()) or bool((value<0).any()) for value in (ke,kd,mu)):raise ValueError('Invalid contact materials')
+        matching=getattr(contacts,'contact_matching_mode','disabled')
+        match_index=(native_tensor(wp,contacts.rigid_contact_match_index)[:count][slots].long().clone()
+                     if matching!='disabled' else None)
+        match_generation=int(native_tensor(wp,contacts.rigid_contact_match_generation)[0]) if matching!='disabled' else -1
         return cls(owner,pair,torch.stack(values[:2],1),torch.stack(values[2:4],1),normal,
             torch.stack((take('rigid_contact_margin0'),take('rigid_contact_margin1')),-1),velocity,ke,kd,mu,
             material('shape_margin').sum(-1),slots,native_tensor(wp,contacts.rigid_contact_point_id)[:count][slots].long().clone(),
-            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity)
+            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity,matching,match_index,match_generation)
 
     def geometry(self,scene,state):
         origin=state.x-so3.rotate(state.q,scene.body_com)

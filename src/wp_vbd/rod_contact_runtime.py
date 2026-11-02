@@ -4,7 +4,7 @@ import torch
 from . import math3d as so3
 from .data import State
 from .rigid_contact_runtime import ContactExampleSolver
-from .rod_contact_system import HISTORY_KEYS,validate_history
+from .rod_contact_system import history_keys,validate_history
 
 
 class RodContactExampleSolver(ContactExampleSolver):
@@ -32,6 +32,9 @@ class RodContactExampleSolver(ContactExampleSolver):
                               if getattr(source_model, name, None) is not None}
 
     def set_rigid_history_update(self, update):
+        if self.scene.metadata.get('cross_step_contact_history'):
+            if not bool(update):raise ValueError('Matched rod contact history requires a fresh detection every physical step')
+            return
         if not self.prescribed_fresh_inputs:
             return super().set_rigid_history_update(update)
         # An explicit policy override: this solver still queries fresh geometry
@@ -47,9 +50,10 @@ class RodContactExampleSolver(ContactExampleSolver):
             raise ValueError('Nonfinite native rod/contact state')
         if not self.native_float64_state:
             return State(state.x, state.q, state.v, state.omega, self.history)
-        if set(self.history)!=HISTORY_KEYS|{'rod_native_v','rod_native_omega'}:
+        keys=history_keys(self.scene)
+        if set(self.history)!=keys|{'rod_native_v','rod_native_omega'}:
             raise ValueError('Complete restartable native float64 rod state required')
-        history={key:value for key,value in self.history.items() if key in HISTORY_KEYS}
+        history={key:value for key,value in self.history.items() if key in keys}
         validate_history(self.scene,State(state.x,state.q,state.v,state.omega,history))
         for key in ('rod_native_v','rod_native_omega'):
             value=self.history[key]

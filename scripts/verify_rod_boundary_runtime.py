@@ -13,6 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--matching-mode', choices=('disabled','latest','sticky'),default='disabled')
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -33,6 +34,7 @@ def main():
     wp.set_device('cpu')
     _, solvers, _ = make_example('cable.example_cable_initial_rest_pose', reference=False, preserve_defaults=True)
     configuration = solvers[0][1]
+    if args.matching_mode!='disabled':configuration={**configuration,'rigid_contact_history':True}
     def forbidden(*unused, **kwargs):
         raise AssertionError('Complete VBD forbidden in native multi-boundary tests')
     newton.solvers.SolverVBD.__init__ = forbidden
@@ -43,7 +45,8 @@ def main():
     results = []
     for label, indices in [('two_tip_chain', [0, 11]), ('interior_and_tip_chain', [0, 5, 11])]:
         builder = newton.ModelBuilder(gravity=(0., 0., -9.81))
-        points = [wp.vec3(i*.035, .015*np.sin(i*.3), .4+.02*np.cos(i*.2)) for i in range(13)]
+        points = [wp.vec3(i*.035, .015*np.sin(i*.3),
+                         .0029995 if args.matching_mode!='disabled' else .4+.02*np.cos(i*.2)) for i in range(13)]
         bodies, _ = builder.add_rod(rod=newton.Rod(points, radius=.003), stretch_stiffness=1000.,
                                     bend_stiffness=10., bend_damping=.05, body_frame_origin='start')
         pins = [int(bodies[i]) for i in indices]
@@ -55,21 +58,25 @@ def main():
         model = builder.finalize()
         initial_pose = model.body_q.numpy().copy()
         def runtime(native):
-            scene = export_model(model, configuration, label, newton, .001, 'cpu')
+            policy=None if args.matching_mode=='disabled' else {'mode':args.matching_mode,'position_threshold':.0005,'normal_dot_threshold':.995}
+            scene = export_model(model, configuration, label, newton, .001, 'cpu',contact_policy=policy)
             return RodContactExampleSolver(network, scene, native, .001, wp, newton, model)
         def snapshot(native):
             return {name: getattr(native, name).numpy().copy() for name in ('body_q', 'body_qd', 'body_f')}
         def command(native, index):
             value = initial_pose[pins].copy()
-            value[:, 2] += index*2e-5*np.arange(1, len(pins)+1)
+            value[:, 2] += index*(2e-7 if args.matching_mode!='disabled' else 2e-5)*np.arange(1, len(pins)+1)
             pose = native.body_q.numpy().copy()
             pose[pins] = value
             native.body_q.assign(pose)
+            if args.matching_mode!='disabled':
+                wrench=native.body_f.numpy().copy();wrench[:,0]=1e-4;native.body_f.assign(wrench)
             return value
         uninterrupted = model.state()
         first = runtime(uninterrupted)
         max_fixed_error = 0.
         loaded_rows = []
+        matches=[]
         restart_native = None
         restart_history = None
         for index in range(1, 5):
@@ -78,6 +85,7 @@ def main():
             first.step(uninterrupted, output, model.control(), None, .001)
             max_fixed_error = max(max_fixed_error, float(np.max(np.abs(output.body_q.numpy()[pins]-wanted))))
             loaded_rows.append(first.last_diagnostic['rod_rows_with_nonzero_wrench'])
+            if args.matching_mode!='disabled':matches.append(int((first.scene.candidates.match_index>=0).sum()))
             uninterrupted = output
             if index == 2:
                 restart_native = model.state()
@@ -113,13 +121,27 @@ def main():
         assert second.steps == before_steps
         assert all(np.array_equal(snapshot(output)[key], value) for key, value in before_output.items())
         assert all(torch.equal(second.history[key], value) for key, value in before_history.items())
+        if args.matching_mode!='disabled':
+            assert any(matches[1:]),'The fixture must exercise actual matched contacts'
+            assert int(first.history['contact_match_count'][0,0])>0
+            tangent=first.history['contact_dual']-(first.history['contact_dual']*first.history['contact_normal']).sum(-1,keepdim=True)*first.history['contact_normal']
+            assert float(tangent.norm())>0,'Accepted physical tangent memory must be nonzero'
+            command(uninterrupted,5);command(restart_native,5)
+            output_a=model.state();output_b=model.state()
+            first.step(uninterrupted,output_a,model.control(),None,.001)
+            second.step(restart_native,output_b,model.control(),None,.001)
+            assert all(np.array_equal(snapshot(output_a)[key],snapshot(output_b)[key]) for key in snapshot(output_a))
+            assert all(torch.equal(first.history[key],second.history[key]) for key in first.history)
         row = {'fixture': label, 'native_steps': 4, 'boundary_plans': len(first.scene.rod_boundary_plans),
                'fixed_pose_max_error': max_fixed_error, 'rod_rows_with_nonzero_wrench': loaded_rows,
                'restart_2_plus_2_native_and_history_bitexact': True,
                'oversized_command_rejected_without_output_history_or_clock_commit': True, 'rejection': rejection}
+        if args.matching_mode!='disabled':row.update(actual_matched_rows=matches,accepted_tangent_memory_norm=float(tangent.norm()),
+                                                    retry_after_rejected_query_native_and_cache_bitexact=True)
         results.append(row)
         print(json.dumps(row), flush=True)
     result = {'status': 'PASS', 'device': 'cpu', 'checkpoint_sha256': hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
+              'contact_matching_mode':args.matching_mode,
               'active_neural_parameters': sum(p.numel() for name, p in network.named_parameters() if name.startswith('protected_response.')),
               'results': results, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

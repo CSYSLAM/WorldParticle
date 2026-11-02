@@ -11,9 +11,11 @@ from .unified_graph import build_topology
 CONTRACT = 'rod_shape_contact_com_v40'
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu'):
-    if configuration.get('rigid_contact_history'):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, contact_policy=None):
+    if configuration.get('rigid_contact_history') and contact_policy is None:
         raise ValueError('Cross-step contact cache needs its explicit history contract')
+    if contact_policy is not None and not configuration.get('rigid_contact_history'):
+        raise ValueError('Matched contact history must be explicitly authored')
     if np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
         raise ValueError('Proxy/flagged kinematic ownership needs its explicit adapter')
     allowed = [int(getattr(newton.GeoType, key)) for key in
@@ -41,6 +43,13 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu'):
                 'friction_epsilon': configuration['friction_epsilon'],
                 'contacts': 'fresh_analytic_rigid_shape', 'cross_step_contact_history': False,
                 'scope': 'FREE/ROD forest and owned analytic contacts; no retained collision cache, finite non-ROD joints or external ownership.'}
+    if contact_policy is not None:
+        from .rigid_contact_memory import validate_policy
+        from .rigid_contact_capacity import capacity
+        metadata.update(cross_step_contact_history=True,contact_matching_policy=validate_policy(contact_policy),
+                        history_contract='rod_matched_contact_transaction_v133',contacts='matched_analytic_rigid_shape',
+                        scope='Owned analytic FREE/ROD forest, explicit accepted matched contact/rod history; no finite general joints or external ownership.')
+        metadata['contact_history_capacity'],metadata['contact_capacity_policy']=capacity(model,SimpleNamespace(metadata=metadata),newton)
     return RodContactScene(values, metadata, rod, device)
 
 

@@ -88,6 +88,10 @@ def relation_features(scene,state,start,context,contact,feedback):
     value=state.x.new_zeros(b,r,9);parameter=torch.zeros_like(value);rate=torch.zeros_like(value)
     value[...,0]=contact['effective_depth']/length;value[...,1:4]=contact['tangent_residual']/length
     value[...,4]=contact['normal_load']*dt**2/(scene.mass[c.owners].sum(-1)[None].clamp_min(1e-30)*length)
+    if getattr(context,'matched_contact_history',False):
+        value[...,5:8]=context.dual_t*dt**2/(scene.mass[c.owners].sum(-1)[None,:,None].clamp_min(1e-30)*length)
+        value[...,8]=(c.match_index>=0).to(value.dtype)[None]
+        parameter[...,5]=float(scene.metadata['contact_matching_policy']['mode']=='sticky')
     parameter[...,0]=torch.log1p(c.material*length**2)/10;parameter[...,1]=torch.log1p(c.damping*length**2/dt)/10
     parameter[...,2]=c.mu;parameter[...,3]=c.margins.sum(-1)/length;parameter[...,4]=scene.metadata['friction_epsilon']*dt/length
     rate[...,0]=((state.v[:,c.owners[:,1]]-state.v[:,c.owners[:,0]])*c.normal).sum(-1)*dt/length
