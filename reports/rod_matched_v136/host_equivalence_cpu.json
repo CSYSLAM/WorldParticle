@@ -1,0 +1,35 @@
+{
+  "status": "CPU_HOST_WINDOW_REPORTED_VALUES_EQUAL",
+  "datasets": [
+    {
+      "demo": "plectoneme",
+      "new_report_sha256": "c7903f291b11db3dce8b962185379012b233498a068e99abc152cb5b22b17633",
+      "baseline_report_sha256": "5b15229ada4ad4deb77d627ebc72f1825f0c0b1430f3939cd6f3695159fb1881",
+      "compared_fields": [
+        "index",
+        "two_step_loss",
+        "shared_head_gradient_norm",
+        "actual_evaluated_rows",
+        "backbone_gradient_norms",
+        "matched_rigid_contact_rows"
+      ],
+      "all_reported_values_equal": true
+    },
+    {
+      "demo": "buckling",
+      "new_report_sha256": "6245109b3668651fbf485e97d08dc47d32880d1ba114cfc52da78f61e0d6c5d1",
+      "baseline_report_sha256": "997a216c64f908bfe4ceacd4982d7b18a2aee6f766416253824fee07c4273fda",
+      "compared_fields": [
+        "index",
+        "two_step_loss",
+        "shared_head_gradient_norm",
+        "actual_evaluated_rows",
+        "backbone_gradient_norms",
+        "matched_rigid_contact_rows"
+      ],
+      "all_reported_values_equal": true
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "scope": "All three two-hop windows per dataset: exact recorded losses, aggregate/module gradient norms, loaded rows and matches. This compares recorded values, not every gradient tensor or CUDA behavior."
+}

@@ -50,6 +50,7 @@ def main():
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
+    parser.add_argument('--host-rod-trajectories',action='store_true',help='Keep complete rod/contact state and accepted matching history on CPU; transfer each complete supervised window')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Stage exact encoder checkpoint inputs on CPU until recomputation')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
@@ -68,6 +69,8 @@ def main():
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
     if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs',False) and not args.host_encoder_inputs:
         parser.error('This qualified course requires --host-encoder-inputs to keep the original GPU budget')
+    if manifest.get('resource_policy',{}).get('host_rod_trajectories',False) and not args.host_rod_trajectories:
+        parser.error('This qualified course requires --host-rod-trajectories to keep the original GPU budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
     training_scope=validate_rows(rows,load_scope(ROOT))
@@ -206,7 +209,7 @@ def main():
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
             'training_scope':training_scope,
-            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'host_rod_trajectories':args.host_rod_trajectories,'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
@@ -244,6 +247,7 @@ def main():
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
                       load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
                       load_self(path,wp,newton,args.device,state_device='cpu') if loader=='self' and args.host_self_trajectories else
+                      load_rod(path,wp,newton,args.device,state_device='cpu') if loader=='rod' and args.host_rod_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
         response_pairs=row.get('self_contact_responsive_pairs_only',False)
@@ -294,7 +298,7 @@ def main():
                 if key in seen:continue
                 seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
-                if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
+                if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
                 policy=baseline_policies[key];use_matched=bool(policy)
                 comparison=comparison_models[tuple(sorted(policy.items()))]
@@ -367,7 +371,7 @@ def main():
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
             physical_index=index
-            if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories):
+            if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
                 states=transfer_window(states,index,2,args.device);physical_index=0
             model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             diagnostic=[];scale=(1/120/scene.metadata['dt'])**4

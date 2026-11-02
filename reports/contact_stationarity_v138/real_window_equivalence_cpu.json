@@ -1,0 +1,30 @@
+{
+  "status": "REAL_SHARED648_WINDOWS_REPORTED_VALUES_EQUAL",
+  "datasets": [
+    {
+      "dataset": "plectoneme",
+      "compared_fields": [
+        "index",
+        "two_step_loss",
+        "shared_head_gradient_norm",
+        "actual_evaluated_rows",
+        "backbone_gradient_norms",
+        "matched_rigid_contact_rows"
+      ],
+      "reported_values_equal": true
+    },
+    {
+      "dataset": "buckling",
+      "compared_fields": [
+        "index",
+        "two_step_loss",
+        "shared_head_gradient_norm",
+        "actual_evaluated_rows",
+        "backbone_gradient_norms",
+        "matched_rigid_contact_rows"
+      ],
+      "reported_values_equal": true
+    }
+  ],
+  "scope": "All six real two-hop windows have exact equal recorded losses, module/aggregate gradient norms and loaded/matched rows. Per-parameter gradient tensors were not fingerprinted. Integer reduction equivalence is checked separately."
+}

@@ -16,7 +16,7 @@ SOURCE_FIELDS = ('body_q', 'body_mass', 'body_inv_mass', 'body_inertia', 'body_i
                  'shape_material_mu', 'shape_collision_filter_pairs')
 
 
-def load_reference(path, wp, newton, device='cpu'):
+def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     from .official import make_example
     from .reference_tape import arrays
     with np.load(path, allow_pickle=False) as archive:
@@ -62,18 +62,19 @@ def load_reference(path, wp, newton, device='cpu'):
     names = ('x', 'q', 'v', 'omega', 'history__rod_dual', 'history__rod_kappa', 'history__rod_increment',
              'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
              'input_force', 'input_torque')
-    states = {name:torch.as_tensor(values[name], device=device) for name in names}
+    state_device=device if state_device is None else state_device
+    states = {name:torch.as_tensor(values[name], device=state_device) for name in names}
     if metadata.get('matched_contact_training_schema'):
         from .rigid_contact_memory import history_keys
-        for name in history_keys(scene):states['history__'+name]=torch.as_tensor(values['history__'+name],device=device)
+        for name in history_keys(scene):states['history__'+name]=torch.as_tensor(values['history__'+name],device=state_device)
     if prescribed:
         for name in ('input_pin_x','input_pin_q'):
-            states[name]=torch.as_tensor(values[name],device=device)
+            states[name]=torch.as_tensor(values[name],device=state_device)
         scene.prescribed_body_ids=torch.tensor(metadata['prescribed_body_indices'],device=device,dtype=torch.long)
     if metadata.get('prescribed_geometry_removal_training_schema'):
         from .rod_prescribed_events import validate_removal_bodies
         validate_removal_bodies(scene,scene.prescribed_body_ids)
-        mask=torch.as_tensor(values['input_geometry_removal_mask'],device=device)
+        mask=torch.as_tensor(values['input_geometry_removal_mask'],device=state_device)
         if mask.dtype!=torch.bool or mask.shape!=states['input_pin_x'].shape[:2]:
             raise ValueError('Complete explicit geometry removal inputs required')
         states['input_geometry_removal_mask']=mask
