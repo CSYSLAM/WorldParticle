@@ -3,6 +3,7 @@ from .general_joint_export import export_spec, read_controls
 from .mixed_contact_scene import export_model as export_elastic
 from .self_contact_query import interaction_geometry
 from .surface_joint_scene import SurfaceJointScene
+from .official import solver_configuration_record
 
 CONTRACT = 'elastic_surface_joint_self_contact_v58'
 
@@ -37,6 +38,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
     base = export_elastic(model, configuration, identifier, newton, dt, device,
                           finite_joint_export=True, self_contact_export=True)
     metadata = {**base.metadata, 'contract': CONTRACT,
+                'solver_configuration': solver_configuration_record(configuration),
                 'contacts': 'analytic_rigid_weighted_soft_and_reciprocal_particle_VF_EE',
                 'mixed_finite_joints': True, 'joint_history_contract': 'single_axis_winding_v26',
                 'self_contact_EE_topology_rule': 'union_of_source_directional_exclusions',

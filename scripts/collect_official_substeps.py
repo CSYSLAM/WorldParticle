@@ -27,7 +27,7 @@ def worker(args):
     import numpy as np
     import warp as wp
     from importlib.metadata import PackageNotFoundError,version
-    from wp_vbd.official import make_example
+    from wp_vbd.official import make_example, solver_configuration_record
     from wp_vbd.reference_tape import MUTABLE_MODEL_FIELDS, TRACE_FEATURE_SET, TapeWriter, arrays, auxiliary, contact_arrays, matcher_arrays, self_contact_arrays
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
     wp.init()
@@ -86,7 +86,7 @@ def worker(args):
                         value = value.numpy() if isinstance(value, wp.array) else np.asarray(value)
                         if not value.dtype.hasobject:
                             static[prefix + f'geometry{shape}__' + name] = value
-            definitions.append({'slot': slot, 'particle_count': solver.model.particle_count, 'body_count': solver.model.body_count, 'joint_count': solver.model.joint_count, 'configuration': {key: value if isinstance(value, (str, float, int, bool, type(None))) else str(value) for key, value in configuration.items()}})
+            definitions.append({'slot': slot, 'particle_count': solver.model.particle_count, 'body_count': solver.model.body_count, 'joint_count': solver.model.joint_count, 'configuration': solver_configuration_record(configuration)})
             original = solver.step
             signature = inspect.signature(original)
             def observe(*call_args, _solver=solver, _original=original, _signature=signature, _slot=slot, **call_kwargs):

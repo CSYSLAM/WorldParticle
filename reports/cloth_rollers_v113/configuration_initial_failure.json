@@ -1,0 +1,29 @@
+{
+  "status": "SOURCE_CONFIGURATION_REPRESENTATION_MISMATCH_RETAINED",
+  "demo": "cloth.example_cloth_rollers",
+  "source_commit": "ac0538b",
+  "log": ".local/logs/cloth_rollers_v113_qualification_cpu.log",
+  "log_sha256": "0d2c8b4f4debcccc8773df4116879c290c9bbd71a727c01198da92c836570276",
+  "failure_tail": [
+    "     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0",
+    "Module warp._src.coloring 811e0ea load on device 'cpu' took 1.09 ms  (cached)",
+    "Module newton._src.utils.mesh 92b663b load on device 'cpu' took 0.28 ms  (cached)",
+    "Module newton._src.geometry.bvh 4ca29f5 load on device 'cpu' took 0.17 ms  (cached)",
+    "Module newton._src.viewer.kernels 23844fe load on device 'cpu' took 0.20 ms  (cached)",
+    "Traceback (most recent call last):",
+    "  File \"/home/oem/code/worldparticle/.local/validation_cloth_twist_v113/scripts/prepare_self_contact_tape.py\", line 205, in <module>",
+    "    main()",
+    "  File \"/home/oem/code/worldparticle/.local/validation_cloth_twist_v113/scripts/prepare_self_contact_tape.py\", line 54, in main",
+    "    assert configuration == manifest['solvers'][0]['configuration']",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "AssertionError"
+  ],
+  "different_fields": [
+    "collision_frequency",
+    "collision_frequency_type"
+  ],
+  "diagnosis": "Legacy raw trace stores exact repr strings for the two enum-keyed maps; the live source returns the same maps as typed dictionaries. Physical scalar values and authored arguments match. No string is evaluated into code.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0
+}

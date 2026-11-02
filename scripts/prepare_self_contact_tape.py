@@ -25,7 +25,7 @@ def main():
     import warp as wp
     import newton
     import newton.viewer
-    from wp_vbd.official import make_example
+    from wp_vbd.official import make_example, solver_configuration_record
     from wp_vbd.reference_tape import read_tape
     from wp_vbd.self_contact_scene import export_model, authored_full_surface
     from wp_vbd.surface_joint_data import STATIC_FIELDS, JOINT_FIELDS, restore_joint_source
@@ -51,7 +51,7 @@ def main():
         if np.any(asset.joint_target_ke.numpy()) or np.any(asset.joint_target_kd.numpy()):
             raise ValueError('Generalized FREE drives need a separate force adapter')
     configuration = configurations[0][1]
-    assert configuration == manifest['solvers'][0]['configuration']
+    assert solver_configuration_record(configuration) == manifest['solvers'][0]['configuration']
     static_path = args.tape/manifest['static']['path']
     assert hashlib.sha256(static_path.read_bytes()).hexdigest() == manifest['static']['sha256']
     aliases = {'joint_target_q_start': 'joint_q_start'}

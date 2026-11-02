@@ -1,0 +1,29 @@
+{
+  "status": "LEGACY_TYPED_COLLISION_SCHEDULE_RECORD_VERIFIED",
+  "demo": "cloth.example_cloth_rollers",
+  "device": "cpu",
+  "typed_schedule_keys": [
+    "collision_frequency",
+    "collision_frequency_type"
+  ],
+  "original_typed_solver_kwargs_unchanged": true,
+  "serialized_configuration_exactly_matches_original_cuda_tape": true,
+  "scene_metadata_json_roundtrip_verified": true,
+  "plain_configuration_unchanged": true,
+  "physical_and_schedule_changes_still_rejected": [
+    "iterations",
+    "particle_self_contact_margin",
+    "collision_frequency",
+    "collision_frequency_type"
+  ],
+  "source_manifest_sha256": "fe6b273dc114bdcfc4ed4286ade0803276713e0e01f874ca916ba4cf46a6d5ed",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": {
+    "src/wp_vbd/official.py": "14777850dcd2c899374108d76657a5b38659c5f4370a2ad574662691df18a767",
+    "src/wp_vbd/self_contact_scene.py": "ddd04bf6106b901ced118c11a717b9e73ee2d0bda19a4918ba35b664cf6b2a3a",
+    "scripts/prepare_self_contact_tape.py": "86f48f4ad9a4e358117386a46de8ca9385f2f5210770710059e993cc1753e28a"
+  },
+  "scope": "Metadata representation equality only. No collision schedule is evaluated from strings or passed back as constructor kwargs. Full trace continuity, original final checks and model training remain separate."
+}

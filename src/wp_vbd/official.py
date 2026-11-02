@@ -9,6 +9,17 @@ import sys
 NEWTON_ROOT=Path('/home/oem/code/engine/newton')
 
 
+def solver_configuration_record(configuration):
+    """JSON description used by source tapes, never solver constructor kwargs.
+
+    Legacy tapes store enum-keyed collision schedules as their exact repr.
+    Compare that same description when loading; keep the live typed mapping
+    intact for the original solver and for physical asset export.
+    """
+    return {key:value if isinstance(value,(str,float,int,bool,type(None))) else str(value)
+            for key,value in configuration.items()}
+
+
 def make_example(identifier, *, arguments=(), reference=True, iterations=None,viewer=None,allow_capture=False,preserve_defaults=False,host_scalar_compat=False,contact_capacity=None):
     capacity=dict(contact_capacity or {})
     allowed={'particle_vertex_contact_buffer_size','particle_edge_contact_buffer_size'}
