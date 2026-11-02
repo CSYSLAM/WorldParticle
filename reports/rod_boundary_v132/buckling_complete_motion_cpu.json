@@ -1,0 +1,30 @@
+{
+  "status": "COMPLETE_ROD_SOURCE_POSE_DOMAIN_AUDITED",
+  "demo": "vbd.example_cable_twist_buckling",
+  "physical_calls": 3780,
+  "frames": 630,
+  "original_final_check": "PASS",
+  "maximum_native_pose_surface_motion_bound_m": 0.008787410324376008,
+  "maximum_motion_at": {
+    "step": 97,
+    "body": 32
+  },
+  "maximum_external_prescribed_surface_command_bound_m": 0.002426937482610379,
+  "maximum_command_at": {
+    "step": 1442,
+    "body": 63
+  },
+  "dynamic_pose_continuity_bitexact": true,
+  "minimum_neighbor_material_tangent_cosine": 0.984173385628989,
+  "minimum_cosine_at": {
+    "step": 408,
+    "phase": "output",
+    "source_joint": 62
+  },
+  "all_endpoints_in_existing_rod_material_domain": true,
+  "manifest_sha256": "eea4b0898326e02b28cda27f4f439052cc8e4feeaddbe54df300f0c505950a3a",
+  "script_sha256": "92dfe2f258db759f1f6cd92c2ab43dcd99a9506ed1100e0f7f72e4d32b680a95",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Complete original teacher endpoint/command pose audit. Surface travel uses translation plus bounding-radius times shortest rotation; it does not certify interpolated shape CCD, contact history, source convergence or new-model accuracy."
+}
