@@ -20,11 +20,17 @@ def main():
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
     parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal'),default='mixed')
+    parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
+    parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
     evidence=json.loads((parent/'inference_checkpoint.json').read_text())
     producer=json.loads((parent/'training.json').read_text())
+    expected_config=copy.deepcopy(producer['config'])
+    if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
+    runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
+    proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
     assert producer['status']=='TRAINING_COMPLETED' and producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
     assert digest(parent/'training.json')==evidence['source_training_report_sha256']
     trial=ROOT/evidence['source_trial_checkpoint']
@@ -64,9 +70,12 @@ def main():
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
-        proof_path=parent/filename;proof=json.loads(proof_path.read_text())
+        proof_path=proof_directory/filename;proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
+        if runtime_overrides or args.course=='gift_normal':
+            assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
+            assert proof['model_configuration_overrides']==runtime_overrides
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
         if loader=='mixed':
             assert all(r['gradient_scope']=='full_shared_backbone' and max(r['active_dynamic_particle_body_rows'])>0
@@ -87,7 +96,10 @@ def main():
             else:
                 assert proof['broad_phase']=='kdtree'
                 assert all(r['active_soft_cloth_self_rows']>0 and all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
-                if args.course=='gift_normal':assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
+                if args.course=='gift_normal':
+                    assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
+                    if expected_config.get('contact_metric_ray_step'):
+                        assert all(len(r['contact_metric_ray_scales'])==2 and all(len(step)==4 for step in r['contact_metric_ray_scales']) for r in cases)
         stat=(ROOT/row['path']).stat()
         row.update(loader=loader,admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
         additional.append(row);proofs[str(proof_path.relative_to(ROOT))]=digest(proof_path)
@@ -102,6 +114,7 @@ def main():
                     scenes=rows,current_course_official_demos=demos,current_course_demo_count=len(demos),
                     current_course_dataset_count=len(rows),inherited_selected_official_demos=evidence['trained_official_demo_count'],
                     old32_demo_coverage_inherited=0,
+                    effective_model_config=expected_config,model_configuration_overrides=runtime_overrides,
                     deferred_previous_dataset_ids=sorted(set(manifest['deferred_previous_dataset_ids'])-set(pairs)),
                     selected_parent={'checkpoint':str(trial.relative_to(ROOT)),'checkpoint_sha256':digest(trial),
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),

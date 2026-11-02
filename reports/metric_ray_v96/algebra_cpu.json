@@ -1,0 +1,133 @@
+{
+  "status": "METRIC_RAY_DENSE_QUADRATIC_AND_FROZEN_BACKWARD_PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "dtype": "torch.float32",
+      "dense_form_and_mask_exact": true,
+      "independent_components_exact": true,
+      "frozen_coefficient_backward_exact": true,
+      "zero_residual_fixed_point_exact": true,
+      "non_descent_negative_curvature_nonfinite_and_bad_shape_rejected": true,
+      "scales": [
+        {
+          "owners": 2,
+          "linear_descent": [
+            2.31298828125
+          ],
+          "metric_curvature": [
+            9.251953125
+          ],
+          "scale": [
+            0.25
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            31.8125
+          ],
+          "metric_curvature": [
+            7.953125
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "dtype": "torch.float64",
+      "dense_form_and_mask_exact": true,
+      "independent_components_exact": true,
+      "frozen_coefficient_backward_exact": true,
+      "zero_residual_fixed_point_exact": true,
+      "non_descent_negative_curvature_nonfinite_and_bad_shape_rejected": true,
+      "scales": [
+        {
+          "owners": 2,
+          "linear_descent": [
+            2.31298828125
+          ],
+          "metric_curvature": [
+            9.251953125
+          ],
+          "scale": [
+            0.25
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            31.8125
+          ],
+          "metric_curvature": [
+            7.953125
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ]
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "gpu_resource_budget": {
+    "enabled": false,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 0,
+    "process_observations": 0,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+  },
+  "source_sha256": {
+    "src/wp_vbd/metric_ray_step.py": "d7e179fb72c2de965fc8cc766fa576c95f698f6e8b3b0d3fddd1a451c2e96d96",
+    "scripts/verify_metric_ray_step.py": "824a8d9bc21cb746a89b8712af2e811a346ba9b3d469804a6011fb69c2a2e211"
+  },
+  "scope": "Small independent physical quadratic, six-slot masks, component isolation, frozen decision gradients and invalid forms. This does not certify the nonlinear metric model, original demos or selected training."
+}

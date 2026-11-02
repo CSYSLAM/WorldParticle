@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--retain-self-iterate',action='store_true')
     parser.add_argument('--self-geometric-step',action='store_true')
     parser.add_argument('--compact-neural-relations',action='store_true')
+    parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
     parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
@@ -72,10 +73,12 @@ def main():
     newton.solvers.SolverVBD.step = forbidden
     checkpoint = args.checkpoint
     stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
-    config={**(stored['config']['model'] if 'config' in stored else stored['model_config']),'particle_self_contact_v58':True}
+    base_config=stored['config']['model'] if 'config' in stored else stored['model_config']
+    config={**base_config,'particle_self_contact_v58':True}
     if args.retain_self_iterate:config['self_retain_accepted_primal_iterate']=True
     if args.self_geometric_step:config['self_geometric_step_cap']=True
     if args.compact_neural_relations:config['compact_neural_relations']=True
+    if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
     model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
     if args.train_shared_backbone:
@@ -86,7 +89,7 @@ def main():
     optimizer=None
     optimizer_updates=0
     if args.profile_optimizer_step or args.resident_adam:
-        optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,foreach=False)
+        optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,weight_decay=0.,foreach=False)
         # Include resident Adam moments during forward/backward, as in an
         # established training run. Zero initialization changes no weights.
         for group in optimizer.param_groups:
@@ -106,6 +109,7 @@ def main():
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
+        ray_scales=[]
         for offset in range(args.horizon):
             step = physical_index+offset
             set_controls(scene, states, step)
@@ -121,8 +125,9 @@ def main():
                          'demo':scene.metadata['official_demo'],'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
                          'data_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
                          'host_self_trajectories':args.host_self_trajectories,
+                         'effective_model_config':config,
                          'failed_window_index':index,'failed_physical_index':index+offset,'completed_cases':results,
-                         'prediction_diagnostics':{k:diagnostic[k] for k in ('finite','geometric_step_domain_valid','geometric_step_caps') if k in diagnostic},
+                         'prediction_diagnostics':{k:diagnostic[k] for k in ('finite','geometric_step_domain_valid','geometric_step_caps','contact_metric_ray_scales') if k in diagnostic},
                          'iterations':[{**{k:v for k,v in row.items() if k!='selected'},
                                         'rejected_mobile':sum(not value and bool(scene.movable[i]) for i,value in enumerate(row['selected'][0]))}
                                        for row in diagnostic['iterations']],
@@ -135,6 +140,7 @@ def main():
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
             for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
+            ray_scales.append(diagnostic.get('contact_metric_ray_scales',[]))
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
@@ -175,6 +181,7 @@ def main():
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
                         'active_soft_cloth_self_rows':active_soft_cloth,
                         'minimum_geometric_proposal_scale':minimum_geometry_scale,
+                        'contact_metric_ray_scales':ray_scales,
                         'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': args.horizon==2,'all_requested_steps_accepted':True,'prediction_horizon':args.horizon,'maximum_prescribed_pin_motion_m':pin_motion,
                         'backbone_gradient_norms':backbone_gradients,
                         'seconds':time.perf_counter()-begin,'optimizer_step_executed':args.profile_optimizer_step,
@@ -189,6 +196,8 @@ def main():
         if args.device.startswith('cuda'):torch.cuda.empty_cache()
     result = {'status': 'PASS', 'device': args.device, 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
+              'effective_model_config':config,
+              'model_configuration_overrides':{k:config[k] for k in config if config[k]!=base_config.get(k)},
               'data_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'cases': results,
               'all_other_model_tensors_loaded_unchanged': optimizer_updates==0, 'fixed_dof_exact': True,
               'new_optimizer_updates': optimizer_updates, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,

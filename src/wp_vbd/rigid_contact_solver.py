@@ -111,7 +111,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention or self_retention
     progressed=torch.zeros_like(roots) if retain_accepted else None
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
-    iterations=[]
+    iterations=[];metric_ray_scales=[]
     for _ in range(model.config.get('unroll',4)):
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
         tangent=None if physics is None else physics.tangent(scene,current)
@@ -124,6 +124,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         relation=encode_relations(scene,current,start,context,contact,feedback)
         response_residual=residual.detach() if model.config.get('frozen_residual_backward') and torch.is_grad_enabled() else residual
         update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+        if model.config.get('contact_metric_ray_step',False):
+            from .metric_ray_step import scale_proposal
+            update,ray_valid,ray_detail=scale_proposal(scene,metric,response_residual,update)
+            ok=ok&ray_valid;metric_ray_scales.append(ray_detail)
         if tangent is not None:update=tangent.primal(update);coarse_r=tangent.primal(coarse_r)
         valid=valid&ok&(inverse.info==0).all(-1)&contact['valid'].all(-1)
         extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1)
@@ -183,6 +187,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
     diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    if metric_ray_scales:
+        diagnostic['contact_metric_ray_scales']=metric_ray_scales
     if hasattr(context.contacts,'source_kind'):
         particle_shape=context.contacts.source_kind==1
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())

@@ -49,6 +49,8 @@ def main():
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
+    parser.add_argument('--contact-metric-ray-step',action='store_true')
+    parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
@@ -71,10 +73,9 @@ def main():
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
+    from wp_vbd.gpu_budget import GpuBudget
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
-    if args.device.startswith('cuda'):
-        total=torch.cuda.get_device_properties(0).total_memory
-        torch.cuda.set_per_process_memory_fraction(min((args.gpu_memory_gib-2)*2**30/total,1.))
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
@@ -85,6 +86,8 @@ def main():
     config={**stored['model_config'],'constitutive_coarse_scope':'all','compact_neural_relations':True,
             'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True}
     if args.checkpoint_neural_encoder:config['neural_encoder_checkpointing']=True
+    if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
+    if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
@@ -136,7 +139,10 @@ def main():
         resumed_steps=recovered['step']
         assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
-        assert recovered['model_config']==config and recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
+        runtime_overrides=manifest.get('model_configuration_overrides',{})
+        assert all(k=='contact_metric_ray_step' and v is True for k,v in runtime_overrides.items())
+        assert config=={**recovered['model_config'],**runtime_overrides}
+        assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
         assert prior_manifest['newton_sha']==manifest['newton_sha']
         by_id={r['dataset_id']:r for r in rows}
@@ -155,7 +161,7 @@ def main():
                          'checkpoint_sha256':sha(args.extend_from),'report':str(args.extend_report),
                          'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
                          'valid_updates_recovered':resumed_steps,'model_and_optimizer_loaded_strictly':True,
-                         'allowed_config_changes':[],'unchanged_replay_datasets':len(prior_manifest['scenes']),
+                         'allowed_config_changes':sorted(runtime_overrides),'unchanged_replay_datasets':len(prior_manifest['scenes']),
                          'parent_completed_optimizer_calls':prior['completed_updates'],
                          'unselected_parent_calls_not_inherited':prior['completed_updates']-resumed_steps,
                          'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
@@ -256,9 +262,34 @@ def main():
                         values.append(float((1e4*dx.square()+100*dq.square()).mean()))
                     by_object.append({'object':obj,'old32':values[0],'new648':values[1],'within_cap':values[1]<=values[0]+.2*max(values[0],.1)})
                 metrics.append({'demo':key,'index':index,'objects':by_object})
+                if args.device.startswith('cuda'):metrics[-1]['observed_process_gpu_mib']=budget.observe(force=True)
                 print(json.dumps({'development':metrics[-1]}),flush=True)
                 del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
         model.train();return metrics
+    if args.development_only:
+        path=directory/'pretraining_development.json'
+        if path.exists():raise FileExistsError(path)
+        metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
+        result={'status':'EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' if caps else 'EFFECTIVE_RUNTIME_DEVELOPMENT_FAILED',
+                'device':args.device,'data_manifest_sha256':sha(args.manifest),'config':config,
+                'source_git_commit':report['source_git_commit'],'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256'],
+                'parent_checkpoint_sha256':resume_evidence['checkpoint_sha256'] if resume_evidence else None,
+                'parent_selected_step':resumed_steps,'metrics':metrics,'all_mobile_objects_within_existing_caps':caps,
+                'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
+                'resource_budget':report['resource_budget'],'seconds':time.perf_counter()-begin,
+                'gpu_resource_budget':budget.report(),
+                'scope':'All scheduled development demos on the effective migrated runtime and unchanged selected NN weights. This check adds no training coverage, full native quality, held-out material/topology or realtime certification.'}
+        write(path,result);print(json.dumps(result),flush=True)
+        if not caps:raise SystemExit(1)
+        return
+    if manifest.get('model_configuration_overrides'):
+        proof=json.loads((directory/'pretraining_development.json').read_text())
+        assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
+        assert proof['config']==config and proof['data_manifest_sha256']==sha(args.manifest)
+        assert proof['module_sha256']==report['module_sha256'] and proof['script_sha256']==report['script_sha256']
+        assert resume_evidence and proof['parent_checkpoint_sha256']==resume_evidence['checkpoint_sha256']
+        assert proof['new_optimizer_updates']==proof['new_training_admissions']==0
+        report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')
     persist()
     try:
         for update in range(resumed_steps+1,args.updates+1):
@@ -290,9 +321,7 @@ def main():
                     'relation_embedding_gradient_norm_after_clip':relation_gradient,'relation_embedding_rows_changed':relation_changed}
             if args.device.startswith('cuda'):
                 torch.cuda.synchronize();sample.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())
-                output=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory','--format=csv,noheader,nounits'],text=True)
-                used=[int(line.split(',')[1]) for line in output.splitlines() if int(line.split(',')[0])==os.getpid()]
-                sample['observed_process_gpu_mib']=max(used,default=0)
+                sample['observed_process_gpu_mib']=budget.observe(force=True)
             samples.append(sample);persist();print(json.dumps(sample),flush=True)
             if args.device.startswith('cuda') and sample['observed_process_gpu_mib']>args.gpu_memory_gib*1024:raise MemoryError('Shared-GPU process budget exceeded')
             del scene,states,current,objective,d,available,norms,chosen,relation_before;release()
