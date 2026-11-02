@@ -47,6 +47,7 @@ def main():
     parser.add_argument('--trim-host-allocator',action='store_true',help='Reclaim unused glibc pages at query/forward/backward boundaries; preserve all live tensors')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Keep exact encoder checkpoint inputs on CPU between forward and backward')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--duty-cycle',type=float,default=.25,help='CUDA compute-window duty cycle; idle after releasing each window graph')
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     if args.self_motion_budget is not None and (not math.isfinite(args.self_motion_budget) or args.self_motion_budget<=0):parser.error('Finite positive complete motion envelope required')
@@ -54,6 +55,7 @@ def main():
     if args.host_encoder_inputs and not args.train_shared_backbone:parser.error('Host encoder inputs require full-backbone training and encoder recomputation')
     if args.contact_family=='none' and not args.train_shared_backbone:parser.error('A material-only window requires explicit full-backbone diagnosis')
     if args.gpu_memory_gib<=2:parser.error('Keep device-library/native-geometry headroom')
+    if not 0<args.duty_cycle<=1:parser.error('Duty cycle must be in (0,1]')
     if args.compact_reference_constants and args.device.startswith('cuda') and not args.host_self_trajectories:parser.error('Constant reference sharing requires host trajectories')
     if args.report.exists():
         raise FileExistsError(args.report)
@@ -282,7 +284,12 @@ def main():
         # after backward. Match the production trainer's per-window release;
         # empty_cache alone cannot release still-referenced CUDA tensors.
         gc.collect()
-        if args.device.startswith('cuda'):torch.cuda.empty_cache()
+        if args.device.startswith('cuda'):
+            torch.cuda.empty_cache()
+            remaining=(time.perf_counter()-begin)*(1/args.duty_cycle-1)
+            phase('cuda_idle_begin',index=index,seconds=remaining)
+            while remaining>0:
+                duration=min(5.,remaining);time.sleep(duration);remaining-=duration
     result = {'status': 'PASS', 'device': args.device, 'demo': scene.metadata['official_demo'],
               'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
               'effective_model_config':config,
@@ -301,6 +308,7 @@ def main():
               'host_allocator_trim_observations':host_trims,
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),
               'gpu_resource_budget':budget.report(),
+              'gpu_compute_window_duty_cycle':args.duty_cycle if args.device.startswith('cuda') else None,
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
               'responsive_self_pairs_only':bool(scene.metadata.get('self_contact_responsive_pairs_only',False)),
               'self_contact_motion_budget_m':scene.metadata['self_contact_motion_budget'],

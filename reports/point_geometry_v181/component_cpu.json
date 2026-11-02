@@ -1,0 +1,168 @@
+{
+  "status": "PARTICLE_ENDPOINT_NO_GRAD_CHUNK_CPU_BITEXACT_PASS",
+  "cases": [
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 0,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 0,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 0,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 0,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 5,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 5,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 5,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 5,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 65549,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 65549,
+      "gradient_path_preserved_when_checked": false
+    },
+    {
+      "dtype": "torch.float32",
+      "batch": 2,
+      "rows": 65549,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 65549,
+      "gradient_path_preserved_when_checked": false
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 0,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 0,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 0,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 0,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 5,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 5,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 5,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 5,
+      "gradient_path_preserved_when_checked": true
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 65549,
+      "owner_slots": 1,
+      "padded_owners": false,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 65549,
+      "gradient_path_preserved_when_checked": false
+    },
+    {
+      "dtype": "torch.float64",
+      "batch": 2,
+      "rows": 65549,
+      "owner_slots": 4,
+      "padded_owners": true,
+      "point_values_bitexact_for_chunks": [
+        7,
+        65536
+      ],
+      "physical_rows_retained": 65549,
+      "gradient_path_preserved_when_checked": false
+    }
+  ],
+  "case_count": 12,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": "4b1b536d1311d27cd99a2dfdd82499719cb34505589bc735f917fa80e3aad2c4",
+  "script_sha256": "ac96073b658447d982340d8f1ba4c937812bb4c5a263974733ade49b02177261",
+  "scope": "Exact endpoint values for all physical rows, empty/uneven large batches,1/4 owners and padding, FP32/FP64. Gradient-enabled geometry is unchanged. Not full model, dense rollers, CUDA resources or training admission."
+}

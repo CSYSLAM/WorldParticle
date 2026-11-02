@@ -1,7 +1,6 @@
-"""Prototype sparse point ports for weighted face/edge contact.
+"""Sparse real-owner point ports for weighted surface and self contact.
 
-This algebra is not yet connected to collision detection or a solver route.
-It adds no independent virtual-particle DOF and makes no training admission.
+Endpoint interpolation introduces no independent virtual-particle DOF.
 """
 import torch
 
@@ -72,7 +71,9 @@ class PointPorts:
         if bool((state.q[:, self.body_mask].norm(dim=-1) < 1e-12).any()):
             raise ValueError('Degenerate body orientation')
 
-    def geometry(self, state, body_com, *, jacobian=True):
+    def geometry(self, state, body_com, *, jacobian=True, point_chunk_rows=65536):
+        if point_chunk_rows is not None and (type(point_chunk_rows) is not int or point_chunk_rows<=0):
+            raise ValueError('Positive point chunk size or explicit unchunked reference required')
         self._validate_state(state, body_com)
         batch = len(state.x); rows, slots = self.owners.shape
         weights = self.weights.to(state.x)
@@ -82,7 +83,17 @@ class PointPorts:
             # previous zero-gradient connection to q/COM (and hence Adam's
             # zero-vs-None behavior) without repeating rotations per port.
             zero=state.q[:,0,0]*0+body_com[0,0]*0
-            point=((state.x[:,self.ids][:,:,None]+zero[:,None,None,None,None])*weights[None,...,None]).sum(-2)
+            if not jacobian and not torch.is_grad_enabled() and point_chunk_rows is not None and rows>point_chunk_rows:
+                # Merit/path checks need endpoint values, not a full broadcast
+                # [batch,rows,2,slots,3] temporary. Preserve the exact original
+                # row arithmetic, evaluating every row into the final buffer.
+                # Gradient-enabled and Jacobian paths retain the old graph.
+                point=state.x.new_empty(batch,rows,2,3)
+                for first in range(0,rows,point_chunk_rows):
+                    last=min(first+point_chunk_rows,rows)
+                    point[:,first:last]=((state.x[:,self.ids[first:last]][:,:,None]+zero[:,None,None,None,None])*weights[None,first:last,...,None]).sum(-2)
+            else:
+                point=((state.x[:,self.ids][:,:,None]+zero[:,None,None,None,None])*weights[None,...,None]).sum(-2)
         else:
             q = so3.normalize(state.q[:, self.ids])[:, :, None].expand(-1, -1, 2, -1, -1)
             offset = self.local_points.to(state.x)[:, :, None] - body_com[self.ids][:, None]
