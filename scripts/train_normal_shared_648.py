@@ -47,6 +47,7 @@ def main():
     parser.add_argument('--extend-from',type=Path,help='Continue a completed selected648 course with the same model/Adam and additional qualified datasets')
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
+    parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
@@ -67,6 +68,7 @@ def main():
     from wp_vbd.self_contact_data import load_reference as load_self
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
+    from wp_vbd.training_window import transfer_window
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     if args.device.startswith('cuda'):
         total=torch.cuda.get_device_properties(0).total_memory
@@ -158,7 +160,7 @@ def main():
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
-            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
@@ -189,6 +191,7 @@ def main():
         assert sha(path)==expected,path
         loader=row['loader']
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
+                      load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         if loader=='self' and args.device=='cpu':
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
@@ -222,15 +225,17 @@ def main():
                 key=row.get('demo') or 'coupled_replay'
                 if key in seen:continue
                 seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
-                index=start_index(row,scene,states,True);outputs=[]
+                index=start_index(row,scene,states,True);physical_index=index;outputs=[]
+                if row['loader']=='mixed' and args.host_mixed_trajectories:
+                    states=transfer_window(states,index,2,args.device);physical_index=0
                 for network in (baseline,model):
-                    current=select(states,slice(index,index+1))
+                    current=select(states,slice(physical_index,physical_index+1))
                     for offset in range(2):
-                        current,d=advance(network,row,scene,states,current,index+offset)
+                        current,d=advance(network,row,scene,states,current,physical_index+offset)
                         if not bool(d['accepted'].all()):raise RuntimeError(f'Development prediction rejected {key} {index+offset}')
                     outputs.append(current)
                 from wp_vbd import math3d as so3
-                target=select(states,slice(index+2,index+3));by_object=[]
+                target=select(states,slice(physical_index+2,physical_index+3));by_object=[]
                 for obj in torch.unique(scene.object_id[scene.movable]).tolist():
                     mask=(scene.object_id==obj)&scene.movable;values=[]
                     for current in outputs:
@@ -248,12 +253,15 @@ def main():
             work_begin=time.perf_counter();row=rows[(update-course_offset-1)%len(rows)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
-            model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(index,index+1));objective=current.x.new_zeros(())
+            physical_index=index
+            if row['loader']=='mixed' and args.host_mixed_trajectories:
+                states=transfer_window(states,index,2,args.device);physical_index=0
+            model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             diagnostic=[];scale=(1/120/scene.metadata['dt'])**4
             for offset in range(2):
-                current,d=advance(model,row,scene,states,current,index+offset)
+                current,d=advance(model,row,scene,states,current,physical_index+offset)
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training prediction rejected {label} {index+offset}')
-                objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))*scale/2
+                objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
                 diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_self_rows_by_kind','rod_rows_with_nonzero_wrench') if k in d})
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)

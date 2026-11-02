@@ -42,7 +42,7 @@ def restore_source(model, source):
     return roundoff
 
 
-def load_reference(path, wp, newton, device='cuda:0'):
+def load_reference(path, wp, newton, device='cuda:0', *, state_device=None):
     from .official import make_example
     with np.load(path, allow_pickle=False) as archive:
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
@@ -78,7 +78,7 @@ def load_reference(path, wp, newton, device='cuda:0'):
     scene.current_device_derived_roundoff=derived_roundoff
     scene.geometry_oracle = MixedCollisionOracle(example.model, scene, wp, newton)
     keys = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized', 'input_pin_x', 'input_force', 'input_torque')
-    states = {name: torch.as_tensor(values[name], device=device) for name in keys}
+    states = {name: torch.as_tensor(values[name], device=state_device or device) for name in keys}
     if any(not bool(torch.isfinite(value).all()) for value in states.values()): raise ValueError('Nonfinite mixed training view')
     return scene, states
 
