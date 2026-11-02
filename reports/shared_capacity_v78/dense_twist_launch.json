@@ -1,0 +1,19 @@
+{
+  "status": "FULL_BACKBONE_DENSE_WINDOW_RUNNING",
+  "source_commit": "f7143e7",
+  "source_worktree": ".local/validation_wide_self_v79",
+  "checkpoint": ".local/shared_capacity_v78/candidate648_probe.pt",
+  "checkpoint_sha256": "8619e8cdc29c4cc65bc3843bdbebf60c8f04aedc60d5cfc409e315d27b770171",
+  "physical_start": 3597,
+  "prediction_horizon": 1,
+  "shared_width": 648,
+  "full_backbone_trainable_parameters": 46882811,
+  "complete_self_capacity": 400000,
+  "compact_neural_relations": true,
+  "self_geometric_step": true,
+  "report": "reports/shared_capacity_v78/dense_twist_one_step_cpu.json",
+  "log": ".local/logs/wide_self_v79/dense_twist_one_step_cpu.log",
+  "session_at_launch": 45015,
+  "new_training_admissions": 0,
+  "scope": "Full original2500-particle late self-contact asset and full648-wide backbone backward in an immutable checkout. Launch alone proves no acceptance, gradient, quality or production training coverage."
+}

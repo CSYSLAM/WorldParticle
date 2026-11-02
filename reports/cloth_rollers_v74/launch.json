@@ -1,0 +1,16 @@
+{
+  "status": "COLLECTION_RUNNING",
+  "source_commit": "a80d071",
+  "source_worktree": ".local/validation_contact_devices_v74",
+  "device": "cuda:0",
+  "pid_at_launch": 33642,
+  "session_at_launch": 96365,
+  "frames_requested": 360,
+  "authored_physics_preserved": true,
+  "output": ".local/cloth_rollers_v74/original_reference_cuda",
+  "report": "reports/cloth_rollers_v74/source/cloth.example_cloth_rollers.json",
+  "log": ".local/logs/cloth_rollers_v74/source_cuda.log",
+  "prior_interrupted_cpu_prefix_retained": ".local/cloth_rollers_v71/original_reference_cpu",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

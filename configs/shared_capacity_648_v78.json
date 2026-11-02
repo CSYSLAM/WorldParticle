@@ -28,5 +28,13 @@
   "probe_optimizer_updates": 3,
   "report": "reports/shared_capacity_v78/learning_probe_cpu.json",
   "report_sha256": "fca311c0fe4d94eee13addf6f6e3515a487d91029cf14af3a40598225b2655fc",
-  "scope": "648 is the actual shared hidden width, not a concatenated input count. Three optimization steps are a gradient-route probe on one small mixed asset. This is not a trained replacement, official-demo admission, generalized accuracy or realtime claim."
+  "scope": "648 is the actual shared hidden width, not a concatenated input count. Three optimization steps are a gradient-route probe on one small mixed asset. This is not a trained replacement, official-demo admission, generalized accuracy or realtime claim.",
+  "neural_packing": {
+    "available": true,
+    "default": false,
+    "cpu_neural_equivalence": "reports/shared_capacity_v78/neural_packing_cpu.json",
+    "preserves_full_physical_and_geometric_candidate_rows": true,
+    "cuda_graph_capture": false,
+    "dense_official_full_backbone_check": "RUNNING"
+  }
 }
