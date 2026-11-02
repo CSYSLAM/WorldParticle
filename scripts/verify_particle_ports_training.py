@@ -29,9 +29,12 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v92/shared_step_000468.pt')
     parser.add_argument('--reference-commit',default='9da96a1')
     parser.add_argument('--reference-contact-step',action='store_true',help='Also compare the complete contact step against the same immutable source')
+    parser.add_argument('--compact-frozen-contact-metric',action='store_true')
+    parser.add_argument('--floating-point-tolerance',type=float,default=0.,help='Explicit state/loss absolute+relative and per-tensor gradient-relative roundoff bound; default exact')
     parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper'),default=['soft_cloth','gift','gripper'])
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
+    if not 0<=args.floating_point_tolerance<=1e-10:parser.error('Roundoff tolerance must lie in [0,1e-10]')
     if args.report.exists():raise FileExistsError(args.report)
     import torch
     import warp as wp
@@ -62,10 +65,12 @@ def main():
     def full_geometry(self,state,com,*,jacobian=True):
         point,j=old.PointPorts.geometry(self,state,com)
         return point,j if jacobian else None
+    def full_metric(self,jac,metric,*,compact=False):
+        return old.PointPorts.metric_term(self,jac,metric)
     @contextmanager
     def reference(enabled):
         PointPorts.geometry=full_geometry if enabled else current_geometry
-        PointPorts.metric_term=old.PointPorts.metric_term if enabled else current_metric
+        PointPorts.metric_term=full_metric if enabled else current_metric
         PointPorts.relative_jacobian=old.PointPorts.relative_jacobian if enabled else current_relative
         rigid_contact_solver.step=old_step.step if enabled and old_step is not None else current_step
         try:yield
@@ -74,7 +79,9 @@ def main():
             PointPorts.relative_jacobian=current_relative
             rigid_contact_solver.step=current_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
-    model=MixedSolver(stored['config']['model']).to(args.device).train();model.load_state_dict(stored['model']);del stored
+    config=dict(stored['config']['model'])
+    if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
+    model=MixedSolver(config).to(args.device).train();model.load_state_dict(stored['model']);del stored
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,weight_decay=0.,foreach=False)
     for group in optimizer.param_groups:
@@ -96,7 +103,7 @@ def main():
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']='kdtree'
             scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
-        saved={};observations=[];reference_output=None;reference_loss=None;reference_decisions=None
+        saved={};observations=[];reference_output=None;reference_loss=None;reference_decisions=None;state_difference=0.;loss_difference=0.
         for use_reference in (True,False):
             model.zero_grad(set_to_none=True);gc.collect()
             if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats()
@@ -115,8 +122,17 @@ def main():
                     **{'history__'+k:v.detach().cpu().clone() for k,v in current.history.items()}}
             if use_reference:reference_output=output;reference_loss=float(objective.detach());reference_decisions=decisions
             else:
-                assert output.keys()==reference_output.keys() and all(torch.equal(v,reference_output[k]) for k,v in output.items()),label
-                assert reference_loss==float(objective.detach()) and reference_decisions==decisions,label
+                assert output.keys()==reference_output.keys(),label
+                for key,value in output.items():
+                    old_value=reference_output[key]
+                    if value.is_floating_point() and value.numel():
+                        state_difference=max(state_difference,float((value-old_value).abs().max()))
+                        if args.floating_point_tolerance:assert torch.allclose(value,old_value,atol=args.floating_point_tolerance,rtol=args.floating_point_tolerance),(label,key,state_difference)
+                        else:assert torch.equal(value,old_value),(label,key,state_difference)
+                    else:assert torch.equal(value,old_value),(label,key)
+                loss_difference=abs(reference_loss-float(objective.detach()))
+                assert loss_difference<=args.floating_point_tolerance*(1+abs(reference_loss)),(label,loss_difference)
+                assert reference_decisions==decisions,label
             maximum=0.
             for name,p in model.named_parameters():
                 if not p.requires_grad:continue
@@ -125,18 +141,24 @@ def main():
                     old_grad=saved.pop(name);assert (old_grad is None)==(p.grad is None),name
                     if old_grad is not None:
                         g=p.grad.detach().cpu();assert bool(torch.isfinite(g).all())
-                        maximum=max(maximum,float((old_grad-g).abs().max()));assert torch.equal(old_grad,g),(label,name,maximum)
+                        difference=float((old_grad-g).abs().max());maximum=max(maximum,difference)
+                        bound=args.floating_point_tolerance*float(old_grad.abs().max())+(1e-25 if args.floating_point_tolerance else 0.)
+                        assert difference<=bound,(label,name,difference,bound)
             row={'mode':'full_rotation_reference' if use_reference else 'typed_particle_geometry','seconds':time.perf_counter()-begin,'candidate_rows':contacts}
             if args.device.startswith('cuda'):
                 row.update(observed_process_gpu_mib=budget.observe(force=True),peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),peak_torch_reserved_bytes=torch.cuda.max_memory_reserved())
             observations.append(row);del current,objective,d,output;gc.collect()
         assert not saved
         case={'case':label,'dataset_sha256':sha,'index':index,'horizon':2,'loss_scaled':reference_loss,
-              'all_states_history_decisions_and_shared_gradients_exact':True,'maximum_gradient_difference':maximum,'observations':observations}
+              'all_states_history_decisions_and_shared_gradients_exact':state_difference==loss_difference==maximum==0.,
+              'all_compared_values_within_declared_roundoff_tolerance':True,'floating_point_tolerance':args.floating_point_tolerance,
+              'maximum_state_absolute_difference':state_difference,'absolute_loss_difference':loss_difference,
+              'acceptance_decisions_identical':True,'maximum_gradient_difference':maximum,'observations':observations}
         cases.append(case);print(json.dumps(case),flush=True)
         del scene,states;model.zero_grad(set_to_none=True);gc.collect()
         if args.device.startswith('cuda'):torch.cuda.empty_cache()
-    result={'status':'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT','device':args.device,'checkpoint_sha256':digest(args.checkpoint),
+    result={'status':'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT' if all(c['all_states_history_decisions_and_shared_gradients_exact'] for c in cases) else 'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_ROUNDOFF_EQUIVALENCE','device':args.device,'checkpoint_sha256':digest(args.checkpoint),
+            'effective_model_config':config,'compact_frozen_contact_metric':args.compact_frozen_contact_metric,
             'reference_commit':args.reference_commit,'reference_geometry_sha256':hashlib.sha256(raw.encode()).hexdigest(),
             'complete_contact_step_compared':args.reference_contact_step,
             'reference_contact_step_sha256':None if step_source is None else hashlib.sha256(step_source.encode()).hexdigest(),

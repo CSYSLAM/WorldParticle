@@ -101,7 +101,7 @@ def rows(snapshot,state,body_com,context):
     nn=normal[:,:,None]*normal[:,None,:]
     projector=torch.eye(3,device=distance.device,dtype=distance.dtype)-nn
     metric=(hessian+damping/context.dt)[...,None,None]*nn+friction_weight[...,None,None]*projector
-    term=snapshot.ports.metric_term(jacobian.detach(),metric.detach())
+    term=snapshot.ports.metric_term(jacobian.detach(),metric.detach(),compact=getattr(context,'compact_frozen_contact_metric',False))
     active=physical_active&((context.stiffness+context.damping)>0)
     return {'point':point,'jacobian':jacobian,'distance':distance,'raw_depth':snapshot.margin-distance,
             'force':force,'residual':residual,'metric_term':term,'normal_load':load,'damping_active':damping,

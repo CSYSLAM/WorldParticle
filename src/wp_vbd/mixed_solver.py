@@ -186,6 +186,10 @@ class MixedSolver(nn.Module):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        compact=bool(self.config.get('compact_frozen_contact_metric',False))
+        if bool(getattr(scene,'compact_frozen_contact_metric',False))!=compact:
+            if hasattr(scene,'_protected_topology'):delattr(scene,'_protected_topology')
+        scene.compact_frozen_contact_metric=compact
         prestress=bool(self.config.get('elastic_prestress_metric',False))
         for target in (scene,getattr(scene,'elastic_scene',None),getattr(scene,'objective_scene',None)):
             if target is None:continue

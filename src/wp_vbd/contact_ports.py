@@ -92,7 +92,7 @@ class PointPorts:
         rotation = torch.zeros_like(translation) if particle_only else -skew(lever) * weights[None, ..., None, None]
         return point, torch.cat((translation, rotation), -1)
 
-    def relative_jacobian(self, jacobian):
+    def relative_jacobian(self, jacobian, *, rows=None):
         relative = jacobian[:, :, 1] - jacobian[:, :, 0]
         # Native nondegenerate contact features normally have distinct real
         # owners. Their padded columns are already exactly zero. Avoid a
@@ -100,8 +100,9 @@ class PointPorts:
         if not self.has_repeated_owners:return relative
         # Coalesce repeated physical owners before diagonal compliance or
         # metric construction. Opposite endpoint weights can cancel exactly.
-        same = (self.owners[:, :, None] == self.owners[:, None, :]) & (self.owners[:, :, None] >= 0)
-        first = ~torch.tril(same, diagonal=-1).any(-1) & (self.owners >= 0)
+        owners=self.owners if rows is None else self.owners[rows]
+        same = (owners[:, :, None] == owners[:, None, :]) & (owners[:, :, None] >= 0)
+        first = ~torch.tril(same, diagonal=-1).any(-1) & (owners >= 0)
         combined = torch.einsum('rst,brtci->brsci', same.to(relative.dtype), relative)
         return combined * first[None, :, :, None, None]
 
@@ -110,13 +111,24 @@ class PointPorts:
         result = pair.new_zeros(len(pair), self.node_count, 6)
         return result.index_add(1, self.ids.flatten(), pair.flatten(1, 2))
 
-    def metric_term(self, jacobian, port_metric):
+    def metric_term(self, jacobian, port_metric, *, compact=False):
         if port_metric.shape != (*jacobian.shape[:2], 3, 3) or not bool(torch.isfinite(port_metric).all()):
             raise ValueError('A finite 3x3 relative-point metric is required')
         scale = port_metric.abs().amax((-1, -2)).clamp_min(1.)
         if bool(((port_metric-port_metric.transpose(-1, -2)).abs().amax((-1, -2)) > 1e-12*scale).any()):
             raise ValueError('Point metric must be symmetric')
         symmetric=(port_metric+port_metric.transpose(-1, -2))/2
+        selected=None;topology_key=None;ids=self.ids
+        if compact:
+            if port_metric.requires_grad:raise ValueError('Compaction requires a frozen contact metric')
+            selected=torch.where((symmetric!=0).any((-1,-2)).any(0))[0]
+            cache=getattr(self,'_metric_selection_cache',None)
+            if cache is None or not torch.equal(cache[0],selected):
+                cache=(selected.detach().clone(),object(),self.ids[selected])
+                self._metric_selection_cache=cache
+            selected,topology_key,ids=cache
+            symmetric=symmetric[:,selected];scale=scale[:,selected]
+            jacobian=jacobian[:,selected]
         if port_metric.requires_grad:
             eigen,frame=so3.eigh_zero_safe(symmetric)
         else:
@@ -129,12 +141,12 @@ class PointPorts:
             if len(active):
                 values,vectors=so3.eigh_zero_safe(flat[active])
                 eigen=eigen.index_copy(0,active,values);frame=frame.index_copy(0,active,vectors)
-            eigen=eigen.reshape(*port_metric.shape[:-2],3);frame=frame.reshape(port_metric.shape)
+            eigen=eigen.reshape(*symmetric.shape[:-2],3);frame=frame.reshape(symmetric.shape)
         if bool((eigen < -1e-12*scale[..., None]).any()):
             raise ValueError('Point metric must be positive semidefinite')
-        relative = self.relative_jacobian(jacobian)
+        relative = self.relative_jacobian(jacobian,rows=selected)
         rows = torch.einsum('brac,brsai->brcsi', frame, relative)
-        return MetricTerm(self.ids, rows, eigen.clamp_min(0))
+        return MetricTerm(ids, rows, eigen.clamp_min(0),topology_key)
 
     def normal_compliance(self, jacobian, normal, inverse_blocks):
         row = torch.einsum('brc,brsci->brsi', normal, self.relative_jacobian(jacobian))

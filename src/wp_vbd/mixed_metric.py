@@ -20,6 +20,7 @@ class MetricTerm:
     ids: torch.Tensor
     jacobian: torch.Tensor
     weight: torch.Tensor
+    topology_key: object = None
 
 
 def metric_topology(scene):

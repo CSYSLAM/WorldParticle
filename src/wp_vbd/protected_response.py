@@ -41,7 +41,8 @@ def topology(scene, metric, blocks):
     """Freeze index maps during eager warmup; never copy CUDA data in capture."""
     terms = metric_terms(scene, metric)
     signature = (tuple((tuple(p.ids.shape), z.shape[-1]) for p, z, *_ in blocks),
-                 tuple(tuple(t.ids.shape) for t in terms))
+                 tuple(tuple(t.ids.shape) for t in terms),
+                 tuple(getattr(t,'topology_key',None) for t in terms))
     cache = getattr(scene, '_protected_topology', None)
     if cache is not None and cache[0] == signature:
         return cache[1]
