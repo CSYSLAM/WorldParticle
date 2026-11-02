@@ -1,7 +1,7 @@
 # 648维共享模型的当前测试入口
 
 当前用户要求只训练纯VBD demo：固定清单中42项为目标，外部动力学耦合9项
-排除。冻结选中584次权重实际训练35/42项，余7项；完整轨迹效果、材料泛化和实时速度
+排除。最新冻结选中644次权重实际训练36/42项，余6项；完整轨迹效果、材料泛化和实时速度
 仍需逐项验证。配置及课程核对在`configs/pure_vbd_demo_scope.json`和
 `reports/pure_vbd_scope_v103/`。同一模型内多类型对象相互作用及自接触继续实现。
 
@@ -11,6 +11,13 @@ v129的37项/1535对象更新前检查已经全部通过，并已从584次模型
 预算12GiB、25%占空比，实际状态见`reports/shared_normal_648_v129/training.json`。
 固定启动证据在该目录`training_launch_verified.json`。自己的GPU训练运行时
 不要再并发启动本项目的GPU推理/渲染检查。
+
+第644次新开发筛选现已通过全部原上限，分数0.99009717，正式选中覆盖36/42。
+冻结推理权重为`checkpoints/shared_normal_648_v129/shared_step_000644.pt`，
+精确覆盖见该目录`training_coverage_step644.json`。这不是完整轨迹/实时验收，
+交互默认仍保留已做过独立行为对照的252次。训练继续使用不可变d9be18e工作区。
+主工作区另实现cable的latest/sticky接受历史，两项完整数据及644次权重的CPU
+全主干反传已通过，尚未加入训练；详见`rod_matched_history.md`。
 
 扑克首帧已验证可以用GPU：同一525次权重、20子步，CPU1340.98s、
 CUDA124.91s；实验性`--compact-frozen-contact-metric`为104.93s。

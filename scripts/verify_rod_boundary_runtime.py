@@ -92,6 +92,11 @@ def main():
                 for name, value in snapshot(output).items():
                     getattr(restart_native, name).assign(value)
                 restart_history = {key: value.clone() for key, value in first.history.items()}
+                if args.matching_mode!='disabled':
+                    from wp_vbd.rigid_contact_memory import compact
+                    start=first.read(output)
+                    packed=compact(first.scene,start)
+                    restart_history.update(packed.history)
         second = runtime(restart_native)
         second.history = restart_history
         second.steps = 2

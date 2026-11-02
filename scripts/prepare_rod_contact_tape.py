@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--expected-frames', type=int, default=360)
     parser.add_argument('--fresh-rod-inputs',action='store_true')
     parser.add_argument('--dahl-history',action='store_true')
+    parser.add_argument('--matched-contact-history',action='store_true')
     parser.add_argument('--bundle-release-events',action='store_true'); args = parser.parse_args()
     if args.bundle_release_events and not (args.fresh_rod_inputs and args.dahl_history):
         parser.error('Bundle release requires explicit fresh inputs and Dahl memory')
@@ -38,13 +39,19 @@ def main():
     manifest_path = args.tape/'manifest.json'; manifest = json.loads(manifest_path.read_text())
     assert manifest['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and manifest['vbd_instances'] == 1
     assert manifest['source_sha'] == '25298aea1691e060c86f95e8d2b773c898c006d3'
-    if args.fresh_rod_inputs:
+    if args.fresh_rod_inputs and not args.matched_contact_history:
         assert manifest['collision_refresh_policy']=='every_physical_substep'
         assert manifest['collision_policy_override']['physical_material_asset_control_preserved']
     example, solvers, _ = make_example(manifest['id'], reference=False, preserve_defaults=True)
     configuration = solvers[0][1]; assert configuration == manifest['solvers'][0]['configuration']
     model = example.model; n = model.body_count; dt = example.sim_dt
-    scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu')
+    contact_policy=None
+    if args.matched_contact_history:
+        from wp_vbd.rigid_contact_memory import authored_policy
+        assert manifest.get('authored_final_check')=='PASS' and configuration['rigid_contact_history']
+        assert manifest['collision_refresh_policy']=='authored' and not manifest.get('collision_policy_override')
+        contact_policy=authored_policy(example)
+    scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu',contact_policy=contact_policy)
     fixed = np.flatnonzero(~scene.movable[:-1].numpy())
     mobile = np.flatnonzero(scene.movable[:-1].numpy())
     fixed_pose = model.body_q.numpy()[fixed].copy()
@@ -65,6 +72,17 @@ def main():
         assert np.array_equal(fixed,removal.ids.numpy())
         expected_removal=removal.expected.numpy();removal_masks=[];command_times=[]
     ids = scene.rod.source_joint_ids.numpy()
+    if args.matched_contact_history:
+        from wp_vbd.rigid_contact_memory import initial_history
+        from wp_vbd.rod_reference_memory import accepted_cache
+        storage_capacity=max(1,max(int(fields['matching_after__pipeline0___prev_count'][0]) for fields,_ in read_tape(args.tape)))
+        initial=scene.initial_state(model,wp)
+        contact_history=[{name:value[0].numpy() for name,value in initial_history(scene,initial,capacity=storage_capacity).items()}]
+        previous_numeric=None;previous_generation=None
+        # The raw trace predates serialization of this public set wrapper.
+        # Bind it to the pinned authored constructor and identical source args;
+        # do not claim byte equality to a field absent from the original tape.
+        source['shape_collision_filter_pairs']=model.shape_collision_filter_pairs.pairs_array().copy()
     def convert(pose, velocity):
         q = pose[:, 3:].astype(np.float64); q /= np.linalg.norm(q, axis=-1, keepdims=True)
         com = scene.body_com[:-1].numpy()
@@ -78,6 +96,16 @@ def main():
     for data, timing in read_tape(args.tape):
         assert timing['sequence'] == calls and timing['solver_slot'] == 0 and timing['dt'] == dt
         assert bool(data['aux_before___update_rigid_history']), 'Retained collision history is a separate contract'
+        if args.matched_contact_history:
+            names=('_prev_contact_lambda','_prev_contact_normal','_prev_contact_frame')
+            if previous_numeric is not None:
+                assert all(np.array_equal(previous_numeric[name],data['aux_before__'+name]) for name in names)
+            else:assert not data['aux_before___prev_contact_lambda'].any(),'Initial source numeric history must be cold'
+            generation=int(data['contacts_before__contact_generation'][0])
+            if previous_generation is not None:assert generation==previous_generation+1,'One fresh authored query per physical call required'
+            previous_generation=generation
+            contact_history.append(accepted_cache(scene,initial,data,storage_capacity))
+            previous_numeric={name:data['aux_after__'+name] for name in names}
         incoming = (data['input__body_q'],data['input__body_qd']); output = (data['output__body_q'],data['output__body_qd'])
         assert all(np.isfinite(value).all() for value in (*incoming,*output))
         if args.fresh_rod_inputs:
@@ -151,6 +179,9 @@ def main():
                   history__rod_previous_x=values['x'].copy(),history__rod_previous_q=values['q'].copy(),
                   history__rod_initialized=np.arange(calls+1)>0,input_force=np.asarray(forces),input_torque=np.asarray(torques),
                   source_rigid_contact_candidate_count=np.asarray(candidates,np.int64))
+    if args.matched_contact_history:
+        assert len(contact_history)==calls+1
+        values.update({'history__'+name:np.stack([row[name] for row in contact_history]) for name in contact_history[0]})
     if args.fresh_rod_inputs:
         values.update(input_pin_x=np.asarray(pin_x),input_pin_q=np.asarray(pin_q))
         from wp_vbd.rod_contact_system import path_feasible
@@ -180,6 +211,11 @@ def main():
               'teacher_target':'Source material, asset, control and iteration budget; explicit collision-cadence override is recorded separately. No converged-teacher or private-pose-history equivalence claim.'}
     if args.fresh_rod_inputs:
         metadata['history_provenance']+=' Fixed pose commands are recorded inputs before each source solve; history retains the prior accepted poses including the initial pose before the first command. Prescribed velocities are reconstructed causally from accepted pose differences.'
+    if args.matched_contact_history:
+        metadata.update(matched_contact_training_schema='accepted_matcher_cache_v133',contact_history_storage_capacity=storage_capacity,
+                        authored_contact_cadence_verified='one_fresh_query_per_physical_call',
+                        contact_filter_provenance='Pinned original constructor and source args; the raw tape did not serialize the public filter-set wrapper.')
+        metadata['history_provenance']+=' Contact cache and multiplier at input t are from accepted source call t-1. Query geometry cache is post-collision/pre-dynamics; only accepted physical calls commit it. All accepted rows are stored, unused capacity suffix removed; no matching labels from the future target.'
     if args.dahl_history:
         metadata['history_provenance']=metadata['history_provenance'].replace('zero-Dahl kappa/increment derived causally from accepted current/past poses','Dahl kappa/increment/stress replayed with this model\'s begin/commit laws from accepted current/past poses, once per physical step')
     if args.bundle_release_events:
@@ -200,6 +236,8 @@ def main():
             'source_contact_candidates_not_loads':sum(candidates),'causal_history_provenance':metadata['history_provenance'],
             'Dahl_history_active':args.dahl_history,'maximum_causal_Dahl_stress':float(np.abs(stress).max()),
             'geometry_removal_events':metadata.get('geometry_removal_events',[]),
+            'matched_contact_training_schema':metadata.get('matched_contact_training_schema'),
+            'contact_history_storage_capacity':metadata.get('contact_history_storage_capacity'),
             'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             'scope':'Complete authored reference qualification with explicit causal memory and boundary inputs. Any collision-cadence or geometry-removal policy is recorded. Actual queried losses, selected optimization and native model tasks are independent gates.'}

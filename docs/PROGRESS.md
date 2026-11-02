@@ -1,14 +1,18 @@
 # 研究进度
 
 当前用户范围已改为“只训练全部纯VBD demo”，外部动力学耦合例子排除。
-固定51项历史清单中，42项属于当前纯VBD目标，冻结选中584次实际覆盖35/42，余7项。
-v129在37项/1535物体更新前检查全部通过后，已执行扑克第585次正梯度且真实
-改变参数的GPU更新；当前训练过程实际覆盖36/42，正式选中仍35/42。
+固定51项历史清单中，42项属于当前纯VBD目标，最新冻结选中644次实际覆盖36/42，余6项。
+v129第644次通过37项/1535物体的全部原开发上限，分数0.99009717；已冻结并
+核对644条优化调用、639条正梯度且真实改变参数的样本。权重
+`checkpoints/shared_normal_648_v129/shared_step_000644.pt`，SHA256
+`3852919f06530674a5b09896eb1e789ca8218ac71d81084c2647c25fa42b4d26`。
+精确选中覆盖及纯范围审计在`reports/shared_normal_648_v129/training_coverage_step644.json`
+和`pure_course_selected_step644.json`；完整质量/实时验收仍未完成。
 57份/33项、58份/34项及59份/35项课程均已独立核对，未包含外部求解器耦合；训练入口在
 CUDA初始化前拒绝9项外部例子及未知/匿名绕过项。配置及审计在
 `configs/pure_vbd_demo_scope.json`、`reports/pure_vbd_scope_v103/`。
-剩余：cross_slide_table/pile/plectoneme/twist_buckling四项cable，poker_cards/
-rollers两项布料，以及RJ45。多类型对象在同一模型内相互作用
+剩余：cross_slide_table/pile/plectoneme/twist_buckling四项cable，rollers布料，
+以及RJ45。多类型对象在同一模型内相互作用
 及自接触仍需完成；不再推进MuJoCo/XPBD/MPM/Featherstone外部求解器交换。
 外部耦合新原型已保存到本地分支`research/parked-external-coupling-v102`
 （a150337），并从当前研究工作区移开，未加入训练。
@@ -72,6 +76,14 @@ v132还完成原版plectoneme的13秒/780帧/6240调用和twist_buckling的10.5�
 均处于现有rod材料图的端点适用域。参考数据尚需匹配接触历史转换与资格检查，
 未增加训练覆盖，也不证明新模型的完整轨迹效果。源结果与完整运动审计在
 `reports/rod_boundary_v132/`。
+
+v133/v134已补latest/sticky的接受接触缓存和切向数值历史，保留原匹配参数，
+无完整VBD推理。局部源kernel对照、实际648维承载原生四步/2+2重启、拒绝及
+拒绝后重试均通过；有效缓存前缀存储保留全部实际行，恢复到完整查询容量。
+两项双端cable的完整参考已完成因果转换，同644次网络在各三个CPU窗口通过
+46,882,811参数主干两步反传；plectoneme确有承载自接触，buckling源轨迹无
+实际刚体接触但rod关系承载。仍未计为已训练，待GPU及后续课程检查。详见
+`docs/rod_matched_history.md`及`reports/rod_matched_v134/`。
 
 584次已在固定b004910工作区独立完成自由刚体360帧/6秒，原翻转/质心终态
 PASS，无VBD/教师输入。相同h和资产的原VBD独立对照中，首次翻转均1.6167s；

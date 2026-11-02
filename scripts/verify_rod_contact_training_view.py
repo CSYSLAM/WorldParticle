@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--fresh-rod-inputs',action='store_true')
     parser.add_argument('--bundle-release-events',action='store_true')
     parser.add_argument('--dahl-history-features',action='store_true')
+    parser.add_argument('--full-backbone',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -43,7 +44,8 @@ def main():
     if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True
     if args.dahl_history_features:configuration['rod_dahl_history_features']=True
     model=MixedSolver(configuration).to(args.device).eval();model.load_state_dict(stored['model'])
-    for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.coarse_response.'))
+    if args.full_backbone:model.train()
+    for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.' if args.full_backbone else 'protected_response.coarse_response.'))
     results=[];failure=None
     try:
         for index in args.indices:
@@ -54,19 +56,32 @@ def main():
                 history_stress.append(float(current.history['rod_stress'].detach().abs().max()))
                 events.append(int(states['input_geometry_removal_mask'][index+offset].sum()) if 'input_geometry_removal_mask' in states else 0)
                 query(scene,current,wp)
+                if scene.metadata.get('cross_step_contact_history'):
+                    events[-1]=int((scene.candidates.match_index>=0).sum())
                 current,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index+offset,index+offset+1)))
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(index+offset+1,index+offset+2)))/2
                 rows.append({key:diagnostic[key] for key in ('active_rigid_contact_rows','rod_rows_with_nonzero_wrench')})
-            objective.backward();gradient=torch.cat([value.grad.flatten() for value in model.parameters() if value.requires_grad and value.grad is not None]).double()
-            finite=bool(torch.isfinite(gradient).all())
-            results.append({'index':index,'two_step_loss':float(objective.detach()),'shared_head_gradient_norm':float(gradient.norm()) if finite else None,
-                            'nonfinite_gradient_entries':int((~torch.isfinite(gradient)).sum()),'actual_evaluated_rows':rows,
-                            'causal_input_Dahl_stress_max':history_stress,'explicit_geometry_removals':events})
+            objective.backward();available=[value.grad for value in model.parameters() if value.requires_grad and value.grad is not None]
+            norm=torch.stack([gradient.double().square().sum() for gradient in available]).sum().sqrt()
+            nonfinite=sum(int((~torch.isfinite(gradient)).sum()) for gradient in available);finite=nonfinite==0
+            results.append({'index':index,'two_step_loss':float(objective.detach()),'shared_head_gradient_norm':float(norm) if finite else None,
+                            'nonfinite_gradient_entries':nonfinite,'actual_evaluated_rows':rows,
+                            'causal_input_Dahl_stress_max':history_stress,
+                            ('matched_rigid_contact_rows' if scene.metadata.get('cross_step_contact_history') else 'explicit_geometry_removals'):events})
+            if args.full_backbone:
+                results[-1]['backbone_gradient_norms']={prefix:sum(float(value.grad.double().norm()) for name,value in model.named_parameters()
+                    if name.startswith('protected_response.'+prefix) and value.grad is not None)
+                    for prefix in ('hierarchy.encoder','hierarchy.decoder','hierarchy.material')}
             print(json.dumps(results[-1]),flush=True)
-            if not finite or float(gradient.norm())<=0:raise RuntimeError('Finite nonzero shared-head gradient required')
+            if not finite or float(norm)<=0:raise RuntimeError('Finite nonzero shared gradient required')
+            if args.full_backbone and not all(value>0 for value in results[-1]['backbone_gradient_norms'].values()):
+                raise RuntimeError('Nonzero shared encoder/decoder/material gradients required')
     except Exception as error:failure=repr(error)
     report={'status':'PASS' if failure is None else 'FAIL','failure':failure,'device':args.device,'results':results,
+            'full_backbone':args.full_backbone,'effective_trainable_parameters':sum(value.numel() for value in model.parameters() if value.requires_grad),
+            'effective_model_config':configuration,'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
+            'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
             'runtime_model_config_overrides':{**({'rod_contact_force_ports':True} if args.force_shaped_material_ports else {}),
                                              **({'rod_prescribed_fresh_inputs':True} if args.fresh_rod_inputs else {})},
             'explicit_geometry_removal_contract':args.bundle_release_events,'Dahl_history_features':args.dahl_history_features,

@@ -46,9 +46,9 @@ def cache_fields(scene):
     return {**BASE_CACHE, **(STICKY_CACHE if scene.metadata['contact_matching_policy']['mode'] == 'sticky' else {})}
 
 
-def initial_history(scene, state):
-    count = scene.metadata['contact_history_capacity']
-    if type(count) is not int or count < 1 or len(state.x) != 1:
+def initial_history(scene, state, *, capacity=None):
+    count = scene.metadata['contact_history_capacity'] if capacity is None else capacity
+    if type(count) is not int or not 1<=count<=scene.metadata['contact_history_capacity'] or len(state.x) != 1:
         raise ValueError('Matched rigid history requires declared capacity and batch1')
     result = {'contact_match_keys': torch.full((1, count), torch.iinfo(torch.int64).max, device=scene.device, dtype=torch.int64),
               'contact_match_count': torch.zeros(1, 1, device=scene.device, dtype=torch.int32),
@@ -79,16 +79,18 @@ def reset(scene, state):
 
 
 def validate(scene, state):
-    expected = initial_history(scene, state)
     history = state.history
-    if not isinstance(history, dict) or not set(expected) <= set(history):
+    if not isinstance(history, dict) or not history_keys(scene) <= set(history):
         raise ValueError('Complete accepted matched-contact history required')
+    keys=history['contact_match_keys']
+    if keys.ndim!=2 or keys.shape[0]!=1:raise ValueError('One complete matched cache sequence required')
+    expected = initial_history(scene,state,capacity=keys.shape[1])
     for name, value in expected.items():
         incoming = history[name]
         if incoming.shape != value.shape or incoming.dtype != value.dtype or incoming.device != value.device or not bool(torch.isfinite(incoming).all()):
             raise ValueError('Invalid matched-contact history: '+name)
     count = int(history['contact_match_count'][0, 0])
-    capacity = scene.metadata['contact_history_capacity']
+    capacity = keys.shape[1]
     frame = history['contact_match_frame'][0]
     generation = int(history['contact_query_generation'][0, 0])
     if not 0 <= count <= capacity or int(frame[0]) not in (0, 1) or generation < 0:
@@ -100,6 +102,16 @@ def validate(scene, state):
         raise ValueError('Accepted contact cache keys must retain the sorted stream')
     if count and not bool(((history['contact_normal'][0, :count].square().sum(-1)-1).abs() < 1e-8).all()):
         raise ValueError('Accepted physical contact normals must be normalized')
+
+
+def compact(scene,state):
+    """Keep every accepted row, removing only the unused capacity suffix."""
+    validate(scene,state)
+    from .data import State
+    count=max(1,int(state.history['contact_match_count'][0,0]))
+    per_row=history_keys(scene)-{'contact_match_count','contact_match_frame','contact_query_generation'}
+    history={name:(value[:,:count].clone() if name in per_row else value) for name,value in state.history.items()}
+    return State(state.x,state.q,state.v,state.omega,history)
 
 
 def restore_query(oracle, state):
@@ -116,7 +128,12 @@ def restore_query(oracle, state):
             # identities are rebound explicitly when constructing a restart.
             if int(value[0]) == 1:
                 value[0] = matcher.buffer_id(oracle.contacts)
-        oracle.wp.to_torch(getattr(matcher, attribute)).copy_(value)
+        destination=oracle.wp.to_torch(getattr(matcher, attribute))
+        if destination.shape!=value.shape:
+            if name in ('count','frame'):raise ValueError('Invalid contact cache scalar shape')
+            destination.fill_(torch.iinfo(torch.int64).max if name=='keys' else 0)
+            destination[:len(value)].copy_(value)
+        else:destination.copy_(value)
     matcher._prev_claim.fill_(0x7FFFFFFFFFFFFFFF)
     matcher._reset_world_mask.zero_()
     oracle.wp.to_torch(oracle.contacts.contact_generation).copy_(state.history['contact_query_generation'][0])
@@ -173,7 +190,7 @@ def tangent_warm_start(scene, state, contacts, rho_n):
 
 def commit(scene, context, output):
     contacts = context.contacts
-    capacity = scene.metadata['contact_history_capacity']
+    capacity = max(1,contacts.source_count)
     if contacts.generation != int(context.contact_cache['contact_query_generation'][0, 0]):
         raise ValueError('Contact proposal/cache generation differs at commit')
     _, _, _, _, depth = contacts.geometry(scene, output)
@@ -181,7 +198,8 @@ def commit(scene, context, output):
     effective = torch.where(depth < 0, depth, depth-alpha*context.depth0)
     normal_load = contacts.material[None]*effective.clamp_min(0)
     dual = context.dual_t+normal_load[..., None]*contacts.normal
-    result = dict(context.contact_cache)
+    result={name:(value[:,:capacity] if name not in ('contact_match_count','contact_match_frame','contact_query_generation') else value)
+            for name,value in context.contact_cache.items()}
     result['contact_dual'] = output.x.new_zeros(1, capacity, 3).index_copy(1, contacts.source_slots, dual)
     result['contact_normal'] = output.x.new_zeros(1, capacity, 3).index_copy(1, contacts.source_slots, contacts.normal[None])
     return result

@@ -29,13 +29,20 @@ def load_reference(path, wp, newton, device='cpu'):
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)
     if len(solvers) != 1: raise ValueError('One owned source subsystem required')
     source = arrays(example.model)
+    contact_policy=None
+    if metadata.get('matched_contact_training_schema'):
+        from .rigid_contact_memory import authored_policy
+        contact_policy=authored_policy(example)
+        if metadata.get('matched_contact_training_schema')!='accepted_matcher_cache_v133' or contact_policy!=metadata.get('contact_matching_policy'):
+            raise ValueError('Qualified authored matching policy changed')
+        source['shape_collision_filter_pairs']=example.model.shape_collision_filter_pairs.pairs_array()
     for name in SOURCE_FIELDS:
         if 'source__'+name not in values:
             if name in source: raise ValueError('Source field appeared: '+name)
             continue
         if name not in source or not np.array_equal(source[name], values['source__'+name]):
             raise ValueError('Authored rod/contact source changed: '+name)
-    scene = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device)
+    scene = export_model(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device,contact_policy=contact_policy)
     if metadata.get('zero_Dahl_stationary_training_schema'):
         fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
         if fixed != metadata['stationary_body_indices']:
@@ -56,6 +63,9 @@ def load_reference(path, wp, newton, device='cpu'):
              'history__rod_stress', 'history__rod_previous_x', 'history__rod_previous_q', 'history__rod_initialized',
              'input_force', 'input_torque')
     states = {name:torch.as_tensor(values[name], device=device) for name in names}
+    if metadata.get('matched_contact_training_schema'):
+        from .rigid_contact_memory import history_keys
+        for name in history_keys(scene):states['history__'+name]=torch.as_tensor(values['history__'+name],device=device)
     if prescribed:
         for name in ('input_pin_x','input_pin_q'):
             states[name]=torch.as_tensor(values[name],device=device)

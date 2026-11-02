@@ -70,7 +70,11 @@ def main():
     if args.friction is not None: model.shape_material_mu.assign(np.full(model.shape_material_mu.shape, args.friction, np.float32))
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden during rod/contact prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
-    scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device)
+    contact_policy=None
+    if solvers[0][1].get('rigid_contact_history'):
+        from wp_vbd.rigid_contact_memory import authored_policy
+        contact_policy=authored_policy(example)
+    scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device,contact_policy=contact_policy)
     solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
     if configuration.get('rod_prescribed_removal_events') and args.demo=='cable.example_cable_bundle_hysteresis':
         from wp_vbd.rod_prescribed_events import BundleReleaseEvents
@@ -108,6 +112,8 @@ def main():
               'physical_seconds': solver.steps*example.sim_dt, 'seconds': time.perf_counter()-begin,
               'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(),
               'body_count': model.body_count, 'rod_count': len(scene.rod.joints), 'learning_enabled': not args.disable_learning,
+              'cross_step_contact_history':scene.metadata.get('cross_step_contact_history',False),
+              'contact_matching_policy':scene.metadata.get('contact_matching_policy'),
               'active_weight_rod_contact_training_samples': samples, 'training_status': 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if samples else 'UNTRAINED_ROD_CONTACT_TRANSFER',
               'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'new_optimizer_updates': 0,
               'history_keys': sorted(solver.history), 'collision_queries': solver.oracle.queries,

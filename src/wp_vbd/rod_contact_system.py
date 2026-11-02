@@ -39,7 +39,8 @@ def validate_history(scene, start):
     if not isinstance(start.history, dict) or set(start.history) != history_keys(scene):
         raise ValueError('Complete accepted rod/contact history required')
     expected = initial_history(scene, start)
-    for name, value in start.history.items():
+    for name in HISTORY_KEYS:
+        value=start.history[name]
         if value.shape != expected[name].shape or value.dtype != expected[name].dtype or not bool(torch.isfinite(value).all()):
             raise ValueError('Invalid rod/contact history: '+name)
     if not bool(((start.history['rod_previous_q'].square().sum(-1)-1).abs() < 1e-8).all()):
@@ -246,7 +247,13 @@ def finish(scene, start, output, context, accepted):
     if any(not bool(torch.isfinite(v).all()) for v in candidate.values()):
         raise ValueError('Nonfinite rod/contact material history; physical step not committed')
     def choose(value, previous): return torch.where(accepted.reshape(len(accepted), *([1]*(value.ndim-1))), value, previous)
-    history = {key: choose(value, start.history[key]) for key, value in candidate.items()}
+    if scene.metadata.get('cross_step_contact_history'):
+        if len(accepted)!=1 or not bool(accepted.all()):raise ValueError('Matched history commits one accepted physical sequence')
+        # Complete sparse contact caches can have a different unused capacity
+        # suffix from their input. Batch1 acceptance publishes the new cache
+        # as one transaction; a rejected step already returned above.
+        history={key:(choose(value,start.history[key]) if key in HISTORY_KEYS else value) for key,value in candidate.items()}
+    else:history = {key: choose(value, start.history[key]) for key, value in candidate.items()}
     fixed = ~scene.movable
     v = torch.where(fixed[None, :, None], (output.x-context.material_start.x)/context.dt, output.v)
     omega = torch.where(fixed[None, :, None], so3.log(so3.multiply(output.q, so3.conjugate(context.material_start.q)))/context.dt, output.omega)
