@@ -1,5 +1,4 @@
 """Hierarchy augmentation of v19's audited direction-preserving response."""
-import copy
 import torch
 
 from .heterogeneous_backbone import HeterogeneousBackbone,build_plan
@@ -60,7 +59,10 @@ class HierarchicalVectorResponse(VectorInverseResponse):
             from .data import State
             # Physical steps replace contact topology and accepted history.
             # Backward must recompute against this invocation's snapshot.
-            frozen=copy.copy(scene)
+            # MixedScene.__getattr__ delegates to values; copy.copy probes an
+            # uninitialized instance before that dictionary exists.
+            frozen=type(scene).__new__(type(scene))
+            vars(frozen).update(vars(scene))
             frozen._hierarchy_plans={};frozen._hierarchy_material_masks={}
             frozen._component_batch_layout=None
             history=None if state.history is None else dict(state.history)
