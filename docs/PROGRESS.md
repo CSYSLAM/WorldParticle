@@ -445,6 +445,15 @@ v187已实现可选的逐关系FiLM/FFN分块内层checkpoint，主机输入与�
 共享参数。证据在`reports/relation_ffn_v187/operator_gates_verified.json`，
 实现说明在`docs/relation_ffn_checkpointing.md`。尚未完成滚轴完整CUDA反传，
 不增加训练覆盖或准入计数。
+v188原滚轴两hop前向继续被接受，反向越过关系FFN后在注意力FFN末端
+再次触及Torch10GiB上限，待分配12MiB。完整日志/资源/终态保留在该目录
+`outcome.json`，仍未完成梯度或准入。v189增加默认关闭的纯注意力块内层
+checkpoint，6编码/4解码、648维和全部state键/值保持。CPU/CUDA各16组
+共享/交叉query、非连续输入、外层重算及主机存储对照通过；实际误差在
+`reports/attention_checkpoint_v189/local_gates_verified.json`。
+训练入口已接入严格资源策略/类型迁移检查；不匹配在设备初始化前拒绝，
+资源选项不改变物理比较器，原全部开发门槛仍保留。说明在
+`docs/attention_checkpointing.md`。尚未新增真实训练或认证完整滚轴CUDA反传。
 
 v121按目标AABB包围球半径分组构建保守KD树，避免最长primitive扩大所有
 邻域；每组仍使用包围整个AABB的球和向外舍入，最终沿用原F64过滤并恢复原

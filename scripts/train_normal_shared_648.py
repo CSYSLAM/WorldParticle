@@ -54,6 +54,8 @@ def main():
     parser.add_argument('--trim-host-allocator',action='store_true',help='Reclaim only unused glibc pages at load/query/forward boundaries')
     parser.add_argument('--host-rod-trajectories',action='store_true',help='Keep complete rod/contact state and accepted matching history on CPU; transfer each complete supervised window')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Stage exact encoder checkpoint inputs on CPU until recomputation')
+    parser.add_argument('--checkpoint-relation-ffn-rows',type=int,default=0,help='Bound pure relation FFN execution with nested row checkpoints')
+    parser.add_argument('--checkpoint-attention-blocks',action='store_true',help='Use nested checkpoints for all pure hierarchy attention blocks')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
@@ -65,6 +67,7 @@ def main():
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
+    if args.checkpoint_relation_ffn_rows<0:parser.error('Nonnegative relation FFN chunk size required')
     if args.compact_host_reference_constants and not args.host_self_trajectories:parser.error('Constant reference sharing requires --host-self-trajectories')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
@@ -73,6 +76,15 @@ def main():
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     from wp_vbd.training_scope import load_scope,validate_rows
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    resource_policy=manifest.get('resource_policy',{})
+    if 'checkpoint_relation_ffn_rows' in resource_policy:
+        required=resource_policy['checkpoint_relation_ffn_rows']
+        if type(required) is not int or required<=0 or args.checkpoint_relation_ffn_rows!=required:
+            parser.error('This qualified course requires its exact positive --checkpoint-relation-ffn-rows bound')
+    if 'checkpoint_attention_blocks' in resource_policy:
+        required=resource_policy['checkpoint_attention_blocks']
+        if type(required) is not bool or args.checkpoint_attention_blocks!=required:
+            parser.error('This qualified course requires its exact --checkpoint-attention-blocks policy')
     if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs',False) and not args.host_encoder_inputs:
         parser.error('This qualified course requires --host-encoder-inputs to keep the original GPU budget')
     if manifest.get('resource_policy',{}).get('host_step_saved_tensors',False) and not args.host_step_saved_tensors:
@@ -100,7 +112,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
-    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS,RUNTIME_MIGRATION_KEYS,selected_parent_record
+    from wp_vbd.development_baseline import extend_policies,validate_policy,validate_runtime_overrides,PHYSICAL_KEYS,selected_parent_record
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -117,6 +129,8 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
+    if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
+    if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Host encoder inputs require encoder checkpointing')
@@ -172,8 +186,7 @@ def main():
         resumed_steps=recovered['step']
         assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
-        runtime_overrides=manifest.get('model_configuration_overrides',{})
-        assert all(k in RUNTIME_MIGRATION_KEYS and v is True for k,v in runtime_overrides.items())
+        runtime_overrides=validate_runtime_overrides(manifest.get('model_configuration_overrides',{}))
         assert config=={**recovered['model_config'],**runtime_overrides}
         assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
@@ -239,6 +252,8 @@ def main():
     report['resource_budget']['host_step_saved_tensors']=args.host_step_saved_tensors
     report['resource_budget']['compact_host_reference_constants']=args.compact_host_reference_constants
     report['resource_budget']['trim_host_allocator']=args.trim_host_allocator
+    report['resource_budget']['checkpoint_relation_ffn_rows']=config.get('checkpoint_relation_ffn_rows',0)
+    report['resource_budget']['checkpoint_attention_blocks']=config.get('checkpoint_attention_blocks',False)
     def trim_host():
         if args.trim_host_allocator:
             from wp_vbd.host_allocator import release_unused_host_memory

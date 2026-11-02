@@ -1,0 +1,343 @@
+{
+  "status": "NESTED_ATTENTION_BLOCK_HOST_LAYOUT_AND_GRADIENT_EQUIVALENCE_PASS",
+  "device": "cuda:0",
+  "cases": [
+    {
+      "width": 32,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 1.7763568394002505e-15,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.651513681067099e-17,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 8.881784197001252e-16,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 3.953345327553891e-17,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 8.881784197001252e-16,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.967435885543528e-17,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 32,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 8.881784197001252e-16,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.387011226290729e-17,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": false,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 0.0,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": true
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 9.5367431640625e-07,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 2.393117658094183e-08,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": false,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 4.76837158203125e-07,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 2.4534866663904435e-08,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": false,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 4.76837158203125e-07,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 2.4394005395259373e-08,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    },
+    {
+      "width": 648,
+      "shared_query_context_input": true,
+      "outer_encoder_checkpoint": true,
+      "host_inputs": true,
+      "source_query_noncontiguous": true,
+      "all_nested_query_layouts_contiguous": true,
+      "additional_recompute_calls": 1,
+      "parameter_gradient_slots": 16,
+      "maximum_differences": {
+        "output": 0.0,
+        "input_gradient": 4.76837158203125e-07,
+        "parameter_gradient": 0.0
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 2.2994193693358406e-08,
+        "parameter_gradient": 0.0
+      },
+      "outputs_and_gradients_bitexact": false
+    }
+  ],
+  "gpu_resource_budget": {
+    "enabled": true,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 828.0,
+    "process_observations": 16,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 144200192,
+    "peak_torch_reserved_bytes": 157286400
+  },
+  "gpu_compute_window_duty_cycle": 0.25,
+  "implementation_sha256": "82f249603d9bd9616718d46158b04fd6c20432f313c34407fe282422394e4425",
+  "script_sha256": "2c85e9a5d9f6af41635ed06e63253e7721a3a54107f652bfcca13e68b22bf96e",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Pure attention-block recomputation with32/648 widths,shared/cross inputs,strided batch layouts and outer/host checkpoints. Same formulas and parameter shapes. Not full rollers, resource admission, native quality or realtime."
+}

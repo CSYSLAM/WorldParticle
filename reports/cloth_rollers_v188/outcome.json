@@ -1,0 +1,21 @@
+{
+  "status": "FULL_ROLLERS_RELATION_FFN_CHECKPOINT_PASSES_PRIOR_SITE_BACKWARD_ATTENTION_OOM",
+  "worker_commit": "a5af7722dbd26fa3ce58ef8b7c33272ac588e90d",
+  "checkpoint_step": 832,
+  "checkpoint_relation_ffn_rows": 8192,
+  "all_requested_forward_hops_accepted": true,
+  "backward_completed": false,
+  "new_failure_location": "AttentionBlock._eager_attention final FFN/residual during outer encoder recomputation",
+  "reported_pending_allocation_mib": 12,
+  "reported_torch_allocated_gib": 9.91,
+  "reported_reserved_unallocated_mib": 93.03,
+  "reported_process_gpu_use_gib": 10.85,
+  "torch_allocator_cap_gib": 10,
+  "process_budget_gib": 12,
+  "sampled_peak_host_rss_bytes": 24547860480,
+  "profile_sha256": "6220fceb2618d1e9857d750bf00eb55b53324e5fcb521ce69a1b136e724948e0",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "All original candidates/648/residentAdam/horizon2 retained. Earlier relation ConditionalFFN site passed; backward later hits attention FFN allocation. No complete gradient/admission. Next add pure attention-block inner checkpoints with canonical host inputs."
+}

@@ -47,6 +47,7 @@ def main():
     parser.add_argument('--trim-host-allocator',action='store_true',help='Reclaim unused glibc pages at query/forward/backward boundaries; preserve all live tensors')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Keep exact encoder checkpoint inputs on CPU between forward and backward')
     parser.add_argument('--checkpoint-relation-ffn-rows',type=int,default=0,help='Bound pure relation FiLM/FFN work with checkpointed row chunks; retain every row')
+    parser.add_argument('--checkpoint-attention-blocks',action='store_true',help='Recompute pure attention blocks inside the outer encoder checkpoint')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--duty-cycle',type=float,default=.25,help='CUDA compute-window duty cycle; idle after releasing each window graph')
     args = parser.parse_args()
@@ -114,6 +115,7 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
+    if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
     model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
     if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Encoder checkpointing must already be enabled')
@@ -304,6 +306,7 @@ def main():
               'host_self_trajectories':args.host_self_trajectories,
               'host_encoder_checkpoint_inputs':args.host_encoder_inputs,
               'checkpoint_relation_ffn_rows':config.get('checkpoint_relation_ffn_rows',0),
+              'checkpoint_attention_blocks':config.get('checkpoint_attention_blocks',False),
               'host_step_saved_tensors':args.host_step_saved_tensors,
               'reference_state_device':str(reference_states['x'].device),
               'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),

@@ -2,7 +2,19 @@
 from copy import deepcopy
 
 PHYSICAL_KEYS=frozenset(('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step','elastic_prestress_metric','contact_activation_ray_step'))
-RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric','contact_row_checkpointing'}
+RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric','contact_row_checkpointing',
+                                    'checkpoint_relation_ffn_rows','checkpoint_attention_blocks'}
+
+
+def validate_runtime_overrides(overrides):
+    """Admit only explicit verified switches or a positive neural row bound."""
+    if not isinstance(overrides,dict):raise ValueError('Runtime overrides must be a dictionary')
+    for key,value in overrides.items():
+        if key not in RUNTIME_MIGRATION_KEYS:raise ValueError('Unsupported runtime override: '+key)
+        if key=='checkpoint_relation_ffn_rows':
+            if type(value) is not int or value<=0:raise ValueError('Positive integer relation FFN checkpoint bound required')
+        elif value is not True:raise ValueError('Runtime switch migrations must explicitly enable a verified policy: '+key)
+    return deepcopy(overrides)
 
 
 def validate_policy(policy):

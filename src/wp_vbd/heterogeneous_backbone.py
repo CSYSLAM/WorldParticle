@@ -127,10 +127,19 @@ class AttentionBlock(nn.Module):
         self.output = nn.Linear(width, width)
         self.ffn_norm = nn.LayerNorm(width)
         self.ffn = mlp(width, 2*width, width)
+        self.checkpoint_block=False
+        self.checkpoint_inputs_on_cpu=False
 
     def forward(self, query, context, sizes):
         replay=getattr(self,'_attention_replay',None)
         if replay is not None:return replay(query,context,sizes)
+        if self.checkpoint_block and self.training and torch.is_grad_enabled():
+            from torch.utils.checkpoint import checkpoint
+            # Host staging canonicalizes layout. Match it before the first
+            # call as well, retaining checkpoint metadata verification.
+            query=query.contiguous();context=context.contiguous();sizes=sizes.contiguous()
+            storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if self.checkpoint_inputs_on_cpu else nullcontext()
+            with storage:return checkpoint(self._eager_attention,query,context,sizes,use_reentrant=False)
         return self._eager_attention(query,context,sizes)
 
     def _eager_attention(self, query, context, sizes):
