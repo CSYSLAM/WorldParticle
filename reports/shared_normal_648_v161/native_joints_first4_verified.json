@@ -1,0 +1,13 @@
+{
+  "status": "SELECTED768_NATIVE_JOINT_ENTRY_FIRST4_CPU_VERIFIED",
+  "demo": "basic.example_basic_joints",
+  "frames": 4,
+  "physical_substeps": 40,
+  "checkpoint_sha256": "1800e41b2e2e8e133ffb2d71f4888d806f6a67c218dfab3f7df0df8984550e8b",
+  "report_sha256": "11f4f8c8db2eb921ab4a5857705b74f0a2504aaf9879ca419623cd062fdff1f0",
+  "full_vbd_calls": 0,
+  "trajectory_files_read": 0,
+  "headless": true,
+  "new_optimizer_updates": 0,
+  "scope": "The selected40-demo inference artifact loads and advances the original joint asset/control through the native viewer entry. Four CPU headless frames only; no displayed-window, full native task, visual quality or realtime acceptance."
+}
