@@ -63,6 +63,7 @@ def main():
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--contact-structural-support',action='store_true')
+    parser.add_argument('--caller-pose-history',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -135,6 +136,7 @@ def main():
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.contact_structural_support:config['contact_structural_support']=True
+    if args.caller_pose_history:config['rod_caller_pose_history']=True
     if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
@@ -311,6 +313,11 @@ def main():
         return scene,states
     def advance(network,row,scene,states,current,index):
         loader=row['loader']
+        if loader=='rod':
+            from wp_vbd.rod_caller_window import enabled as caller_enabled,step as caller_step
+            if caller_enabled(scene):
+                predicted,diagnostic=caller_step(network,scene,current,states,index,wp,before_model=trim_host)
+                trim_host();return predicted,diagnostic
         if loader=='legacy':current=controlled_start(scene,current,states,index)
         elif loader=='rod':current=apply_rod(scene,current,states,index);query_rod(scene,current,wp)
         elif loader in ('surface','self'):

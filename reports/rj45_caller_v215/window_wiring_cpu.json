@@ -1,0 +1,29 @@
+{
+  "status": "CALLER_WINDOW_CAUSAL_WIRING_UNIT_PASS",
+  "oracle_stub_calls": 3,
+  "backend_stub_calls": 3,
+  "two_hop_prediction_gradient_norm": 7.172422856202691,
+  "future_pose_target_canary_has_no_gradient_dependency": true,
+  "feedback_before_follower_velocity_reset_verified": true,
+  "physical_backend_receives_only_physical_history": true,
+  "rejected_transaction_returns_original_state_object": true,
+  "original_state_history_unchanged": true,
+  "invalid_channels_rejected": [
+    "input_force",
+    "input_torque",
+    "input_pin_x",
+    "input_pin_q",
+    "missing_velocity_history_policy"
+  ],
+  "actual_nn_calls": 0,
+  "actual_geometry_queries": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "sha256": {
+    "/home/oem/code/worldparticle/scripts/verify_rod_caller_window.py": "87fa4816171d52aa15732b36b9b535e465d429cce274f267c10faadd492e9638",
+    "/home/oem/code/worldparticle/src/wp_vbd/rod_caller_window.py": "f9419dbec7170b5715d4bf4cae9a004b89f0534a5503970bf95176516173a079",
+    "/home/oem/code/worldparticle/src/wp_vbd/rigid_caller_program.py": "b66b0746c0235cef1314b697555a69e9a2e9aa860bec946bddf51ed08506ffc3"
+  },
+  "scope": "Differentiable algebraic backend and oracle stubs test only production wrapper wiring, phase transaction and future-label independence. No neural prediction, mesh collision, qualified dataset, shared training or native-quality claim."
+}

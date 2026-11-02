@@ -1,0 +1,134 @@
+{
+  "status": "RJ45_CPU_DESCRIPTORS_VERIFIED_WITH_EXPLICIT_REFERENCE_MASS_INPUTS_NO_SDF_USE",
+  "recorded_numeric_static_fields_compared": 184,
+  "physical_static_fields_bitexact_after_explicit_reference_mass_input": true,
+  "reference_mass_inputs_restored_with_per_body_relative_bound": 1e-05,
+  "mass_reduction_roundoff": {
+    "body_inertia": {
+      "maximum_absolute_difference": 3.550667315721512e-09,
+      "maximum_relative_per_body_difference": 5.7724154246510524e-06
+    },
+    "body_inv_mass": {
+      "maximum_absolute_difference": 1.9073486328125e-06,
+      "maximum_relative_per_body_difference": 3.25515895494554e-07
+    },
+    "body_inv_inertia": {
+      "maximum_absolute_difference": 19.0,
+      "maximum_relative_per_body_difference": 2.566089811927901e-06
+    },
+    "body_com": {
+      "maximum_absolute_difference": 2.0489096641540527e-08,
+      "maximum_relative_per_body_difference": 9.616685894210162e-07
+    },
+    "body_mass": {
+      "maximum_absolute_difference": 1.430511474609375e-06,
+      "maximum_relative_per_body_difference": 3.274230561275151e-07
+    }
+  },
+  "bvh_enabled_shape_membership_exact_order_ignored": true,
+  "body_count": 37,
+  "rod_count": 34,
+  "finite_joint_count": 2,
+  "prescribed_body_ids": [
+    2,
+    3,
+    4,
+    5,
+    36
+  ],
+  "calls": {
+    "full_vbd_construct": 0,
+    "full_vbd_step": 0,
+    "collision": 0,
+    "suppressed_sdf_build": 3
+  },
+  "sdf_build_requests": [
+    {
+      "arguments": [],
+      "options": {
+        "max_resolution": 128,
+        "narrow_band_range": [
+          -0.004,
+          0.004
+        ],
+        "margin": 0.002
+      },
+      "vertices_sha256": "400d7de5000c3af100aa5b70aa316024560dff96b9686e6fbeaa62cd24c62c26",
+      "indices_sha256": "9c8e83ca93936d33375481e29249522335bc8f8142a33e70b4569547799daa82"
+    },
+    {
+      "arguments": [],
+      "options": {
+        "max_resolution": 128,
+        "narrow_band_range": [
+          -0.004,
+          0.004
+        ],
+        "margin": 0.002
+      },
+      "vertices_sha256": "c3008db1d45c5d0d5f9be04166d45f67e5f77d649eb1507be8f2b49e0da18b18",
+      "indices_sha256": "1261ae769437dd4db637363efafd703f699b8d6764f33996e6f0666da2235119"
+    },
+    {
+      "arguments": [],
+      "options": {
+        "max_resolution": 128,
+        "narrow_band_range": [
+          -0.004,
+          0.004
+        ],
+        "margin": 0.002
+      },
+      "vertices_sha256": "c4076af191e5b66159a8b916969813a8fa369824782b1072d3c960f6ec1b6cf2",
+      "indices_sha256": "b2006101ac44a4898ac4ca655bb4ba748ad6d6ef7480a6341f0003633cdae5b0"
+    }
+  ],
+  "mesh_geometry_fingerprints": [
+    {
+      "shape": 1,
+      "vertices_shape": [
+        254,
+        3
+      ],
+      "indices_shape": [
+        690
+      ],
+      "vertices_sha256": "400d7de5000c3af100aa5b70aa316024560dff96b9686e6fbeaa62cd24c62c26",
+      "indices_sha256": "9c8e83ca93936d33375481e29249522335bc8f8142a33e70b4569547799daa82"
+    },
+    {
+      "shape": 2,
+      "vertices_shape": [
+        1679,
+        3
+      ],
+      "indices_shape": [
+        4962
+      ],
+      "vertices_sha256": "c3008db1d45c5d0d5f9be04166d45f67e5f77d649eb1507be8f2b49e0da18b18",
+      "indices_sha256": "1261ae769437dd4db637363efafd703f699b8d6764f33996e6f0666da2235119"
+    },
+    {
+      "shape": 3,
+      "vertices_shape": [
+        141,
+        3
+      ],
+      "indices_shape": [
+        366
+      ],
+      "vertices_sha256": "c4076af191e5b66159a8b916969813a8fa369824782b1072d3c960f6ec1b6cf2",
+      "indices_sha256": "b2006101ac44a4898ac4ca655bb4ba748ad6d6ef7480a6341f0003633cdae5b0"
+    }
+  ],
+  "filter_pairs_sha256": "e06def3a170c4c7f5869a407a53aa42e31968db2fcb838b80a038c52d1a8449a",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "sha256": {
+    "/home/oem/code/worldparticle/scripts/verify_rj45_descriptor_rebuild.py": "c93e9f0735bc5ab99a4237fc1ae045e7c05094082ce05572901d2d71894fbc4f",
+    "/home/oem/code/worldparticle/.local/official_substeps_v1/contacts.example_contacts_rj45_plug/static.npz": "7ad747f8eee763ae33276f8b33396636302c46d9443b2129cf94b96f17cb43c9",
+    "/home/oem/code/engine/newton/newton/examples/assets/rj45_plug.usd": "50c95bcfb63544777f9148d548aac6f16b62f65cacbaaa9316453d579de4b4fa"
+  },
+  "scope": "Static descriptors only. Five recorded physical mass/COM/inertia inputs restored after per-body rounding checks; BVH shape membership checked without atomic ordering or unused suffix. Three SDF builds explicitly suppressed and all collision/integration forbidden. Not an inference/teacher geometry oracle; actual SDF-backed queries mandatory in GPU loading."
+}

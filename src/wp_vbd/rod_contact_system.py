@@ -264,6 +264,10 @@ def finish(scene, start, output, context, accepted):
         history={key:(choose(value,start.history[key]) if key in physical_keys else value) for key,value in candidate.items()}
     else:history = {key: choose(value, start.history[key]) for key, value in candidate.items()}
     fixed = ~scene.movable
+    if getattr(scene,'rod_caller_pose_history',False):
+        # Native update_body_velocity measures every body against the raw
+        # previous accepted pose, including dynamic poses edited by a caller.
+        fixed=torch.ones_like(fixed)
     v = torch.where(fixed[None, :, None], (output.x-context.material_start.x)/context.dt, output.v)
     omega = torch.where(fixed[None, :, None], so3.log(so3.multiply(output.q, so3.conjugate(context.material_start.q)))/context.dt, output.omega)
     return State(output.x, output.q, choose(v, start.v), choose(omega, start.omega), history)

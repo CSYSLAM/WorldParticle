@@ -39,6 +39,7 @@ def main():
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--contact-structural-support',action='store_true')
+    parser.add_argument('--caller-pose-history',action='store_true')
     parser.add_argument('--gradient-fingerprints',action='store_true',help='Record complete parameter gradient and two-hop output hashes for execution comparisons')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--duty-cycle',type=float,default=.25)
@@ -81,6 +82,7 @@ def main():
     if args.contact_activation_ray_step:configuration['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:configuration['contact_motion_ray_step']=True
     if args.contact_structural_support:configuration['contact_structural_support']=True
+    if args.caller_pose_history:configuration['rod_caller_pose_history']=True
     if args.force_shaped_material_ports:configuration['rod_contact_force_ports']=True
     if args.fresh_rod_inputs:configuration['rod_prescribed_fresh_inputs']=True
     if args.bundle_release_events:configuration['rod_prescribed_removal_events']=True

@@ -70,8 +70,8 @@ class RigidCallerPose:
         if bool((self.follower_rotations.norm(dim=-1)<=1e-12).any()):
             raise ValueError('Nondegenerate follower quaternions required')
 
-    def apply(self,state,*,align_previous_output):
-        if type(align_previous_output) is not bool:
+    def apply(self,state,*,align_previous_output,apply_followers=True):
+        if type(align_previous_output) is not bool or type(apply_followers) is not bool:
             raise ValueError('Explicit first-input versus post-solve phase required')
         n=len(self.body_com)
         for value,width in ((state.x,3),(state.q,4),(state.v,3),(state.omega,3)):
@@ -92,7 +92,7 @@ class RigidCallerPose:
             position=origin[:,ids]+so3.rotate(rotation,self.body_com[ids])
             position=torch.where(length>=1e-10,position,x[:,ids])
             x=x.index_copy(1,ids,position);q=q.index_copy(1,ids,rotation)
-        if len(self.follower_ids):
+        if apply_followers and len(self.follower_ids):
             ids,parents=self.follower_ids,self.parent_ids
             parent_origin=x[:,parents]-so3.rotate(q[:,parents],self.body_com[parents])
             rotation=so3.normalize(so3.multiply(q[:,parents],self.follower_rotations))

@@ -1,0 +1,33 @@
+{
+  "status": "CAUSAL_RIGID_CALLER_PROGRAM_AND_RAW_POSE_VELOCITY_CPU_PASS",
+  "physical_records_compared": 720,
+  "frame_target_samples": 120,
+  "maximum_input_origin_difference_m": 8.764690362372818e-13,
+  "maximum_input_orientation_difference_rad": 1.0351905563563575e-06,
+  "maximum_feedback_wrench_difference": 1.5140913092182018e-06,
+  "production_finisher_maximum_velocity_difference": 5.0972371868356244e-05,
+  "legacy_edited_start_dynamic_velocity_maximum_error": 10.13037802612584,
+  "physical_history_unmodified_by_prepare": true,
+  "rejected_transaction_preserves_caller_memory": true,
+  "predicted_frame_boundary_finite_difference_gradient": true,
+  "sample_target_prediction_gradient": true,
+  "forbidden_calls": {
+    "vbd_constructor": 0,
+    "vbd_step": 0,
+    "model_finalize": 0,
+    "sdf_build": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "sha256": {
+    "/home/oem/code/worldparticle/scripts/verify_rigid_caller_program.py": "530654f6120bdc31beb26f00d62f68547a1ec40081f94d0713f21590b37c2414",
+    "/home/oem/code/worldparticle/.local/official_substeps_v1/contacts.example_contacts_rj45_plug/static.npz": "7ad747f8eee763ae33276f8b33396636302c46d9443b2129cf94b96f17cb43c9",
+    "/home/oem/code/engine/newton/newton/examples/assets/rj45_plug.usd": "50c95bcfb63544777f9148d548aac6f16b62f65cacbaaa9316453d579de4b4fa",
+    "/home/oem/code/engine/newton/newton/examples/contacts/example_contacts_rj45_plug.py": "c931aa7af450760c7ad6824e942bf9c5346e22dfd5d0db2c2ea65a5d544385cf",
+    "/home/oem/code/worldparticle/src/wp_vbd/caller_pose.py": "f672b99ae36d637992a8da06cdab8e67169c07af27a7d09fa22609d227b3c29f",
+    "/home/oem/code/worldparticle/src/wp_vbd/rigid_caller_program.py": "b66b0746c0235cef1314b697555a69e9a2e9aa860bec946bddf51ed08506ffc3",
+    "/home/oem/code/worldparticle/src/wp_vbd/rod_contact_system.py": "e57e1a32226fc152dd2a72d61de024be35794eb0a1912d3083c9e30eb7453a8f"
+  },
+  "scope": "Read-only raw records validate source caller timing and actual production velocity postprocessor, not an NN rollout. No Model/SDF reconstruction, collisions or integration. Predicted-state finite differences are independent controller probes. Qualified teacher, loader, GPU, shared training and full native quality remain separate."
+}
