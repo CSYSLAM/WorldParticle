@@ -34,11 +34,15 @@ def load_reference(path, wp, newton, device='cpu'):
                            full_surface=metadata['self_shape_full_surface'],max_rows=metadata.get('self_contact_max_rows',200000))
     if current.metadata['solver_configuration'] != metadata['solver_configuration']:
         raise ValueError('Self-contact solver configuration changed')
-    static = {}
+    static = {};derived_roundoff={}
     for name, value in current.values.items():
         recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
         if not torch.equal(value, recorded):
-            raise ValueError('Self-contact derived asset changed: '+name)
+            if name!='tet_volume':raise ValueError('Self-contact derived asset changed: '+name)
+            dm=torch.as_tensor(values['tet_Dm'],device=device,dtype=current.tet_Dm.dtype)
+            if not torch.equal(dm,current.tet_Dm):raise ValueError('Self-contact inverse rest geometry changed')
+            from .derived_geometry import certify_tet_volume_roundoff
+            derived_roundoff[name]=certify_tet_volume_roundoff(value,recorded,dm)
         static[name] = recorded
     spec = {}
     for name, value in vars(current.joint_spec).items():
@@ -47,7 +51,15 @@ def load_reference(path, wp, newton, device='cpu'):
             raise ValueError('Self-contact joint schema changed: '+name)
         spec[name] = recorded
     scene = SurfaceJointScene(static, metadata, SimpleNamespace(**spec))
+    canonical_volume=static['tet_volume']
+    if not torch.equal(scene.tet_volume,canonical_volume):
+        from .derived_geometry import certify_tet_volume_roundoff
+        derived_roundoff['tet_volume']=certify_tet_volume_roundoff(scene.tet_volume,canonical_volume,scene.tet_Dm)
+        scene.values['tet_volume']=canonical_volume
+        scene.objective_scene.tet_volume=canonical_volume
+        scene.elastic_scene.tet_volume=canonical_volume
     scene.current_device_static_roundoff = roundoff
+    scene.current_device_derived_roundoff=derived_roundoff
     scene.geometry_oracle = SelfContactCollisionOracle(example.model, scene, wp, newton)
     names = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized',
              'history__joint_angle_prev', 'input_pin_x', 'input_joint_target',
