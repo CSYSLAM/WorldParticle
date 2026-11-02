@@ -24,6 +24,23 @@ def _metric_term(candidates, jacobian, weight, *, compact):
     return MetricTerm(ids, jacobian[:, selected, None], weight[:, selected, None], topology_key)
 
 
+def _normal_compliance(jacobian, inverse_blocks, ids, *, maximum_rows=16384):
+    """Evaluate every sparse row without gathering all inverse blocks at once."""
+    if maximum_rows <= 0:
+        raise ValueError('A positive compliance chunk size is required')
+    if not len(ids):
+        return jacobian.new_zeros(jacobian.shape[:2])
+    # The batch dimension also contributes to the temporary gather. Each
+    # chunk has the original per-row contraction and complete owner slots.
+    chunk = max(1, maximum_rows//max(1, len(jacobian)))
+    values = []
+    for first in range(0, len(ids), chunk):
+        row = jacobian[:, first:first+chunk]
+        blocks = inverse_blocks[:, ids[first:first+chunk]]
+        values.append(torch.einsum('brsi,brsij,brsj->br', row, blocks, row))
+    return torch.cat(values, 1)
+
+
 @torch.no_grad()
 def metric(scene, state, forecast, base, candidates, result, residual):
     if not len(candidates.owners):
@@ -34,7 +51,7 @@ def metric(scene, state, forecast, base, candidates, result, residual):
     value = inverse.inverse*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
     jacobian = candidates.normal_jacobian(scene, state)
     ids = candidates.owners.clamp_min(0)
-    compliance = torch.einsum('brsi,brsij,brsj->br', jacobian, value[:, ids], jacobian)
+    compliance = _normal_compliance(jacobian, value, ids)
     support = torch.where(compliance > 0, compliance.clamp_min(1e-300).reciprocal(), 0.)
     target = candidates.depth(scene, forecast)
     delta = -(value@residual.double()[..., None])[..., 0]
