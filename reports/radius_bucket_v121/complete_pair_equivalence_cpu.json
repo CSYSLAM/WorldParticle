@@ -1,0 +1,147 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "synthetic_cases": [
+    {
+      "fixture": "multiscale",
+      "responsive_pairs_only": false,
+      "kind": 9,
+      "rows": 30,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "multiscale",
+      "responsive_pairs_only": false,
+      "kind": 10,
+      "rows": 24,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "multiscale",
+      "responsive_pairs_only": true,
+      "kind": 9,
+      "rows": 30,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "multiscale",
+      "responsive_pairs_only": true,
+      "kind": 10,
+      "rows": 13,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "large_offset",
+      "responsive_pairs_only": false,
+      "kind": 9,
+      "rows": 20,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "large_offset",
+      "responsive_pairs_only": false,
+      "kind": 10,
+      "rows": 16,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "large_offset",
+      "responsive_pairs_only": true,
+      "kind": 9,
+      "rows": 20,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "large_offset",
+      "responsive_pairs_only": true,
+      "kind": 10,
+      "rows": 9,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "zero_radius",
+      "responsive_pairs_only": false,
+      "kind": 9,
+      "rows": 0,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "zero_radius",
+      "responsive_pairs_only": false,
+      "kind": 10,
+      "rows": 0,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "zero_radius",
+      "responsive_pairs_only": true,
+      "kind": 9,
+      "rows": 0,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    },
+    {
+      "fixture": "zero_radius",
+      "responsive_pairs_only": true,
+      "kind": 10,
+      "rows": 0,
+      "ordered_pairs_bitexact_to_full_chunked_and_original_tree": true
+    }
+  ],
+  "negative_cases_rejected": [
+    "multiscaleFalse9/capacity",
+    "multiscaleFalse10/capacity",
+    "multiscaleTrue9/capacity",
+    "multiscaleTrue10/capacity",
+    "large_offsetFalse9/capacity",
+    "large_offsetFalse10/capacity",
+    "large_offsetTrue9/capacity",
+    "large_offsetTrue10/capacity",
+    "invalid_bucket_count/0",
+    "invalid_bucket_count/-1",
+    "invalid_bucket_count/True",
+    "invalid_bucket_count/1.5"
+  ],
+  "native_cases": [
+    {
+      "index": 0,
+      "kind": 9,
+      "rows": 298420,
+      "original_tree_seconds": 8.447557790997962,
+      "bucketed_tree_seconds": 0.32571797899436206,
+      "ordered_pairs_bitexact": true
+    },
+    {
+      "index": 0,
+      "kind": 10,
+      "rows": 1029141,
+      "original_tree_seconds": 31.19776346800063,
+      "bucketed_tree_seconds": 2.9619432050021715,
+      "ordered_pairs_bitexact": true
+    },
+    {
+      "index": 1400,
+      "kind": 9,
+      "rows": 310124,
+      "original_tree_seconds": 5.745193414993992,
+      "bucketed_tree_seconds": 0.33861073400476016,
+      "ordered_pairs_bitexact": true
+    },
+    {
+      "index": 1400,
+      "kind": 10,
+      "rows": 1097937,
+      "original_tree_seconds": 25.249192153998592,
+      "bucketed_tree_seconds": 2.839627182998811,
+      "ordered_pairs_bitexact": true
+    }
+  ],
+  "source_data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "baseline_commit": "9a999b1",
+  "baseline_source_sha256": "d4d4b7adb8da8109df6eff81924b73312c7e0c58f49cfeace11fe6be51f1fa9c",
+  "implementation_sha256": "1ba575f5d99258dba27970fbf2b4df8106652a90faf07e492d4cc7be212a768b",
+  "script_sha256": "dc99e3105b755bd774cb63fc6dc271779e78755818008b64a6bf2729950702cc",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Conservative tree prefilter only. Exact ordered pairs match the original implementation and synthetic full AABB enumeration, including response eligibility, outward rounding and capacity rejection. Native timings are single CPU pair-query measurements; unchanged complete snapshots are still large and no realtime or GPU-resource claim is made."
+}

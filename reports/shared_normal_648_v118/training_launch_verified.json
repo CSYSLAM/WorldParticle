@@ -1,0 +1,210 @@
+{
+  "status": "DAT_AND_TWIST_ACTUAL_SHARED_TRAINING_LAUNCH_VERIFIED",
+  "captured_utc": "2026-11-02T11:02:12.619485+00:00",
+  "worker": "/home/oem/code/worldparticle/.local/training_normal_648_v118",
+  "worker_commit": "069e15c8f8ecb0619421e9c23f378d15211fb052",
+  "training_pid": 677930,
+  "pretraining_report_sha256": "3be597cbb1695316613f13191c6f59abb2a648817dcc0aa1a0a2fd5d889a1c6e",
+  "pretraining_cases": 36,
+  "pretraining_objects": 1483,
+  "unchanged_selected_525_sample_prefix_verified": true,
+  "completed_updates_at_capture": 529,
+  "selected_step_at_capture": 0,
+  "snapshot": "reports/shared_normal_648_v118/training_launch_snapshot.json",
+  "snapshot_sha256": "26635835379d8b5a65509a1594c6e6bd4e4e9061f07353f25039b1b15a7d493b",
+  "actual_changed_weight_official_demos_at_capture": [
+    "basic.example_basic_conveyor",
+    "basic.example_basic_conveyor_forces",
+    "basic.example_basic_dzhanibekov",
+    "basic.example_basic_joints",
+    "basic.example_basic_mimic_joint",
+    "basic.example_basic_shapes",
+    "basic.example_basic_urdf",
+    "cable.example_cable_bundle_hysteresis",
+    "cable.example_cable_initial_rest_pose",
+    "cable.example_cable_twist",
+    "cable.example_cable_y_junction",
+    "cloth.example_cloth_bending",
+    "cloth.example_cloth_hanging",
+    "cloth.example_cloth_twist",
+    "contacts.example_balance_bird",
+    "contacts.example_domino_spiral",
+    "contacts.example_newton_cradle",
+    "multiphysics.example_rigid_soft_contact",
+    "multiphysics.example_softbody_dropping_to_cloth",
+    "multiphysics.example_softbody_gift",
+    "multiphysics.example_vbd_dat_rigid_soft",
+    "softbody.example_softbody_hanging",
+    "vbd.example_cable_bend_stiffness",
+    "vbd.example_cable_bend_twist_analytic",
+    "vbd.example_cable_dahl_hysteresis",
+    "vbd.example_cable_michell_threshold",
+    "vbd.example_cable_torsion_material_mapping",
+    "vbd.example_cable_twist_transfer",
+    "vbd.example_cloth_stiff_material_hanging",
+    "vbd.example_cloth_stiff_material_stretch",
+    "vbd.example_vbd_gripper_soft_grid",
+    "vbd.example_vbd_gripper_soft_triangle",
+    "vbd.example_vbd_rigid_rigid_contact",
+    "vbd.example_vbd_soft_rigid_contact",
+    "vbd.example_vbd_soft_rigid_mix_contact"
+  ],
+  "actual_changed_weight_official_demo_count_at_capture": 35,
+  "first_added_samples": [
+    {
+      "update": 526,
+      "dataset": "dat_rigid_soft_train_default",
+      "demo": "multiphysics.example_vbd_dat_rigid_soft",
+      "index": 100,
+      "two_hop_loss_scaled": 0.23790475205849335,
+      "gradient_norm_before_clip": 1.3702693652570928,
+      "actual_max_gradient_scalar_changed": true,
+      "physical_rows": [
+        {
+          "active_particle_shape_rows": 37,
+          "active_dynamic_particle_body_rows": 37,
+          "active_self_rows_by_kind": {
+            "9": 170,
+            "10": 580
+          },
+          "active_soft_cloth_self_rows": 0
+        },
+        {
+          "active_particle_shape_rows": 26,
+          "active_dynamic_particle_body_rows": 26,
+          "active_self_rows_by_kind": {
+            "9": 156,
+            "10": 524
+          },
+          "active_soft_cloth_self_rows": 0
+        }
+      ],
+      "relation_embedding_gradient_norm_after_clip": [
+        0.0,
+        1.4583784491151164e-07,
+        2.585691731837869e-07,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.691511318848484e-09,
+        1.622817080715322e-08,
+        9.73325597897201e-09,
+        3.35769705372968e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "relation_embedding_rows_changed": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "peak_cuda_allocated_bytes": 9182841344,
+      "peak_cuda_reserved_bytes": 9804185600,
+      "observed_process_gpu_mib": 10292.0
+    },
+    {
+      "update": 527,
+      "dataset": "cloth_twist_self_train_default",
+      "demo": "cloth.example_cloth_twist",
+      "index": 2000,
+      "two_hop_loss_scaled": 0.014891668689294021,
+      "gradient_norm_before_clip": 0.05876441511575668,
+      "actual_max_gradient_scalar_changed": true,
+      "physical_rows": [
+        {
+          "active_particle_shape_rows": 0,
+          "active_dynamic_particle_body_rows": 0,
+          "active_self_rows_by_kind": {
+            "9": 917,
+            "10": 3395
+          },
+          "active_soft_cloth_self_rows": 0
+        },
+        {
+          "active_particle_shape_rows": 0,
+          "active_dynamic_particle_body_rows": 0,
+          "active_self_rows_by_kind": {
+            "9": 904,
+            "10": 3344
+          },
+          "active_soft_cloth_self_rows": 0
+        }
+      ],
+      "relation_embedding_gradient_norm_after_clip": [
+        0.0,
+        1.2296313300907968e-08,
+        2.201721649441879e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        3.976027507235358e-09,
+        1.4200332465463816e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "relation_embedding_rows_changed": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "peak_cuda_allocated_bytes": 7226059776,
+      "peak_cuda_reserved_bytes": 8472494080,
+      "observed_process_gpu_mib": 8990.0
+    }
+  ],
+  "optimizer_learning_rate_migration": {
+    "parent_learning_rate": 1e-05,
+    "learning_rate": 1e-06,
+    "reason": "Use one uniform 10x lower continuation rate for the expanded dense-contact course while preserving selected Adam moments, replay data and all development caps."
+  },
+  "resource_budget": {
+    "process_gpu_gib": 12.0,
+    "torch_allocator_gib": 10.0,
+    "duty_cycle": 0.25,
+    "batch_size": 1,
+    "horizon": 2,
+    "host_mixed_trajectories": true,
+    "host_self_trajectories": true,
+    "self_contact_broad_phase": "kdtree"
+  },
+  "stable_selected_step": 525,
+  "stable_selected_demo_count": 33,
+  "target_pure_vbd_demo_count": 42,
+  "scope": "Verified live process, immutable launch report and actual positive changed-weight samples in the same selected525 continuation. Research training coverage35 is separate from formal selected coverage33. No complete native task, parameter generalization or realtime acceptance."
+}

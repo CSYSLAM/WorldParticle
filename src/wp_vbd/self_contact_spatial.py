@@ -12,7 +12,9 @@ from .self_contact_geometry import vertex_face, edge_edge
 from .self_contact_rows import safe_norm
 
 
-def query_pairs(query, positions, kind, capacity):
+def query_pairs(query, positions, kind, capacity, *, radius_buckets=8):
+    if type(radius_buckets) is not int or radius_buckets<1:
+        raise ValueError('A positive integer sphere-radius bucket count is required')
     from scipy.spatial import cKDTree
     left = torch.arange(query.particle_count,device=positions.device)[:, None] if kind == 9 else query.edges
     right = query.triangles if kind == 9 else query.edges
@@ -34,22 +36,44 @@ def query_pairs(query, positions, kind, capacity):
         raise ValueError('Self-contact spatial query exceeded its finite arithmetic domain')
     # The conservative tree is host geometry indexing. Postfiltering, F64
     # feature geometry and all physics stay on the owning Torch device.
-    tree = cKDTree(center_b.cpu().numpy(), compact_nodes=True, balanced_tree=True)
-    host_centers=center_a.cpu().numpy();host_radii=radius.cpu().numpy()
+    host_centers=center_a.cpu().numpy();host_targets=center_b.cpu().numpy()
+    host_radius_a=radius_a.cpu().numpy();host_radius_b=radius_b.cpu().numpy()
+    positive=host_radius_b[host_radius_b>0]
+    if radius_buckets==1 or not len(positive) or positive.min()==positive.max():
+        labels=np.zeros(len(right),dtype=np.int64)
+    else:
+        cuts=np.geomspace(positive.min(),positive.max(),num=radius_buckets)
+        labels=np.searchsorted(cuts,host_radius_b,side='left')
+    trees=[]
+    for label in np.unique(labels):
+        ids=np.flatnonzero(labels==label)
+        tree=cKDTree(host_targets[ids],compact_nodes=True,balanced_tree=True)
+        # Every target retains an enclosing AABB sphere. Grouping only replaces
+        # the global maximum radius by a conservative maximum in this tree.
+        bound=query.query_radius+host_radius_a+float(host_radius_b[ids].max())+outward
+        trees.append((tree,ids,bound))
     keys = query.filter_keys[0 if kind == 9 else 1]
     right_world = query.world[right[:, 0]]
     responsive=getattr(query,'responsive_particles',None)
     found = []
     for begin in range(0, len(left), query.chunk_size):
         end = min(begin+query.chunk_size, len(left))
-        neighbors = tree.query_ball_point(host_centers[begin:end], host_radii[begin:end],
-                                           eps=0., workers=1, return_sorted=True)
-        sizes = np.fromiter(map(len, neighbors), dtype=np.int64, count=len(neighbors))
-        count = int(sizes.sum())
-        if not count:
+        left_parts=[];right_parts=[]
+        for tree,ids,bound in trees:
+            neighbors=tree.query_ball_point(host_centers[begin:end],bound[begin:end],
+                                           eps=0.,workers=1,return_sorted=True)
+            sizes=np.fromiter(map(len,neighbors),dtype=np.int64,count=len(neighbors))
+            if not int(sizes.sum()):continue
+            left_parts.append(np.repeat(np.arange(begin,end,dtype=np.int64),sizes))
+            right_parts.append(ids[np.concatenate(neighbors).astype(np.int64,copy=False)])
+        if not left_parts:
             continue
-        a = torch.from_numpy(np.repeat(np.arange(begin, end, dtype=np.int64), sizes)).to(positions.device)
-        b = torch.as_tensor(np.concatenate(neighbors).astype(np.int64, copy=False), dtype=torch.long,device=positions.device)
+        host_a=np.concatenate(left_parts);host_b=np.concatenate(right_parts)
+        # Restore the original left-then-right order before any geometry or
+        # capacity accounting, so neural snapshots and reductions stay exact.
+        order=np.lexsort((host_b,host_a))
+        a=torch.from_numpy(host_a[order]).to(positions.device)
+        b=torch.from_numpy(host_b[order]).to(positions.device)
         mask = (query.world[left[a, 0]] == right_world[b]) | (query.world[left[a, 0]] < 0) | (right_world[b] < 0)
         mask &= ~(left[a, :, None] == right[b, None, :]).any((-1, -2))
         if responsive is not None:
