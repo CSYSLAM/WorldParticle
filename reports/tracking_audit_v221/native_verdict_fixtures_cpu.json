@@ -1,0 +1,31 @@
+{
+  "status": "NATIVE_FINAL_CHECK_FIXTURE_BRANCHES_PASS",
+  "checks": [
+    {
+      "fixture": "pass",
+      "verdict": "PASS"
+    },
+    {
+      "fixture": "maximum_error",
+      "verdict": "FAIL: XY table drifted too far from the commanded path: max error 0.0055 m exceeds 0.0050 m."
+    },
+    {
+      "fixture": "rms_error",
+      "verdict": "FAIL: XY table tracking error stayed too high: RMS error 0.0028 m exceeds 0.0025 m."
+    },
+    {
+      "fixture": "workspace_bounds",
+      "verdict": "FAIL: Cable maximum XY displacement 0.6000 m exceeds +/-0.3000 m."
+    }
+  ],
+  "full_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_sha256": "be3f2286a438746f4ad921ef5ea31bdb3c42db8ad151decef04275f4254301e7",
+  "script_sha256": "517dd3e75e602991bef61181b3a6b6858da9c0c1f36d10b2e9209a7b74dccf33",
+  "audit_script_sha256": "fbe54c7b464a535f9bd48a30e24416ff2b170894a5e270892fdd79da97b744da",
+  "scope": "CPU native test_final branch fixtures only. No model, inference trajectory, collision, VBD dynamics or quality claim."
+}

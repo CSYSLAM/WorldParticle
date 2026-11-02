@@ -1,0 +1,34 @@
+{
+  "status": "SOURCE_FINAL_VERDICTS_COMPLETION_AND_RECORD_CONSISTENCY_CPU_PASS",
+  "real_full_rollout_failure_reproduced": true,
+  "real_partial_rollout_pass_is_not_full_quality": true,
+  "source_final_fixture_branches": 4,
+  "inconsistent_recorded_pass_refused": true,
+  "artifact_sha256": {
+    "reports/tracking_audit_v221/native_v185_source_recheck_cpu.json": "51a2cbb887e61c93125b4b2f1d717f35a46a77d4f23a9303b4377cf02c84c106",
+    "reports/tracking_audit_v221/native_v185_source_recheck_cpu.png": "5981b338bb066201271c5d6cc20a4666a5cc5dd6e52be6263cd07479ad2c3c21",
+    "reports/tracking_audit_v221/actual_first10_partial_cpu.json": "44cf04cfd33d2995f47e2fd88630d7c6c1b42762a89918f5864b1ebacc95e286",
+    "reports/tracking_audit_v221/actual_first10_partial_cpu.png": "1256fb07851e4d598c817eb85f9e3831e5b782c2f75ed887682e5305ef5e7321",
+    "reports/tracking_audit_v221/native_verdict_fixtures_cpu.json": "5032a2140d3b4981f1d476f0ed7b154154b7c7a7a82eab7e8b0aaf6c885fa9f0",
+    "reports/tracking_audit_v221/mismatched_verdict_refusal_cpu.json": "1bdfbb1c865ed90b2c29cb43145212eebdef489729c79bd397648c02c4ad7619",
+    "reports/tracking_audit_v221/mismatched_verdict_refusal_cpu.log": "586fd4e5c4a7ed1300ac9d60a717fea06f4440d2599a69b895ceec0751d56216",
+    "scripts/audit_slide_tracking.py": "fbe54c7b464a535f9bd48a30e24416ff2b170894a5e270892fdd79da97b744da",
+    "scripts/verify_slide_tracking_audit.py": "517dd3e75e602991bef61181b3a6b6858da9c0c1f36d10b2e9209a7b74dccf33"
+  },
+  "partial_archive_provenance": {
+    "source": "reports/contact_motion_v185/native_full960_cpu.npz",
+    "source_physical_substeps_included": [
+      0,
+      100
+    ],
+    "source_arrays": [
+      "physical_substep",
+      "body_pose"
+    ],
+    "frames": 10,
+    "original_test_final": "NOT_RUN"
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Audit correctness only. Actual failed full rollout remains failed, partial native PASS remains partial, and fixture statistics do not count as model quality."
+}
