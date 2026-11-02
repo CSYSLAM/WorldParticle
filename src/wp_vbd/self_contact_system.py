@@ -125,7 +125,7 @@ def relation_features(scene, state, start, context, result, feedback):
     parameter[..., 7] = c.ports.weights[:, 1, 2]
     parameter[..., 8] = c.ports.weights[:, 1, 3]
     velocity = torch.cat((state.v, state.omega), -1)
-    speed = torch.einsum('brpsci,brsi->brpc', r['jacobian'], velocity[:, c.ports.ids])
+    speed = c.ports.point_velocity(r['jacobian'], velocity)
     rate[..., 0] = ((speed[:, :, 1]-speed[:, :, 0])*c.normal).sum(-1)*dt/length
     rate[..., 1:4] = tangent/length
     weights = c.ports.weights.sum(1)/2

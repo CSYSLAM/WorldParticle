@@ -130,13 +130,33 @@ class PointPorts:
         combined = torch.einsum('rst,brtci->brsci', same.to(relative.dtype), relative)
         return combined * first[None, :, :, None, None]
 
+    def owner_wrenches(self, jacobian, covectors):
+        if jacobian is not None:
+            return torch.einsum('brpsci,brpc->brsi', jacobian, covectors)
+        if self.has_rigid or covectors.shape[1:] != (len(self.owners), 2, 3):
+            raise ValueError('Factorized pullback requires complete particle port covectors')
+        force = torch.einsum('rps,brpc->brsc', self.weights.to(covectors), covectors)
+        return torch.cat((force, torch.zeros_like(force)), -1)
+
+    def point_velocity(self, jacobian, velocity):
+        if velocity.shape[1:] != (self.node_count, 6):
+            raise ValueError('Complete physical six-DOF velocities required')
+        if jacobian is not None:
+            return torch.einsum('brpsci,brsi->brpc', jacobian, velocity[:, self.ids])
+        if self.has_rigid:
+            raise ValueError('Rigid port velocity requires its full Jacobian')
+        return torch.einsum('rps,brsc->brpc', self.weights.to(velocity), velocity[:, self.ids, :3])
+
     def pullback(self, jacobian, covectors):
-        pair = torch.einsum('brpsci,brpc->brsi', jacobian, covectors)
+        pair = self.owner_wrenches(jacobian, covectors)
         result = pair.new_zeros(len(pair), self.node_count, 6)
         return result.index_add(1, self.ids.flatten(), pair.flatten(1, 2))
 
     def metric_term(self, jacobian, port_metric, *, compact=False):
-        if port_metric.shape != (*jacobian.shape[:2], 3, 3) or not bool(torch.isfinite(port_metric).all()):
+        if jacobian is None and (not compact or self.has_rigid or self.has_repeated_owners):
+            raise ValueError('Factorized metric requires compact distinct particle ports')
+        shape = (len(port_metric), len(self.owners), 3, 3) if jacobian is None else (*jacobian.shape[:2], 3, 3)
+        if port_metric.shape != shape or not bool(torch.isfinite(port_metric).all()):
             raise ValueError('A finite 3x3 relative-point metric is required')
         scale = port_metric.abs().amax((-1, -2)).clamp_min(1.)
         if bool(((port_metric-port_metric.transpose(-1, -2)).abs().amax((-1, -2)) > 1e-12*scale).any()):
@@ -152,7 +172,7 @@ class PointPorts:
                 self._metric_selection_cache=cache
             selected,topology_key,ids=cache
             symmetric=symmetric[:,selected];scale=scale[:,selected]
-            jacobian=jacobian[:,selected]
+            if jacobian is not None:jacobian=jacobian[:,selected]
         if port_metric.requires_grad:
             eigen,frame=so3.eigh_zero_safe(symmetric)
         else:
@@ -168,7 +188,12 @@ class PointPorts:
             eigen=eigen.reshape(*symmetric.shape[:-2],3);frame=frame.reshape(symmetric.shape)
         if bool((eigen < -1e-12*scale[..., None]).any()):
             raise ValueError('Point metric must be positive semidefinite')
-        relative = self.relative_jacobian(jacobian,rows=selected)
+        if jacobian is None:
+            weights = self.weights[selected].to(port_metric)
+            translation = (weights[:, 1]-weights[:, 0])[..., None, None]*torch.eye(3,device=port_metric.device,dtype=port_metric.dtype)
+            relative = torch.cat((translation, torch.zeros_like(translation)), -1)[None].expand(len(port_metric), -1, -1, -1, -1)
+        else:
+            relative = self.relative_jacobian(jacobian,rows=selected)
         rows = torch.einsum('brac,brsai->brcsi', frame, relative)
         return MetricTerm(ids, rows, eigen.clamp_min(0),topology_key)
 

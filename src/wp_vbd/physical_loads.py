@@ -61,7 +61,7 @@ def _direct(family,node_count,owners,result,reference):
 
 def _weighted(family,node_count,contacts,result):
     ports=contacts.ports
-    wrench=torch.einsum('brpsci,brpc->brsi',result['jacobian'],result['force'])
+    wrench=ports.owner_wrenches(result['jacobian'],result['force'])
     participating=(ports.owners>=0)&(ports.weights>0).any(1)
     return PhysicalLoadPacket(family,node_count,ports.owners,participating,wrench,result['valid'])
 
