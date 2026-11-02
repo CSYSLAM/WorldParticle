@@ -56,7 +56,12 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     exporter=export_model
     if composed:
         from .rod_joint_scene import export_model as exporter
-    scene = exporter(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device,contact_policy=contact_policy)
+    options={'contact_policy':contact_policy}
+    bounded=metadata.get('bounded_analytic_contact_buffers')
+    if bounded is not None:
+        if bounded!='current_expanded_aabb_v146':raise ValueError('Unknown bounded contact allocation policy')
+        options['bounded_analytic_buffers']=True
+    scene = exporter(example.model, solvers[0][1], metadata['official_demo'], newton, metadata['dt'], device,**options)
     if metadata.get('zero_Dahl_stationary_training_schema'):
         fixed = np.flatnonzero(~scene.movable[:-1].cpu().numpy()).tolist()
         if fixed != metadata['stationary_body_indices']:

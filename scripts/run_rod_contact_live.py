@@ -18,6 +18,7 @@ def main():
     parser.add_argument('--checkpoint', type=Path, default=ROOT/'checkpoints/shared_surface_joint_v39/shared_strict.pt')
     parser.add_argument('--device', default='cpu'); parser.add_argument('--headless', action='store_true')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--bounded-analytic-contact-buffers',action='store_true',help='Count the complete current primitive AABB witness bound before allocating contact buffers')
     parser.add_argument('--frames', type=int, default=360); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--stiffness-scale', type=float, default=1.); parser.add_argument('--damping-scale', type=float, default=1.)
@@ -81,7 +82,9 @@ def main():
     if np.any(finite):
         from wp_vbd.rod_joint_scene import export_model
         from wp_vbd.rod_joint_runtime import RodJointExampleSolver as RodContactExampleSolver
-    scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device,contact_policy=contact_policy)
+    export_options={'contact_policy':contact_policy}
+    if args.bounded_analytic_contact_buffers:export_options['bounded_analytic_buffers']=True
+    scene = export_model(model, solvers[0][1], args.demo, newton, example.sim_dt, args.device,**export_options)
     solver = RodContactExampleSolver(network, scene, example.state_0, example.sim_dt, wp, newton, model, learned=not args.disable_learning)
     if configuration.get('rod_prescribed_removal_events') and args.demo=='cable.example_cable_bundle_hysteresis':
         from wp_vbd.rod_prescribed_events import BundleReleaseEvents
@@ -134,6 +137,8 @@ def main():
               'collision_capacity_policy':solver.oracle.capacity_policy,
               'collision_capacity':len(solver.oracle.contacts.rigid_contact_shape0),
               'maximum_collision_candidates':solver.oracle.maximum_candidate_count,
+              'maximum_allocated_contact_capacity':solver.oracle.maximum_allocated_contact_capacity,
+              'bounded_analytic_buffer_reallocations':solver.oracle.capacity_reallocations,
               'surface_motion_budget_m':solver.oracle.motion_budget,
               'source_cache_reuse_requests_overridden':solver.source_cache_reuse_requests,
               'native_fixed_pose_input_contract':solver.prescribed_fresh_inputs,

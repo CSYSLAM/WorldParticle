@@ -20,6 +20,8 @@ class CollisionOracle:
         self.query_model.shape_gap=wp.array(model.shape_gap.numpy()+self.motion_budget/.85,dtype=wp.float32,device=model.device)
         from .rigid_contact_capacity import capacity as complete_capacity
         capacity,self.capacity_policy=complete_capacity(model,scene,newton)
+        self.declared_contact_capacity=capacity
+        self.bounded_analytic_buffers=scene.metadata.get('bounded_analytic_contact_buffers')=='current_expanded_aabb_v146'
         matching={}
         if scene.metadata.get('cross_step_contact_history'):
             from .rigid_contact_memory import validate_policy
@@ -27,19 +29,49 @@ class CollisionOracle:
             if scene.metadata['contact_history_capacity']!=capacity:raise ValueError('Contact history/query capacity differs')
             matching={'contact_matching':policy['mode'],'contact_matching_pos_threshold':policy['position_threshold'],
                       'contact_matching_normal_dot_threshold':policy['normal_dot_threshold']}
+        self._matching_options=matching;self._newton=newton
+        self.capacity_reallocations=[];self.maximum_aabb_pair_bound=0
+        if self.bounded_analytic_buffers:
+            from .analytic_contact_capacity import AnalyticAabbCapacity
+            self.aabb_counter=AnalyticAabbCapacity(self.query_model,wp,newton)
+            capacity=min(1024,capacity)
+            self.capacity_policy='complete_current_expanded_aabb_two_witness_bound_with_accepted_cache'
         self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=capacity,**matching)
         self.contacts=self.pipeline.contacts();self.query_state=self.query_model.state();self.queries=0
-        self.maximum_candidate_count=0
+        self.maximum_candidate_count=0;self.maximum_allocated_contact_capacity=capacity
 
     def query(self,state):
         if len(state.x)!=1:raise ValueError('First contact runtime explicitly requires batch_size=1')
-        if self.scene.metadata.get('cross_step_contact_history'):
+        if self.scene.metadata.get('cross_step_contact_history') and not self.bounded_analytic_buffers:
             from .rigid_contact_memory import restore_query
             restore_query(self,state)
         n=self.scene.world
         pose=self.wp.to_torch(self.query_state.body_q)
         pose[:,:3].copy_((state.x[0,:n]-so3.rotate(state.q[0,:n],self.scene.body_com[:n])).detach())
         pose[:,3:].copy_(state.q[0,:n].detach())
+        if self.bounded_analytic_buffers:
+            from .rigid_contact_memory import validate,restore_query
+            validate(self.scene,state)
+            plan=self.aabb_counter.measure(self.query_state)
+            self.maximum_aabb_pair_bound=max(self.maximum_aabb_pair_bound,plan['overlapping_aabb_pairs_before_filters'])
+            previous_count=int(state.history['contact_match_count'][0,0])
+            required=max(1024,min(self.declared_contact_capacity,plan['primitive_witness_bound']),previous_count)
+            if required>len(self.contacts.rigid_contact_shape0):
+                capacity=min(self.declared_contact_capacity,1<<(required-1).bit_length())
+                if capacity<required:raise ValueError('Accepted contact cache exceeds declared complete witness capacity')
+                # Both geometry and all accepted history are owned snapshots.
+                # Drop old internal buffers before allocating their replacement.
+                del self.contacts,self.pipeline
+                import gc
+                gc.collect()
+                self.pipeline=self._newton.CollisionPipeline(self.query_model,deterministic=True,
+                    rigid_contact_max=capacity,**self._matching_options)
+                self.contacts=self.pipeline.contacts()
+                self.capacity_reallocations.append({'before_query':self.queries,'required':required,
+                    'allocated':capacity,'accepted_cached_rows':previous_count,
+                    'complete_geometry_witness_bound':plan['primitive_witness_bound']})
+                self.maximum_allocated_contact_capacity=max(self.maximum_allocated_contact_capacity,capacity)
+            restore_query(self,state)
         self.pipeline.collide(self.query_state,self.contacts)
         self.queries+=1
         result=RigidContacts.snapshot(self.query_model,self.contacts,self.wp)

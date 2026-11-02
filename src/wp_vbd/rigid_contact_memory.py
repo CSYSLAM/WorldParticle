@@ -47,7 +47,7 @@ def cache_fields(scene):
 
 
 def initial_history(scene, state, *, capacity=None):
-    count = scene.metadata['contact_history_capacity'] if capacity is None else capacity
+    count = scene.metadata.get('initial_contact_history_storage_capacity',scene.metadata['contact_history_capacity']) if capacity is None else capacity
     if type(count) is not int or not 1<=count<=scene.metadata['contact_history_capacity'] or len(state.x) != 1:
         raise ValueError('Matched rigid history requires declared capacity and batch1')
     result = {'contact_match_keys': torch.full((1, count), torch.iinfo(torch.int64).max, device=scene.device, dtype=torch.int64),
@@ -129,6 +129,13 @@ def restore_query(oracle, state):
             if int(value[0]) == 1:
                 value[0] = matcher.buffer_id(oracle.contacts)
         destination=oracle.wp.to_torch(getattr(matcher, attribute))
+        if name not in ('count','frame') and len(value)>len(destination):
+            count=int(state.history['contact_match_count'][0,0])
+            if not scene.metadata.get('bounded_analytic_contact_buffers') or count>len(destination):
+                raise ValueError('Native query capacity cannot restore all accepted contact rows')
+            # Only unused input padding is removed. Every accepted row and
+            # its numeric multiplier remain available in the physical state.
+            value=value[:count]
         if destination.shape!=value.shape:
             if name in ('count','frame'):raise ValueError('Invalid contact cache scalar shape')
             destination.fill_(torch.iinfo(torch.int64).max if name=='keys' else 0)
@@ -142,8 +149,14 @@ def restore_query(oracle, state):
 def capture_query(oracle):
     scene, wp = oracle.scene, oracle.wp
     matcher = oracle.pipeline._contact_matcher
-    result = {'contact_match_'+name: wp.to_torch(getattr(matcher, attribute)).clone()[None]
-              for name, attribute in cache_fields(scene).items()}
+    prefix=None
+    if scene.metadata.get('bounded_analytic_contact_buffers'):
+        prefix=max(1,int(wp.to_torch(matcher._prev_count)[0]))
+    result={}
+    for name,attribute in cache_fields(scene).items():
+        value=wp.to_torch(getattr(matcher,attribute))
+        if prefix is not None and name not in ('count','frame'):value=value[:prefix]
+        result['contact_match_'+name]=value.clone()[None]
     frame = result['contact_match_frame']
     if int(frame[0, 0]) != matcher.buffer_id(oracle.contacts):
         raise ValueError('Geometry matcher saved another contact stream')

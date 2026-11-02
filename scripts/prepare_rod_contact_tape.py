@@ -18,10 +18,12 @@ def main():
     parser.add_argument('--dahl-history',action='store_true')
     parser.add_argument('--matched-contact-history',action='store_true')
     parser.add_argument('--finite-joints',action='store_true',help='Explicit composed rod/finite-joint controls and accepted winding schema')
+    parser.add_argument('--bounded-analytic-contact-buffers',action='store_true',help='Declare complete current-query AABB allocation and sparse cold accepted history')
     parser.add_argument('--bundle-release-events',action='store_true'); args = parser.parse_args()
     if args.bundle_release_events and not (args.fresh_rod_inputs and args.dahl_history):
         parser.error('Bundle release requires explicit fresh inputs and Dahl memory')
     if args.finite_joints and not args.fresh_rod_inputs:parser.error('Composed finite joints require the explicit full accepted pose input contract')
+    if args.bounded_analytic_contact_buffers and not args.matched_contact_history:parser.error('Bounded analytic allocation requires complete authored contact history')
     if args.expected_frames <= 0: parser.error('--expected-frames must be positive')
     if args.output.exists() or args.report.exists(): raise FileExistsError('Preserve data qualifications')
     import numpy as np
@@ -55,7 +57,9 @@ def main():
         contact_policy=authored_policy(example)
     if args.finite_joints:
         from wp_vbd.rod_joint_scene import export_model
-    scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu',contact_policy=contact_policy)
+    export_options={'contact_policy':contact_policy}
+    if args.bounded_analytic_contact_buffers:export_options['bounded_analytic_buffers']=True
+    scene = export_model(model, configuration, manifest['id'], newton, dt, 'cpu',**export_options)
     fixed = np.flatnonzero(~scene.movable[:-1].numpy())
     mobile = np.flatnonzero(scene.movable[:-1].numpy())
     fixed_pose = model.body_q.numpy()[fixed].copy()

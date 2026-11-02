@@ -12,7 +12,7 @@ CONTRACT = 'rod_shape_contact_com_v40'
 
 
 def export_components(model, configuration, identifier, newton, dt, *, contact_policy=None,
-                      allow_general_joints=False, prescribed_motion=False):
+                      allow_general_joints=False, prescribed_motion=False,bounded_analytic_buffers=False):
     if configuration.get('rigid_contact_history') and contact_policy is None:
         raise ValueError('Cross-step contact cache needs its explicit history contract')
     if contact_policy is not None and not configuration.get('rigid_contact_history'):
@@ -58,11 +58,19 @@ def export_components(model, configuration, identifier, newton, dt, *, contact_p
     if prescribed_motion:
         values['body_flags']=flags.copy()
         metadata['prescribed_body_ids']=np.flatnonzero(flags==int(newton.BodyFlags.KINEMATIC)).tolist()
+    if bounded_analytic_buffers:
+        shapes=[int(getattr(newton.GeoType,name)) for name in ('CAPSULE','SPHERE','PLANE')]
+        if not np.isin(model.shape_type.numpy(),shapes).all():
+            raise ValueError('Bounded analytic buffers require capsule/sphere/plane geometry')
+        if contact_policy is None:raise ValueError('Bounded rod buffers require complete explicit accepted contact history')
+        metadata.update(bounded_analytic_contact_buffers='current_expanded_aabb_v146',
+                        initial_contact_history_storage_capacity=1)
     return values, metadata, rod
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, contact_policy=None):
-    values, metadata, rod=export_components(model,configuration,identifier,newton,dt,contact_policy=contact_policy)
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, contact_policy=None,bounded_analytic_buffers=False):
+    values, metadata, rod=export_components(model,configuration,identifier,newton,dt,contact_policy=contact_policy,
+                                           bounded_analytic_buffers=bounded_analytic_buffers)
     return RodContactScene(values, metadata, rod, device)
 
 

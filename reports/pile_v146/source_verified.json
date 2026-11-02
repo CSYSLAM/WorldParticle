@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETE_ORIGINAL_PILE_OFFLINE_REFERENCE_SOURCE_VERIFIED",
+  "source_report_sha256": "e81dc76cd45818cf3d9650e10da11e0442cd39c45e52be073cba4e6451ae13f8",
+  "worker_commit": "deae614137334945ea695d7b4d4ada6795ed6e89",
+  "frames": 300,
+  "physical_substeps": 3000,
+  "original_final_check": "PASS",
+  "new_optimizer_updates": 0,
+  "scope": "Complete original4000-body/5-iteration source at5 seconds. No new-model pile trajectory or selected training admission claim."
+}
