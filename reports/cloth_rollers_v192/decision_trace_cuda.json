@@ -1,0 +1,509 @@
+{
+  "status": "SELF_CAUSAL_WINDOW_FAILURE_REPRODUCED_WITH_READ_ONLY_DECISION_TRACE",
+  "error_type": "AssertionError",
+  "observed_utc": "2026-11-02T20:55:30.905981+00:00",
+  "failed_window_index": 4,
+  "failed_physical_index": 5,
+  "exact_baseline_fields": {
+    "status": true,
+    "failed_window_index": true,
+    "failed_physical_index": true,
+    "effective_model_config": true,
+    "checkpoint_sha256": true,
+    "data_sha256": true
+  },
+  "iteration_observations_bitexact": false,
+  "iteration_observations_within_fp64_reduction_tolerance": true,
+  "iteration_observation_tolerance": {
+    "absolute": 1e-12,
+    "relative": 1e-12
+  },
+  "iteration_observation_differences": [
+    {
+      "iteration": 3,
+      "field": "maximum_update",
+      "actual": 2.5682993497389663,
+      "baseline": 2.568299349738967,
+      "within_observation_tolerance": true
+    }
+  ],
+  "decisions": [
+    {
+      "call": 0,
+      "hop": 0,
+      "selection_in_hop": 0,
+      "merit_totals": [
+        18232013767.105247,
+        18200968137.666832,
+        18214830546.493855,
+        18223005510.044155,
+        18227405298.598526,
+        18229683413.85116
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.7650010449164357,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.38250052245821786,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.19125026122910893,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.10701212729277877,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.10701212729277877,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.10701212729277877,
+      "selected_mobile": 4785
+    },
+    {
+      "call": 1,
+      "hop": 0,
+      "selection_in_hop": 1,
+      "merit_totals": [
+        18200964295.65863,
+        18039631381.848408,
+        18117352108.308968,
+        18158406848.11303,
+        18179491658.856483,
+        18190178683.518013
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.2778601399098681,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 15
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.0057436377723994,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8797593226197166,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8206670459937774,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.7923546089100175,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7650010449164357,
+      "selected_mobile": 4785
+    },
+    {
+      "call": 2,
+      "hop": 0,
+      "selection_in_hop": 2,
+      "merit_totals": [
+        18190312280.153057,
+        18029829774.38924,
+        18107200636.852997,
+        18148030907.925842,
+        18168985111.49822,
+        18179601318.36601
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.3078982669523427,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 15
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.0362562169309906,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.909384495473081,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8493770875835743,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8204530714525772,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 3,
+      "hop": 0,
+      "selection_in_hop": 3,
+      "merit_totals": [
+        18190431936.607647,
+        18029983818.700836,
+        18107337027.60508,
+        18148158818.22517,
+        18169108868.57341,
+        18179723019.294884
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.3079277649381125,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 15
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.0362710973894569,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9093919097531149,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8493807718453336,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8204549048197143,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 4,
+      "hop": 0,
+      "selection_in_hop": 4,
+      "merit_totals": [
+        18190548066.283695,
+        18030126516.34434,
+        18107466872.9328,
+        18148281914.958855,
+        18169228510.26421,
+        18179840912.58551
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.3079805781231657,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 15
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 1.0362983533064938,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9094057089955775,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8493876958609294,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8204583690313588,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 5,
+      "hop": 1,
+      "selection_in_hop": 0,
+      "merit_totals": [
+        18181992283.31325,
+        18149023700.9284,
+        18163888666.33622,
+        18172532837.95416,
+        18177160388.94657,
+        18179550753.758812
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.7923546089100175,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.39617730445500926,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.19808865222750058,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.10701209570469457,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        },
+        {
+          "original_path_valid": true,
+          "maximum_query_reference_travel": 0.10701209570469457,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 0
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.10701209570469457,
+      "selected_mobile": 4785
+    },
+    {
+      "call": 6,
+      "hop": 1,
+      "selection_in_hop": 1,
+      "merit_totals": [
+        18149038869.811867,
+        18041597750.60258,
+        18093390752.886692,
+        18120732779.58731,
+        18134765397.699062,
+        18141872063.589073
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9595962778766193,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8739780962009274,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8325922424949526,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8123191198445714,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8022968396508884,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 7,
+      "hop": 1,
+      "selection_in_hop": 2,
+      "merit_totals": [
+        18149158550.226418,
+        18041763991.105484,
+        18093533771.476654,
+        18120864154.2125,
+        18134890940.852592,
+        18141994682.98715
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9594605175152728,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.873913107529643,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8325606367695393,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8123035641510038,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.802289127035823,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 8,
+      "hop": 1,
+      "selection_in_hop": 3,
+      "merit_totals": [
+        18149278206.62851,
+        18041928044.275887,
+        18093675633.35159,
+        18120994924.346725,
+        18135016166.382004,
+        18142117131.00425
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9593246803940958,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8738480660442626,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8325290003616515,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.812287991948712,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8022814058611268,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    },
+    {
+      "call": 9,
+      "hop": 1,
+      "selection_in_hop": 4,
+      "merit_totals": [
+        18149396127.65015,
+        18042089062.581226,
+        18093815220.802444,
+        18121123714.999306,
+        18135139540.97229,
+        18142237787.768593
+      ],
+      "path_trials": [
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.9591936207348549,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 14
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8737855167128427,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 2
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8324986375384571,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8122730635834622,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        },
+        {
+          "original_path_valid": false,
+          "maximum_query_reference_travel": 0.8022740083832771,
+          "query_motion_budget": 0.8,
+          "particles_outside_query_envelope": 1
+        }
+      ],
+      "current_maximum_query_reference_travel": 0.7923546089100175,
+      "selected_mobile": 0
+    }
+  ],
+  "baseline_sha256": "009f76ad8bcd24d0dc98f15f0d01bda642d1d9af36e126ea9ac166e8f9819ba9",
+  "verifier_report_sha256": "22162b56309f8b0f65a787f9c0c53ef68771581f1a2adc2dec485988f10893cb",
+  "script_sha256": "d723d09fc13e02448c9daf15bce7ca94ed26a7d0047b9bb5e75894ac3fe9a94d",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Same frozen source and causal4-to5 prediction; observations return original merit/path/selection results. Report-only tolerance does not change physical acceptance. No force, candidate, alpha, budget, history or acceptance predicate changed. Not repaired or admitted."
+}

@@ -31,6 +31,7 @@ def main():
     parser.add_argument('--compact-neural-relations',action='store_true')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
     parser.add_argument('--contact-activation-ray-step',action='store_true')
+    parser.add_argument('--contact-motion-ray-step',action='store_true',help='Bound proposals by the remaining original collision-query motion envelope')
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
@@ -111,6 +112,7 @@ def main():
     if args.compact_neural_relations:config['compact_neural_relations']=True
     if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
+    if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
@@ -165,7 +167,7 @@ def main():
         active_soft_cloth=0
         pin_motion=0.
         minimum_geometry_scale=1.
-        ray_scales=[];activation_scales=[]
+        ray_scales=[];activation_scales=[];motion_scales=[]
         for offset in range(args.horizon):
             step = physical_index+offset
             set_controls(scene, states, step)
@@ -187,7 +189,7 @@ def main():
                          'host_self_trajectories':args.host_self_trajectories,
                          'effective_model_config':config,
                          'failed_window_index':index,'failed_physical_index':index+offset,'completed_cases':results,
-                         'prediction_diagnostics':{k:diagnostic[k] for k in ('finite','geometric_step_domain_valid','geometric_step_caps','contact_metric_ray_scales') if k in diagnostic},
+                         'prediction_diagnostics':{k:diagnostic[k] for k in ('finite','geometric_step_domain_valid','geometric_step_caps','contact_metric_ray_scales','contact_motion_ray_scales','contact_motion_domain_valid') if k in diagnostic},
                          'iterations':[{**{k:v for k,v in row.items() if k!='selected'},
                                         'rejected_mobile':sum(not value and bool(scene.movable[i]) for i,value in enumerate(row['selected'][0]))}
                                        for row in diagnostic['iterations']],
@@ -205,6 +207,7 @@ def main():
             for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
             ray_scales.append(diagnostic.get('contact_metric_ray_scales',[]))
             activation_scales.append(diagnostic.get('contact_activation_ray_scales',[]))
+            motion_scales.append(diagnostic.get('contact_motion_ray_scales',[]))
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
@@ -272,6 +275,7 @@ def main():
                         'seconds':time.perf_counter()-begin,'optimizer_step_executed':args.profile_optimizer_step,
                         'self_relation_embedding_gradient_norms':typed_gradients})
         results[-1]['contact_activation_ray_scales']=activation_scales
+        results[-1]['contact_motion_ray_scales']=motion_scales
         results[-1]['backward_geometry_queries']=scene.geometry_oracle.queries-query_count_before_backward
         results[-1]['accepted_history_unchanged_by_backward']=True
         if args.fingerprint_gradients:

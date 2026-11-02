@@ -1,0 +1,24 @@
+{
+  "status": "DIAGNOSTIC_TRACE_EXPORT_ABORTED_ON_FP64_OBSERVATION_EQUALITY",
+  "observed_utc": "2026-11-02T20:54:42.725464+00:00",
+  "same_failed_window_and_physical_index": true,
+  "same_model_config": true,
+  "iteration_differences": [
+    {
+      "iteration": 3,
+      "field": "maximum_update",
+      "actual": 2.5682993497389663,
+      "baseline": 2.568299349738967
+    }
+  ],
+  "decisions_exported": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "sha256": {
+    "reports/cloth_rollers_v191/reproduced_failure_cuda.json": "b25d9171a66c0a0b38e7fa9e3a3d21174532459351d22a4e15a56f0f86093223",
+    "reports/cloth_rollers_v191/trace_profile_cuda.json": "f55366159d4c80271dd0f1c3fded4f5018afdd3ff29783f7c2521cf6c38010b9",
+    "reports/cloth_rollers_v191/trace_profile_cuda.log": "da722f418a6fb28cf48f8e4730f6082c660660cce42cf2e5b69b341dc6ed98fd",
+    "reports/cloth_rollers_v190/full_backbone_remaining_cuda.json": "009f76ad8bcd24d0dc98f15f0d01bda642d1d9af36e126ea9ac166e8f9819ba9"
+  },
+  "scope": "Original diagnostic failed its exact report comparison, not the underlying model/source identity. No success claimed. Re-run changes report-only comparison to retain every difference and preserve the unchanged physical rejection."
+}
