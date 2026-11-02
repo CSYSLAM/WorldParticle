@@ -33,7 +33,5 @@ class SelfSurfaceContacts:
 
     def normal_jacobian(self, scene, state):
         c = self.self_contacts
-        jacobian = c.geometry(state, scene.body_com)[1]
-        relative = c.ports.relative_jacobian(jacobian)
-        row = torch.einsum('ri,brsij->brsj', c.normal, relative)
+        row = c.ports.relative_normal_jacobian(state, scene.body_com, c.normal)
         return torch.cat((self.base.normal_jacobian(scene, state), row), 1)

@@ -1,0 +1,103 @@
+{
+  "status": "PARTICLE_NORMAL_JACOBIAN_DENSE_AND_VIRTUAL_WORK_PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "dtype": "torch.float32",
+      "case": "particle_distinct",
+      "batch": 2,
+      "rows": 2,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": true,
+      "maximum_virtual_work_difference": 7.747113704681396e-05,
+      "virtual_work_absolute_relative_tolerance": 0.0004
+    },
+    {
+      "dtype": "torch.float32",
+      "case": "particle_repeated",
+      "batch": 2,
+      "rows": 2,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": false,
+      "maximum_virtual_work_difference": 1.918611815199256e-05,
+      "virtual_work_absolute_relative_tolerance": 0.0004
+    },
+    {
+      "dtype": "torch.float32",
+      "case": "rigid_material",
+      "batch": 2,
+      "rows": 1,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": false,
+      "maximum_virtual_work_difference": 3.6507844924926758e-06,
+      "virtual_work_absolute_relative_tolerance": 0.0004
+    },
+    {
+      "dtype": "torch.float32",
+      "case": "empty",
+      "batch": 2,
+      "rows": 0,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": true,
+      "maximum_virtual_work_difference": 0.0,
+      "virtual_work_absolute_relative_tolerance": 0.0004
+    },
+    {
+      "dtype": "torch.float64",
+      "case": "particle_distinct",
+      "batch": 2,
+      "rows": 2,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": true,
+      "maximum_virtual_work_difference": 3.355493660706088e-11,
+      "virtual_work_absolute_relative_tolerance": 2e-09
+    },
+    {
+      "dtype": "torch.float64",
+      "case": "particle_repeated",
+      "batch": 2,
+      "rows": 2,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": false,
+      "maximum_virtual_work_difference": 2.9266669816785384e-11,
+      "virtual_work_absolute_relative_tolerance": 2e-09
+    },
+    {
+      "dtype": "torch.float64",
+      "case": "rigid_material",
+      "batch": 2,
+      "rows": 1,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": false,
+      "maximum_virtual_work_difference": 6.069056368573911e-11,
+      "virtual_work_absolute_relative_tolerance": 2e-09
+    },
+    {
+      "dtype": "torch.float64",
+      "case": "empty",
+      "batch": 2,
+      "rows": 0,
+      "normal_rows_bitexact_with_full_jacobian": true,
+      "full_geometry_forbidden_in_fast_path": true,
+      "maximum_virtual_work_difference": 0.0,
+      "virtual_work_absolute_relative_tolerance": 2e-09
+    }
+  ],
+  "invalid_cases_rejected": [
+    "state_shape",
+    "com_shape",
+    "nonfinite_state",
+    "degenerate_body_orientation",
+    "nonfinite_com",
+    "normal_shape",
+    "normal_dtype",
+    "nonfinite_normal"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "implementation_sha256": {
+    "contact_ports.py": "a82274c4749367fcc7dbf7ac60843ed20d55f7c1e8cdce86640dfbca954d888c",
+    "self_surface_collision.py": "b677e51ee83da30f98d2fdad6779571b5ac5560e404fb7e7d2898805c1ce76ad"
+  },
+  "scope": "Same complete normal rows, no candidate filtering or material change. Pure distinct particle ports avoid both full endpoint Jacobians. Repeated or rigid owners preserve the full original contraction. Full-backbone GPU memory and rollout quality need separate verification."
+}

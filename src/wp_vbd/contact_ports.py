@@ -61,8 +61,8 @@ class PointPorts:
         same=(self.owners[:,:,None]==self.owners[:,None,:])&(self.owners[:,:,None]>=0)
         self.has_repeated_owners=bool(torch.tril(same,diagonal=-1).any())
 
-    def geometry(self, state, body_com, *, jacobian=True):
-        batch = len(state.x); rows, slots = self.owners.shape
+    def _validate_state(self, state, body_com):
+        batch = len(state.x)
         if state.x.shape != (batch, self.node_count, 3) or state.q.shape != (batch, self.node_count, 4):
             raise ValueError('Physical state shape does not match ports')
         if body_com.shape != (self.node_count, 3):
@@ -71,6 +71,10 @@ class PointPorts:
             raise ValueError('Nonfinite physical port state')
         if bool((state.q[:, self.body_mask].norm(dim=-1) < 1e-12).any()):
             raise ValueError('Degenerate body orientation')
+
+    def geometry(self, state, body_com, *, jacobian=True):
+        self._validate_state(state, body_com)
+        batch = len(state.x); rows, slots = self.owners.shape
         weights = self.weights.to(state.x)
         particle_only = not self.has_rigid and state.q.dtype==state.x.dtype==body_com.dtype
         if particle_only:
@@ -91,6 +95,26 @@ class PointPorts:
         translation = translation.expand(batch, rows, 2, slots, 3, 3)
         rotation = torch.zeros_like(translation) if particle_only else -skew(lever) * weights[None, ..., None, None]
         return point, torch.cat((translation, rotation), -1)
+
+    def relative_normal_jacobian(self, state, body_com, normal):
+        """Project particle port derivatives without the two full 3x6 arrays.
+
+        Distinct particle owners have scalar translation weights and exactly
+        zero angular columns. Rigid or repeated owners keep the original
+        contraction, including its coalescing and floating point order.
+        """
+        if normal.shape != (len(self.owners), 3) or normal.dtype != state.x.dtype or normal.device != state.x.device:
+            raise ValueError('Normal rows must match the physical state dtype and device')
+        if not bool(torch.isfinite(normal).all()):
+            raise ValueError('Finite contact normals required')
+        if self.has_rigid or self.has_repeated_owners or not state.q.dtype == state.x.dtype == body_com.dtype:
+            jacobian = self.geometry(state, body_com)[1]
+            return torch.einsum('ri,brsij->brsj', normal, self.relative_jacobian(jacobian))
+        self._validate_state(state, body_com)
+        weights = self.weights.to(state.x)
+        translation = (weights[:, 1]-weights[:, 0])[..., None]*normal[:, None]
+        row = torch.cat((translation, torch.zeros_like(translation)), -1)
+        return row[None].expand(len(state.x), -1, -1, -1)
 
     def relative_jacobian(self, jacobian, *, rows=None):
         relative = jacobian[:, :, 1] - jacobian[:, :, 0]

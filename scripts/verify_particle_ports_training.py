@@ -29,17 +29,22 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v92/shared_step_000468.pt')
     parser.add_argument('--reference-commit',default='9da96a1')
     parser.add_argument('--reference-contact-step',action='store_true',help='Also compare the complete contact step against the same immutable source')
+    parser.add_argument('--reference-normal-jacobian-only',action='store_true',help='Compare only the self-contact normal Jacobian with the immutable source; retain current geometry and metric policies in both runs')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
+    parser.add_argument('--elastic-prestress-metric',action='store_true')
+    parser.add_argument('--host-self-trajectories',action='store_true')
     parser.add_argument('--floating-point-tolerance',type=float,default=0.,help='Explicit state/loss absolute+relative and per-tensor gradient-relative roundoff bound; default exact')
-    parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper'),default=['soft_cloth','gift','gripper'])
+    parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper','dat'),default=['soft_cloth','gift','gripper'])
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
+    if args.reference_normal_jacobian_only and args.reference_contact_step:parser.error('Normal-Jacobian-only comparison cannot also replace the full contact step')
     if not 0<=args.floating_point_tolerance<=1e-10:parser.error('Roundoff tolerance must lie in [0,1e-10]')
     if args.report.exists():raise FileExistsError(args.report)
     import torch
     import warp as wp
     import newton,newton.viewer
     from wp_vbd.contact_ports import PointPorts
+    from wp_vbd.self_surface_collision import SelfSurfaceContacts
     from wp_vbd import rigid_contact_solver
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.self_contact_data import load_reference as load_self
@@ -48,6 +53,7 @@ def main():
     from wp_vbd.mixed_contact_data import apply_pin_input,query
     from wp_vbd.mixed_experiment import select,external_inputs,loss
     from wp_vbd.gpu_budget import GpuBudget
+    from wp_vbd.training_window import transfer_window
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
@@ -62,6 +68,12 @@ def main():
     current_geometry=PointPorts.geometry
     current_metric=PointPorts.metric_term
     current_relative=PointPorts.relative_jacobian
+    current_normal=SelfSurfaceContacts.normal_jacobian
+    normal_source=None;old_normal=None
+    if args.reference_normal_jacobian_only:
+        normal_source=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/self_surface_collision.py'],cwd=ROOT,text=True)
+        old_normal=ModuleType('wp_vbd._old_self_normal_jacobian');old_normal.__package__='wp_vbd'
+        exec(compile(normal_source,'git:'+args.reference_commit+'/self_surface_collision.py','exec'),old_normal.__dict__)
     def full_geometry(self,state,com,*,jacobian=True):
         point,j=old.PointPorts.geometry(self,state,com)
         return point,j if jacobian else None
@@ -69,18 +81,22 @@ def main():
         return old.PointPorts.metric_term(self,jac,metric)
     @contextmanager
     def reference(enabled):
-        PointPorts.geometry=full_geometry if enabled else current_geometry
-        PointPorts.metric_term=full_metric if enabled else current_metric
-        PointPorts.relative_jacobian=old.PointPorts.relative_jacobian if enabled else current_relative
+        replace_ports=enabled and not args.reference_normal_jacobian_only
+        PointPorts.geometry=full_geometry if replace_ports else current_geometry
+        PointPorts.metric_term=full_metric if replace_ports else current_metric
+        PointPorts.relative_jacobian=old.PointPorts.relative_jacobian if replace_ports else current_relative
+        SelfSurfaceContacts.normal_jacobian=old_normal.SelfSurfaceContacts.normal_jacobian if enabled and old_normal is not None else current_normal
         rigid_contact_solver.step=old_step.step if enabled and old_step is not None else current_step
         try:yield
         finally:
             PointPorts.geometry=current_geometry;PointPorts.metric_term=current_metric
             PointPorts.relative_jacobian=current_relative
+            SelfSurfaceContacts.normal_jacobian=current_normal
             rigid_contact_solver.step=current_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     config=dict(stored['config']['model'])
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
+    if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     model=MixedSolver(config).to(args.device).train();model.load_state_dict(stored['model']);del stored
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,weight_decay=0.,foreach=False)
@@ -92,26 +108,35 @@ def main():
     gift=json.loads((ROOT/'reports/softbody_gift_v93/data_qualification.json').read_text())
     plans={'soft_cloth':(soft['path'],soft['sha256'],400,False),'gift':(gift['path'],gift['sha256'],1800,False),
            'gripper':(gripper['path'],gripper['sha256'],600,True)}
+    if 'dat' in args.cases:
+        dat=json.loads((ROOT/'reports/rigid_soft_self_v94/data_qualification.json').read_text())
+        assert dat['status']=='SELF_CONTACT_TEACHER_DATA_QUALIFIED'
+        plans['dat']=(dat['path'],dat['sha256'],100,False)
     @functools.wraps(newton.solvers.SolverVBD.__init__)
     def forbidden(*unused,**kwargs):raise AssertionError('Complete VBD forbidden in port training comparison')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     cases=[]
     for label in args.cases:
         path,sha,index,surface=plans[label];path=ROOT/path;assert digest(path)==sha
-        scene,states=(load_surface if surface else load_self)(path,wp,newton,args.device)
+        scene,reference_states=(load_surface(path,wp,newton,args.device) if surface else
+                                load_self(path,wp,newton,args.device,state_device='cpu' if args.host_self_trajectories else None))
         if not surface:
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']='kdtree'
+            if label=='dat':scene.metadata['self_contact_max_rows']=1000000
             scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
         saved={};observations=[];reference_output=None;reference_loss=None;reference_decisions=None;state_difference=0.;loss_difference=0.
         for use_reference in (True,False):
             model.zero_grad(set_to_none=True);gc.collect()
             if args.device.startswith('cuda'):torch.cuda.synchronize();torch.cuda.empty_cache();torch.cuda.reset_peak_memory_stats()
-            current=select(states,slice(index,index+1));objective=current.x.new_zeros(());decisions=[];contacts=[]
+            windowed=args.host_self_trajectories and not surface
+            states=transfer_window(reference_states,index,2,args.device) if windowed else reference_states
+            physical_index=0 if windowed else index
+            current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(());decisions=[];contacts=[]
             begin=time.perf_counter()
             with reference(use_reference):
                 for offset in range(2):
-                    step=index+offset;set_controls(scene,states,step);current=apply_pin_input(scene,current,states,step);query(scene,current,wp)
+                    step=physical_index+offset;set_controls(scene,states,step);current=apply_pin_input(scene,current,states,step);query(scene,current,wp)
                     contacts.append(len(scene.candidates.owners))
                     current,d=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(step,step+1)))
                     assert bool(d['accepted'].all()),(label,offset)
@@ -144,7 +169,8 @@ def main():
                         difference=float((old_grad-g).abs().max());maximum=max(maximum,difference)
                         bound=args.floating_point_tolerance*float(old_grad.abs().max())+(1e-25 if args.floating_point_tolerance else 0.)
                         assert difference<=bound,(label,name,difference,bound)
-            row={'mode':'full_rotation_reference' if use_reference else 'typed_particle_geometry','seconds':time.perf_counter()-begin,'candidate_rows':contacts}
+            mode=('full_self_normal_jacobian_reference' if use_reference else 'direct_particle_normal_jacobian') if args.reference_normal_jacobian_only else ('full_rotation_reference' if use_reference else 'typed_particle_geometry')
+            row={'mode':mode,'seconds':time.perf_counter()-begin,'candidate_rows':contacts}
             if args.device.startswith('cuda'):
                 row.update(observed_process_gpu_mib=budget.observe(force=True),peak_torch_allocated_bytes=torch.cuda.max_memory_allocated(),peak_torch_reserved_bytes=torch.cuda.max_memory_reserved())
             observations.append(row);del current,objective,d,output;gc.collect()
@@ -155,11 +181,14 @@ def main():
               'maximum_state_absolute_difference':state_difference,'absolute_loss_difference':loss_difference,
               'acceptance_decisions_identical':True,'maximum_gradient_difference':maximum,'observations':observations}
         cases.append(case);print(json.dumps(case),flush=True)
-        del scene,states;model.zero_grad(set_to_none=True);gc.collect()
+        del scene,states,reference_states;model.zero_grad(set_to_none=True);gc.collect()
         if args.device.startswith('cuda'):torch.cuda.empty_cache()
     result={'status':'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT' if all(c['all_states_history_decisions_and_shared_gradients_exact'] for c in cases) else 'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_ROUNDOFF_EQUIVALENCE','device':args.device,'checkpoint_sha256':digest(args.checkpoint),
             'effective_model_config':config,'compact_frozen_contact_metric':args.compact_frozen_contact_metric,
             'reference_commit':args.reference_commit,'reference_geometry_sha256':hashlib.sha256(raw.encode()).hexdigest(),
+            'normal_jacobian_only_comparison':args.reference_normal_jacobian_only,
+            'reference_normal_jacobian_sha256':None if normal_source is None else hashlib.sha256(normal_source.encode()).hexdigest(),
+            'host_self_trajectories':args.host_self_trajectories,
             'complete_contact_step_compared':args.reference_contact_step,
             'reference_contact_step_sha256':None if step_source is None else hashlib.sha256(step_source.encode()).hexdigest(),
             'cases':cases,'active_neural_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),

@@ -1,0 +1,80 @@
+{
+  "status": "PURE_VBD_QUALIFIED_SOURCE_CONTACT_PHASE_SURVEY",
+  "device": "cpu",
+  "demo": "multiphysics.example_vbd_dat_rigid_soft",
+  "cases": [
+    {
+      "index": 0,
+      "seconds": 0.8459738989986363,
+      "full_self_candidate_rows": 239096,
+      "active_self_rows_by_kind": {
+        "9": 0,
+        "10": 0
+      },
+      "particle_shape_candidate_rows": 746,
+      "active_particle_shape_rows": 0,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 100,
+      "seconds": 0.9882970849976118,
+      "full_self_candidate_rows": 378872,
+      "active_self_rows_by_kind": {
+        "9": 185,
+        "10": 607
+      },
+      "particle_shape_candidate_rows": 5024,
+      "active_particle_shape_rows": 60,
+      "active_dynamic_particle_body_rows": 60,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 300,
+      "seconds": 0.9771110000001499,
+      "full_self_candidate_rows": 405234,
+      "active_self_rows_by_kind": {
+        "9": 288,
+        "10": 709
+      },
+      "particle_shape_candidate_rows": 5835,
+      "active_particle_shape_rows": 52,
+      "active_dynamic_particle_body_rows": 52,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 600,
+      "seconds": 0.9967121800000314,
+      "full_self_candidate_rows": 406444,
+      "active_self_rows_by_kind": {
+        "9": 321,
+        "10": 860
+      },
+      "particle_shape_candidate_rows": 5918,
+      "active_particle_shape_rows": 43,
+      "active_dynamic_particle_body_rows": 43,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 1000,
+      "seconds": 0.8858145070007595,
+      "full_self_candidate_rows": 402324,
+      "active_self_rows_by_kind": {
+        "9": 279,
+        "10": 797
+      },
+      "particle_shape_candidate_rows": 6028,
+      "active_particle_shape_rows": 62,
+      "active_dynamic_particle_body_rows": 62,
+      "source_state_self_path_feasible": true
+    }
+  ],
+  "data_sha256": "2ea9d83ec1129eb3ea0c4f9b0a4919285b61c06785472f11d4f4d96644808299",
+  "self_motion_budget_m": 0.04,
+  "max_rows": 1000000,
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "16c4f8096b889bc0148b6ce7d841e7cd36d309888a616ce035ccdffdca5a0017",
+  "scope": "Complete geometry-only queries on recorded source states; no learned predictions, backward, resource admission or training coverage. Initial non-contact frames are not treated as contact-learning evidence."
+}

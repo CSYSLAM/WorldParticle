@@ -1,0 +1,73 @@
+{
+  "status": "COURSE_TERMINAL_NO_ELIGIBLE_NEW_CHECKPOINT",
+  "captured_utc": "2026-11-02T08:55:24.639430+00:00",
+  "producer_terminal_confirmed": true,
+  "producer_exit_code": 0,
+  "producer_commit": "cdc8ae5569085617bda147a2b3b8e576490172f7",
+  "report_sha256": "126debdbafbadda7ebf7b633cc655426ebab7f93f14046c099250368aeb6b880",
+  "completed_updates": 696,
+  "selected_step_in_this_course": 0,
+  "stable_selected_step": 525,
+  "stable_selected_sha256": "95b9e3b7b00fa84f9b74f05030eba73699f94459ad1cf0ac4e3b5938e1bf3f26",
+  "resumed_from": 680,
+  "resumed_additional_updates": 16,
+  "inherited_prefix_bitexact": true,
+  "discarded_completed_updates_during_gpu_stop_and_resume": 0,
+  "validations": [
+    {
+      "update": 582,
+      "eligible": false,
+      "score": 0.9909944290847861,
+      "objects_checked": 1474,
+      "demos_checked": 34,
+      "outside_original_cap": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.0754884920516028,
+          "within_cap": false,
+          "cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 639,
+      "eligible": false,
+      "score": 0.9909888812571703,
+      "objects_checked": 1474,
+      "demos_checked": 34,
+      "outside_original_cap": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.0760056581768152,
+          "within_cap": false,
+          "cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 696,
+      "eligible": false,
+      "score": 0.9910751578059115,
+      "objects_checked": 1474,
+      "demos_checked": 34,
+      "outside_original_cap": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07685114287947532,
+          "within_cap": false,
+          "cap": 0.07451876748997985
+        }
+      ]
+    }
+  ],
+  "scope": "171 actual new updates after selected525 ran in this course, but none of its three screened checkpoints passed every original per-object cap. Stable525 remains selected; no increase to official selected coverage."
+}
