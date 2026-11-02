@@ -58,6 +58,8 @@ class PointPorts:
         self.local_points = local_points.detach().clone()
         self.body_mask = body_mask.detach().clone()
         self.node_count = len(body_mask)
+        same=(self.owners[:,:,None]==self.owners[:,None,:])&(self.owners[:,:,None]>=0)
+        self.has_repeated_owners=bool(torch.tril(same,diagonal=-1).any())
 
     def geometry(self, state, body_com, *, jacobian=True):
         batch = len(state.x); rows, slots = self.owners.shape
@@ -92,6 +94,10 @@ class PointPorts:
 
     def relative_jacobian(self, jacobian):
         relative = jacobian[:, :, 1] - jacobian[:, :, 0]
+        # Native nondegenerate contact features normally have distinct real
+        # owners. Their padded columns are already exactly zero. Avoid a
+        # second dense row tensor and an identity coalescing contraction.
+        if not self.has_repeated_owners:return relative
         # Coalesce repeated physical owners before diagonal compliance or
         # metric construction. Opposite endpoint weights can cancel exactly.
         same = (self.owners[:, :, None] == self.owners[:, None, :]) & (self.owners[:, :, None] >= 0)

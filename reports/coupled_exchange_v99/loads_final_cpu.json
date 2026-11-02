@@ -1,0 +1,40 @@
+{
+  "status": "PHYSICAL_OWNER_REACTIONS_AND_COUPLED_INTERVAL_PASS",
+  "device": "cpu",
+  "actual_surface_law_virtual_work_fd_error": 1.1401368738006568e-10,
+  "held_proxy_zero_delta_v_nonzero_physical_reaction": true,
+  "weighted_repeated_owner_and_nonzero_com_verified": true,
+  "proxy_proxy_and_proxy_static_feedback_excluded": true,
+  "contact_only_default_and_explicit_joint_family_verified": true,
+  "unmasked_evaluated_row_snapshot_verified": true,
+  "nonuniform_substep_impulse_average_verified": true,
+  "restarted_passes_do_not_duplicate_material_steps_or_impulses": true,
+  "failed_record_is_atomic": true,
+  "history_only_primary_verified": true,
+  "invalid_cases_rejected": [
+    "unaccepted_feedback",
+    "overlapping_ownership",
+    "out_of_range_proxy_mapping",
+    "duplicate_physical_family",
+    "invalid_physical_rows",
+    "loaded_nonparticipating_slot",
+    "padding_participation",
+    "missing_hard_mimic_reaction",
+    "partial_feedback",
+    "history_schema_change",
+    "entry_duration_overrun",
+    "substep_counter_skip",
+    "duplicate_substep_family",
+    "aborted_feedback",
+    "history_only_proxy_readout"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "scripts/verify_coupled_loads.py": "eec201940577239443b375b53c69df223d84a53ff3e01e1d58dfd9dccef7ac01",
+    "src/wp_vbd/physical_loads.py": "043e064b9f02091a1ced0dd6d4f49f7b4e2e2d18254b1290af673c0b0e17901e",
+    "src/wp_vbd/coupled_history.py": "c453d7e78d061ee180cd1dce5d07e7a4843fe1e9fdf624b4aa62308ab93d96fe"
+  },
+  "scope": "Real surface constitutive force/potential, owner reaction extraction and coupling interval transaction. No complete Newton external coupled demo, refreshed ModelView, selected training or realtime claim."
+}

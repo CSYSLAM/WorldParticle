@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v92/shared_step_000468.pt')
     parser.add_argument('--reference-commit',default='9da96a1')
+    parser.add_argument('--reference-contact-step',action='store_true',help='Also compare the complete contact step against the same immutable source')
     parser.add_argument('--cases',nargs='+',choices=('soft_cloth','gift','gripper'),default=['soft_cloth','gift','gripper'])
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
@@ -36,6 +37,7 @@ def main():
     import warp as wp
     import newton,newton.viewer
     from wp_vbd.contact_ports import PointPorts
+    from wp_vbd import rigid_contact_solver
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.self_contact_data import load_reference as load_self
     from wp_vbd.surface_joint_data import load_reference as load_surface
@@ -49,8 +51,14 @@ def main():
     raw=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/contact_ports.py'],cwd=ROOT,text=True)
     old=ModuleType('wp_vbd._old_particle_port_training');old.__package__='wp_vbd'
     exec(compile(raw,'git:'+args.reference_commit+'/contact_ports.py','exec'),old.__dict__)
+    old_step=None;step_source=None;current_step=rigid_contact_solver.step
+    if args.reference_contact_step:
+        step_source=subprocess.check_output(['git','show',f'{args.reference_commit}:src/wp_vbd/rigid_contact_solver.py'],cwd=ROOT,text=True)
+        old_step=ModuleType('wp_vbd._old_contact_step');old_step.__package__='wp_vbd'
+        exec(compile(step_source,'git:'+args.reference_commit+'/rigid_contact_solver.py','exec'),old_step.__dict__)
     current_geometry=PointPorts.geometry
     current_metric=PointPorts.metric_term
+    current_relative=PointPorts.relative_jacobian
     def full_geometry(self,state,com,*,jacobian=True):
         point,j=old.PointPorts.geometry(self,state,com)
         return point,j if jacobian else None
@@ -58,8 +66,13 @@ def main():
     def reference(enabled):
         PointPorts.geometry=full_geometry if enabled else current_geometry
         PointPorts.metric_term=old.PointPorts.metric_term if enabled else current_metric
+        PointPorts.relative_jacobian=old.PointPorts.relative_jacobian if enabled else current_relative
+        rigid_contact_solver.step=old_step.step if enabled and old_step is not None else current_step
         try:yield
-        finally:PointPorts.geometry=current_geometry;PointPorts.metric_term=current_metric
+        finally:
+            PointPorts.geometry=current_geometry;PointPorts.metric_term=current_metric
+            PointPorts.relative_jacobian=current_relative
+            rigid_contact_solver.step=current_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     model=MixedSolver(stored['config']['model']).to(args.device).train();model.load_state_dict(stored['model']);del stored
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
@@ -125,10 +138,12 @@ def main():
         if args.device.startswith('cuda'):torch.cuda.empty_cache()
     result={'status':'PARTICLE_PORT_REAL_TWO_STEP_FULL_BACKBONE_EXACT','device':args.device,'checkpoint_sha256':digest(args.checkpoint),
             'reference_commit':args.reference_commit,'reference_geometry_sha256':hashlib.sha256(raw.encode()).hexdigest(),
+            'complete_contact_step_compared':args.reference_contact_step,
+            'reference_contact_step_sha256':None if step_source is None else hashlib.sha256(step_source.encode()).hexdigest(),
             'cases':cases,'active_neural_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),
             'resident_adam_moments':True,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'gpu_resource_budget':budget.report(),'implementation_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
-            'scope':'Same trained648 weights, two real physical steps, every state/history/loss/acceptance decision and shared gradient against immutable full rotations. Original port geometry is restored only during each reference forward/backward; query, physics and full candidates remain active. Timings include backward, diagnostics and cold queries, not native inference or realtime certification.'}
+            'scope':'Same trained648 weights, two real physical steps, every state/history/loss/acceptance decision and shared gradient against immutable point-port geometry/coalescing and optionally the complete contact step. Reference source is restored only during its forward/backward; physics and all candidates remain active. No optimizer calls, native inference or realtime certification.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps({k:v for k,v in result.items() if k not in ('cases','implementation_sha256')},indent=2))
 

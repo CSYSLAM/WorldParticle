@@ -44,7 +44,7 @@ def main():
     parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--resume-from',type=Path)
     parser.add_argument('--resume-report',type=Path)
-    parser.add_argument('--extend-from',type=Path,help='Continue a completed selected648 course with the same model/Adam and additional qualified datasets')
+    parser.add_argument('--extend-from',type=Path,help='Continue an eligible selected648 prefix from a stopped course with the same model/Adam')
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
@@ -57,8 +57,8 @@ def main():
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
-    if bool(args.extend_from)!=bool(args.extend_report):parser.error('Extension checkpoint and completed producer report are required together')
-    if args.resume_from and args.extend_from:parser.error('Choose failed-course recovery or completed-course extension')
+    if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
+    if args.resume_from and args.extend_from:parser.error('Choose last-call recovery or selected-prefix extension')
     directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     import torch
@@ -75,7 +75,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
-    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS
+    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS,selected_parent_record
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -138,7 +138,7 @@ def main():
         recovered=torch.load(io.BytesIO(recovered_raw),weights_only=True,map_location='cpu')
         prior_manifest_path=args.extend_report.parent/'data_manifest.json'
         prior_manifest=json.loads(prior_manifest_path.read_text())
-        assert prior['status']=='TRAINING_COMPLETED'
+        selected_parent_record(prior)
         resumed_steps=recovered['step']
         assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
@@ -160,7 +160,8 @@ def main():
         model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
         assert all(g['lr']==args.learning_rate and g['eps']==1e-12 for g in optimizer.param_groups)
         rng.setstate(recovered['rng_state']);course_offset=resumed_steps
-        resume_evidence={'mode':'completed_selected_course_extension','checkpoint':str(args.extend_from),
+        resume_evidence={'mode':'completed_selected_course_extension' if prior['status']=='TRAINING_COMPLETED' else 'failed_course_selected_prefix_extension',
+                         'producer_status':prior['status'],'producer_failure':prior.get('failure'),'checkpoint':str(args.extend_from),
                          'checkpoint_sha256':sha(args.extend_from),'report':str(args.extend_report),
                          'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
                          'valid_updates_recovered':resumed_steps,'model_and_optimizer_loaded_strictly':True,

@@ -30,12 +30,21 @@ def recorded_policies(metrics,metadata):
     return policies
 
 
-def extend_policies(producer,scene_rows,model_config):
-    if producer.get('status')!='TRAINING_COMPLETED' or producer.get('selected_step',0)<=0:
-        raise ValueError('A completed selected parent is required for comparator inheritance')
+def selected_parent_record(producer):
+    status=producer.get('status');step=producer.get('selected_step',0)
+    if status not in ('TRAINING_COMPLETED','FAILED_WITH_RETAINED_WEIGHTS') or type(step) is not int or step<=0:
+        raise ValueError('A stopped producer with an eligible selected prefix is required')
+    if status=='FAILED_WITH_RETAINED_WEIGHTS' and (not producer.get('failure') or type(producer.get('completed_updates')) is not int):
+        raise ValueError('A failed producer must retain its actual failure and completed call count')
+    if step>producer.get('completed_updates',step):raise ValueError('Selected prefix exceeds completed optimizer calls')
     selected=[r for r in producer['validation_history'] if r['update']==producer['selected_step'] and r['eligible']]
     if len(selected)!=1:raise ValueError('One eligible selected development record required')
-    policies=recorded_policies(selected[0]['metrics'],producer.get('development_comparison_policy',{}))
+    return selected[0]
+
+
+def extend_policies(producer,scene_rows,model_config):
+    selected=selected_parent_record(producer)
+    policies=recorded_policies(selected['metrics'],producer.get('development_comparison_policy',{}))
     demos={row.get('demo') or 'coupled_replay' for row in scene_rows}
     if not set(policies)<=demos:raise ValueError('An inherited development comparator would be dropped')
     new_policy=validate_policy({key:True for key in PHYSICAL_KEYS if model_config.get(key,False)})

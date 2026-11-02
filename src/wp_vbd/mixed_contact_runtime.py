@@ -9,6 +9,7 @@ from .data import State
 from .mixed_collision import MixedContacts
 from .mixed_contact_system import validate_history, imposed_path_feasible
 from .native_array import native_tensor
+from .coupled_history import CoupledStepTransaction
 
 
 class MixedCollisionOracle:
@@ -56,8 +57,55 @@ class MixedContactExampleSolver(SolverBase):
         self.source_model = source_model; self.steps = 0; self.last_diagnostic = None; self.on_substep = None
         self.oracle = oracle_type(source_model, scene, wp, newton)
         self.history = {'pin_x_prev': scene.rest_x[scene.fixed_particle_ids][None].clone(), 'pin_initialized': torch.zeros(1, device=scene.device, dtype=torch.bool)}
+        self._coupling_transaction=CoupledStepTransaction(scene.n)
+        self._coupling_active=False;self._coupling_restarts_enabled=False;self.coupling_step_attempts=0
         names = ('particle_flags', 'particle_mass', 'particle_inv_mass', 'particle_radius', 'body_flags', 'body_mass', 'body_inv_mass', 'body_com', 'body_inertia', 'body_inv_inertia', 'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_world', 'particle_world', 'body_world', 'tri_indices', 'tri_poses', 'tri_materials', 'tet_indices', 'tet_poses', 'tet_materials', 'edge_indices', 'edge_bending_properties')
         self.static_source = {name: native_tensor(wp, getattr(source_model, name)).clone() for name in names if getattr(source_model, name, None) is not None}
+
+    def coupling_notify_iteration_restarts(self,enabled):
+        self._coupling_restarts_enabled=bool(enabled)
+
+    def coupling_notify_input_state_update(self,state,flags,*,iteration_restart=False,dt=0.):
+        del state,flags
+        if dt<=0:
+            if iteration_restart:raise ValueError('A coupling restart needs a positive physical entry interval')
+            if self.steps:raise NotImplementedError('Coupled reset after advancement needs an explicit restored material history')
+            return
+        transaction=self._coupling_transaction
+        if iteration_restart:
+            if not self._coupling_restarts_enabled:raise ValueError('Coupling restarts were not enabled by the caller')
+            self.history,self.steps=transaction.restart(dt)
+        elif not transaction.has_baseline or transaction.complete or transaction.phase=='aborted':
+            transaction.begin(self.history,self.steps,dt)
+        elif dt!=transaction.dt:raise ValueError('Coupling input changed the current physical entry interval')
+        self._coupling_active=True
+
+    def enable_proxy_feedback(self,proxy_mask,owned_response):
+        if self._coupling_active:raise ValueError('Configure physical proxy ownership before the first coupling entry')
+        self._coupling_transaction=CoupledStepTransaction(self.scene.n,proxy_mask=proxy_mask,owned_response=owned_response)
+        self.scene.request_physical_load_packets=True
+
+    def _proxy_output(self,mapping,output,begin,count,dt,*,particle=False):
+        transaction=self._coupling_transaction
+        if not self._coupling_active or dt!=transaction.dt:raise ValueError('Proxy readout must match the current physical entry')
+        value=transaction.feedback()[0,begin:begin+count]
+        index=native_tensor(self.wp,mapping).long();target=native_tensor(self.wp,output)
+        if index.shape!=(count,) or bool(((index< -1)|(index>=len(target))).any()):raise ValueError('Native proxy mapping changed')
+        selected=index>=0
+        if bool((selected&~transaction.proxy_mask[begin:begin+count]).any()):raise ValueError('Native mapping names a non-proxy owner')
+        if particle and bool(value[:,3:].any()):raise ValueError('A particle proxy cannot discard angular load')
+        result=target.new_zeros(target.shape)
+        values=value[:,:3] if particle else value
+        if len(index[selected]):result.index_add_(0,index[selected],values[selected].to(result))
+        target.copy_(result)
+
+    def coupling_harvest_proxy_wrenches(self,body_local_to_proxy_global,out_body_f,*,body_qd_before,state,state_out,contacts,dt):
+        del body_qd_before,state,state_out,contacts
+        self._proxy_output(body_local_to_proxy_global,out_body_f,self.scene.metadata['particle_count'],self.scene.metadata['body_count'],dt)
+
+    def coupling_harvest_proxy_particle_forces(self,particle_local_to_proxy_global,out_particle_f,*,particle_qd_before,state,state_out,contacts,dt):
+        del particle_qd_before,state,state_out,contacts
+        self._proxy_output(particle_local_to_proxy_global,out_particle_f,0,self.scene.metadata['particle_count'],dt,particle=True)
 
     def set_rigid_history_update(self, update):
         if not bool(update): raise ValueError('Retained contact caches require a separate contract')
@@ -86,6 +134,20 @@ class MixedContactExampleSolver(SolverBase):
 
     @torch.no_grad()
     def step(self, state_in, state_out, control, contacts, dt, *, observables=None):
+        saved={}
+        if self._coupling_active:
+            self.coupling_step_attempts+=1
+            for name in ('particle_q','particle_qd','body_q','body_qd'):
+                value=getattr(state_out,name,None)
+                if value is not None:saved[name]=native_tensor(self.wp,value).clone()
+        try:return self._step_impl(state_in,state_out,control,contacts,dt,observables=observables)
+        except Exception:
+            if self._coupling_active:
+                self.history,self.steps=self._coupling_transaction.abort()
+                for name,value in saved.items():native_tensor(self.wp,getattr(state_out,name)).copy_(value)
+            raise
+
+    def _step_impl(self, state_in, state_out, control, contacts, dt, *, observables=None):
         if observables is not None: raise ValueError('Mixed contact wrench export needs an explicit native readout contract')
         if dt != self.dt: raise ValueError('Authored mixed timestep changed')
         for name, expected in self.static_source.items():
@@ -115,6 +177,8 @@ class MixedContactExampleSolver(SolverBase):
                 selected=torch.as_tensor(row['selected'],device=self.scene.device)
                 summary.append({**{k:v for k,v in row.items() if k!='selected'},'rejected_mobile_entities':int((~selected&self.scene.movable[None]).sum())})
             raise RuntimeError(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
+        if self._coupling_active:
+            self._coupling_transaction.record(result.history,self.steps+1,dt,packets=diagnostic.get('physical_load_packets'))
         if n:
             self.wp.to_torch(state_out.particle_q).copy_(result.x[0, :n]); self.wp.to_torch(state_out.particle_qd).copy_(result.v[0, :n])
         if b:

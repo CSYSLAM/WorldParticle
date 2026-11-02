@@ -43,9 +43,20 @@ def main():
     serialized.pop('development_comparison_policy')
     disabled=extend_policies(serialized,extended,{})
     assert disabled[gift]==expected and disabled['unit.new_asset']=={}
+    failed={**deepcopy(fixture),'status':'FAILED_WITH_RETAINED_WEIGHTS','completed_updates':2,'failure':'unit-only rejected later sample'}
+    assert extend_policies(failed,extended,proof['config'])==next_policies
+    # Actual failed v96 producer retains an eligible525 prefix. Its rejected
+    # later calls do not change any comparator inherited from that prefix.
+    terminal_path=ROOT/'reports/shared_normal_648_v96/training.json'
+    terminal=json.loads(terminal_path.read_text())
+    assert terminal['status']=='FAILED_WITH_RETAINED_WEIGHTS' and terminal['selected_step']==525 and terminal['completed_updates']==582
+    real=extend_policies(terminal,manifest['scenes'],{**terminal['config'],'elastic_prestress_metric':True})
+    assert real==actual
     rejected=[]
     for name,call in (
         ('running_parent',lambda:extend_policies({**fixture,'status':'RUNNING'},extended,proof['config'])),
+        ('failed_parent_without_failure',lambda:extend_policies({**failed,'failure':None},extended,proof['config'])),
+        ('selected_beyond_completed_calls',lambda:extend_policies({**failed,'completed_updates':0},extended,proof['config'])),
         ('missing_selected_parent',lambda:extend_policies({**fixture,'selected_step':0},extended,proof['config'])),
         ('dropped_inherited_comparator',lambda:extend_policies(fixture,[],proof['config'])),
         ('unrecorded_matched_policy',lambda:recorded_policies([{'demo':gift,'comparison_baseline':'old32_matched_physical_policy'}],{})),
@@ -58,6 +69,8 @@ def main():
             'actual_v96_policy_matches_new_preparation_rule':True,'gift_comparison_policy':expected,
             'legacy_rule_would_reset_gift_on_unchanged_runtime_extension':True,
             'unchanged_inherited_comparators':len(actual),'future_fixture_cases':len(next_policies),
+            'actual_failed_v96_selected_prefix_policy_preserved':True,'failed_parent_selected_step':525,
+            'unselected_parent_calls_excluded':57,
             'fixture_scope':'Synthetic selected record for serialization/inheritance only; no actual v96 selection or new asset admission.',
             'invalid_cases_rejected':rejected,'new_optimizer_updates':0,'new_training_admissions':0,
             'source_sha256':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (path,ROOT/'src/wp_vbd/development_baseline.py',Path(__file__))},

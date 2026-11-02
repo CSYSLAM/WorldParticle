@@ -103,6 +103,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     frozen=evaluate_rows(scene,current,start,context)
     warm=torch.cat((tx-start.x,so3.log(so3.multiply(tq,so3.conjugate(start.q)))),-1)
     current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics)
+    # Only the chosen state survives the predictor line search. Keeping its
+    # initial row dictionary also keeps every unused dense contact Jacobian
+    # and metric factor alive for the complete differentiable unroll.
+    del frozen
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
     rod_retention=scene.metadata.get('contract')=='rod_shape_contact_com_v40' and bool(model.config.get('rod_retain_accepted_primal_iterate',False))
@@ -113,6 +117,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[];metric_ray_scales=[]
     for _ in range(model.config.get('unroll',4)):
+        # The previous evaluated row contributes its tangent dual through
+        # context; its other readout/metric arrays have no later consumer.
+        updated=None
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
         tangent=None if physics is None else physics.tangent(scene,current)
         if tangent is not None:residual=tangent.dual(residual);valid=valid&tangent.valid
@@ -221,9 +228,14 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         diagnostic['internal_stalls_allowed_with_final_selection_required']=False
         diagnostic['accepted_primal_iterate_required_for_each_entity']=True
         diagnostic['retained_accepted_iterate_entities']=(progressed&~selected&scene.movable[None]).detach()
+    if getattr(scene,'request_physical_load_packets',False):
+        from .physical_loads import packets_from_rows
+        diagnostic['physical_load_packets']=packets_from_rows(scene,context.contacts,updated,start.x) if bool(valid.all()) else None
     if getattr(scene,'request_contact_wrench',False):
         # This is the already evaluated last physical row, before its
         # tangent multiplier is advanced. Re-evaluation would add a dual step.
+        if len(context.contacts.owners) and ('force' not in updated or 'torque' not in updated):
+            raise NotImplementedError('Weighted/mixed physical loads require real-owner packets')
         empty=current.x.new_zeros(len(start.x),0,2,3)
         diagnostic['contact_wrench']=torch.cat((updated.get('force',empty),updated.get('torque',empty)),-1).detach()
     return output,diagnostic
