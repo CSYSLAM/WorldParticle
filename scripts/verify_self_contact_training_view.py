@@ -19,6 +19,8 @@ def main():
     parser.add_argument('--contact-family',choices=('particle_shape','self','soft_cloth'),default='particle_shape')
     parser.add_argument('--typed-self-learning',action='store_true')
     parser.add_argument('--self-max-rows',type=int)
+    parser.add_argument('--retain-self-iterate',action='store_true')
+    parser.add_argument('--self-geometric-step',action='store_true')
     args = parser.parse_args()
     if args.self_max_rows is not None and args.self_max_rows<=0:parser.error('Positive complete candidate capacity required')
     if args.report.exists():
@@ -51,7 +53,10 @@ def main():
     newton.solvers.SolverVBD.step = forbidden
     checkpoint = args.checkpoint
     stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
-    model = MixedSolver({**stored['config']['model'], 'particle_self_contact_v58': True}).eval()
+    config={**stored['config']['model'],'particle_self_contact_v58':True}
+    if args.retain_self_iterate:config['self_retain_accepted_primal_iterate']=True
+    if args.self_geometric_step:config['self_geometric_step_cap']=True
+    model = MixedSolver(config).eval()
     model.load_state_dict(stored['model'])
     _,effective_parameters=configure_parameters(model,typed_self=args.typed_self_learning)
     results = []
@@ -63,6 +68,7 @@ def main():
         active_ground, active_self = 0, {str(kind): 0 for kind in (9, 10)}
         active_soft_cloth=0
         pin_motion=0.
+        minimum_geometry_scale=1.
         for offset in range(2):
             step = index+offset
             set_controls(scene, states, step)
@@ -79,6 +85,7 @@ def main():
             assert torch.equal(current.x[:, ~scene.movable], predicted.x[:, ~scene.movable])
             active_ground = max(active_ground, diagnostic['active_particle_shape_rows'])
             active_soft_cloth=max(active_soft_cloth,diagnostic.get('active_soft_cloth_self_rows',0))
+            for cap in diagnostic.get('geometric_step_caps',[]):minimum_geometry_scale=min(minimum_geometry_scale,cap['scale'])
             for key, value in diagnostic['active_self_rows_by_kind'].items():
                 active_self[key] = max(active_self[key], value)
             target = select(states, slice(step+1, step+2))
@@ -101,6 +108,7 @@ def main():
         results.append({'index': index, 'two_hop_loss': float(objective.detach()),
                         'active_particle_shape_rows': active_ground, 'active_self_rows_by_kind': active_self,
                         'active_soft_cloth_self_rows':active_soft_cloth,
+                        'minimum_geometric_proposal_scale':minimum_geometry_scale,
                         'shared_head_gradient_norm_sum': norm, 'two_hop_accepted': True,'maximum_prescribed_pin_motion_m':pin_motion,
                         'self_relation_embedding_gradient_norms':typed_gradients})
         print(json.dumps(results[-1]),flush=True)

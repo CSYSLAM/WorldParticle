@@ -196,6 +196,7 @@ class MixedSolver(nn.Module):
             if not self.config.get('particle_self_contact_v58',False):
                 raise ValueError('Self-contact requires its explicit experimental model configuration')
             scene.predictive_contact_metric=bool(self.config.get('predictive_contact_metric',False))
+            scene.self_geometric_step_cap=bool(self.config.get('self_geometric_step_cap',False))
             from .rigid_contact_solver import step
             from . import self_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)

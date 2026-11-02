@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING_PREFLIGHT_VALIDATION",
+  "status": "FAILED_BEFORE_OPTIMIZATION",
   "source_commit": "23be4758ea2db7a559ced00a6b8f88522923eacd",
   "source_worktree": ".local/training_particle_twist_v68",
   "pid_at_launch": 3290280,
@@ -21,5 +21,8 @@
   "current_selected_official_coverage": "30/51",
   "new_target": "cloth.example_cloth_twist",
   "failed_v65_optimizer_samples_imported": 0,
-  "note": "Preflight and launch grant no optimization or selected admission; parent30 is still current."
+  "note": "Preflight and launch grant no optimization or selected admission; parent30 is still current.",
+  "completed_updates": 0,
+  "selected_updates": 0,
+  "failure": "Retained-iterate preflight rejected second step3274 from source start3273. Entire regular budget stalled; no samples skipped or inherited."
 }

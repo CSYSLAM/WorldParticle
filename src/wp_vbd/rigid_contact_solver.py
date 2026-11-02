@@ -36,27 +36,44 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     if fast:old_group=before.new_zeros(before.shape).index_add(1,groups,before)
     selected=torch.zeros_like(current.x[...,0],dtype=torch.bool);chosen=current
     used=torch.zeros_like(current.x[...,0])
+    scaled=None
+    if physics is not None and hasattr(physics,'proposal_scale'):
+        scaled=physics.proposal_scale(scene,current,update)
+    if scaled is not None:
+        cap,cap_valid,detail=scaled
+        context.geometric_step_caps=getattr(context,'geometric_step_caps',[])+[detail]
+        context.geometric_step_valid=getattr(context,'geometric_step_valid',torch.ones_like(cap_valid))&cap_valid
     for alpha in alphas:
-        candidate=move(scene,current,update,torch.full_like(used,alpha))
+        trial_scale=torch.full_like(used,alpha)
+        if scaled is not None:trial_scale=trial_scale*cap
+        candidate=move(scene,current,update,trial_scale)
         feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
         if physics is not None:candidate,feasible=physics.retract(scene,candidate)
         if physics is not None and hasattr(physics,'path_feasible'):
             feasible=feasible&physics.path_feasible(scene,current,candidate)
         motion_ok,_=oracle.motion(start,candidate)
         motion_ok=motion_ok&feasible
+        if scaled is not None:motion_ok=motion_ok&cap_valid
         with torch.no_grad():value=energy(scene,candidate,start,tx,tq,context,frozen)
         if fast:
             new_group=value.new_zeros(value.shape).index_add(1,groups,value)
             good=(new_group<=old_group+1e-12+old_group.abs()*1e-7)&motion_ok[:,None]&torch.isfinite(new_group)
+            if scaled is not None:
+                changed=((candidate.x!=current.x).any(-1)|(candidate.q!=current.q).any(-1))&scene.movable[None]
+                changed_groups=torch.zeros_like(changed,dtype=torch.long).index_add(1,groups,changed.long())
+                good=good&(changed_groups>0)
             take=good[:,groups]&~selected&scene.movable[None]
         else:
             take=torch.zeros_like(selected)
             for ids in groups:
                 old=before[:,ids].sum(-1);new=value[:,ids].sum(-1)
                 good=(new<=old+1e-12+old.abs()*1e-7)&motion_ok&torch.isfinite(new)
+                if scaled is not None:
+                    changed=(candidate.x[:,ids]!=current.x[:,ids]).any(-1)|(candidate.q[:,ids]!=current.q[:,ids]).any(-1)
+                    good=good&changed.any(-1)
                 take[:,ids]=good[:,None]&~selected[:,ids]
         chosen=State(torch.where(take[...,None],candidate.x,chosen.x),torch.where(take[...,None],candidate.q,chosen.q),start.v,start.omega)
-        selected|=take;used=torch.where(take,alpha,used)
+        selected|=take;used=torch.where(take,alpha if scaled is None else trial_scale,used)
     selected=selected|~scene.movable[None]
     return chosen,selected,used
 
@@ -158,6 +175,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         minimum=torch.minimum(minimum,feedback[:,scene.movable].amin(-1))
     result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
     if allow_stall:valid=valid&(progressed if retain_accepted else selected).all(-1)
+    if hasattr(context,'geometric_step_valid'):valid=valid&context.geometric_step_valid
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
     if physics is not None:valid=valid&physics.valid_state(scene,result)
@@ -174,6 +192,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         diagnostic['active_soft_feature_rows']={str(size):int((updated['active']&(context.contacts.soft_feature_size==size)[None]).sum()) for size in (1,2,3)}
     if physics is not None and hasattr(physics,'contact_safety'):diagnostic['contact_safety']=physics.contact_safety
     if physics is not None and hasattr(physics,'diagnostics'):diagnostic.update(physics.diagnostics(scene,updated))
+    if hasattr(context,'geometric_step_caps'):
+        diagnostic['geometric_step_caps']=context.geometric_step_caps
+        diagnostic['geometric_step_domain_valid']=bool(context.geometric_step_valid.all())
     if allow_stall:diagnostic['internal_stalls_allowed_with_final_selection_required']=True
     if retain_accepted:
         diagnostic['internal_stalls_allowed_with_final_selection_required']=False

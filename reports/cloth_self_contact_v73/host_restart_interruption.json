@@ -1,0 +1,18 @@
+{
+  "status": "UNFINISHED_VERIFICATION_INTERRUPTED_BY_HOST_RESTART",
+  "observed_new_boot_id": "bc11b920-58f2-49b3-b859-7909f702d479",
+  "prior_ad_pid": 13600,
+  "prior_rollers_pid": 3297677,
+  "live_prior_jobs_found": false,
+  "missing_final_verification": "geometric_training_view_cpu.json",
+  "original_completed_reports_preserved": [
+    "geometric_cap_cpu.json",
+    "lifecycle_cpu.json",
+    "default_off_3273_cpu.json",
+    "twist_3273_geometric_cpu.json"
+  ],
+  "lost_temporary_logs": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Host uptime4min and prior handles absent. Missing final verification is not marked PASS. Individual windows will be rerun with durable logs."
+}

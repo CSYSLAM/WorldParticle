@@ -1,0 +1,40 @@
+{
+  "status": "FULL_CLOTH_HANGING_TASK_REVIEW_PASS",
+  "checkpoint_sha256": "8bb24e3f8728633caa18db78de4542c1742d83b7e0b60671a70bd1871a682f38",
+  "checks": {
+    "complete_original_six_seconds": true,
+    "original_final_checks": true,
+    "authored_particle_only_shape_eligibility": true,
+    "finite_state_and_velocity": true,
+    "prescribed_hanging_edge_held": true,
+    "visible_mobile_response_by_one_second": true,
+    "hangs_down_on_physical_scale": true,
+    "no_catastrophic_ground_penetration": true,
+    "material_edge_lengths_remain_plausible": true,
+    "no_final_speed_explosion": true
+  },
+  "mean_mobile_displacement_at_one_second_m": 3.1882300227666622,
+  "final_mean_mobile_drop_m": 2.8691094185130415,
+  "reference_final_mean_mobile_drop_m": 2.8529635305396477,
+  "maximum_prescribed_pin_error_m": 0.0,
+  "final_maximum_mobile_speed_m_s": 0.741423687038429,
+  "whole_episode_minimum_height_m": 0.0353904664516449,
+  "whole_episode_edge_length_ratio_min_max": [
+    0.8971961900687196,
+    1.386016360138346
+  ],
+  "position_RMS_difference_m_diagnostic_only": 1.2339505207769645,
+  "maximum_active_self_rows_by_kind": {
+    "9": 0,
+    "10": 0
+  },
+  "new_training_admissions": 0,
+  "new_optimizer_updates": 0,
+  "source_sha256": {
+    "reports/shared_particle_hanging_v63/hanging_full_360_cuda.json": "7e9a08a3c6012af271bfb7b142908f749c550f393297a45fdfc9190e706eda30",
+    "reports/shared_particle_hanging_v63/hanging_full_360_cuda.npz": "f04a2f69d535eb95b4b3df9d2c61ba5413fd0f0dc954d063560a70c081e516e5",
+    ".local/cloth_self_contact_v61/hanging_authored.npz": "4bde694cf903a2cb36fe9b4452a828e656feb29d76ee131dab2f334f45da9840",
+    "/home/oem/code/worldparticle/scripts/review_cloth_hanging_native.py": "35ca871a595b076db7ac1e0226dd51a7ab02e5155c30509d1f19540f726701f8"
+  },
+  "scope": "Full hanging, fixed edge, material scale, ground and stability checks. Thresholds were declared before reading the full model output. Pointwise pose matching is diagnostic only. Plot inspection and realtime remain separate."
+}

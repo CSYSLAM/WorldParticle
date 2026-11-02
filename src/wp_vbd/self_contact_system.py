@@ -142,6 +142,12 @@ def path_feasible(scene, start, end):
     return base.path_feasible(scene, start, end) & snapshot.path_feasible(end.x[0, :n])[None]
 
 
+def proposal_scale(scene,state,update):
+    if not getattr(scene,'self_geometric_step_cap',False):return None
+    from .self_contact_step import proposal_scale as cap
+    return cap(scene.candidates.self_snapshot,state,update)
+
+
 def predictor_domain(scene, start, forecast, config, *, dt=None):
     valid = base.predictor_domain(scene, start, forecast, config, dt=dt)
     # The free inertial forecast is only a target. Requiring its path to pass

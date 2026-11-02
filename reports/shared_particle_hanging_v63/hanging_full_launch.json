@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "FULL_EPISODE_AND_TASK_REVIEW_PASS",
   "source_commit": "ac322b2",
   "source_worktree": ".local/validation_particle_cuda_v64",
   "pid_at_launch": 3268879,
@@ -12,5 +12,11 @@
   "broad_phase": "chunked",
   "log": "/tmp/wp-v63-hanging-full-cuda.log",
   "report": "reports/shared_particle_hanging_v63/hanging_full_360_cuda.json",
-  "scope": "Launch is not a terminal task result or quality acceptance."
+  "scope": "Selected parent30 completed the original full hanging episode and task checks. Final transverse shape and speed decay differ from the reference; this does not certify self contact, every trained demo, or realtime.",
+  "physical_steps_completed": 3600,
+  "physical_seconds": 6,
+  "wall_seconds": 3812.3781450430397,
+  "task_review": "reports/shared_particle_hanging_v63/hanging_full_motion.json",
+  "plot_visually_inspected": true,
+  "realtime_achieved": false
 }

@@ -63,8 +63,14 @@ def main():
         for name, value in values.items():
             if name.startswith('model_input__'):
                 original = getattr(example.model, name.removeprefix('model_input__'), None)
-                if hasattr(original, 'numpy'): assert np.array_equal(value, original.numpy()), 'Mutable material needs an input channel: ' + name
-        assert not np.any(values['control__joint_f']), 'FREE efforts need an explicit force adapter'
+                if original is None:
+                    if value.size:raise ValueError('Unrepresented mixed model input: '+name)
+                    continue
+                original=original.numpy() if hasattr(original,'numpy') else np.asarray(original)
+                assert np.array_equal(value,original), 'Mutable material needs an input channel: ' + name
+            if name in ('control__tri_activations','control__tet_activations') and np.any(value!=0):
+                raise ValueError('Active material control needs an explicit mixed input channel: '+name)
+        assert not np.any(values.get('control__joint_f',np.empty(0))), 'FREE efforts need an explicit force adapter'
         force = np.zeros((scene.n, 3), np.float64); torque = force.copy()
         force[:n] = values['input__particle_f']; force[n:n+b] = values['input__body_f'][:, :3]; torque[n:n+b] = values['input__body_f'][:, 3:]
         forces.append((force, torque)); input_pins.append(arguments[0][pins].astype(np.float64)); contact_counts.append(int(values['contacts_before__soft_contact_count'][0]))
