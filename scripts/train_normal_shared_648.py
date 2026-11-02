@@ -1,6 +1,6 @@
 """Train one full648-wide response on qualified ordinary VBD demo data.
 
-The first course follows the user's shared-GPU budget. All51 targets remain;
+The course follows the user's shared-GPU budget and current pure-VBD scope;
 training coverage comes from changed parameters in selected real updates.
 """
 import argparse
@@ -9,6 +9,7 @@ import functools
 import gc
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -238,10 +239,13 @@ def main():
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
         response_pairs=row.get('self_contact_responsive_pairs_only',False)
         if type(response_pairs) is not bool:raise ValueError('Explicit Boolean self-contact pair eligibility required')
-        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None or response_pairs):
+        motion_budget=row.get('self_contact_motion_budget')
+        if motion_budget is not None and (isinstance(motion_budget,bool) or not isinstance(motion_budget,(int,float)) or not math.isfinite(motion_budget) or motion_budget<=0):raise ValueError('Finite positive complete motion envelope required')
+        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None or response_pairs or motion_budget is not None):
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']=self_query
             if response_pairs:scene.metadata['self_contact_responsive_pairs_only']=True
+            if motion_budget is not None:scene.metadata['self_contact_motion_budget']=float(motion_budget)
             if row.get('self_contact_max_rows') is not None:
                 capacity=row['self_contact_max_rows']
                 if type(capacity) is not int or capacity<=0:raise ValueError('Positive complete self-contact capacity required')
