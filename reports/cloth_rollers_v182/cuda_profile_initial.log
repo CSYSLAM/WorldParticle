@@ -1,0 +1,74 @@
+Warp UserWarning: Kernel cache artifacts from a previous Warp version were found in '/home/oem/code/worldparticle/.local/p0/warp-cache'. These will be ignored. You can safely delete them.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module warp._src.coloring 811e0ea load on device 'cpu' took 1.10 ms  (cached)
+Module newton._src.utils.mesh 92b663b load on device 'cpu' took 0.22 ms  (cached)
+Module newton._src.geometry.bvh de48d2e load on device 'cuda:0' took 3.62 ms  (cached)
+Module newton._src.viewer.kernels e1bfbc9 load on device 'cuda:0' took 7.42 ms  (cached)
+{"host_allocator_trim": {"phase": "reference_model_ready", "index": null, "rss_before_bytes": 3494006784, "rss_after_bytes": 3492958208, "observed_rss_decrease_bytes": 1048576, "unreachable_objects_collected": 655, "glibc_trim_return": 1}}
+{"phase": "window_begin", "index": 0}
+{"phase": "query_begin", "index": 0}
+Module newton._src.sim.collide 688d952 load on device 'cuda:0' took 3.73 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 5f0fed3 load on device 'cuda:0' took 3.16 ms  (cached)
+Module newton._src.geometry.narrow_phase 1cdd129 load on device 'cuda:0' took 2.16 ms  (cached)
+Module newton._src.geometry.contact_sort 896bb11 load on device 'cuda:0' took 2.71 ms  (cached)
+Module newton._src.geometry.kernels 5bdbb1d load on device 'cuda:0' took 8.20 ms  (cached)
+{"host_allocator_trim": {"phase": "query_complete", "index": 0, "rss_before_bytes": 3736223744, "rss_after_bytes": 3736223744, "observed_rss_decrease_bytes": 0, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+predict index=0 candidates=1329091
+{"phase": "forward_begin", "index": 0}
+{"phase": "forward_end", "index": 0, "accepted": true}
+{"host_allocator_trim": {"phase": "forward_complete", "index": 0, "rss_before_bytes": 12859256832, "rss_after_bytes": 12531929088, "observed_rss_decrease_bytes": 327327744, "unreachable_objects_collected": 19, "glibc_trim_return": 1}}
+{"phase": "query_begin", "index": 1}
+{"host_allocator_trim": {"phase": "query_complete", "index": 1, "rss_before_bytes": 12753977344, "rss_after_bytes": 12531924992, "observed_rss_decrease_bytes": 222052352, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+predict index=1 candidates=1329447
+{"phase": "forward_begin", "index": 1}
+{"phase": "forward_end", "index": 1, "accepted": true}
+{"host_allocator_trim": {"phase": "forward_complete", "index": 1, "rss_before_bytes": 22914240512, "rss_after_bytes": 22539096064, "observed_rss_decrease_bytes": 375144448, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+{"host_allocator_trim": {"phase": "before_backward", "index": 0, "rss_before_bytes": 22539100160, "rss_after_bytes": 22539096064, "observed_rss_decrease_bytes": 4096, "unreachable_objects_collected": 12, "glibc_trim_return": 1}}
+{"phase": "backward_begin", "index": 0}
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/scripts/verify_self_contact_training_view.py", line 331, in <module>
+    main()
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/scripts/verify_self_contact_training_view.py", line 214, in main
+    objective.backward()
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/_tensor.py", line 648, in backward
+    torch.autograd.backward(
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/autograd/__init__.py", line 353, in backward
+    _engine_run_backward(
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/autograd/graph.py", line 824, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1124, in unpack_hook
+    frame.recompute_fn(*args)
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/utils/checkpoint.py", line 1518, in recompute_fn
+    fn(*args, **kwargs)
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/src/wp_vbd/hierarchical_response.py", line 93, in evaluate
+    return self._encode(frozen,current,force,inverse,relations,dt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/src/wp_vbd/hierarchical_response.py", line 114, in _encode
+    added=self.hierarchy(scene,features.to(dtype),rows.to(dtype),normalized[...,9:18].to(dtype),mask.to(dtype),normalized[...,27],plan=scene._hierarchy_plans[key])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/src/wp_vbd/heterogeneous_backbone.py", line 244, in forward
+    row=self.relation_condition(row,torch.cat((material,material_mask),-1))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/worldparticle/.local/validation_rollers_cuda_v182/src/wp_vbd/heterogeneous_backbone.py", line 92, in forward
+    return value + self.ffn((1+.1*gain.tanh())*self.norm(value)+.1*bias.tanh())
+                            ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 164.00 MiB. GPU 0 has a total capacity of 23.38 GiB of which 8.49 GiB is free. Including non-PyTorch memory, this process has 10.72 GiB memory in use. 10.00 GiB allowed; Of the allocated memory 9.45 GiB is allocated by PyTorch, and 422.35 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

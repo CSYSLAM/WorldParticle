@@ -1,0 +1,20 @@
+{
+  "status": "FULL_ROLLERS_CUDA_TWO_HOP_FORWARD_ACCEPTED_BACKWARD_ALLOCATOR_CAP_OOM",
+  "worker_commit": "868c744d9b122c3c3a91dbdaabcf4115042e2a4b",
+  "checkpoint_step": 832,
+  "all_requested_forward_hops_accepted": true,
+  "backward_completed": false,
+  "failure_location": "hierarchy ConditionalFFN during encoder checkpoint backward recomputation",
+  "reported_pending_allocation_mib": 164,
+  "reported_torch_allocated_gib": 9.45,
+  "reported_torch_reserved_unallocated_mib": 422.35,
+  "reported_process_gpu_use_gib": 10.72,
+  "torch_allocator_cap_gib": 10,
+  "process_budget_gib": 12,
+  "profile_sha256": "a7ff84ad1cb51e4a3be12d54b1c044a61c675baa956273da2166394f81501e7f",
+  "sampled_peak_host_rss_bytes": 23208189952,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Complete original rollers and full648/residentAdam/horizon2. Model accepted both causal forward hops; CUDA allocator cap failed in backward. No gradient or training admission. Preserve evidence; next experiment changes only allocator segment policy under identical12GiB budget."
+}
