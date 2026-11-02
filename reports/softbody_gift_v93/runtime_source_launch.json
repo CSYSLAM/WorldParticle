@@ -1,0 +1,38 @@
+{
+  "status_at_observation": "RUNNING",
+  "pid": 244383,
+  "python": "/home/oem/code/worldparticle/.venv/bin/python",
+  "arguments": [
+    "--worker",
+    "multiphysics.example_softbody_gift",
+    "--device",
+    "cpu",
+    "--frames",
+    "360",
+    "--chunk-steps",
+    "16",
+    "--max-gb",
+    "12",
+    "--particle-vertex-capacity",
+    "256",
+    "--particle-edge-capacity",
+    "512",
+    "--output",
+    ".local/softbody_gift_v93/runtime_reference_cpu",
+    "--reports",
+    "reports/softbody_gift_v93/source_runtime"
+  ],
+  "log": ".local/logs/softbody_gift_v93_source_runtime_cpu.log",
+  "collector_sha256": "6e788ba1ebc9d3cc9d88326650806a5dfb9af3d5a20c3f3cc1044a57bfc06975",
+  "reason": "Rebuild original gift assets using the same NumPy/trimesh environment as the neural runtime. Earlier full Newton-venv source was ready but strict qualification first rejected particle_mass difference7.62939453125e-6. No particle-mass tolerance was widened.",
+  "earlier_source_environment_numpy": "2.5.0",
+  "current_runtime_environment_numpy": "1.26.4",
+  "explicit_source_contact_capacity": {
+    "vertex": 256,
+    "edge": 512
+  },
+  "offline_original_vbd_only": true,
+  "new_training_admissions": 0,
+  "gpu_jobs_launched": 0,
+  "scope": "CPU original-reference recollection; full continuity/static/final checks and model training remain pending."
+}

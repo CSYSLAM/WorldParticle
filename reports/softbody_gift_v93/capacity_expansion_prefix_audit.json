@@ -1,0 +1,26 @@
+{
+  "status": "CAPACITY_EXPANSION_SHARED_PREFIX_EXACT",
+  "demo": "multiphysics.example_softbody_gift",
+  "failed_reference_error": "Self-contact row overflow: edge_colliding_edges",
+  "expanded_contact_capacity": {
+    "particle_vertex_contact_buffer_size": 256,
+    "particle_edge_contact_buffer_size": 512
+  },
+  "same_source_material_timestep_iteration_and_collision_cadence": true,
+  "shared_physical_steps_checked": 1275,
+  "field_observations_checked": 132600,
+  "all_shared_fields_exact": true,
+  "all_shared_physical_state_control_material_fields_exact": true,
+  "field_differences": {},
+  "expanded_physical_steps": 3600,
+  "expanded_frames": 360,
+  "source_manifests_sha256": {
+    ".local/softbody_gift_v93/newton_reference_cpu/multiphysics.example_softbody_gift/manifest.json": "42db11417fdbb1bc6e510e067f0dc1dca94a5681a97b24311d766c9cf0cac03b",
+    ".local/softbody_gift_v93/capacity_expanded_reference_cpu/multiphysics.example_softbody_gift/manifest.json": "fe66235e44e36a03d2a0ce87f56ec42a8ccde5e18bbb33810a1823b82c787068"
+  },
+  "script_sha256": "86eadd25e2ac70fde6d69ca34d7bce09857b7021cba4ad2c20f0c5d5164851f0",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Independent audit of original VBD offline capacity expansion. Every compared chunk hash is checked. Complete expanded source trace and shared prefix only; final-task checks, new-model candidate completeness, training and native acceptance are separate. Differences would be retained, not hidden by relaxing thresholds."
+}

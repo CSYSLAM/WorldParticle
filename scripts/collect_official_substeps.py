@@ -26,7 +26,7 @@ NEWTON = Path('/home/oem/code/engine/newton')
 def worker(args):
     import numpy as np
     import warp as wp
-    from importlib.metadata import version
+    from importlib.metadata import PackageNotFoundError,version
     from wp_vbd.official import make_example
     from wp_vbd.reference_tape import MUTABLE_MODEL_FIELDS, TRACE_FEATURE_SET, TapeWriter, arrays, auxiliary, contact_arrays, matcher_arrays, self_contact_arrays
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
@@ -35,7 +35,13 @@ def worker(args):
     directory = args.output / args.worker
     writer = TapeWriter(directory, chunk_steps=args.chunk_steps, max_bytes=args.max_gb * 1024**3)
     report = {'id': args.worker, 'status': 'RUNNING', 'frames_requested': args.frames, 'frames_completed': 0, 'training_admission': False, 'capture_preserved': False, 'authored_physics_preserved': True, 'trace_feature_set': TRACE_FEATURE_SET, 'collector_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'tape_module_sha256': hashlib.sha256((ROOT / 'src/wp_vbd/reference_tape.py').read_bytes()).hexdigest()}
-    report['environment'] = {'python': sys.executable, 'warp': wp.__version__, 'numpy': np.__version__, 'mujoco': version('mujoco'), 'mujoco_warp': version('mujoco-warp'), 'overrides': os.environ.get('WP_OFFICIAL_REFERENCE_OVERRIDE'), 'device': args.device}
+    def optional_version(name):
+        try:return version(name)
+        except PackageNotFoundError:return None
+    report['environment'] = {'python': sys.executable, 'warp': wp.__version__, 'numpy': np.__version__,
+                             'trimesh':optional_version('trimesh'),'torch':optional_version('torch'),
+                             'mujoco': optional_version('mujoco'), 'mujoco_warp': optional_version('mujoco-warp'),
+                             'overrides': os.environ.get('WP_OFFICIAL_REFERENCE_OVERRIDE'), 'device': args.device}
     begin = time.perf_counter()
     try:
         capacity={name:value for name,value in (('particle_vertex_contact_buffer_size',args.particle_vertex_capacity),
