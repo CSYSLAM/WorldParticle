@@ -11,6 +11,7 @@ from .surface_joint_runtime import SurfaceJointExampleSolver
 
 
 class SelfContactCollisionOracle(MixedCollisionOracle):
+    validate_snapshot_history=staticmethod(validate_history)
     def __init__(self, model, scene, wp, newton):
         self.newton = newton
         super().__init__(model, scene, wp, newton,
@@ -28,12 +29,10 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
 
     def snapshot(self, state):
         scene = self.scene
-        validate_history(scene, state)
+        self.validate_snapshot_history(scene, state)
         # Pins are an authored boundary input, not a new accepted material
         # state. Include their previous accepted positions from step zero.
-        ids = scene.fixed_particle_ids
-        reference = state.x[0, :scene.metadata['particle_count']].detach().clone()
-        reference[ids] = state.history['pin_x_prev'][0]
+        reference = self.material_reference(state)
         if not bool(state.history['pin_initialized'].all()):
             raise ValueError('Self-contact must initialize accepted pin history before the first boundary command')
         snapshot = self.self_query.snapshot(reference)
@@ -43,6 +42,12 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
         self.self_snapshot = snapshot
         return SelfSurfaceContacts(base, snapshot, stiffness=self.source_model.soft_contact_ke,
                                     damping=self.source_model.soft_contact_kd, friction=self.source_model.soft_contact_mu)
+
+    def material_reference(self,state):
+        scene=self.scene
+        reference=state.x[0,:scene.metadata['particle_count']].detach().clone()
+        reference[scene.fixed_particle_ids]=state.history['pin_x_prev'][0]
+        return reference
 
     def motion(self, start, trial):
         valid, travel = super().motion(start, trial)

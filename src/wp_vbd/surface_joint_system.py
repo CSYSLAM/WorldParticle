@@ -45,7 +45,7 @@ def inverse_mass(scene, state):
     return value*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
 
 
-def begin(scene, start, candidates, dt):
+def begin(scene, start, candidates, dt, *, material_start_override=None):
     validate_history(scene, start)
     ids = scene.fixed_particle_ids
     previous = torch.where(start.history['pin_initialized'][:, None, None], start.history['pin_x_prev'], start.x[:, ids])
@@ -53,6 +53,10 @@ def begin(scene, start, candidates, dt):
     if prescribed.enabled(scene):
         material_start.history=start.history
         material_start=prescribed.previous(scene,material_start)
+    if material_start_override is not None:
+        if material_start_override.x.shape!=start.x.shape or material_start_override.q.shape!=start.q.shape:
+            raise ValueError('Complete shared material-start pose layout required')
+        material_start=material_start_override
     rc = rigid.begin(scene, start, candidates.rigid, dt); rc.material_start = material_start
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
                        candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start)

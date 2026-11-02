@@ -22,8 +22,8 @@ retract = base.retract
 finish = base.finish
 
 
-def begin(scene, start, candidates, dt):
-    context = base.begin(scene, start, candidates.base, dt)
+def begin(scene, start, candidates, dt, *, material_start_override=None):
+    context = base.begin(scene, start, candidates.base, dt,material_start_override=material_start_override)
     n = scene.metadata['particle_count']
     if not torch.equal(context.material_start.x[0, :n].detach(), candidates.self_snapshot.reference):
         raise ValueError('Self query must originate at previous accepted material state, including prior pins')

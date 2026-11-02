@@ -78,17 +78,23 @@ def begin(scene, start, candidates, dt):
         context.dual_t=tangent_warm_start(scene,start,candidates,context.rho_n)
         context.contact_cache=scene.geometry_oracle.contact_history_proposal
         context.matched_contact_history=True
+    context.rod,context.rod_memory=begin_material(scene,previous,h,dt)
+    return context
+
+
+def begin_material(scene, previous, history, dt):
+    """Freeze native rod material independently of the composing contact set."""
+    spec=scene.rod;h=history
     previous_c = strain(scene, previous)
     enabled = torch.ones_like(previous_c[..., 0], dtype=torch.bool)
     frozen, sigma, friction = memory.begin_dahl(memory.DahlMemory(h['rod_kappa'], h['rod_increment'], h['rod_stress']),
                                                previous_c[..., 3:], spec.joint_stiffness[:, 3:],
                                                spec.rod_dahl_eps, spec.rod_dahl_tau, enabled, ~h['rod_initialized'][:, None])
     rho = automatic_rho(spec.joint_stiffness, spec.rod_inverse_mass[spec.joints], spec.rod_inverse_inertia[spec.joints], dt)
-    context.rod = RodContext(spec.joint_stiffness, rho, h['rod_dual']*scene.metadata['joint_gamma'],
+    rod = RodContext(spec.joint_stiffness, rho, h['rod_dual']*scene.metadata['joint_gamma'],
                              previous_c, previous_c, spec.rod_damping, sigma, friction, dt,
                              scene.metadata['joint_alpha'], True)
-    context.rod_memory = frozen
-    return context
+    return rod,frozen
 
 
 def material_rows(scene, state, context):
@@ -153,6 +159,11 @@ def merit(scene, state, start, tx, tq, context, frozen):
 
 def relation_features(scene, state, start, context, result, feedback):
     base = contact.relation_features(scene, state, start, context, result, feedback)
+    return torch.cat((base, material_relation_features(scene,state,start,context,result,feedback)),1)
+
+
+def material_relation_features(scene, state, start, context, result, feedback):
+    """Native rod relation features without assuming a body-only contact codec."""
     spec = scene.rod; c = result['rod_rows']['coordinates']; dt = context.dt; b, r = c.shape[:2]
     value = c.new_zeros(b, r, 9); parameter = torch.zeros_like(value); rate = torch.zeros_like(value)
     scaling = c.new_tensor([1/scene.length]*3+[1.]*3)
@@ -172,7 +183,7 @@ def relation_features(scene, state, start, context, result, feedback):
     feed = feedback[:, spec.joints[:, 0]]
     scalar = torch.stack((active[None].expand(b, -1).to(c.dtype), c.new_full((b, r), math.log(dt)),
                           torch.log1p(mass)[None].expand(b, -1), feed, torch.ones_like(feed)), -1)
-    return torch.cat((base, torch.cat((value, parameter, rate, scalar), -1)), 1)
+    return torch.cat((value, parameter, rate, scalar), -1)
 
 
 def acceptance_groups(scene, candidates, depth, travel, *, labels=False, metric_active=None):

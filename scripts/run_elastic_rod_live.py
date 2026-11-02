@@ -1,0 +1,147 @@
+"""Native five-family window driven by one shared checkpoint, without VBD."""
+import argparse
+import datetime
+import fcntl
+import functools
+import hashlib
+import inspect
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--parameters',type=Path,default=ROOT/'configs/native_five_families.json')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt')
+    parser.add_argument('--device',default='cpu')
+    parser.add_argument('--headless',action='store_true')
+    parser.add_argument('--frames',type=int,default=300)
+    parser.add_argument('--substeps',type=int,default=10)
+    parser.add_argument('--dt',type=float,default=1/600)
+    parser.add_argument('--friction',type=float)
+    parser.add_argument('--elastic-scale',type=float)
+    parser.add_argument('--mass-scale',type=float)
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--duty-cycle',type=float,default=.25)
+    parser.add_argument('--report',type=Path)
+    args=parser.parse_args()
+    if args.frames<=0 or args.substeps<=0 or not math.isfinite(args.dt) or args.dt<=0:
+        parser.error('Positive frame/substep counts and finite positive dt required')
+    if not math.isfinite(args.duty_cycle) or not 0<args.duty_cycle<=1:
+        parser.error('Duty cycle must lie in (0,1]')
+    parameters=json.loads(args.parameters.read_text())
+    if not isinstance(parameters,dict) or set(parameters)-{'friction','elastic_scale','mass_scale'}:
+        parser.error('The five-family asset accepts friction, elastic_scale and mass_scale')
+    for key,default in [('friction',.35),('elastic_scale',1.),('mass_scale',1.)]:
+        value=getattr(args,key)
+        if value is not None:parameters[key]=value
+        else:parameters.setdefault(key,default)
+    if any(type(v) not in (int,float) or not math.isfinite(v) for v in parameters.values()) or parameters['friction']<0 or min(parameters['elastic_scale'],parameters['mass_scale'])<=0:
+        parser.error('Finite nonnegative friction and positive elastic/mass scales required')
+    if args.report is None:
+        stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
+        args.report=ROOT/'reports/native_five_families'/f'live_{stamp}.json'
+    if args.report.exists():raise FileExistsError(args.report)
+    ownership=None
+    if args.device.startswith('cuda'):
+        lock=ROOT/'.local/owned_gpu_compute.lock';lock.parent.mkdir(parents=True,exist_ok=True)
+        ownership=lock.open('a+')
+        try:fcntl.flock(ownership,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:raise RuntimeError('Another WorldParticle GPU job owns the device; use --device cpu or wait')
+        pids=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader,nounits'],text=True)
+        for line in pids.splitlines():
+            pid=int(line.strip())
+            if pid==os.getpid():continue
+            try:cwd=Path(f'/proc/{pid}/cwd').resolve(strict=True)
+            except FileNotFoundError:continue
+            if cwd==ROOT or ROOT in cwd.parents:
+                raise RuntimeError(f'WorldParticle CUDA process {pid} is running; use --device cpu or wait')
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.elastic_rod_demo import build_asset
+    from wp_vbd.elastic_rod_scene import export_model
+    from wp_vbd.elastic_rod_runtime import ElasticRodExampleSolver
+    from wp_vbd.gpu_budget import GpuBudget
+    from wp_vbd.mixed_solver import MixedSolver
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    configuration={k:v.default for k,v in inspect.signature(newton.solvers.SolverVBD).parameters.items()
+                   if k not in ('model','collision_pipeline')}
+    configuration.update(particle_enable_self_contact=True,particle_self_contact_margin=.05,particle_self_contact_gap=.02)
+    calls={'construct':0,'step':0};original=newton.solvers.SolverVBD.__init__
+    @functools.wraps(original)
+    def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('Complete VBD forbidden in mixed inference')
+    def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('Complete VBD step forbidden in mixed inference')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
+    stored=torch.load(args.checkpoint,weights_only=True,map_location=args.device)
+    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True}).to(args.device).eval()
+    network.load_state_dict(stored['model'])
+    asset,description=build_asset(newton,wp,device=args.device,**parameters)
+    scene=export_model(asset,configuration,'research.native_five_families',newton,args.dt,args.device,
+                       motion_budget=.01,full_surface=True)
+    native=asset.state();output=asset.state();control=asset.control()
+    solver=ElasticRodExampleSolver(network,scene,args.dt,wp,newton,asset,native)
+    viewer=newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1440,height=900,vsync=False)
+    viewer.set_model(asset)
+    if not args.headless:
+        viewer.renderer.set_title('WorldParticle | mixed physics inference')
+        viewer.set_camera(pos=wp.vec3(.45,-.55,.4),pitch=-25.,yaw=145.)
+    trajectory=[]
+    def record():
+        trajectory.append((native.particle_q.numpy().copy(),native.body_q.numpy().copy()))
+    record();frames=0;failure=None;begin=time.perf_counter()
+    try:
+        while viewer.is_running() and frames<args.frames:
+            if viewer.should_step():
+                for _ in range(args.substeps):
+                    started=time.perf_counter()
+                    native.clear_forces();viewer.apply_forces(native)
+                    solver.step(native,output,control,None,args.dt);native,output=output,native
+                    budget.observe();record()
+                    if args.device.startswith('cuda'):
+                        torch.cuda.synchronize();delay=(time.perf_counter()-started)*(1/args.duty_cycle-1)
+                        while delay>0:
+                            part=min(delay,.25);time.sleep(part);delay-=part
+                frames+=1
+                if frames%10==0:print(f'frames={frames} steps={solver.steps} t={solver.steps*args.dt:.3f}',flush=True)
+            viewer.begin_frame(solver.steps*args.dt);viewer.log_state(native);viewer.end_frame()
+    except (ValueError,RuntimeError,AssertionError) as error:failure=str(error)
+    finally:viewer.close()
+    budget.observe(force=True)
+    complete=frames==args.frames and failure is None
+    result={'status':'NATIVE_MIXED_INFERENCE_EXECUTED' if complete else 'NATIVE_MIXED_INFERENCE_INCOMPLETE',
+        'frames':frames,'requested_frames':args.frames,'physical_substeps':solver.steps,
+        'physical_seconds':solver.steps*args.dt,'seconds':time.perf_counter()-begin,'failure':failure,
+        'device':args.device,'headless':args.headless,'asset':description,'scene_contract':scene.metadata['contract'],
+        'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
+        'checkpoint_model_configuration':stored['config']['model'],'composition_enabled':True,
+        'physical_dt':args.dt,'substeps_per_frame':args.substeps,'duty_cycle':args.duty_cycle,
+        'collision_queries':solver.oracle.queries,'history_keys':sorted(solver.history),
+        'last_loaded_rows':{k:v for k,v in (solver.last_diagnostic or {}).items() if k.startswith('active_') or k.endswith('nonzero_wrench')},
+        'gpu_resource_budget':budget.report(),'full_vbd_calls':calls,'teacher_trajectory_reads':0,
+        'new_optimizer_updates':0,'new_training_admissions':0,
+        'module_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
+        'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'scope':'Independent shared-model transfer on a fixed small native five-family asset with supplied physical parameters. Executed frames do not establish quality, arbitrary-asset support or realtime.'}
+    args.report.parent.mkdir(parents=True,exist_ok=True)
+    np.savez_compressed(args.report.with_suffix('.npz'),particle_q=np.stack([r[0] for r in trajectory]),
+                        body_q=np.stack([r[1] for r in trajectory]),physical_substep=np.arange(len(trajectory)))
+    args.report.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
+    print(json.dumps({k:v for k,v in result.items() if k not in ('module_sha256','checkpoint_model_configuration')},indent=2))
+    if not complete:raise SystemExit(1)
+
+
+if __name__=='__main__':main()

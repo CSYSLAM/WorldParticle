@@ -220,7 +220,7 @@ class MixedSolver(nn.Module):
                 for key in ('coarse_layout','_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
                     if hasattr(target,key):delattr(target,key)
             target.elastic_prestress_metric=prestress
-        if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143'):
+        if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143','elastic_rod_surface_joint_self_contact_v222'):
             scene.rod_force_ports=bool(self.config.get('rod_contact_force_ports',False))
             scene.rod_prescribed_inputs=bool(self.config.get('rod_prescribed_fresh_inputs',False))
             scene.rod_caller_pose_history=bool(self.config.get('rod_caller_pose_history',False))
@@ -232,6 +232,12 @@ class MixedSolver(nn.Module):
                 raise ValueError('Prescribed rod data requires its explicit fresh-input model configuration')
             from .rigid_contact_solver import step
             from . import rod_contact_system as physics
+            if scene.metadata.get('contract')=='elastic_rod_surface_joint_self_contact_v222':
+                if not self.config.get('elastic_rod_self_contact',False) or not self.config.get('particle_self_contact_v58',False):
+                    raise ValueError('Elastic/native-ROD composition requires explicit shared model configuration')
+                scene.predictive_contact_metric=bool(self.config.get('predictive_contact_metric',False))
+                scene.self_geometric_step_cap=bool(self.config.get('self_geometric_step_cap',False))
+                from . import elastic_rod_system as physics
             if scene.metadata.get('contract')=='rod_finite_joint_contact_com_v143':
                 from . import rod_joint_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)

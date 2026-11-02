@@ -10,7 +10,9 @@ import numpy as np
 HISTORY_KEYS = ('dual', 'kappa', 'increment', 'stress', 'previous_x', 'previous_q', 'reset')
 
 
-def export_fields(fields, configuration, identifier, dt, *, additional_joint_types=()):
+def export_fields(fields, configuration, identifier, dt, *, additional_joint_types=(), allow_elastic_particles=False):
+    if type(allow_elastic_particles) is not bool:
+        raise ValueError('Explicit Boolean elastic-particle descriptor contract required')
     def get(name):
         return np.asarray(fields[name])
     n = len(get('body_q'))
@@ -20,6 +22,9 @@ def export_fields(fields, configuration, identifier, dt, *, additional_joint_typ
     if np.any(~np.isin(types, (free, rod, *additional_joint_types))):
         raise ValueError('This adapter requires only FREE/ROD joints')
     for name in ('particle_count', 'attachment_particle_body_count', 'tendon_count', 'joint_mimic_count'):
+        # Only material descriptors are exported here. A composing backend
+        # must own the particles, inertia, contact rows and complete history.
+        if name=='particle_count' and allow_elastic_particles:continue
         if int(fields.get(name, 0)):
             raise ValueError(f'Additional physics needs another adapter: {name}')
     if not configuration.get('rigid_compliant_alm', True) or configuration.get('integrate_with_external_rigid_solver'):
@@ -89,13 +94,14 @@ def export_fields(fields, configuration, identifier, dt, *, additional_joint_typ
     return values, metadata
 
 
-def export_model(model, configuration, identifier, newton, dt, *, allow_general_joints=False):
+def export_model(model, configuration, identifier, newton, dt, *, allow_general_joints=False, allow_elastic_particles=False):
     from .reference_tape import arrays
     fields = arrays(model)
     configuration = {**configuration, 'free_joint_type': int(newton.JointType.FREE), 'rod_joint_type': int(newton.JointType.ROD)}
     additional = tuple(int(getattr(newton.JointType, name)) for name in
                        ('BALL', 'FIXED', 'REVOLUTE', 'PRISMATIC', 'D6')) if allow_general_joints else ()
-    return export_fields(fields, configuration, identifier, dt, additional_joint_types=additional)
+    return export_fields(fields, configuration, identifier, dt, additional_joint_types=additional,
+                         allow_elastic_particles=allow_elastic_particles)
 
 
 def initial_history(scene, state):
