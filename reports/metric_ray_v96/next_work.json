@@ -1,0 +1,16 @@
+{
+  "status": "ACTIVE_RESEARCH_AND_RUNNING_COURSE",
+  "training_pid": 327688,
+  "training_worker": ".local/training_normal_648_v96b",
+  "do_not_edit_running_worker_or_restart_from_observation_timeout": true,
+  "next_actions": [
+    "Monitor the running639-call course; audit/export only an eligible selected prefix. Keep one owned GPU job and12GiB/10GiB allocator,25% duty limits.",
+    "Persist per-demo comparison-baseline policy across subsequent courses: v96 uses matched old32 physics for gift and original old32 physics for inherited32. Current trainer only creates the matched baseline during explicit runtime migration; a later unchanged-runtime extension must inherit the gift policy instead of reverting it.",
+    "CPU gift2101 still rejects. Check whether the generic surface anticipation boundK understates the C2 self-barrier curvature; the current Rayleigh scale uses a local metric and does not guarantee nonlinear acceptance. Verify before changing the constitutive metric or configuration.",
+    "Keep dense DAT GPU stress deferred. Continue the remaining18-after-gift targets including retained rod contact state, multi-boundary rods, full-surface ownership and external coupling callbacks/reaction exchange. Do not report any as trained before selected positive changed-weight samples."
+  ],
+  "selected_coverage_at_launch": 32,
+  "target_demos": 51,
+  "new_optimizer_sample_for_gift_verified": true,
+  "all_native_tasks_and_realtime_complete": false
+}

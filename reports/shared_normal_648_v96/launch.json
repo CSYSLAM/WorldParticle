@@ -1,0 +1,128 @@
+{
+  "status_at_observation": "RUNNING",
+  "pid": 327688,
+  "source_commit": "c35aeb4172b9247cf2514adcdbd310fa245b20ae",
+  "immutable_worktree": ".local/training_normal_648_v96b",
+  "entry": "scripts/train_normal_shared_648.py",
+  "arguments": [
+    "--manifest",
+    "reports/shared_normal_648_v96/data_manifest.json",
+    "--device",
+    "cuda:0",
+    "--updates",
+    "639",
+    "--validation-interval",
+    "57",
+    "--gpu-memory-gib",
+    "12",
+    "--duty-cycle",
+    "0.25",
+    "--checkpoint-neural-encoder",
+    "--host-mixed-trajectories",
+    "--host-self-trajectories",
+    "--contact-metric-ray-step",
+    "--self-broad-phase",
+    "kdtree",
+    "--extend-from",
+    "checkpoints/shared_normal_648_v92/shared_candidate.pt",
+    "--extend-report",
+    "reports/shared_normal_648_v92/training.json"
+  ],
+  "log": ".local/logs/metric_ray_v96/train_cuda.log",
+  "manifest_sha256": "1b169f0e4f0cc4bf19075d097a235bda9f79c66b670334c385098b70e905bdc1",
+  "training_script_sha256": "8aee847ba032c513540cbd76b9b81c4d2be45413e20e1bd8da1c166e3bc01672",
+  "resource_budget": {
+    "process_gpu_gib": 12.0,
+    "torch_allocator_gib": 10.0,
+    "duty_cycle": 0.25,
+    "batch_size": 1,
+    "horizon": 2,
+    "host_mixed_trajectories": true,
+    "host_self_trajectories": true,
+    "self_contact_broad_phase": "kdtree"
+  },
+  "runtime_migration_audit_sha256": "7374cec7743ee351517b10a7fccb17a2b06ff8a1afb4e5d7f335ae6540c0e073",
+  "inherited_selected_prefix_exact_and_counted_once": 468,
+  "parent_completed_calls": 524,
+  "unselected_parent_calls_not_inherited": 56,
+  "observed_completed_updates": 473,
+  "observed_new_updates": 5,
+  "first_new_dataset_update": {
+    "update": 469,
+    "dataset": "softbody_gift_train_default",
+    "demo": "multiphysics.example_softbody_gift",
+    "index": 1500,
+    "two_hop_loss_scaled": 2.1734180580757143,
+    "gradient_norm_before_clip": 31.059488727336767,
+    "actual_max_gradient_scalar_changed": true,
+    "physical_rows": [
+      {
+        "active_particle_shape_rows": 0,
+        "active_dynamic_particle_body_rows": 0,
+        "active_self_rows_by_kind": {
+          "9": 178,
+          "10": 527
+        },
+        "active_soft_cloth_self_rows": 315
+      },
+      {
+        "active_particle_shape_rows": 0,
+        "active_dynamic_particle_body_rows": 0,
+        "active_self_rows_by_kind": {
+          "9": 182,
+          "10": 591
+        },
+        "active_soft_cloth_self_rows": 325
+      }
+    ],
+    "relation_embedding_gradient_norm_after_clip": [
+      7.171340143941052e-08,
+      8.28017192588959e-08,
+      1.3647613172906858e-07,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      7.383091116253127e-08,
+      2.615583696297108e-07,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "relation_embedding_rows_changed": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "peak_cuda_allocated_bytes": 10029618176,
+    "peak_cuda_reserved_bytes": 10460594176,
+    "observed_process_gpu_mib": 10752.0
+  },
+  "planned_course_optimizer_updates": 171,
+  "planned_selection_updates": [
+    525,
+    582,
+    639
+  ],
+  "selected_parent_official_demo_count": 32,
+  "expanded_course_official_demo_count": 33,
+  "old32_demo_coverage_inherited": 0,
+  "scope": "Actual launched immutable-source continuation. Complete468 selected samples recovered exactly once; original later56 calls excluded. Gift VF/EE rows have current nonzero gradients and actual changes. New selected33-demo coverage and full native quality/realtime remain pending."
+}
