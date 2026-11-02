@@ -1,0 +1,8 @@
+{
+  "status": "SELECTED_704_RAW_MODEL_ADAM_PREFIX_ARCHIVED",
+  "checkpoint": "checkpoints/shared_normal_648_v129/shared_raw_step_000704.pt",
+  "sha256": "c1b2bcd4d8cc9c38391f13ebff53f2b64a4e793ee7897eb61648e1904fc9dbd8",
+  "source_export": "reports/shared_normal_648_v129/inference_checkpoint_step_000704.json",
+  "selected_step": 704,
+  "scope": "Immutable complete selected model/Adam/RNG prefix. No new optimizer calls or coverage."
+}
