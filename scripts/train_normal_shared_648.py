@@ -50,6 +50,7 @@ def main():
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
+    parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
@@ -74,7 +75,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
-    from wp_vbd.development_baseline import extend_policies,validate_policy
+    from wp_vbd.development_baseline import extend_policies,validate_policy,PHYSICAL_KEYS
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -88,6 +89,7 @@ def main():
             'self_retain_accepted_primal_iterate':True,'self_geometric_step_cap':True}
     if args.checkpoint_neural_encoder:config['neural_encoder_checkpointing']=True
     if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
+    if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     assert model.protected_response.width==648
@@ -141,7 +143,7 @@ def main():
         assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
         runtime_overrides=manifest.get('model_configuration_overrides',{})
-        assert all(k=='contact_metric_ray_step' and v is True for k,v in runtime_overrides.items())
+        assert all(k in PHYSICAL_KEYS and v is True for k,v in runtime_overrides.items())
         assert config=={**recovered['model_config'],**runtime_overrides}
         assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
@@ -183,7 +185,7 @@ def main():
         if signature not in comparison_models:
             comparison=MixedSolver({**baseline.config,**policy}).to(args.device).eval()
             comparison.load_state_dict(baseline.state_dict());comparison_models[signature]=comparison
-    baseline_physical_overrides={key:True for key in ('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step') if config.get(key,False)}
+    baseline_physical_overrides={key:True for key in PHYSICAL_KEYS if config.get(key,False)}
     report={'status':'RUNNING','device':args.device,'completed_updates':0,'selected_step':0,
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,

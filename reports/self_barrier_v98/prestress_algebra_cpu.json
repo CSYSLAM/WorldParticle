@@ -1,0 +1,70 @@
+{
+  "status": "ELASTIC_PRESTRESS_EXACT_ROTATIONAL_CURVATURE_AND_PSD_PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "dimension": 2,
+      "uniform_stretch": 0.8,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 0.0,
+      "exact_material_linear_path_curvature": -5.831999999999998,
+      "frame_covariant": true
+    },
+    {
+      "dimension": 2,
+      "uniform_stretch": 1.0,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 0.0,
+      "exact_material_linear_path_curvature": 0.0,
+      "frame_covariant": true
+    },
+    {
+      "dimension": 2,
+      "uniform_stretch": 1.1,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 6.431906250000008,
+      "exact_material_linear_path_curvature": 6.4319062500000115,
+      "frame_covariant": true
+    },
+    {
+      "dimension": 3,
+      "uniform_stretch": 0.8,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 0.0,
+      "exact_material_linear_path_curvature": -5.367552000000004,
+      "frame_covariant": true
+    },
+    {
+      "dimension": 3,
+      "uniform_stretch": 1.0,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 0.0,
+      "exact_material_linear_path_curvature": 0.0,
+      "frame_covariant": true
+    },
+    {
+      "dimension": 3,
+      "uniform_stretch": 1.1,
+      "old_objective_rotational_ray": 0.0,
+      "new_positive_geometric_ray": 11.741552625000015,
+      "exact_material_linear_path_curvature": 11.741552625000018,
+      "frame_covariant": true
+    }
+  ],
+  "anisotropic_dense_stress_energy_oracle_passed": true,
+  "zero_material_and_empty_batches_passed": true,
+  "invalid_cases_rejected": [
+    "singular_active_geometry",
+    "negative_orientation",
+    "nonfinite_geometry",
+    "negative_lame"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "source_sha256": {
+    "src/wp_vbd/elastic_prestress.py": "41fe7a459438a6fb3023fd772fed751d032c89062413baffaf20f65c61ddc590",
+    "scripts/verify_elastic_prestress.py": "2698e46144974793d867703426357aef84639c1815bcfd82101fdc9a323c86c1"
+  },
+  "scope": "Independent stable Neo-Hookean energy Hessian on linear rotational paths, frame covariance and anisotropic positive stress energy. Compression uses only the positive stress part; no full nonlinear Hessian, demo rollout or GPU claim."
+}

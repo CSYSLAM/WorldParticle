@@ -186,6 +186,13 @@ class MixedSolver(nn.Module):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        prestress=bool(self.config.get('elastic_prestress_metric',False))
+        for target in (scene,getattr(scene,'elastic_scene',None),getattr(scene,'objective_scene',None)):
+            if target is None:continue
+            if bool(getattr(target,'elastic_prestress_metric',False))!=prestress:
+                for key in ('coarse_layout','_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
+                    if hasattr(target,key):delattr(target,key)
+            target.elastic_prestress_metric=prestress
         if scene.metadata.get('contract')=='rod_shape_contact_com_v40':
             scene.rod_force_ports=bool(self.config.get('rod_contact_force_ports',False))
             scene.rod_prescribed_inputs=bool(self.config.get('rod_prescribed_fresh_inputs',False))

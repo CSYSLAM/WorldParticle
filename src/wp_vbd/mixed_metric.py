@@ -24,7 +24,9 @@ class MetricTerm:
 
 def metric_topology(scene):
     base=[scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices],scene.joints,scene.attachments]
-    return base+[ids for enabled,ids in zip(scene.material_damping_flags,(scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices])) if enabled]
+    result=base+[ids for enabled,ids in zip(scene.material_damping_flags,(scene.tets,scene.triangles,scene.bend_edges[scene.bending_indices])) if enabled]
+    if getattr(scene,'elastic_prestress_metric',False):result.extend((scene.tets,scene.triangles))
+    return result
 
 
 class FrozenMixedMetric:
@@ -40,7 +42,7 @@ class FrozenMixedMetric:
             forecast = State(target_x, target_q, start.v, start.omega)
             base = local + plane_system(scene, state, start, dt, forecast)[1]
         self.local = base.detach()
-        self.terms = []
+        self.terms = [];prestress=[]
         for key in ('tets', 'triangles'):
             ids = getattr(scene, key)
             dm = scene.tet_Dm if key == 'tets' else scene.tri_Dm
@@ -82,6 +84,11 @@ class FrozenMixedMetric:
                 weight=weight[None].expand(batch,-1,-1)
             padded = torch.nn.functional.pad(jacobian, (0, 3))
             self.terms.append(MetricTerm(ids, padded.detach(), weight.detach()))
+            if getattr(scene,'elastic_prestress_metric',False):
+                if elastic_mode!='objective':raise ValueError('Prestress correction requires the objective strain metric')
+                from .elastic_prestress import positive_prestress_factor
+                jf_stress,w_stress=positive_prestress_factor(f,dm,material,measure)
+                prestress.append(MetricTerm(ids,jf_stress,w_stress))
         selected = scene.bending_indices
         ids = scene.bend_edges[selected]
         sl, retained = scene.structural_slices['bend_edges']
@@ -92,6 +99,7 @@ class FrozenMixedMetric:
         self.terms.append(MetricTerm(scene.joints, extras[1].detach(), scene.joint_stiffness[None].expand(batch, -1, -1)))
         self.terms.append(MetricTerm(scene.attachments,extras[7].detach(),scene.attachment_stiffness[None,:,None].expand(batch,-1,3)))
         self.terms.extend(extras[8])
+        self.terms.extend(prestress)
 
     @property
     def diagonal(self):

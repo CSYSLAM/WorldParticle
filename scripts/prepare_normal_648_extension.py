@@ -24,6 +24,7 @@ def main():
     parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal'),default='mixed')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
+    parser.add_argument('--elastic-prestress-metric',action='store_true',help='Explicitly migrate the elastic metric; requires matching effective-runtime proofs and unchanged inherited development caps')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
@@ -32,6 +33,7 @@ def main():
     from wp_vbd.development_baseline import extend_policies
     expected_config=copy.deepcopy(producer['config'])
     if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
+    if args.elastic_prestress_metric:expected_config['elastic_prestress_metric']=True
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
     proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
     assert producer['status']=='TRAINING_COMPLETED' and producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']

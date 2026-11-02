@@ -26,6 +26,7 @@ def main():
     parser.add_argument('--self-geometric-step',action='store_true')
     parser.add_argument('--compact-neural-relations',action='store_true')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
+    parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--train-shared-backbone',action='store_true')
     parser.add_argument('--horizon',type=int,choices=(1,2),default=2)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
@@ -79,6 +80,7 @@ def main():
     if args.self_geometric_step:config['self_geometric_step_cap']=True
     if args.compact_neural_relations:config['compact_neural_relations']=True
     if args.contact_metric_ray_step:config['contact_metric_ray_step']=True
+    if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     model = MixedSolver(config).to(args.device).eval()
     model.load_state_dict(stored['model'])
     if args.train_shared_backbone:
