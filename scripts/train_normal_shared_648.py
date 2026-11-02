@@ -51,6 +51,7 @@ def main():
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
     parser.add_argument('--compact-host-reference-constants',action='store_true',help='Store only byte-identical complete time rows once for read-only self-contact host references')
+    parser.add_argument('--trim-host-allocator',action='store_true',help='Reclaim only unused glibc pages at load/query/forward boundaries')
     parser.add_argument('--host-rod-trajectories',action='store_true',help='Keep complete rod/contact state and accepted matching history on CPU; transfer each complete supervised window')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Stage exact encoder checkpoint inputs on CPU until recomputation')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
@@ -80,6 +81,8 @@ def main():
         parser.error('This qualified course requires --host-rod-trajectories to keep the original GPU budget')
     if manifest.get('resource_policy',{}).get('compact_host_reference_constants',False) and not args.compact_host_reference_constants:
         parser.error('This qualified course requires --compact-host-reference-constants to keep its host storage budget')
+    if manifest.get('resource_policy',{}).get('trim_host_allocator',False) and not args.trim_host_allocator:
+        parser.error('This qualified course requires --trim-host-allocator to keep its host storage budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
     training_scope=validate_rows(rows,load_scope(ROOT))
@@ -235,6 +238,11 @@ def main():
             'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Current pure-VBD target is42; nine external-solver demos are excluded by user scope. Development is not held-out material/topology or complete native acceptance.'}
     report['resource_budget']['host_step_saved_tensors']=args.host_step_saved_tensors
     report['resource_budget']['compact_host_reference_constants']=args.compact_host_reference_constants
+    report['resource_budget']['trim_host_allocator']=args.trim_host_allocator
+    def trim_host():
+        if args.trim_host_allocator:
+            from wp_vbd.host_allocator import release_unused_host_memory
+            release_unused_host_memory()
     def persist(status=None):
         report.update(completed_updates=len(samples),current_trial_optimizer_updates=len(samples)-resumed_steps,selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
         if status:report['status']=status
@@ -278,6 +286,7 @@ def main():
                 if type(capacity) is not int or capacity<=0:raise ValueError('Positive complete self-contact capacity required')
                 scene.metadata['self_contact_max_rows']=capacity
             scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+        trim_host()
         return scene,states
     def advance(network,row,scene,states,current,index):
         loader=row['loader']
@@ -289,7 +298,10 @@ def main():
         else:
             if loader=='joint':set_controls(scene,states,index);current=apply_prescribed_input(scene,current,states,index)
             query_rigid(scene,current,wp)
-        return network(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
+        trim_host()
+        predicted,diagnostic=network(scene,current,scene.metadata['dt'],**external_inputs(states,slice(index,index+1)))
+        trim_host()
+        return predicted,diagnostic
     def start_index(row,scene,states,validation=False):
         length=len(states['x'])-1;label=row['dataset_id'];visits=counts[label]
         if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':return int(scene.qualified_starts[0 if validation else rng.randrange(len(scene.qualified_starts))])

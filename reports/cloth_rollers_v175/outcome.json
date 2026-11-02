@@ -1,0 +1,19 @@
+{
+  "status": "ROLLERS_SELECTED_FEATURE_FIRST_HOP_ACCEPTED_SECOND_HOP_HOST_RESERVE_STOP",
+  "worker": "/home/oem/code/worldparticle/.local/validation_rollers_features_v175",
+  "worker_commit": "90eba6d8b6261eab115ac39387e2cdf641af5677",
+  "verifier_sha256": "da0942ac972f9b7ac82be171469480a667e9d199d1b047cec89263fddaebeede",
+  "profile_sha256": "7f8313332d4f64cc6961bd6c21303dad008e4a1d6eb3997204744e1da8e12572",
+  "first_physical_forward_accepted": true,
+  "second_physical_forward_completed": false,
+  "two_hop_backward_completed": false,
+  "host_rss_limit_gib": 24,
+  "system_available_observation_threshold_gib": 6,
+  "sampled_peak_host_rss_bytes": 24065257472,
+  "sampled_minimum_system_available_bytes": 6201032704,
+  "stop_stack_location": "second-hop InvariantPortResponse neural member pooling",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Original complete rollers, constant reference storage, direct active neural features and full648/residentAdam. Shared host resource stop; no physical failure, GPU infeasibility or training admission claim."
+}

@@ -1,0 +1,100 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 2139209,
+  "child_exit_code": 0,
+  "child_argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "scripts/verify_self_contact_training_view.py",
+    "--data",
+    ".local/cloth_self_contact_v64/twist_authored.npz",
+    "--checkpoint",
+    "checkpoints/shared_normal_648_v129/shared_step_000704.pt",
+    "--device",
+    "cpu",
+    "--indices",
+    "2000",
+    "--broad-phase",
+    "kdtree",
+    "--self-max-rows",
+    "800000",
+    "--contact-family",
+    "self",
+    "--train-shared-backbone",
+    "--horizon",
+    "2",
+    "--resident-adam",
+    "--host-self-trajectories",
+    "--compact-reference-constants",
+    "--trim-host-allocator",
+    "--host-encoder-inputs",
+    "--retain-self-iterate",
+    "--self-geometric-step",
+    "--compact-neural-relations",
+    "--contact-metric-ray-step",
+    "--elastic-prestress-metric",
+    "--compact-frozen-contact-metric",
+    "--checkpoint-contact-rows",
+    "--trace-phases",
+    "--fingerprint-gradients",
+    "--report",
+    "reports/host_allocator_v176/twist_backward_cpu.json"
+  ],
+  "elapsed_seconds": 110.65869636800198,
+  "host_virtual_allocation_limit_gib": 36.0,
+  "host_rss_interrupt_threshold_gib": 14.0,
+  "sampled_peak_rss_bytes": 9182162944,
+  "interrupted_for_rss": false,
+  "interrupt_reason": null,
+  "interrupted_for_memory": false,
+  "minimum_available_memory_reserve_gib": 6.0,
+  "sampled_minimum_system_available_bytes": 20195655680,
+  "phase_records": [
+    {
+      "phase": "window_begin",
+      "index": 2000
+    },
+    {
+      "phase": "query_begin",
+      "index": 2000
+    },
+    {
+      "phase": "forward_begin",
+      "index": 2000
+    },
+    {
+      "phase": "forward_end",
+      "index": 2000,
+      "accepted": true
+    },
+    {
+      "phase": "query_begin",
+      "index": 2001
+    },
+    {
+      "phase": "forward_begin",
+      "index": 2001
+    },
+    {
+      "phase": "forward_end",
+      "index": 2001,
+      "accepted": true
+    },
+    {
+      "phase": "backward_begin",
+      "index": 2000
+    },
+    {
+      "phase": "backward_end",
+      "index": 2000
+    }
+  ],
+  "rss_samples_seconds_bytes_file": "reports/host_allocator_v176/twist_profile_cpu.rss.jsonl",
+  "rss_samples_sha256": "48da65c2791b5ca1a306e092be551b32303f95a925376e08dbf71908074596f8",
+  "rss_sample_count": 2202,
+  "log": "reports/host_allocator_v176/twist_profile_cpu.log",
+  "log_sha256": "817c0ef50751cbaacd7c3ad5fe5415d53a4310177e8f889e38dfa7bf0a8c71a6",
+  "script_sha256": "05c673cbb0c6a668f613de73f02c997be30dbdd5cc992e44ea1b959619eb67ea",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}

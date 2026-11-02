@@ -44,6 +44,7 @@ def main():
     parser.add_argument('--resident-adam',action='store_true',help='Include resident Adam moments without changing weights')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep the full reference on CPU and transfer only the complete current causal window')
     parser.add_argument('--compact-reference-constants',action='store_true',help='Share only byte-identical complete time rows of the read-only host reference')
+    parser.add_argument('--trim-host-allocator',action='store_true',help='Reclaim unused glibc pages at query/forward/backward boundaries; preserve all live tensors')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Keep exact encoder checkpoint inputs on CPU between forward and backward')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args = parser.parse_args()
@@ -127,7 +128,14 @@ def main():
         for group in optimizer.param_groups:
             for p in group['params']:
                 optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
-    results = []
+    results = [];host_trims=[]
+    def trim_host(phase_name,index=None):
+        if args.trim_host_allocator:
+            from wp_vbd.host_allocator import release_unused_host_memory
+            row={'phase':phase_name,'index':index,**release_unused_host_memory()}
+            host_trims.append(row)
+            if args.trace_phases:print(json.dumps({'host_allocator_trim':row}),flush=True)
+    trim_host('reference_model_ready')
     def tensor_fingerprint(value):
         if value is None:return None
         value=value.detach().cpu().contiguous()
@@ -159,6 +167,7 @@ def main():
             current = apply_pin_input(scene, current, states, step)
             phase('query_begin',index=index+offset)
             query(scene, current, wp)
+            trim_host('query_complete',index+offset)
             print(f'predict index={index+offset} candidates={len(scene.candidates.owners)}',flush=True)
             phase('forward_begin',index=index+offset)
             predicted, diagnostic = model(scene, current, scene.metadata['dt'],
@@ -195,8 +204,10 @@ def main():
             loss_scale=(1/120/scene.metadata['dt'])**4 if args.train_shared_backbone else 1.
             objective = objective+loss(scene, predicted, target)*loss_scale/args.horizon
             current = predicted
+            trim_host('forward_complete',index+offset)
         query_count_before_backward=scene.geometry_oracle.queries
         history_before_backward={key:value.detach().clone() for key,value in current.history.items()}
+        trim_host('before_backward',index)
         phase('backward_begin',index=index)
         objective.backward()
         phase('backward_end',index=index)
@@ -286,6 +297,8 @@ def main():
               'reference_state_device':str(reference_states['x'].device),
               'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),
               'reference_storage':scene.reference_storage,
+              'host_allocator_trimming_enabled':args.trim_host_allocator,
+              'host_allocator_trim_observations':host_trims,
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),
               'gpu_resource_budget':budget.report(),
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,

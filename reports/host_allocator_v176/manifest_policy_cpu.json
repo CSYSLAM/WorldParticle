@@ -1,0 +1,21 @@
+{
+  "status": "COURSE_HOST_ALLOCATOR_POLICY_REQUIRED_BEFORE_CUDA",
+  "argv": [
+    ".venv/bin/python",
+    "-B",
+    "scripts/train_normal_shared_648.py",
+    "--manifest",
+    ".local/host_allocator_policy_v176/manifest.json"
+  ],
+  "manifest": {
+    "scenes": [],
+    "resource_policy": {
+      "trim_host_allocator": true
+    }
+  },
+  "exit_code": 2,
+  "error": "train_normal_shared_648.py: error: This qualified course requires --trim-host-allocator to keep its host storage budget",
+  "script_sha256": "980f8b8dca6bf1a6c88dde45356fd2f3ffe84abde4317f557e159cf3d7ba555e",
+  "new_optimizer_updates": 0,
+  "scope": "Fail-fast course resource-policy guard only; no GPU, training or dense-scene memory admission."
+}

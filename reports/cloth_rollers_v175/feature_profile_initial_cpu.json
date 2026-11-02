@@ -1,0 +1,89 @@
+{
+  "status": "BOUNDED_COMMAND_MEMORY_DIAGNOSTIC_COMPLETE",
+  "child_pid": 2129293,
+  "child_exit_code": -2,
+  "child_argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "scripts/verify_self_contact_training_view.py",
+    "--data",
+    "/home/oem/code/worldparticle/.local/cloth_rollers_v114/rollers_authored.npz",
+    "--checkpoint",
+    "/home/oem/code/worldparticle/checkpoints/shared_normal_648_v129/shared_step_000704.pt",
+    "--device",
+    "cpu",
+    "--indices",
+    "0",
+    "--broad-phase",
+    "kdtree",
+    "--self-max-rows",
+    "3000000",
+    "--self-motion-budget",
+    ".8",
+    "--responsive-self-only",
+    "--contact-family",
+    "self",
+    "--train-shared-backbone",
+    "--horizon",
+    "2",
+    "--resident-adam",
+    "--host-self-trajectories",
+    "--compact-reference-constants",
+    "--host-encoder-inputs",
+    "--retain-self-iterate",
+    "--self-geometric-step",
+    "--compact-neural-relations",
+    "--contact-metric-ray-step",
+    "--elastic-prestress-metric",
+    "--compact-frozen-contact-metric",
+    "--checkpoint-contact-rows",
+    "--host-step-saved-tensors",
+    "--trace-phases",
+    "--report",
+    "/home/oem/code/worldparticle/reports/cloth_rollers_v175/feature_full_backbone_initial_cpu.json"
+  ],
+  "elapsed_seconds": 181.56758190599794,
+  "host_virtual_allocation_limit_gib": 36.0,
+  "host_rss_interrupt_threshold_gib": 24.0,
+  "sampled_peak_rss_bytes": 24065257472,
+  "interrupted_for_rss": false,
+  "interrupt_reason": "system_available_memory_reserve",
+  "interrupted_for_memory": true,
+  "minimum_available_memory_reserve_gib": 6.0,
+  "sampled_minimum_system_available_bytes": 6201032704,
+  "phase_records": [
+    {
+      "phase": "window_begin",
+      "index": 0
+    },
+    {
+      "phase": "query_begin",
+      "index": 0
+    },
+    {
+      "phase": "forward_begin",
+      "index": 0
+    },
+    {
+      "phase": "forward_end",
+      "index": 0,
+      "accepted": true
+    },
+    {
+      "phase": "query_begin",
+      "index": 1
+    },
+    {
+      "phase": "forward_begin",
+      "index": 1
+    }
+  ],
+  "rss_samples_seconds_bytes_file": "/home/oem/code/worldparticle/reports/cloth_rollers_v175/feature_profile_initial_cpu.rss.jsonl",
+  "rss_samples_sha256": "ee980b22923a48783df625b41668159ea9a0b33423045480f1e42d6c37b8b77a",
+  "rss_sample_count": 3611,
+  "log": "/home/oem/code/worldparticle/reports/cloth_rollers_v175/feature_profile_initial_cpu.log",
+  "log_sha256": "11af64eacdd5347b49fde758a96072e053ebe8c5eed89eb7e6c0503da4c8fb27",
+  "script_sha256": "05c673cbb0c6a668f613de73f02c997be30dbdd5cc992e44ea1b959619eb67ea",
+  "scope": "Parent memory observation only; inspect the child evidence for physics and gradient results. RSS sampling may miss transient peaks. This wrapper changes no model, data, or contact settings."
+}
