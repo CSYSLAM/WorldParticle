@@ -50,6 +50,7 @@ def main():
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep complete self-contact trajectories on CPU and transfer all states, inputs and accepted history for the supervised two-step window')
+    parser.add_argument('--compact-host-reference-constants',action='store_true',help='Store only byte-identical complete time rows once for read-only self-contact host references')
     parser.add_argument('--host-rod-trajectories',action='store_true',help='Keep complete rod/contact state and accepted matching history on CPU; transfer each complete supervised window')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Stage exact encoder checkpoint inputs on CPU until recomputation')
     parser.add_argument('--contact-metric-ray-step',action='store_true')
@@ -63,6 +64,7 @@ def main():
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
+    if args.compact_host_reference_constants and not args.host_self_trajectories:parser.error('Constant reference sharing requires --host-self-trajectories')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
     if args.resume_from and args.extend_from:parser.error('Choose last-call recovery or selected-prefix extension')
@@ -76,6 +78,8 @@ def main():
         parser.error('This qualified course requires --host-step-saved-tensors to keep the original GPU budget')
     if manifest.get('resource_policy',{}).get('host_rod_trajectories',False) and not args.host_rod_trajectories:
         parser.error('This qualified course requires --host-rod-trajectories to keep the original GPU budget')
+    if manifest.get('resource_policy',{}).get('compact_host_reference_constants',False) and not args.compact_host_reference_constants:
+        parser.error('This qualified course requires --compact-host-reference-constants to keep its host storage budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
     training_scope=validate_rows(rows,load_scope(ROOT))
@@ -230,6 +234,7 @@ def main():
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
             'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Current pure-VBD target is42; nine external-solver demos are excluded by user scope. Development is not held-out material/topology or complete native acceptance.'}
     report['resource_budget']['host_step_saved_tensors']=args.host_step_saved_tensors
+    report['resource_budget']['compact_host_reference_constants']=args.compact_host_reference_constants
     def persist(status=None):
         report.update(completed_updates=len(samples),current_trial_optimizer_updates=len(samples)-resumed_steps,selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
         if status:report['status']=status
@@ -255,7 +260,7 @@ def main():
         loader=row['loader']
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
                       load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
-                      load_self(path,wp,newton,args.device,state_device='cpu') if loader=='self' and args.host_self_trajectories else
+                      load_self(path,wp,newton,args.device,state_device='cpu',compact_reference_constants=args.compact_host_reference_constants) if loader=='self' and args.host_self_trajectories else
                       load_rod(path,wp,newton,args.device,state_device='cpu') if loader=='rod' and args.host_rod_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')

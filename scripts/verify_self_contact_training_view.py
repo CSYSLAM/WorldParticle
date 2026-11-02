@@ -43,6 +43,7 @@ def main():
     parser.add_argument('--profile-optimizer-step',action='store_true')
     parser.add_argument('--resident-adam',action='store_true',help='Include resident Adam moments without changing weights')
     parser.add_argument('--host-self-trajectories',action='store_true',help='Keep the full reference on CPU and transfer only the complete current causal window')
+    parser.add_argument('--compact-reference-constants',action='store_true',help='Share only byte-identical complete time rows of the read-only host reference')
     parser.add_argument('--host-encoder-inputs',action='store_true',help='Keep exact encoder checkpoint inputs on CPU between forward and backward')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args = parser.parse_args()
@@ -52,6 +53,7 @@ def main():
     if args.host_encoder_inputs and not args.train_shared_backbone:parser.error('Host encoder inputs require full-backbone training and encoder recomputation')
     if args.contact_family=='none' and not args.train_shared_backbone:parser.error('A material-only window requires explicit full-backbone diagnosis')
     if args.gpu_memory_gib<=2:parser.error('Keep device-library/native-geometry headroom')
+    if args.compact_reference_constants and args.device.startswith('cuda') and not args.host_self_trajectories:parser.error('Constant reference sharing requires host trajectories')
     if args.report.exists():
         raise FileExistsError(args.report)
     import torch
@@ -80,7 +82,8 @@ def main():
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     path = args.data
     scene, reference_states = load_reference(path, wp, newton,args.device,
-                                             state_device='cpu' if args.host_self_trajectories else None)
+                                             state_device='cpu' if args.host_self_trajectories else None,
+                                             compact_reference_constants=args.compact_reference_constants)
     if args.broad_phase!='chunked' or args.self_max_rows is not None or args.responsive_self_only or args.self_motion_budget is not None:
         from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
         source=scene.geometry_oracle.source_model
@@ -282,6 +285,7 @@ def main():
               'host_step_saved_tensors':args.host_step_saved_tensors,
               'reference_state_device':str(reference_states['x'].device),
               'reference_trajectory_logical_bytes':sum(t.numel()*t.element_size() for t in reference_states.values()),
+              'reference_storage':scene.reference_storage,
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),
               'gpu_resource_budget':budget.report(),
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,

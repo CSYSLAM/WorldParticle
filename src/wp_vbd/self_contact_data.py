@@ -11,7 +11,7 @@ from .surface_joint_data import restore_joint_source
 from .surface_joint_scene import SurfaceJointScene
 
 
-def load_reference(path, wp, newton, device='cpu', *, state_device=None):
+def load_reference(path, wp, newton, device='cpu', *, state_device=None, compact_reference_constants=False):
     from .official import make_example
     from .general_joint_data import set_controls
     with np.load(path, allow_pickle=False) as archive:
@@ -70,7 +70,12 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     if metadata.get('prescribed_pose_history'):
         names+=('history__prescribed_x_prev','history__prescribed_q_prev','history__prescribed_initialized',
                 'input_prescribed_x','input_prescribed_q','input_prescribed_v','input_prescribed_omega')
-    states = {name: torch.as_tensor(values[name], device=state_device or device) for name in names}
+    from .reference_storage import temporal_tensor, storage_summary
+    states,storage_fields = {},{}
+    for name in names:
+        states[name],storage_fields[name] = temporal_tensor(values.pop(name),state_device or device,
+                                                           compact_constants=compact_reference_constants)
+    scene.reference_storage = storage_summary(states,storage_fields)
     if any(not bool(torch.isfinite(value).all()) for value in states.values()):
         raise ValueError('Nonfinite self-contact state or physical input')
     if not bool(states['history__pin_initialized'].all()):
