@@ -187,6 +187,17 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         particle_shape=context.contacts.source_kind==1
         diagnostic['particle_shape_candidate_rows']=int(particle_shape.sum())
         diagnostic['active_particle_shape_rows']=int((updated['active']&particle_shape[None]).sum())
+        # Count reciprocal mobile particle/body rows separately from ground.
+        owners=context.contacts.owners
+        weights=getattr(context.contacts,'port_weights',None)
+        eligible=(owners>=0) if weights is None else (owners>=0)&(weights>0)
+        mobile=scene.movable[owners.clamp_min(0)]&eligible
+        particles=scene.metadata.get('particle_count',0)
+        bodies=scene.metadata.get('body_count',0)
+        mobile_particle=(mobile&(owners<particles)).any(-1)
+        mobile_body=(mobile&(owners>=particles)&(owners<particles+bodies)).any(-1)
+        coupled=particle_shape&mobile_particle&mobile_body
+        diagnostic['active_dynamic_particle_body_rows']=int((updated['active']&coupled[None]).sum())
     if hasattr(context,'anticipated_contacts'):diagnostic['anticipated_contact_metric_rows']=context.anticipated_contacts
     if hasattr(context.contacts,'soft_feature_size'):
         diagnostic['active_soft_feature_rows']={str(size):int((updated['active']&(context.contacts.soft_feature_size==size)[None]).sum()) for size in (1,2,3)}
