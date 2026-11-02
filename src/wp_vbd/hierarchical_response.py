@@ -66,6 +66,8 @@ class HierarchicalVectorResponse(VectorInverseResponse):
         return raw+addition
 
     def encode(self,scene,state,physical,baseline,relation,dt):
+        if self.hierarchy.relation_condition.checkpoint_rows:
+            self.hierarchy.relation_condition.checkpoint_inputs_on_cpu=bool(getattr(self,'checkpoint_inputs_on_cpu',False))
         prepacked=False
         if (getattr(self,'prepack_before_encode',True) and
             getattr(self,'compact_relations',False) and

@@ -1,0 +1,14 @@
+{
+  "status": "CUDA_FP32_SPLIT_WEIGHT_REDUCTION_POINTWISE_COMPARISON_FAILED",
+  "implementation_sha256": "35341621cb84bd83c6ae39cbeeedbbe9d293c8177be47694ddbd28c20d956be1",
+  "script_sha256": "cca52c7d669c20fa181a12438c80843d2327ef89916c9c087f4be60f640c8fb8",
+  "log_sha256": "714362bc3dd79836ffc7a0c3f0e800bb9b338c761b2e1fdc4366ed4e05579fa9",
+  "mismatched_weight_gradient_entries": 7,
+  "compared_weight_gradient_entries": 839808,
+  "reported_maximum_absolute_difference": 3.7670135498046875e-05,
+  "reported_maximum_relative_difference_near_zero": 0.003577889408916235,
+  "next_action": "Compare both FP32 paths against an independent FP64 model with identical inputs and parameters; evaluate per-tensor relative norms alongside pointwise forward/input checks.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "The CUDA operator check did not pass; no dense official window was launched with this implementation."
+}

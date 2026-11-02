@@ -1,0 +1,55 @@
+{
+  "status": "CHECKPOINTED_RELATION_FFN_OPERATOR_AND_SELECTED832_MODEL_STATE_VERIFIED",
+  "operator_cases": [
+    {
+      "device": "cpu",
+      "cases": 8,
+      "maximum_fp32_to_same_input_fp64_oracle_relative_error": 9.284242511437423e-07,
+      "gpu_resource_budget": {
+        "enabled": false,
+        "process_budget_gib": 12.0,
+        "torch_allocator_cap_gib": 10.0,
+        "native_reserve_gib": 2,
+        "observed_process_max_mib": 0,
+        "process_observations": 0,
+        "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+      },
+      "report_sha256": "b7569e989b1f0de2218f249c73b394ea1058eb88039a68da69985ad1a7dfce2f"
+    },
+    {
+      "device": "cuda:0",
+      "cases": 8,
+      "maximum_fp32_to_same_input_fp64_oracle_relative_error": 9.99079123903252e-07,
+      "gpu_resource_budget": {
+        "enabled": true,
+        "process_budget_gib": 12.0,
+        "torch_allocator_cap_gib": 10.0,
+        "native_reserve_gib": 2,
+        "observed_process_max_mib": 912.0,
+        "process_observations": 8,
+        "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+        "peak_torch_allocated_bytes": 214169600,
+        "peak_torch_reserved_bytes": 245366784
+      },
+      "report_sha256": "895db9228b7c05aa279d1557f80f53b813e179a518f5059fa67e3902f2c1d572"
+    }
+  ],
+  "selected832_all_state_keys_shapes_and_values_bitexact_between_runtime_policies": true,
+  "active_shared_parameter_count": 46882811,
+  "checkpoint_rows": 8192,
+  "new_parameters": 0,
+  "precision_policy": {
+    "fp64_output_and_all_gradient_pointwise_atol": 1e-10,
+    "fp64_pointwise_rtol": 1e-09,
+    "fp32_forward_and_input_gradient_pointwise_atol": 2e-05,
+    "fp32_forward_and_input_gradient_pointwise_rtol": 0.0002,
+    "fp32_parameter_gradient_tensor_relative_max_error": 2e-05,
+    "fp32_global_gradient_relative_l2_error": 2e-05,
+    "both_fp32_paths_vs_same_input_fp64_oracle_tensor_relative_max_and_l2_error": 2e-05
+  },
+  "checkpoint_layout_mismatch_fixed_by_contiguous_chunk_inputs": true,
+  "checkpoint_metadata_validation_kept_enabled": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Pure per-row FiLM/FFN operator and strict selected832 state compatibility, default disabled. FP32 weight reductions have rounding differences; no bitexact gradient claim. All original physical candidates/width/iteration/acceptance rules remain. Full rollers CUDA/backward/resource admission remains separate."
+}

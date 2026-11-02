@@ -126,6 +126,11 @@ class MixedSolver(nn.Module):
 
     def __init__(self,config):
         super().__init__()
+        relation_rows=config.get('checkpoint_relation_ffn_rows',0)
+        if type(relation_rows) is not int or relation_rows<0:
+            raise ValueError('Nonnegative integer checkpoint_relation_ffn_rows required')
+        if relation_rows and not all(config.get(key,False) for key in ('protected_learning','protected_inverse_replacement','protected_vector_ports','shared_hierarchy')):
+            raise ValueError('Relation FFN checkpointing requires the shared hierarchical response')
         self.config=config
         self.response=RelationResponse(width=config.get('width',64),rank=config.get('rank',2),learned_baseline=True,metric_normalization=True,material_film=config.get('material_film',False))
         self.coarse_gain=None
@@ -180,6 +185,7 @@ class MixedSolver(nn.Module):
             self.protected_response.encoder_checkpointing=bool(config.get('neural_encoder_checkpointing',False))
             if hasattr(self.protected_response,'hierarchy'):
                 self.protected_response.hierarchy.compact_relations=self.protected_response.compact_relations
+                self.protected_response.hierarchy.relation_condition.checkpoint_rows=relation_rows
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         if config.get('compiled_objective',False):

@@ -1,0 +1,513 @@
+{
+  "status": "NESTED_RELATION_FFN_ROW_CHECKPOINT_EQUIVALENCE_PASS",
+  "device": "cpu",
+  "cases": [
+    {
+      "width": 32,
+      "outer_encoder_checkpoint": false,
+      "host_checkpoint_inputs": false,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 7,
+      "forward_row_calls": [
+        0,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        5,
+        7,
+        7,
+        5
+      ],
+      "additional_recompute_calls": 40,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 8.881784197001252e-16,
+        "input_gradient": 1.7763568394002505e-15,
+        "parameter_gradient": 2.1316282072803006e-13
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.929783192167601e-17,
+        "parameter_gradient": 6.117375948460644e-16
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {},
+      "model_state_keys_unchanged": true,
+      "seconds": 0.39208726400102023,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 32,
+      "outer_encoder_checkpoint": false,
+      "host_checkpoint_inputs": true,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 7,
+      "forward_row_calls": [
+        0,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        5,
+        7,
+        7,
+        5
+      ],
+      "additional_recompute_calls": 40,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 4.440892098500626e-16,
+        "input_gradient": 1.7763568394002505e-15,
+        "parameter_gradient": 1.9895196601282805e-13
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.9602557299571734e-17,
+        "parameter_gradient": 6.100861164208278e-16
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {},
+      "model_state_keys_unchanged": true,
+      "seconds": 0.02653911800007336,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 32,
+      "outer_encoder_checkpoint": true,
+      "host_checkpoint_inputs": false,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 7,
+      "forward_row_calls": [
+        0,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        5,
+        7,
+        7,
+        5
+      ],
+      "additional_recompute_calls": 79,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 4.440892098500626e-16,
+        "input_gradient": 1.7763568394002505e-15,
+        "parameter_gradient": 1.9895196601282805e-13
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 5.010034604118876e-17,
+        "parameter_gradient": 6.002793898218591e-16
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {},
+      "model_state_keys_unchanged": true,
+      "seconds": 0.035566384001867846,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 32,
+      "outer_encoder_checkpoint": true,
+      "host_checkpoint_inputs": true,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 7,
+      "forward_row_calls": [
+        0,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        5,
+        7,
+        7,
+        5
+      ],
+      "additional_recompute_calls": 41,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 4.440892098500626e-16,
+        "input_gradient": 1.7763568394002505e-15,
+        "parameter_gradient": 1.8474111129762605e-13
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 4.8641479244036873e-17,
+        "parameter_gradient": 6.168019916864538e-16
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {},
+      "model_state_keys_unchanged": true,
+      "seconds": 0.026157091007917188,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 648,
+      "outer_encoder_checkpoint": false,
+      "host_checkpoint_inputs": false,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 32,
+      "forward_row_calls": [
+        0,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        1,
+        19
+      ],
+      "additional_recompute_calls": 9,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 3.5762786865234375e-07,
+        "input_gradient": 2.384185791015625e-06,
+        "parameter_gradient": 4.9591064453125e-05
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 1.1872309093075768e-08,
+        "parameter_gradient": 2.1871733694753406e-07
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {
+        "dense": {
+          "output": 7.88788220676088e-08,
+          "input_gradient": 7.16354421587008e-07,
+          "parameter_gradient": 5.61725955393304e-07
+        },
+        "bounded": {
+          "output": 7.88788220676088e-08,
+          "input_gradient": 7.16354421587008e-07,
+          "parameter_gradient": 4.684811809485584e-07
+        }
+      },
+      "model_state_keys_unchanged": true,
+      "seconds": 0.40310614999907557,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 648,
+      "outer_encoder_checkpoint": false,
+      "host_checkpoint_inputs": true,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 32,
+      "forward_row_calls": [
+        0,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        1,
+        19
+      ],
+      "additional_recompute_calls": 9,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 4.172325134277344e-07,
+        "input_gradient": 1.6689300537109375e-06,
+        "parameter_gradient": 6.103515625e-05
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 1.2285801799418217e-08,
+        "parameter_gradient": 2.1938023867631985e-07
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {
+        "dense": {
+          "output": 7.570321065504297e-08,
+          "input_gradient": 5.471790906291428e-07,
+          "parameter_gradient": 8.06503379327415e-07
+        },
+        "bounded": {
+          "output": 7.570321065504297e-08,
+          "input_gradient": 6.58523264757745e-07,
+          "parameter_gradient": 4.600552858095739e-07
+        }
+      },
+      "model_state_keys_unchanged": true,
+      "seconds": 0.4204145289986627,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 648,
+      "outer_encoder_checkpoint": true,
+      "host_checkpoint_inputs": false,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 32,
+      "forward_row_calls": [
+        0,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        1,
+        19
+      ],
+      "additional_recompute_calls": 19,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 3.5762786865234375e-07,
+        "input_gradient": 1.9073486328125e-06,
+        "parameter_gradient": 8.392333984375e-05
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 1.2350507695265525e-08,
+        "parameter_gradient": 2.1886346669404934e-07
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {
+        "dense": {
+          "output": 8.498295002999905e-08,
+          "input_gradient": 5.686523932677841e-07,
+          "parameter_gradient": 9.284242511437423e-07
+        },
+        "bounded": {
+          "output": 8.498295002999905e-08,
+          "input_gradient": 6.021094232059981e-07,
+          "parameter_gradient": 4.5440313406285443e-07
+        }
+      },
+      "model_state_keys_unchanged": true,
+      "seconds": 0.42846059300063644,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    },
+    {
+      "width": 648,
+      "outer_encoder_checkpoint": true,
+      "host_checkpoint_inputs": true,
+      "relation_counts": [
+        0,
+        257,
+        19
+      ],
+      "chunk_rows": 32,
+      "forward_row_calls": [
+        0,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        1,
+        19
+      ],
+      "additional_recompute_calls": 11,
+      "gradient_slots": 10,
+      "maximum_differences": {
+        "output": 3.5762786865234375e-07,
+        "input_gradient": 1.6093254089355469e-06,
+        "parameter_gradient": 5.340576171875e-05
+      },
+      "relative_gradient_l2_errors": {
+        "input_gradient": 1.179130505828772e-08,
+        "parameter_gradient": 2.1930022811626204e-07
+      },
+      "outputs_and_gradients_bitexact": false,
+      "same_inputs_and_weights_fp64_oracle_errors": {
+        "dense": {
+          "output": 9.409760652472246e-08,
+          "input_gradient": 6.458635113123636e-07,
+          "parameter_gradient": 7.064044383922068e-07
+        },
+        "bounded": {
+          "output": 9.409760652472246e-08,
+          "input_gradient": 6.458635113123636e-07,
+          "parameter_gradient": 4.527596817456501e-07
+        }
+      },
+      "model_state_keys_unchanged": true,
+      "seconds": 0.40887922899855766,
+      "chunked_no_grad_inference_outputs_compared": true,
+      "all_checkpoint_chunk_input_layouts_contiguous": true
+    }
+  ],
+  "gpu_resource_budget": {
+    "enabled": false,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 0,
+    "process_observations": 0,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+  },
+  "gpu_compute_window_duty_cycle": null,
+  "implementation_sha256": "35341621cb84bd83c6ae39cbeeedbbe9d293c8177be47694ddbd28c20d956be1",
+  "script_sha256": "6ba104664affd4a1f5558e18a9527857d3f6c44fa153525981f6acfd5708675f",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Exact rowwise FiLM/FFN formula evaluated in checkpointed chunks, empty/uneven inputs,32/648 widths and nested outer checkpoint with optional host inputs. All output/input/parameter gradients compared; row GEMM/reduction grouping can change floating-point rounding. Not a dense official physics window or training admission."
+}

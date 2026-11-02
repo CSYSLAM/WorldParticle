@@ -7,6 +7,7 @@ contact callers must rebuild the plan before capture when that graph changes.
 """
 from dataclasses import dataclass
 from enum import IntEnum
+from contextlib import nullcontext
 
 import torch
 from torch import nn
@@ -86,8 +87,30 @@ class ConditionalFFN(nn.Module):
         self.ffn = mlp(width, 2*width, width)
         nn.init.zeros_(self.film[-1].weight)
         nn.init.zeros_(self.film[-1].bias)
+        self.checkpoint_rows=0
+        self.checkpoint_inputs_on_cpu=False
 
     def forward(self, value, condition):
+        rows=self.checkpoint_rows
+        if rows and value.ndim==3 and value.shape[1]>rows:
+            from torch.utils.checkpoint import checkpoint
+            pieces=[]
+            for first in range(0,value.shape[1],rows):
+                # Host input staging restores contiguous CUDA tensors. Use
+                # that layout in the initial call too, so Linear dispatch and
+                # checkpoint saved-tensor ordering match during replay.
+                v=value[:,first:first+rows].contiguous();c=condition[:,first:first+rows].contiguous()
+                if self.training and torch.is_grad_enabled():
+                    # Nested checkpoints keep outer encoder recomputation
+                    # from retaining every row's wide FiLM/FFN intermediates.
+                    storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if self.checkpoint_inputs_on_cpu else nullcontext()
+                    with storage:part=checkpoint(self._forward,v,c,use_reentrant=False)
+                else:part=self._forward(v,c)
+                pieces.append(part)
+            return torch.cat(pieces,1)
+        return self._forward(value,condition)
+
+    def _forward(self,value,condition):
         gain, bias = self.film(condition).chunk(2, -1)
         return value + self.ffn((1+.1*gain.tanh())*self.norm(value)+.1*bias.tanh())
 
