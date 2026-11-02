@@ -1,5 +1,5 @@
 """Owned collision snapshots and COM geometry; no dynamics-solver imports."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import torch
 from . import math3d as so3
 from .native_array import native_tensor
@@ -23,10 +23,12 @@ class RigidContacts:
     generation:int
     source_count:int
     capacity:int
-    matching_mode:str='disabled'
-    match_index:torch.Tensor|None=None
-    match_generation:int=-1
-    stream_id:int=0
+    # Optional history metadata must not occupy positional arguments before
+    # required row fields added by derived packets such as MixedContacts.
+    matching_mode:str=field(default='disabled',kw_only=True)
+    match_index:torch.Tensor|None=field(default=None,kw_only=True)
+    match_generation:int=field(default=-1,kw_only=True)
+    stream_id:int=field(default=0,kw_only=True)
 
     @classmethod
     def snapshot(cls,model,contacts,wp,*,dtype=torch.float64):
@@ -62,7 +64,8 @@ class RigidContacts:
         return cls(owner,pair,torch.stack(values[:2],1),torch.stack(values[2:4],1),normal,
             torch.stack((take('rigid_contact_margin0'),take('rigid_contact_margin1')),-1),velocity,ke,kd,mu,
             material('shape_margin').sum(-1),slots,native_tensor(wp,contacts.rigid_contact_point_id)[:count][slots].long().clone(),
-            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity,matching,match_index,match_generation,id(contacts))
+            int(wp.to_torch(contacts.contact_generation)[0]),count,capacity,
+            matching_mode=matching,match_index=match_index,match_generation=match_generation,stream_id=id(contacts))
 
     def geometry(self,scene,state):
         origin=state.x-so3.rotate(state.q,scene.body_com)
