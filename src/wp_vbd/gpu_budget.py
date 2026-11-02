@@ -37,6 +37,7 @@ class GpuBudget:
         self.last_observation=time.perf_counter()
         if max(values)>self.gib*1024:
             raise RuntimeError(f'GPU process budget exceeded: {max(values):g} MiB > {self.gib*1024:g} MiB')
+        return max(values)
 
     def report(self):
         result={'enabled':self.device.type=='cuda','process_budget_gib':self.gib,

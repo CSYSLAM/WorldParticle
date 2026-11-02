@@ -39,7 +39,8 @@ class MixedCollisionOracle:
         return self.snapshot(state)
 
     def snapshot(self, state):
-        return MixedContacts.snapshot(self.query_model, self.contacts, self.wp, state)
+        from .contact_order import canonical_contacts
+        return canonical_contacts(MixedContacts.snapshot(self.query_model, self.contacts, self.wp, state))
 
     def motion(self, start, trial):
         angle = so3.log(so3.multiply(trial.q, so3.conjugate(start.q))).norm(dim=-1)

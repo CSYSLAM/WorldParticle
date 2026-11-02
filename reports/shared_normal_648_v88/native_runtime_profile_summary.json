@@ -1,0 +1,248 @@
+{
+  "status": "NATIVE_CUDA_CPROFILE_MEASURED",
+  "native_report_sha256": "6a3340ea013a6a861afbda7e406c979188327a88136fe6e4031c1391e2c44f9f",
+  "raw_profile_sha256": "b1baa4eb1c92c0700dfe05faaa609dc084ddbcf21b5e0316db6e6f7bb8ffa9a9",
+  "functions_by_cumulative_time": [
+    {
+      "file": "src/wp_vbd/general_joint_runtime.py",
+      "line": 48,
+      "function": "step",
+      "calls": 20,
+      "self_seconds": 0.0017843440000000002,
+      "cumulative_seconds": 5.095914211
+    },
+    {
+      "file": "src/wp_vbd/mixed_solver.py",
+      "line": 188,
+      "function": "forward",
+      "calls": 20,
+      "self_seconds": 0.00174251,
+      "cumulative_seconds": 4.767180616
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_solver.py",
+      "line": 81,
+      "function": "step",
+      "calls": 20,
+      "self_seconds": 0.042237142000000005,
+      "cumulative_seconds": 4.763203562
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_solver.py",
+      "line": 25,
+      "function": "choose",
+      "calls": 100,
+      "self_seconds": 0.038478022,
+      "cumulative_seconds": 2.184920226
+    },
+    {
+      "file": "src/wp_vbd/general_joint_system.py",
+      "line": 58,
+      "function": "merit",
+      "calls": 600,
+      "self_seconds": 0.028529669,
+      "cumulative_seconds": 1.788708519
+    },
+    {
+      "file": "src/wp_vbd/general_joint_system.py",
+      "line": 26,
+      "function": "joint_rows",
+      "calls": 780,
+      "self_seconds": 0.019043541,
+      "cumulative_seconds": 1.5249354190000002
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 333,
+      "function": "protected_update",
+      "calls": 80,
+      "self_seconds": 0.003880754,
+      "cumulative_seconds": 1.282090143
+    },
+    {
+      "file": "src/wp_vbd/general_joint_scene.py",
+      "line": 87,
+      "function": "joint_coordinates",
+      "calls": 821,
+      "self_seconds": 0.029197321000000002,
+      "cumulative_seconds": 1.107327383
+    },
+    {
+      "file": "src/wp_vbd/general_joint_rows.py",
+      "line": 14,
+      "function": "coordinates",
+      "calls": 821,
+      "self_seconds": 0.047887748,
+      "cumulative_seconds": 1.078130062
+    },
+    {
+      "file": "src/wp_vbd/vector_response.py",
+      "line": 53,
+      "function": "forward",
+      "calls": 80,
+      "self_seconds": 0.0010584050000000001,
+      "cumulative_seconds": 0.98501364
+    },
+    {
+      "file": "src/wp_vbd/hierarchical_response.py",
+      "line": 56,
+      "function": "encode",
+      "calls": 80,
+      "self_seconds": 0.000317534,
+      "cumulative_seconds": 0.9638695300000001
+    },
+    {
+      "file": "src/wp_vbd/hierarchical_response.py",
+      "line": 76,
+      "function": "_encode",
+      "calls": 80,
+      "self_seconds": 0.001702977,
+      "cumulative_seconds": 0.963537139
+    },
+    {
+      "file": "src/wp_vbd/general_joint_system.py",
+      "line": 47,
+      "function": "rows",
+      "calls": 100,
+      "self_seconds": 0.0008495180000000001,
+      "cumulative_seconds": 0.529775287
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_system.py",
+      "line": 25,
+      "function": "rows",
+      "calls": 180,
+      "self_seconds": 0.034283678000000005,
+      "cumulative_seconds": 0.5206031360000001
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_system.py",
+      "line": 98,
+      "function": "merit",
+      "calls": 600,
+      "self_seconds": 0.129857309,
+      "cumulative_seconds": 0.506246266
+    },
+    {
+      "file": "src/wp_vbd/heterogeneous_backbone.py",
+      "line": 220,
+      "function": "forward",
+      "calls": 80,
+      "self_seconds": 0.022189677,
+      "cumulative_seconds": 0.469445096
+    },
+    {
+      "file": "src/wp_vbd/general_joint_rows.py",
+      "line": 43,
+      "function": "evaluate",
+      "calls": 780,
+      "self_seconds": 0.113085659,
+      "cumulative_seconds": 0.437930182
+    },
+    {
+      "file": "src/wp_vbd/vector_response.py",
+      "line": 42,
+      "function": "encode",
+      "calls": 80,
+      "self_seconds": 0.0012094150000000001,
+      "cumulative_seconds": 0.412690812
+    },
+    {
+      "file": "src/wp_vbd/official.py",
+      "line": 12,
+      "function": "make_example",
+      "calls": 1,
+      "self_seconds": 6.918e-05,
+      "cumulative_seconds": 0.406864997
+    },
+    {
+      "file": "src/wp_vbd/general_joint_system.py",
+      "line": 50,
+      "function": "system",
+      "calls": 80,
+      "self_seconds": 0.0011116890000000001,
+      "cumulative_seconds": 0.403638465
+    },
+    {
+      "file": "src/wp_vbd/joint_coordinates.py",
+      "line": 14,
+      "function": "log_coordinates",
+      "calls": 821,
+      "self_seconds": 0.09559962600000001,
+      "cumulative_seconds": 0.39324863600000004
+    },
+    {
+      "file": "src/wp_vbd/inverse_response.py",
+      "line": 75,
+      "function": "encode",
+      "calls": 80,
+      "self_seconds": 0.0024131860000000003,
+      "cumulative_seconds": 0.376698833
+    },
+    {
+      "file": "src/wp_vbd/protected_response.py",
+      "line": 210,
+      "function": "encode",
+      "calls": 80,
+      "self_seconds": 0.049896734000000005,
+      "cumulative_seconds": 0.324436249
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_rows.py",
+      "line": 64,
+      "function": "evaluate",
+      "calls": 180,
+      "self_seconds": 0.103597135,
+      "cumulative_seconds": 0.323868547
+    },
+    {
+      "file": "src/wp_vbd/joint_coordinates.py",
+      "line": 56,
+      "function": "anchor_coordinates",
+      "calls": 821,
+      "self_seconds": 0.11523401400000001,
+      "cumulative_seconds": 0.276418066
+    },
+    {
+      "file": "src/wp_vbd/heterogeneous_backbone.py",
+      "line": 108,
+      "function": "forward",
+      "calls": 800,
+      "self_seconds": 0.001581764,
+      "cumulative_seconds": 0.26909092700000004
+    },
+    {
+      "file": "src/wp_vbd/heterogeneous_backbone.py",
+      "line": 113,
+      "function": "_eager_attention",
+      "calls": 800,
+      "self_seconds": 0.011974311000000001,
+      "cumulative_seconds": 0.26628516
+    },
+    {
+      "file": "src/wp_vbd/math3d.py",
+      "line": 28,
+      "function": "multiply",
+      "calls": 6127,
+      "self_seconds": 0.168538513,
+      "cumulative_seconds": 0.25860721000000003
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_runtime.py",
+      "line": 40,
+      "function": "query",
+      "calls": 20,
+      "self_seconds": 0.0005328230000000001,
+      "cumulative_seconds": 0.258485085
+    },
+    {
+      "file": "src/wp_vbd/rigid_contact_system.py",
+      "line": 55,
+      "function": "system",
+      "calls": 80,
+      "self_seconds": 0.012034534000000001,
+      "cumulative_seconds": 0.23480560500000003
+    }
+  ],
+  "scope": "Actual same-checkpoint two-frame native run. Python inclusive cumulative times overlap and must not be summed. Context/import/model construction are outside the per-step rows. Profile identifies work to optimize; no speedup or full task claim."
+}

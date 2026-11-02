@@ -15,12 +15,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
+    parser.add_argument('--course',choices=('mixed','large_normal'),default='mixed')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
     evidence=json.loads((parent/'inference_checkpoint.json').read_text())
     producer=json.loads((parent/'training.json').read_text())
-    assert producer['status']=='TRAINING_COMPLETED' and producer['selected_step']==producer['completed_updates']==evidence['selected_updates']
+    assert producer['status']=='TRAINING_COMPLETED' and producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
     assert digest(parent/'training.json')==evidence['source_training_report_sha256']
     trial=ROOT/evidence['source_trial_checkpoint']
     assert digest(trial)==evidence['source_trial_checkpoint_sha256']
@@ -28,27 +29,37 @@ def main():
     old_rows=manifest['scenes']
     full=json.loads((ROOT/'reports/shared_particle_hanging_v63/data_manifest.json').read_text())['current_optimization_scenes']
     additional=[];proofs={}
-    pairs={'soft_rigid_train_default':'soft_rigid_full_backbone_cuda.json',
-           'soft_rigid_mix_train_default':'soft_rigid_mix_full_backbone_cuda.json'}
-    for label,filename in pairs.items():
+    pairs=({'soft_rigid_train_default':('mixed','soft_rigid_full_backbone_cuda.json'),
+            'soft_rigid_mix_train_default':('mixed','soft_rigid_mix_full_backbone_cuda.json')} if args.course=='mixed' else
+           {'urdf_train_default':('joint','urdf_full_backbone_cuda.json'),
+            'cloth_hanging_self_train_default':('self','hanging_full_backbone_cuda.json')})
+    for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
         proof_path=parent/filename;proof=json.loads(proof_path.read_text())
-        assert proof['status']=='PASS' and proof['device']=='cuda:0'
+        assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
-        assert all(r['gradient_scope']=='full_shared_backbone' and max(r['active_dynamic_particle_body_rows'])>0
-                   and all(r['module_gradient_norms'][name]>0 for name in ('protected_response.hierarchy.encoder','protected_response.hierarchy.decoder','protected_response.hierarchy.material')) for r in proof['results'])
+        if loader=='mixed':
+            assert all(r['gradient_scope']=='full_shared_backbone' and max(r['active_dynamic_particle_body_rows'])>0
+                       and all(r['module_gradient_norms'][name]>0 for name in ('protected_response.hierarchy.encoder','protected_response.hierarchy.decoder','protected_response.hierarchy.material')) for r in proof['results'])
+        elif loader=='joint':
+            assert proof['effective_trainable_parameters']==46882811
+            assert all(r['two_steps_accepted'] and r['full_backbone_gradient_norm_sum']>0 for r in proof['cases'])
+        else:
+            assert proof['effective_trainable_parameters']==46882811 and proof['full_shared_backbone_gradients_enabled']
+            assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
+        assert proof['new_optimizer_updates']==0 and proof['full_vbd_prediction_calls']==0
         assert proof['gpu_resource_budget']['observed_process_max_mib']<=12*1024
         stat=(ROOT/row['path']).stat()
-        row.update(loader='mixed',admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
+        row.update(loader=loader,admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
         additional.append(row);proofs[str(proof_path.relative_to(ROOT))]=digest(proof_path)
     rows=additional+old_rows
-    assert len({r['dataset_id'] for r in rows})==len(rows)==52
+    assert len({r['dataset_id'] for r in rows})==len(rows)==len(old_rows)+2
     for row in rows:
         assert digest(ROOT/row['path'])==row['sha256']
         if row.get('validation_path'):assert digest(ROOT/row['validation_path'])==row['validation_sha256']
     demos=sorted({r['demo'] for r in rows if r.get('demo')})
-    assert len(demos)==28 and set(evidence['trained_official_demos'])<set(demos)
+    assert len(demos)==evidence['trained_official_demo_count']+2 and set(evidence['trained_official_demos'])<set(demos)
     manifest.update(status='NORMAL_COURSE_EXTENSION_PREPARED_NOT_TRAINED',
                     scenes=rows,current_course_official_demos=demos,current_course_demo_count=len(demos),
                     current_course_dataset_count=len(rows),inherited_selected_official_demos=evidence['trained_official_demo_count'],
@@ -58,7 +69,7 @@ def main():
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),
                                      'inference_checkpoint_sha256':evidence['checkpoint_sha256'],'selected_updates':evidence['selected_updates']},
                     new_dataset_preflight_sha256=proofs,
-                    scope='Continue the same selected648-wide model and Adam state with two qualified ordinary mixed assets plus unchanged26-demo replay. No new coverage until changed-weight samples and expanded development selection pass. All51 targets and full native quality/realtime remain required.')
+                    scope=f'Continue the same selected648-wide model and Adam state with two qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. All51 targets and full native quality/realtime remain required.')
     manifest['source_manifests_sha256'][str((parent/'data_manifest.json').relative_to(ROOT))]=digest(parent/'data_manifest.json')
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')

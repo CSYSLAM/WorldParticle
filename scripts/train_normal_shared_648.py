@@ -48,6 +48,7 @@ def main():
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
     parser.add_argument('--host-mixed-trajectories',action='store_true',help='Keep complete mixed reference trajectories on CPU and transfer only the supervised two-step window')
+    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
@@ -88,6 +89,7 @@ def main():
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     parameters=[p for p in model.parameters() if p.requires_grad]
     assert sum(p.numel() for p in parameters)==46882811
+    relation_parameter=dict(model.named_parameters())['protected_response.hierarchy.relation_kind.weight']
     optimizer=torch.optim.AdamW(parameters,lr=args.learning_rate,eps=1e-12,weight_decay=0.,foreach=False)
     baseline_path=ROOT/'checkpoints/shared_particle_hanging_v63/shared_strict.pt'
     baseline_stored=torch.load(baseline_path,weights_only=True,map_location='cpu')
@@ -131,7 +133,7 @@ def main():
         prior_manifest=json.loads(prior_manifest_path.read_text())
         assert prior['status']=='TRAINING_COMPLETED'
         resumed_steps=recovered['step']
-        assert resumed_steps==prior['selected_step']==prior['completed_updates']<args.updates
+        assert resumed_steps==prior['selected_step']<=prior['completed_updates'] and resumed_steps<args.updates
         assert any(v['update']==resumed_steps and v['eligible'] for v in prior['validation_history'])
         assert recovered['model_config']==config and recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(prior_manifest_path)
@@ -141,7 +143,7 @@ def main():
         parent=manifest['selected_parent']
         assert sha(args.extend_from)==parent['checkpoint_sha256'] and sha(args.extend_report)==parent['report_sha256']
         counts.update(recovered['sampled_updates'])
-        samples=copy.deepcopy(prior['optimization_samples'])
+        samples=copy.deepcopy([s for s in prior['optimization_samples'] if s['update']<=resumed_steps])
         assert len(samples)==sum(counts.values())==resumed_steps
         assert [s['update'] for s in samples]==list(range(1,resumed_steps+1))
         assert all(sum(s['dataset']==label for s in samples)==count for label,count in counts.items())
@@ -153,6 +155,8 @@ def main():
                          'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
                          'valid_updates_recovered':resumed_steps,'model_and_optimizer_loaded_strictly':True,
                          'allowed_config_changes':[],'unchanged_replay_datasets':len(prior_manifest['scenes']),
+                         'parent_completed_optimizer_calls':prior['completed_updates'],
+                         'unselected_parent_calls_not_inherited':prior['completed_updates']-resumed_steps,
                          'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
                          'new_course_selection_requires_all_added_demos':True}
         del recovered,prior,recovered_raw,prior_raw
@@ -160,7 +164,7 @@ def main():
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
-            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories},
+            'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             'script_sha256':sha(Path(__file__)),'module_sha256':{p.name:sha(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
             'optimization_samples':samples,'validation_history':history,
@@ -193,9 +197,10 @@ def main():
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
                       load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
-        if loader=='self' and args.device=='cpu':
+        self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
+        if loader=='self' and self_query!='chunked':
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
-            scene.metadata['self_contact_broad_phase']='kdtree'
+            scene.metadata['self_contact_broad_phase']=self_query
             scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
         return scene,states
     def advance(network,row,scene,states,current,index):
@@ -262,16 +267,20 @@ def main():
                 current,d=advance(model,row,scene,states,current,physical_index+offset)
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training prediction rejected {label} {index+offset}')
                 objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
-                diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_self_rows_by_kind','rod_rows_with_nonzero_wrench') if k in d})
+                diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_dynamic_particle_body_rows','active_self_rows_by_kind','active_soft_cloth_self_rows','rod_rows_with_nonzero_wrench') if k in d})
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
             available=[p for p in parameters if p.grad is not None]
             norms=torch.stack([p.grad.abs().amax() for p in available]);chosen=available[int(norms.argmax())]
             scalar_index=int(chosen.grad.abs().reshape(-1).argmax());before=float(chosen.reshape(-1)[scalar_index])
+            relation_before=relation_parameter.detach().clone()
+            relation_gradient=(relation_parameter.grad.norm(dim=-1) if relation_parameter.grad is not None else relation_parameter.new_zeros(len(relation_parameter))).detach().cpu().tolist()
             optimizer.step();changed=before!=float(chosen.reshape(-1)[scalar_index])
+            relation_changed=(relation_before!=relation_parameter.detach()).any(-1).cpu().tolist()
             counts[label]+=1
             sample={'update':update,'dataset':label,'demo':row.get('demo'),'index':index,'two_hop_loss_scaled':float(objective.detach()),
-                    'gradient_norm_before_clip':float(norm),'actual_max_gradient_scalar_changed':changed,'physical_rows':diagnostic}
+                    'gradient_norm_before_clip':float(norm),'actual_max_gradient_scalar_changed':changed,'physical_rows':diagnostic,
+                    'relation_embedding_gradient_norm_after_clip':relation_gradient,'relation_embedding_rows_changed':relation_changed}
             if args.device.startswith('cuda'):
                 torch.cuda.synchronize();sample.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())
                 output=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory','--format=csv,noheader,nounits'],text=True)
@@ -279,7 +288,7 @@ def main():
                 sample['observed_process_gpu_mib']=max(used,default=0)
             samples.append(sample);persist();print(json.dumps(sample),flush=True)
             if args.device.startswith('cuda') and sample['observed_process_gpu_mib']>args.gpu_memory_gib*1024:raise MemoryError('Shared-GPU process budget exceeded')
-            del scene,states,current,objective,d,available,norms,chosen;release()
+            del scene,states,current,objective,d,available,norms,chosen,relation_before;release()
             if update%10==0:save('last.pt',update)
             idle(time.perf_counter()-work_begin)
             if (update-course_offset)%args.validation_interval==0 or update==args.updates:

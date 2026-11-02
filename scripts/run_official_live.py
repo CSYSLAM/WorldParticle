@@ -28,10 +28,12 @@ def main():
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0')
     p.add_argument('--gpu-memory-gib',type=float,default=12.,help='Process GPU budget; reserve two GiB outside the Torch allocator')
     p.add_argument('--eager',action='store_true',help='Run the same learned physical step without CUDA graph capture')
+    p.add_argument('--neural-graphs',action='store_true',help='Experimental replay of pure attention blocks; all physics remains eager')
     p.add_argument('--disable-learning',action='store_true',help='Diagnostic ablation: same physical budget with neural response disabled')
     p.add_argument('--physical-vector',action='store_true',help='Same directional subspace and prescribed physical metric gate, without the NN')
     p.add_argument('--disable-hierarchy',action='store_true',help='Keep trained response weights and disable only the new hierarchical augmentation')
     a=p.parse_args()
+    if a.neural_graphs and a.device=='cpu':p.error('--neural-graphs requires CUDA')
     if a.pitch is not None and a.demo!='basic.example_basic_mimic_joint':p.error('--pitch requires the lead-screw mimic demo')
     if a.motor_friction is not None and a.demo!='basic.example_basic_conveyor_forces':p.error('Motor traction requires the conveyor-force demo')
     if a.belt_speed_scale!=1. and a.demo not in ('basic.example_basic_conveyor_forces','basic.example_basic_conveyor'):p.error('Belt speed requires a conveyor demo')
@@ -70,6 +72,9 @@ def main():
     budget=GpuBudget(a.device,a.gpu_memory_gib)
     if a.material_scale<=0 or a.friction is not None and a.friction<0:p.error('Physical parameters must be positive/nonnegative')
     checkpoint_bytes=a.checkpoint.read_bytes();stored=torch.load(io.BytesIO(checkpoint_bytes),weights_only=True,map_location=a.device);model=MixedSolver(stored['config']['model']).to(a.device).eval();model.load_state_dict(stored['model'])
+    from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
+    if a.neural_graphs:enable_attention_replay(model)
+    implementation['neural_cuda_graph.py']=hashlib.sha256((ROOT/'src/wp_vbd/neural_cuda_graph.py').read_bytes()).hexdigest()
     if a.demo in RIGID_BACKENDS and not model.config.get('shared_hierarchy'):p.error('The rigid contact/joint research backend requires a shared hierarchy checkpoint (v20 or newer)')
     if a.disable_hierarchy:
         if not stored['config']['model'].get('shared_hierarchy'):p.error('Hierarchical checkpoint required')
@@ -157,7 +162,7 @@ def main():
         else:
             static,metadata=export_official(fresh,solvers[0][1],a.demo,newton)
             scene=tensor_scene(static,metadata,a.device);state=initial_state(scene,fresh.model)
-            capture=a.device.startswith('cuda') and not a.eager and not model.config.get('compact_neural_relations',False)
+            capture=a.device.startswith('cuda') and not a.eager and not a.neural_graphs and not model.config.get('compact_neural_relations',False)
             learned=LearnedExampleSolver(model,scene,state,fresh.sim_dt,wp,learned=not a.disable_learning,capture=capture)
         if friction is not None and metadata.get('history_contract') and metadata.get('contacts')=='none':
             raise ValueError('This authored rod scene has no contacts; friction is not an active physical input')
@@ -190,8 +195,8 @@ def main():
     trajectory=[]
     def record_frame():
         if a.trajectory_output:
-            particle=example.state_0.particle_q;body=example.state_0.body_q
-            trajectory.append((solver.steps,particle.numpy().copy() if particle is not None else np.empty((0,3),np.float32),body.numpy().copy() if body is not None else np.empty((0,7),np.float32)))
+            particle=example.state_0.particle_q;body=example.state_0.body_q;velocity=example.state_0.body_qd
+            trajectory.append((solver.steps,particle.numpy().copy() if particle is not None else np.empty((0,3),np.float32),body.numpy().copy() if body is not None else np.empty((0,7),np.float32),velocity.numpy().copy() if velocity is not None else np.empty((0,6),np.float32)))
     record_frame()
     pending_scale=a.material_scale;pending_friction=float(solver.scene.site_mu[0]) if len(solver.scene.site_mu) else float(example.model.soft_contact_mu)
     pending_lambda=a.lambda_scale;pending_damping=a.damping_scale
@@ -302,12 +307,15 @@ def main():
             a.screenshot.parent.mkdir(parents=True,exist_ok=True)
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(a.screenshot)
     finally:viewer.close()
+    if a.device.startswith('cuda'):torch.cuda.synchronize()
     budget.observe(force=True)
     report={'demo':a.demo,'status':'FAIL' if failure or final_test.startswith('FAIL') else 'INFERENCE_EXECUTED','failure':failure,'frames':frames,'physical_substeps':solver.steps,'physical_seconds':solver.steps*example.sim_dt,'authored_frame_time':example.sim_time,'seconds':time.perf_counter()-begin,'dt':example.sim_dt,'checkpoint_sha256':hashlib.sha256(checkpoint_bytes).hexdigest(),'full_vbd_calls':0,'trajectory_files_read':0,'original_example_step_controls_and_render':True,'test_final':final_test,'parameter_resets':resets}
     report['gpu_resource_budget']=budget.report()
+    report['neural_graph_replay']=attention_replay_report(model)
     if a.trajectory_output:
         a.trajectory_output.parent.mkdir(parents=True,exist_ok=True)
-        np.savez_compressed(a.trajectory_output,physical_substep=np.asarray([r[0] for r in trajectory]),particle_x=np.stack([r[1] for r in trajectory]),body_pose=np.stack([r[2] for r in trajectory]),metadata=np.asarray(json.dumps({'demo':a.demo,'checkpoint_sha256':report['checkpoint_sha256'],'dt':example.sim_dt,'body_position_representation':'native_body_origin','purpose':'Offline behavior diagnostics; poses only, no complete restart history'})))
+        static={name:getattr(example.model,name).numpy() if getattr(example.model,name,None) is not None else np.empty(shape,np.float32) for name,shape in (('body_mass',(0,)),('body_inertia',(0,3,3)),('body_com',(0,3)),('gravity',(0,3)))}
+        np.savez_compressed(a.trajectory_output,physical_substep=np.asarray([r[0] for r in trajectory]),particle_x=np.stack([r[1] for r in trajectory]),body_pose=np.stack([r[2] for r in trajectory]),body_velocity=np.stack([r[3] for r in trajectory]),**static,metadata=np.asarray(json.dumps({'demo':a.demo,'checkpoint_sha256':report['checkpoint_sha256'],'dt':example.sim_dt,'body_position_representation':'native_body_origin','body_velocity_representation':'native COM linear velocity then world angular velocity','purpose':'Offline behavior diagnostics; poses/velocities/material constants, no complete restart history'})))
         report['trajectory_output']={'path':str(a.trajectory_output.resolve()),'sha256':hashlib.sha256(a.trajectory_output.read_bytes()).hexdigest(),'samples':len(trajectory),'purpose':'Offline pose comparison, no teacher input or restart claim','timing':'Per-frame observation copies included in seconds; final archive compression excluded'}
     report['applied_parameters']=example.applied_material_parameters
     report['runner_source_sha256_at_start']=runner_sha256
@@ -341,6 +349,7 @@ def main():
     if a.disable_hierarchy:report['active_neural_parameters']-=sum(p.numel() for module in (model.protected_response.hierarchy,model.protected_response.transport) for p in module.parameters())
     if stored['config']['model'].get('shared_hierarchy'):report['hierarchy_enabled']=not a.disable_hierarchy
     report['execution_mode']='cuda_graph' if getattr(solver,'graph',None) is not None else 'eager'
+    if report['neural_graph_replay']['captures']:report['execution_mode']='eager_physics_with_attention_replay'
     if model.config.get('protected_learning'):report['stored_legacy_parameters_unused']=sum(parameter.numel() for parameter in model.parameters())-sum(parameter.numel() for parameter in active_model.parameters())
     report['implementation_sha256']=implementation
     report['checkpoint_selected_update']=stored.get('step')

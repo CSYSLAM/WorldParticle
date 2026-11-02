@@ -106,6 +106,11 @@ class AttentionBlock(nn.Module):
         self.ffn = mlp(width, 2*width, width)
 
     def forward(self, query, context, sizes):
+        replay=getattr(self,'_attention_replay',None)
+        if replay is not None:return replay(query,context,sizes)
+        return self._eager_attention(query,context,sizes)
+
+    def _eager_attention(self, query, context, sizes):
         def heads(value):
             return value.reshape(len(value),-1,self.heads,self.width//self.heads).transpose(1,2)
         q = heads(self.query(self.query_norm(query)))

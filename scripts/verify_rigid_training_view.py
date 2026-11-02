@@ -21,6 +21,8 @@ def main():
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--loader',choices=('rigid','joint'),default='rigid')
     parser.add_argument('--require-nonzero-gradient',action='store_true')
+    parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -32,15 +34,18 @@ def main():
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.mixed_experiment import select,external_inputs,loss
     from wp_vbd import rigid_contact_solver
+    from wp_vbd.gpu_budget import GpuBudget
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
-    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     raw=args.checkpoint.read_bytes();digest=hashlib.sha256(raw).hexdigest()
     stored=torch.load(io.BytesIO(raw),weights_only=True,map_location='cpu');del raw
     config=stored['model_config'] if 'model_config' in stored else stored['config']['model']
-    model=MixedSolver(config).train();model.load_state_dict(stored['model'])
+    model=MixedSolver(config).to(args.device).train();model.load_state_dict(stored['model'])
     step=stored['step'];del stored
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
-    scene,states=(load_joint if args.loader=='joint' else load_reference)(args.data,wp,newton,'cpu')
+    scene,states=(load_joint if args.loader=='joint' else load_reference)(args.data,wp,newton,args.device)
     original_init=newton.solvers.SolverVBD.__init__
     @functools.wraps(original_init)
     def forbidden(*unused,**kwargs):raise AssertionError('Complete VBD forbidden in source-state diagnostics')
@@ -73,8 +78,11 @@ def main():
                       'contact_candidates':contacts,'actual_normal_loaded_rows':active[0] if args.loader=='rigid' else None,
                       'full_backbone_gradient_norm_sum':norm,'two_steps_accepted':True})
         print(json.dumps(cases[-1]),flush=True)
-    report={'status':'RIGID_BALLISTIC_CONTACT_WINDOWS_DIAGNOSED' if args.loader=='rigid' else 'GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED','device':'cpu','demo':scene.metadata['official_demo'],
+    budget.observe(force=True)
+    report={'status':'RIGID_BALLISTIC_CONTACT_WINDOWS_DIAGNOSED' if args.loader=='rigid' else 'GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED','device':args.device,'demo':scene.metadata['official_demo'],
             'loader':args.loader,'physical_entity_count':scene.n,
+            'effective_trainable_parameters':sum(p.numel() for p in model.parameters() if p.requires_grad),
+            'gpu_resource_budget':budget.report(),
             'checkpoint_sha256':digest,'checkpoint_step':step,'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),
             'cases':cases,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'source_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},

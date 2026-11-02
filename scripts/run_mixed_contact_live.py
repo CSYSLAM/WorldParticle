@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--frames', type=int, default=300); parser.add_argument('--test-final', action='store_true')
     parser.add_argument('--report', type=Path, required=True); parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--disable-learning', action='store_true')
+    parser.add_argument('--neural-graphs',action='store_true',help='Experimental replay of pure attention blocks; physical/contact steps remain eager')
     parser.add_argument('--component-batch',action='store_true',help='Experimental equivalent component operator; does not change neural weights or training counts')
     parser.add_argument('--predictive-contact-metric',action='store_true',help='Experimental inverse-secant metric for newly activating contacts; no new physical force or iterations')
     parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
@@ -35,6 +36,7 @@ def main():
     for name in ('friction', 'contact-stiffness', 'contact-damping', 'elastic-scale'):
         parser.add_argument('--' + name, type=float)
     args = parser.parse_args()
+    if args.neural_graphs and not args.device.startswith('cuda'):parser.error('--neural-graphs requires CUDA')
     if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
     if args.retain_self_iterate and not args.particle_self_contact:parser.error('Self iterate retention requires the complete self-contact assembly')
     if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
@@ -72,6 +74,8 @@ def main():
     if args.particle_self_contact:model_config['particle_self_contact_v58']=True
     if args.retain_self_iterate:model_config['self_retain_accepted_primal_iterate']=True
     network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
+    from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
+    if args.neural_graphs:enable_attention_replay(network)
     viewer = newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600, height=900, vsync=False)
     if not args.headless:
         viewer.renderer.set_title('WorldParticle | shared elastic contact | ' + args.demo)
@@ -161,9 +165,12 @@ def main():
             Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     finally: viewer.close()
     samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {}))
+    if args.device.startswith('cuda'):torch.cuda.synchronize()
     budget.observe(force=True)
     result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
     result['gpu_resource_budget']=budget.report()
+    result['neural_graph_replay']=attention_replay_report(network)
+    result['execution_mode']='eager_physics_with_attention_replay' if result['neural_graph_replay']['captures'] else 'eager'
     label = {'vbd.example_vbd_soft_rigid_contact': 'soft_rigid_train_default',
              'vbd.example_vbd_soft_rigid_mix_contact': 'soft_rigid_mix_train_default',
              'vbd.example_vbd_gripper_soft_triangle': 'gripper_triangle_train_default',
