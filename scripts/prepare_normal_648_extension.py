@@ -21,7 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal'),default='mixed')
     parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
@@ -71,9 +71,10 @@ def main():
         'gift_normal':{'softbody_gift_train_default':('self','gift_full_backbone_cuda.json')},
         'dat_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json')},
         'dat_twist_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json'),
-                            'cloth_twist_self_train_default':('self','twist_full_backbone_cuda.json')}}
+                            'cloth_twist_self_train_default':('self','twist_full_backbone_cuda.json')},
+        'poker_normal':{'poker_cards_prescribed_train_default':('self','full_backbone_cuda.json')}}
     pairs=courses[args.course]
-    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal')
+    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal','poker_normal')
     if args.course in complete_courses:
         specifications_by_course={
             'coupled_normal':(('rigid_soft_train_default','rigid_soft_v72/data_qualification.json','MIXED_TEACHER_DATA_ADMITTED',
@@ -83,7 +84,9 @@ def main():
             'gift_normal':(('softbody_gift_train_default','softbody_gift_v93/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
                          [1500,1800,2100],[3000]),),
             'dat_normal':(('dat_rigid_soft_train_default','rigid_soft_self_v94/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [100,300,600],[1000]),)}
+                         [100,300,600],[1000]),),
+            'poker_normal':(('poker_cards_prescribed_train_default','poker_cards_v123/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                             [743,900,1800],[5000]),)}
         specifications_by_course['dat_twist_normal']=specifications_by_course['dat_normal']+(
             ('cloth_twist_self_train_default','cloth_self_contact_v64/twist_data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
              [2000,2627],[3273]),)
@@ -100,7 +103,7 @@ def main():
                          'qualified_train_starts':starts,'validation_starts':validation,
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
                          'data_qualification_sha256':digest(qualification_path)})
-            if args.course in ('dat_normal','dat_twist_normal'):full[-1]['self_contact_max_rows']=1000000
+            if args.course in ('dat_normal','dat_twist_normal','poker_normal'):full[-1]['self_contact_max_rows']=1000000
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
@@ -111,7 +114,7 @@ def main():
         proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal'):
+        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal'):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
@@ -138,8 +141,12 @@ def main():
                     assert all(r['active_dynamic_particle_body_rows']>0 and all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
                 elif label=='cloth_twist_self_train_default':
                     assert all(all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
+                elif label=='poker_cards_prescribed_train_default':
+                    assert all(all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
+                    assert any(r['active_prescribed_particle_body_rows_by_body'].get('1',0)>0 for r in cases),'The moving sphere must carry real particle contact load'
+                    assert proof.get('host_encoder_checkpoint_inputs') and proof['encoder_recomputation_enabled']
                 else:assert all(r['active_soft_cloth_self_rows']>0 for r in cases)
-                if args.course in ('gift_normal','dat_normal','dat_twist_normal'):
+                if args.course in ('gift_normal','dat_normal','dat_twist_normal','poker_normal'):
                     assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
                     if expected_config.get('contact_metric_ray_step'):
                         assert all(len(r['contact_metric_ray_scales'])==2 and all(len(step)==4 for step in r['contact_metric_ray_scales']) for r in cases)
@@ -182,6 +189,8 @@ def main():
         manifest['optimizer_learning_rate_migration']=learning_rate_migration(
             producer['optimizer']['learning_rate'],args.extension_learning_rate,args.learning_rate_reason)
     else:manifest.pop('optimizer_learning_rate_migration',None)
+    if args.course=='poker_normal':
+        manifest['resource_policy']={**manifest.get('resource_policy',{}),'host_encoder_checkpoint_inputs':True}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')
     print(json.dumps({k:v for k,v in manifest.items() if k not in ('scenes','current_course_official_demos')},indent=2))

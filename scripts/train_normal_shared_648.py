@@ -66,6 +66,8 @@ def main():
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     from wp_vbd.training_scope import load_scope,validate_rows
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs',False) and not args.host_encoder_inputs:
+        parser.error('This qualified course requires --host-encoder-inputs to keep the original GPU budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
     training_scope=validate_rows(rows,load_scope(ROOT))
@@ -346,11 +348,14 @@ def main():
         write(path,result);print(json.dumps(result),flush=True)
         if not caps:raise SystemExit(1)
         return
-    if manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration'):
+    if (manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration')
+            or manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs')):
         proof=json.loads((directory/'pretraining_development.json').read_text())
         assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
         assert proof['config']==config and proof['data_manifest_sha256']==sha(args.manifest)
         assert proof['module_sha256']==report['module_sha256'] and proof['script_sha256']==report['script_sha256']
+        if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs'):
+            assert proof['resource_budget']==report['resource_budget']
         if manifest.get('optimizer_learning_rate_migration'):assert proof['optimizer']==report['optimizer']
         assert resume_evidence and proof['parent_checkpoint_sha256']==resume_evidence['checkpoint_sha256']
         assert proof['new_optimizer_updates']==proof['new_training_admissions']==0
