@@ -1,5 +1,5 @@
 {
-  "status": "BUNDLE_FIRST_ATTEMPT_REJECTED_AND_Y_MOTION_REVIEW_REQUIRED",
+  "status": "BUNDLE_RETAINED_RETRY_TASK_PASS_Y_MOTION_REVIEW_REQUIRED",
   "checkpoint_sha256": "82ff198bfdb237aaeaeac661ee43ee7cdb49c262fb60b39f1912abfecc465a4d",
   "actual_selected_training_coverage": "28/51",
   "native_source_commit": "d8b185b",
@@ -20,7 +20,16 @@
     "status": "MODEL_FAILED",
     "accepted_physical_steps": 602,
     "accepted_physical_seconds": 1.0033333333333334,
-    "failure_summary": "First regular iterate accepted all 285 entities; later three rounds stalled on all 280 dynamic rods. Exact saved CUDA state replay and explicit retention policy verified separately."
+    "failure_summary": "First regular iterate accepted all 285 entities; later three rounds stalled on all 280 dynamic rods. Exact saved CUDA state replay and explicit retention policy verified separately.",
+    "retained_retry": {
+      "status": "FULL_BUNDLE_TASK_REVIEW_PASS",
+      "source_commit": "47ef97e",
+      "explicit_retain_rod_iterate": true,
+      "report": "reports/rod_memory_v57/bundle_retained_360_cuda.json",
+      "task_review": "reports/rod_memory_v57/bundle_full_motion.json",
+      "physical_substeps": 3600,
+      "seconds": 2924.0369601580314
+    }
   },
   "same_weight_y_comparison": {
     "source_commit": "673dcdc",
@@ -48,7 +57,6 @@
     "status": "BOTH_COMPLETE_SOURCE_ASSERTIONS_PASS_MOTION_REVIEW_REQUIRED"
   },
   "still_unverified_for_selected_28": [
-    "complete bundle load hold release behavior",
     "Y task-scale sag",
     "complete long mixed, gripper, initial-rest-pose, twist and packed URDF tasks on these weights",
     "general parameter variation and self-contact",

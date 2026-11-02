@@ -151,6 +151,16 @@ def main():
         pass
     else:
         raise AssertionError('First-step out-of-envelope prescribed pin was accepted')
+    activation = asset.control()
+    activation.tri_activations.assign(np.ones(activation.tri_activations.shape, dtype=np.float32))
+    before = out_b.particle_q.numpy().copy()
+    try:
+        pin_runtime.step(native, out_b, activation, None, dt)
+    except ValueError as error:
+        assert 'tri_activations' in str(error)
+    else:
+        raise AssertionError('Unrepresented nonzero material activation was accepted')
+    assert pin_runtime.steps == 0 and np.array_equal(before, out_b.particle_q.numpy())
     result = {
         'status': 'PASS', 'device': 'cpu', 'fixture': 'two_pinned_Newton_cloths_18_particles',
         'contract': scene.metadata['contract'], 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
@@ -163,6 +173,7 @@ def main():
         'native_two_steps_restart_state_and_history_bitexact': True,
         'native_failed_predictor_output_history_clock_rollback': True,
         'first_step_imposed_pin_motion_envelope_checked': True,
+        'nonzero_unrepresented_material_activation_rejected_before_prediction': True,
         'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
         'implementation_sha256': {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (ROOT/'src/wp_vbd').glob('*.py')},
         'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

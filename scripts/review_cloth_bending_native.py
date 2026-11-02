@@ -39,6 +39,7 @@ def main():
     checks = {
         'complete_six_second_episode': report['status'] == 'INFERENCE_EXECUTED' and report['physical_substeps'] == metadata['teacher_substeps'] == 3600,
         'original_final_after_six_seconds': report['original_test_final'] == 'PASS',
+        'authored_shape_contact_feature_eligibility': report.get('authored_shape_contact_feature_eligibility_preserved') is True and report.get('self_shape_full_surface') is False,
         'finite_native_state_and_velocity': finite,
         'visible_gravity_fall_by_one_second': 3 < drop < 7,
         'settles_near_ground': -.2 < float(positions[-1, :, 2].mean()) < 2.,

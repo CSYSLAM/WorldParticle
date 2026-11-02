@@ -52,6 +52,11 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
 
 class SelfContactExampleSolver(MixedContactExampleSolver):
     def refresh_control(self, control):
+        if control is not None:
+            for name in ('tri_activations', 'tet_activations'):
+                value = getattr(control, name, None)
+                if value is not None and bool((native_tensor(self.wp, value) != 0).any()):
+                    raise ValueError('Active material control requires its own self-contact input operator: '+name)
         if self.source_model.joint_dof_count:
             return SurfaceJointExampleSolver.refresh_control(self, control)
         if control is not None and any(getattr(control,name,None) is not None and getattr(control,name).size

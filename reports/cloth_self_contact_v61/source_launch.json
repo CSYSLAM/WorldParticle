@@ -1,0 +1,26 @@
+{
+  "status": "SOURCE_COLLECTION_LAUNCH_ONLY",
+  "demo": "cloth.example_cloth_hanging",
+  "source_commit": "1d77d5b",
+  "source_worktree": ".local/training_particle_self_v60",
+  "newton_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "pid_at_launch": 3185915,
+  "session_at_launch": 60672,
+  "python": "/home/oem/code/engine/newton/.venv/bin/python",
+  "device": "cpu",
+  "requested_frames": 360,
+  "maximum_uncompressed_trace_GiB": 60,
+  "output": ".local/cloth_self_contact_v61/original_reference_cpu_newton/cloth.example_cloth_hanging",
+  "reports": "reports/cloth_self_contact_v61/source",
+  "log": "/tmp/wp-v61-cloth-hanging-reference-newton.log",
+  "prior_bootstrap_attempt": {
+    "status": "FAILED_BEFORE_EXAMPLE_OR_PHYSICS",
+    "python": "/home/oem/code/worldparticle/.venv/bin/python",
+    "reason": "Collector's environment metadata requires installed mujoco distributions; worldparticle environment does not include mujoco.",
+    "log": "/tmp/wp-v61-cloth-hanging-reference.log",
+    "partial_directory_preserved": ".local/cloth_self_contact_v61/original_reference_cpu/cloth.example_cloth_hanging",
+    "physical_reference_steps": 0
+  },
+  "new_training_admissions": 0,
+  "note": "Offline reference collection only. A completed source trace does not certify source final checks, new-model candidates, selected training or model task behavior."
+}

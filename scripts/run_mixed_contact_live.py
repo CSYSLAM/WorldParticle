@@ -55,6 +55,7 @@ def main():
         from wp_vbd.self_contact_runtime import SelfContactExampleSolver
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache'); wp.init(); wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     raw = args.checkpoint.read_bytes(); stored = torch.load(io.BytesIO(raw), weights_only=True, map_location=args.device)
     model_config=copy.deepcopy(stored['config']['model'])
     if args.component_batch:model_config['mixed_component_batch']=True

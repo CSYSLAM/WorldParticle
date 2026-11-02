@@ -1,5 +1,5 @@
 {
-  "status": "LAUNCH_RECORD_ONLY_FULL_EPISODE_RESULT_PENDING",
+  "status": "COMPLETE_SOURCE_AND_TASK_CHECKS_PASS",
   "source_commit": "47ef97e",
   "source_worktree": ".local/validation_rod_retention_v57_47ef97e",
   "checkpoint": "checkpoints/shared_rod_memory_v54/shared_strict.pt",
@@ -18,5 +18,9 @@
   "review": "scripts/review_bundle_native.py with .local/rod_memory_v52/bundle_fresh_authored.npz after terminal result",
   "new_optimizer_updates": 0,
   "new_training_admissions": 0,
-  "scope": "Launch metadata is not evidence of current process liveness or full-episode behavior. First strict attempt failed at 602 steps and remains preserved."
+  "scope": "Launch metadata is not evidence of current process liveness or full-episode behavior. First strict attempt failed at 602 steps and remains preserved.",
+  "completion_report": "reports/rod_memory_v57/bundle_retained_360_cuda.json",
+  "independent_task_review": "reports/rod_memory_v57/bundle_full_motion.json",
+  "physical_seconds_completed": 6.0,
+  "runtime_seconds": 2924.0369601580314
 }

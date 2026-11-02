@@ -142,7 +142,7 @@ def main():
               'initial_pin_history_initialized_before_first_command': True,
               'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0,
               'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              'scope': 'Original full trace, causal state/input schema and final check only. No candidate or neural convergence qualification and no selected optimizer admission. Accepted-output source self loads were audited separately and were zero.'}
+              'scope': 'Original full trace, causal state/input schema and final check only. No candidate or neural convergence qualification and no selected optimizer admission. Loaded self-contact coverage must be audited separately.'}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2)+'\n')
     print(json.dumps(report, indent=2))
