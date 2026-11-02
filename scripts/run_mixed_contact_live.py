@@ -30,6 +30,7 @@ def main():
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
     parser.add_argument('--retain-self-iterate',action='store_true',help='Experimental fixed-budget retention of already accepted regular self-contact iterates')
+    parser.add_argument('--compact-frozen-contact-metric',action='store_true',help='Experimental omission of zero solve-metric blocks; full physical candidates/forces/path tests remain')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
     parser.add_argument('--self-max-rows',type=int,default=200000,help='Complete VF/EE candidate capacity; overflow rejects without truncation')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),default='chunked',help='Experimental host sphere-tree prefilter with original F64 postfilter on the owning device')
@@ -73,6 +74,7 @@ def main():
     if args.allow_internal_stall:model_config['allow_internal_stall']=True
     if args.particle_self_contact:model_config['particle_self_contact_v58']=True
     if args.retain_self_iterate:model_config['self_retain_accepted_primal_iterate']=True
+    if args.compact_frozen_contact_metric:model_config['compact_frozen_contact_metric']=True
     network = MixedSolver(model_config).to(args.device).eval(); network.load_state_dict(stored['model'])
     from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
     if args.neural_graphs:enable_attention_replay(network)
