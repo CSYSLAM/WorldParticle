@@ -1,4 +1,4 @@
-"""Extend the ordinary648 course with two qualified mixed assets and old replay."""
+"""Extend the shared648 course with two qualified complete assets and replay."""
 import argparse
 import copy
 import hashlib
@@ -8,14 +8,18 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def digest(path):
+    h=hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(8*1024**2),b''):h.update(chunk)
+    return h.hexdigest()
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal'),default='mixed')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
@@ -29,10 +33,32 @@ def main():
     old_rows=manifest['scenes']
     full=json.loads((ROOT/'reports/shared_particle_hanging_v63/data_manifest.json').read_text())['current_optimization_scenes']
     additional=[];proofs={}
-    pairs=({'soft_rigid_train_default':('mixed','soft_rigid_full_backbone_cuda.json'),
-            'soft_rigid_mix_train_default':('mixed','soft_rigid_mix_full_backbone_cuda.json')} if args.course=='mixed' else
-           {'urdf_train_default':('joint','urdf_full_backbone_cuda.json'),
-            'cloth_hanging_self_train_default':('self','hanging_full_backbone_cuda.json')})
+    courses={
+        'mixed':{'soft_rigid_train_default':('mixed','soft_rigid_full_backbone_cuda.json'),
+                 'soft_rigid_mix_train_default':('mixed','soft_rigid_mix_full_backbone_cuda.json')},
+        'large_normal':{'urdf_train_default':('joint','urdf_full_backbone_cuda.json'),
+                        'cloth_hanging_self_train_default':('self','hanging_full_backbone_cuda.json')},
+        'coupled_normal':{'rigid_soft_train_default':('mixed','rigid_soft_full_backbone_cuda.json'),
+                          'soft_cloth_train_default':('self','soft_cloth_full_backbone_cuda.json')}}
+    pairs=courses[args.course]
+    if args.course=='coupled_normal':
+        specifications=(('rigid_soft_train_default','rigid_soft_v72','MIXED_TEACHER_DATA_ADMITTED',
+                         [800,900],[1100]),
+                        ('soft_cloth_train_default','soft_cloth_v66','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [400,800],[1600]))
+        for label,stage,status,starts,validation in specifications:
+            qualification_path=ROOT/'reports'/stage/'data_qualification.json'
+            qualification=json.loads(qualification_path.read_text())
+            assert qualification['status']==status and qualification['source_final_check']=='PASS'
+            path=Path(qualification['path']);path=path if path.is_absolute() else ROOT/path
+            assert digest(path)==qualification['sha256']
+            full.append({'dataset_id':label,'demo':qualification['demo'],'path':str(path.relative_to(ROOT)),
+                         'sha256':qualification['sha256'],'teacher_iterations':10,
+                         'split':'train_temporal_windows_and_separate_development_windows',
+                         'qualified_train_starts':starts,'validation_starts':validation,
+                         'data_qualification':str(qualification_path.relative_to(ROOT)),
+                         'data_qualification_sha256':digest(qualification_path)})
+            manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
         proof_path=parent/filename;proof=json.loads(proof_path.read_text())
@@ -50,6 +76,14 @@ def main():
             assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
         assert proof['new_optimizer_updates']==0 and proof['full_vbd_prediction_calls']==0
         assert proof['gpu_resource_budget']['observed_process_max_mib']<=12*1024
+        if args.course=='coupled_normal':
+            cases=proof['results'] if loader=='mixed' else proof['cases']
+            assert sorted(r['index'] for r in cases)==sorted(row['qualified_train_starts']+row['validation_starts'])
+            assert proof['effective_trainable_parameters']==46882811 and proof['adam_moments_resident_during_forward_backward']
+            if loader=='mixed':assert proof['host_mixed_trajectories']
+            else:
+                assert proof['broad_phase']=='kdtree'
+                assert all(r['active_soft_cloth_self_rows']>0 and all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
         stat=(ROOT/row['path']).stat()
         row.update(loader=loader,admitted_file_stat={'bytes':stat.st_size,'mtime_ns':stat.st_mtime_ns})
         additional.append(row);proofs[str(proof_path.relative_to(ROOT))]=digest(proof_path)

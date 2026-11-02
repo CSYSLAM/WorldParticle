@@ -13,6 +13,11 @@
 真实计数见`reports/shared_normal_648_v90/training_coverage_step358.json`。
 旧32维模型的30项训练与质量记录不计入新模型。
 
+第358次已完成独立CPU自由刚体完整6秒，原终态断言PASS；约3.89FPS、
+0.0648倍物理实时。首次翻转与原VBD相同，后续翻转有相位差，整段stem
+cosine RMSE为0.505（此前252次0.332），因此保留252次作为已开窗默认。
+原生报告、独立测量及对照图见`reports/shared_normal_648_v90/dzhanibekov_step358_*`。
+
 从仓库根目录打开官方关节场景：
 
 ```bash
@@ -68,3 +73,13 @@ loss和全部参数梯度逐元素一致；长轨迹案例进程采样10.35→6.
 共享参数梯度，与不可变555231a完整Jacobian评估逐元素相同；见
 `reports/shared_648_perf_v91/joint_energy_real_paths_cpu.json`。这项优化尚未
 测量CUDA收益，不影响v90正在运行的固定源码，也不更改物理接受预算。
+
+下一轮课程入口已支持`--course coupled_normal`：在父30项回放之外准备
+`multiphysics.example_rigid_soft_contact`和
+`multiphysics.example_softbody_dropping_to_cloth`。两项均采用官方单一VBD
+所有者配置，保留完整资产和接触候选，不冒充外部求解器交换已实现。
+刚柔计划训练窗口800/900、开发窗口1100；软体落布计划训练窗口400/800、
+开发窗口1600。每个计划窗口必须先在实际选中的父权重上通过CUDA两步完整
+主干反传、非零动态耦合和含常驻Adam的12GiB预算检查，准备脚本才会生成
+课程；软体落布还要求VF/EE两类embedding均有非零梯度。当前尚未准入这两项。
+这些有限窗口是接入阶段，不能替代后续整段采样、完整推演和材料参数验收。

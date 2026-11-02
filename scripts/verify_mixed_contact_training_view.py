@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--full-backbone',action='store_true',help='Differentiate the whole shared network, including encoder recomputation; no optimizer step')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--host-mixed-trajectories',action='store_true')
+    parser.add_argument('--resident-adam',action='store_true',help='Include resident Adam moments without changing weights')
     args = parser.parse_args()
     if args.report.exists(): raise FileExistsError(args.report)
     import torch
@@ -42,10 +43,17 @@ def main():
     def forbidden(*unused, **kwargs): raise AssertionError('Full VBD forbidden in supervised mixed prediction')
     newton.solvers.SolverVBD.__init__ = forbidden; newton.solvers.SolverVBD.step = forbidden
     checkpoint = args.checkpoint
-    stored = torch.load(checkpoint, weights_only=True, map_location=args.device)
+    stored = torch.load(checkpoint, weights_only=True, map_location='cpu')
     model = MixedSolver(stored['config']['model']).to(args.device).eval(); model.load_state_dict(stored['model'])
+    del stored
     for name, value in model.named_parameters(): value.requires_grad_(name.startswith('protected_response.' if args.full_backbone else 'protected_response.coarse_response.'))
     if args.full_backbone:model.train()
+    optimizer=None
+    if args.resident_adam:
+        optimizer=torch.optim.AdamW([p for p in model.parameters() if p.requires_grad],lr=1e-5,eps=1e-12,foreach=False)
+        for group in optimizer.param_groups:
+            for p in group['params']:
+                optimizer.state[p]={'step':torch.tensor(0.),'exp_avg':torch.zeros_like(p),'exp_avg_sq':torch.zeros_like(p)}
     results = []; begin = time.perf_counter()
     for index in args.indices:
         physical_states=transfer_window(states,index,2,args.device) if args.host_mixed_trajectories else states
@@ -79,6 +87,8 @@ def main():
     report = {'status': 'PASS', 'device': args.device, 'data_sha256': hashlib.sha256(data.read_bytes()).hexdigest(), 'checkpoint_sha256': hashlib.sha256(checkpoint.read_bytes()).hexdigest(), 'results': results, 'seconds': time.perf_counter()-begin, 'new_optimizer_updates': 0, 'new_training_admissions': 0, 'full_vbd_prediction_calls': 0, 'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT / 'src/wp_vbd').glob('*.py')}, 'scope': 'Actual complete-asset supervised forward/backward across contact and lifting phases; no optimizer, selected training or autonomous full-demo quality claim.'}
     report['gpu_resource_budget']=budget.report()
     report['host_mixed_trajectories']=args.host_mixed_trajectories
+    report['adam_moments_resident_during_forward_backward']=optimizer is not None
+    report['effective_trainable_parameters']=sum(p.numel() for p in model.parameters() if p.requires_grad)
     report['current_device_derived_roundoff']=getattr(scene,'current_device_derived_roundoff',{})
     args.report.parent.mkdir(parents=True, exist_ok=True); args.report.write_text(json.dumps(report, indent=2) + '\n')
 

@@ -218,6 +218,11 @@ def main():
         length=len(states['x'])-1;label=row['dataset_id'];visits=counts[label]
         if scene.metadata.get('data_layout')=='teacher_queried_windows_v1':return int(scene.qualified_starts[0 if validation else rng.randrange(len(scene.qualified_starts))])
         if validation:return row.get('validation_starts',[min(int(.8*length),length-3)])[0]
+        if row.get('qualified_train_starts'):
+            starts=row['qualified_train_starts']
+            if not all(isinstance(i,int) and 0<=i<length-1 for i in starts):raise ValueError('Complete two-step qualified windows required')
+            if set(starts)&set(row.get('validation_starts',[])):raise ValueError('Training and development windows must be distinct')
+            return starts[visits%len(starts)]
         if label=='cable_bundle_hysteresis_train_default':return (rng.randrange(100,599),rng.randrange(601,1199),1200,rng.randrange(1202,int(.6*length)))[visits%4]
         if row['loader']=='surface':return 20*rng.randrange(5,60) if visits%2==0 else rng.randrange(1400,int(.6*length))
         lo,hi=row.get('train_start_range',[min(20,length-3),max(21,int(.6*length))])
