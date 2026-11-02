@@ -1,0 +1,42 @@
+Warp UserWarning: Kernel cache artifacts from a previous Warp version were found in '/home/oem/code/worldparticle/.local/p0/warp-cache'. These will be ignored. You can safely delete them.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090 D v2" (23 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module newton._src.geometry.inertia 060c986 load on device 'cuda:0' took 4.97 ms  (cached)
+Module newton._src.geometry.sdf_utils 9c8dd14 load on device 'cuda:0' took 7.45 ms  (cached)
+Module _create_source_kernels__locals__build_coarse_sdf_kernel_294f5408 294f540 load on device 'cuda:0' took 4.90 ms  (cached)
+Module _create_source_kernels__locals__check_subgrid_occupied_kernel_24bf5204 24bf520 load on device 'cuda:0' took 4.34 ms  (cached)
+Module _create_source_kernels__locals__accumulate_subgrid_linearity_error_kernel_5179c640 5179c64 load on device 'cuda:0' took 4.93 ms  (cached)
+Module newton._src.geometry.sdf_texture 9b11843 load on device 'cuda:0' took 4.66 ms  (cached)
+Module _create_source_kernels__locals__populate_subgrid_texture_uint16_kernel_c6c7ee9c c6c7ee9 load on device 'cuda:0' took 4.65 ms  (cached)
+Module warp._src.coloring 811e0ea load on device 'cpu' took 1.01 ms  (cached)
+Module newton._src.geometry.sdf_contact 7e51c88 load on device 'cuda:0' took 3.34 ms  (cached)
+Module validate_and_correct_inertia_kernel_1ff2ac62 1ff2ac6 load on device 'cuda:0' took 2.99 ms  (cached)
+Module newton._src.geometry.bvh de48d2e load on device 'cuda:0' took 0.46 ms  (cached)
+Module newton._src.viewer.kernels e1bfbc9 load on device 'cuda:0' took 1.84 ms  (cached)
+Module newton.examples.contacts.example_contacts_rj45_plug ae4b844 load on device 'cuda:0' took 7.83 ms  (cached)
+Module newton._src.sim.collide 688d952 load on device 'cuda:0' took 0.53 ms  (cached)
+Module newton._src.geometry.broad_phase_nxn 0c4afcd load on device 'cuda:0' took 2.18 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 5f0fed3 load on device 'cuda:0' took 0.50 ms  (cached)
+Module narrow_phase_mesh_overlaps_0 64dd330 load on device 'cuda:0' took 3.25 ms  (cached)
+Module narrow_phase_mesh_overlaps_8 4b9c269 load on device 'cuda:0' took 2.99 ms  (cached)
+Module newton._src.geometry.contact_reduction_global 604e7d2 load on device 'cuda:0' took 3.27 ms  (cached)
+Module newton._src.geometry.narrow_phase 1cdd129 load on device 'cuda:0' took 0.38 ms  (cached)
+Module narrow_phase_mesh_plane_write_contact_to_reducer_True d0011e4 load on device 'cuda:0' took 2.16 ms  (cached)
+Module mesh_triangle_contacts_to_reducer_kernel_cfe922e3 eb00a56 load on device 'cuda:0' took 23.17 ms  (cached)
+Module newton._src.geometry.contact_reduction_global c917dbd load on device 'cuda:0' took 3.01 ms  (cached)
+Module sdf_contact_write_contact_to_reducer_False_True_False_True_True_True_False f89ed16 load on device 'cuda:0' took 3.65 ms  (cached)
+Module export_reduced_contacts_write_contact c09a53f load on device 'cuda:0' took 1.97 ms  (cached)
+Module sdf_contact_write_contact_to_reducer_False_True_False_True_True_True_True 4ad7bbb load on device 'cuda:0' took 1584.77 ms  (compiled)
+Module newton._src.geometry.contact_sort 896bb11 load on device 'cuda:0' took 0.41 ms  (cached)
+{
+  "status": "INFERENCE_EXECUTED",
+  "failure": null,
+  "physical_substeps": 6,
+  "original_test_final": "PASS",
+  "seconds": 5.17223950799962
+}

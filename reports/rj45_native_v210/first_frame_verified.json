@@ -1,0 +1,36 @@
+{
+  "status": "RJ45_ORIGINAL_MESH_ASSET_SHARED832_CUDA_FIRST_FRAME_INDEPENDENT_TRANSFER_PASS",
+  "frames": 1,
+  "physical_substeps": 6,
+  "body_count": 37,
+  "rod_count": 34,
+  "finite_joint_count": 2,
+  "mesh_shape_ids": [
+    1,
+    2,
+    3
+  ],
+  "original_short_test_final": "PASS",
+  "owned_current_state_collision_queries": 6,
+  "gpu_resource_budget": {
+    "enabled": true,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 1398.0,
+    "process_observations": 2,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 415139328,
+    "peak_torch_reserved_bytes": 427819008
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads": 0,
+  "evidence_sha256": {
+    "reports/rj45_native_v210/first_frame_cuda.json": "90556584345b22bc21e65510af4340669e5e3289d42cf673b4e4a4532069a0a5",
+    "reports/rj45_native_v210/first_frame_profile_cuda.json": "d077db19805dd8544fe2c33050cd0dbe94592131768a1aae1cebf48fcfc2e315",
+    "reports/rj45_native_v210/planned_launch.json": "36668e65b117687477b70a44b2660c340ec9c097ad58c9575f2d8d916ef3b98a"
+  },
+  "scope": "Actual original GPU SDF/mesh construction plus own queries and full648 NN on source caller controls. One untrained transfer frame only; not complete task, qualified data, RJ45 training, visual/parameter generalization or realtime acceptance."
+}

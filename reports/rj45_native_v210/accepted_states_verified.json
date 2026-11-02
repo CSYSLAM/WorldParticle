@@ -1,0 +1,12 @@
+{
+  "status": "RJ45_FIRST_FRAME_SEVEN_ACCEPTED_STATES_FINITE_AND_NONTRIVIAL",
+  "recorded_states": 7,
+  "body_count": 37,
+  "maximum_raw_pose_component_change": 0.005249202251434326,
+  "state_archive_sha256": "581ff8c289a51edf98ccbd774988a74ebee5de85a74601d05c21715c0970fb6e",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads": 0,
+  "scope": "Actual single-frame untrained independent GPU transfer output archive; no full task, dynamics accuracy, trained RJ45, parameter generalization or realtime claim."
+}

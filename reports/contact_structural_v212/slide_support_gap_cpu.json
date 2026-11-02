@@ -1,0 +1,26 @@
+{
+  "status": "AUTHORED_SLIDE_STRUCTURAL_CONTACT_WEIGHT_GAP_OFFLINE_VERIFIED",
+  "reference_calls": {
+    "reference_construct": 1,
+    "reference_step": 0
+  },
+  "contact_rows": 1187,
+  "body_count": 115,
+  "native_structural_summary_reproduced": true,
+  "minimum_body_structural_stiffness": 0.0,
+  "maximum_body_structural_stiffness": 100000.0,
+  "minimum_positive_reference_to_current_normal_ratio": 12.318871538272068,
+  "maximum_reference_to_current_normal_ratio": 7168.914367238086,
+  "maximum_reference_to_current_tangent_ratio": 13167.176406398476,
+  "rows_with_tangent_ratio_over_ten": 1169,
+  "source_pure_kernel_weights_reproduced": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "sha256": {
+    "/home/oem/code/worldparticle/scripts/audit_contact_structural_support.py": "3e24b0e1d7f811cecb2ac29a90e65fffa641477d713ca82417c740343a3cd7f1",
+    "/home/oem/code/worldparticle/src/wp_vbd/rigid_collision.py": "1fd2a4e8574b05ebaeab89857fa16ab98b91b8636a26a99588321b46fd7d0a01",
+    "/home/oem/code/engine/newton/newton/_src/solvers/vbd/rigid_vbd_kernels.py": "61b9c28f001c2a368a9c6cde71472ad486a1327b047cd95b2ca792a35af92816"
+  },
+  "scope": "Offline original constructor initializes static material/conditioning descriptors only; its integration step is forbidden and called zero times. Real115-body asset and own geometry snapshot compared to original pure conditioning funcs. No production-policy change, causal tracking repair, training or native quality/realtime implied."
+}
