@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "positive_inverse_mass_prescribed_body_has_zero_response": true,
+  "prescribed_only_joint_rows_inactive": true,
+  "previous_pose_induces_positive_traction_N": 199.99095796683088,
+  "reset_baseline_tangential_force_N": -9.627781040994922e-07,
+  "float32_geometry_baseline_force_tolerance_N": 0.0004768152095400919,
+  "material_merit_gradient_max_error": 2.2737367544323206e-13,
+  "native_prescribed_pose_bitexact": true,
+  "ninety_step_unwrapped_angle_radians": 7.199999974988884,
+  "restart_after_40_plus_50_steps_bitexact": true,
+  "oversized_prescribed_jump_rejects_and_rolls_back_all_history": true,
+  "full_vbd_prediction_calls": 0,
+  "new_training_admissions": 0,
+  "source_sha256": {
+    "prescribed_motion.py": "e07950049b816945d50d14ca432e20de3f9d417bca4cf9953a05f5746dbeca5c",
+    "general_joint_scene.py": "2e799f3313ad6ca371921313dbe30b9d78ec86c2ef5f54c57cffbecda38bcb0a",
+    "general_joint_system.py": "4887b1a65ddae09f0ce13aa5e22f542a6e20f5a6358f57bab77719f6db5c7426",
+    "rigid_contact_system.py": "c1bbbc62206bfd7b58c0709178be716f505b23a6a6221ed63413cb6806f32816",
+    "general_joint_runtime.py": "0c369d0ca593f6a77975daa0f9cbc6b688dc6c670c1f4ce058906029c3ed86fe"
+  },
+  "scope": "Physical ownership, contact/joint history and native lifecycle on a controlled fixture, with identical supplied command sequence on restart. Does not claim the original conveyor or arbitrary controller checkpointing is complete."
+}

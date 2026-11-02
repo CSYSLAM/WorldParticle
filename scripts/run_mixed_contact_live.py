@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
+    parser.add_argument('--prescribed-massless-bodies',action='store_true',help='Explicit authored massless body pose commands with accepted COM history')
     parser.add_argument('--responsive-self-only',action='store_true',help='Self pairs must contain a responsive primitive vertex; prescribed meshes remain colliders, but their mutual separation is not asserted')
     parser.add_argument('--retain-self-iterate',action='store_true',help='Experimental fixed-budget retention of already accepted regular self-contact iterates')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true',help='Experimental omission of zero solve-metric blocks; full physical candidates/forces/path tests remain')
@@ -42,6 +43,7 @@ def main():
     if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
     if args.retain_self_iterate and not args.particle_self_contact:parser.error('Self iterate retention requires the complete self-contact assembly')
     if args.responsive_self_only and not args.particle_self_contact:parser.error('Responsive pair eligibility requires particle self-contact')
+    if args.prescribed_massless_bodies and not args.particle_self_contact:parser.error('This prescribed-body contract requires the complete self-contact assembly')
     if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
     if args.self_max_rows<=0:parser.error('Positive self-contact capacity required')
     if args.report.exists(): raise FileExistsError(args.report)
@@ -108,6 +110,7 @@ def main():
     if args.particle_self_contact:
         from wp_vbd.self_contact_scene import authored_full_surface
         extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example),'broad_phase':args.self_broad_phase,'max_rows':args.self_max_rows}
+        if args.prescribed_massless_bodies:extra['prescribed_massless_bodies']=True
     scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
     if args.responsive_self_only:scene.metadata['self_contact_responsive_pairs_only']=True
     self_camera=None

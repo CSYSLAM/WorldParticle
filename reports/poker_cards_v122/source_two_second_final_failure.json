@@ -1,0 +1,16 @@
+{
+  "status": "SOURCE_FINAL_CHECK_FAILED_BEFORE_DATA_ADMISSION",
+  "demo": "cloth.example_cloth_poker_cards",
+  "source_tape": ".local/official_substeps_v1/cloth.example_cloth_poker_cards",
+  "source_manifest_sha256": "b126da35abc1daa0057b41abe7f2ceeaba620d0fb50263c40032dca5abee19e3",
+  "source_frames": 120,
+  "source_physical_calls": 2400,
+  "source_seconds": 2.0,
+  "error": "AssertionError: Cards moving too fast: max_vel=0.8643 m/s",
+  "unchanged_source_velocity_cap_m_per_s": 0.5,
+  "log_sha256": "ed015956dc5156f77ceb5a3ada6d8f5c69cacaf0111311ad5338a0802bbe7b81",
+  "data_written": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "next_action": "Collect the unchanged original ten-iteration scene for six seconds on CPU and run its original final check; do not admit this failed two-second label set."
+}

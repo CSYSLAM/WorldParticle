@@ -14,15 +14,30 @@ HISTORY_KEYS={'prescribed_x_prev','prescribed_q_prev','prescribed_initialized'}
 def enabled(scene):return scene.metadata.get('prescribed_pose_history')=='accepted_com_pose_v30'
 
 
-def configure(scene):
-    flags=scene.values['body_flags'].long()
-    scene.prescribed_ids=torch.where(flags==2)[0]
+def configure(scene, *, prescribed_ids=None):
+    if prescribed_ids is None:
+        flags=scene.values['body_flags'].long()
+        prescribed_ids=torch.where(flags==2)[0]
+    if prescribed_ids.ndim!=1 or prescribed_ids.dtype!=torch.long or prescribed_ids.device!=scene.device:
+        raise ValueError('Matched explicit rigid owner indices required')
+    if bool(((prescribed_ids<0)|(prescribed_ids>=scene.n)).any()) or len(torch.unique(prescribed_ids))!=len(prescribed_ids):
+        raise ValueError('Invalid or duplicate prescribed rigid owner')
+    if hasattr(scene,'body') and not bool(scene.body[prescribed_ids].all()):
+        raise ValueError('A particle cannot own a prescribed rigid pose')
+    scene.prescribed_ids=prescribed_ids.clone()
     scene.movable=scene.movable.clone();scene.movable[scene.prescribed_ids]=False
-    scene.dof=scene.movable[:,None].expand(-1,6)
+    # Mixed particles retain translation-only DOFs. Ownership changes must
+    # never introduce their three nonexistent angular degrees of freedom.
+    scene.dof=scene.dof & scene.movable[:,None]
     # Asset inverse inertia remains in scene.values. These fields are the
     # effective response used by Delassus supports and whitening.
     scene.inverse_inertia=scene.inverse_inertia.clone();scene.inverse_inertia[scene.prescribed_ids]=0.
     scene.inverse_inertia_sqrt=scene.inverse_inertia_sqrt.clone();scene.inverse_inertia_sqrt[scene.prescribed_ids]=0.
+    for name in ('elastic_scene','objective_scene'):
+        child=getattr(scene,name,None)
+        if child is not None:
+            for key in ('movable','dof','inverse_inertia','inverse_inertia_sqrt'):
+                if hasattr(child,key):setattr(child,key,getattr(scene,key))
     scene._graph_signature=None
     scene.update_graph(torch.empty(0,2,device=scene.device,dtype=torch.long),torch.empty(0,device=scene.device,dtype=torch.bool))
 

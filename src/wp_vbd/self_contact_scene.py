@@ -23,7 +23,9 @@ def authored_full_surface(example):
     return flags[0] if flags else False
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000, prescribed_massless_bodies=False):
+    if type(prescribed_massless_bodies) is not bool:
+        raise ValueError('Explicit Boolean prescribed-body ownership required')
     if type(max_rows) is not int or max_rows<=0:
         raise ValueError('Positive integer complete self-contact row capacity required')
     if not configuration['particle_enable_self_contact']:
@@ -47,6 +49,17 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
                 'self_contact_max_rows':max_rows,
                 'self_contact_motion_budget': .05*base.length if motion_budget is None else float(motion_budget),
                 'scope': 'Experimental complete self-contact assembly; no training, large-scene, external ownership or realtime claim.'}
+    if prescribed_massless_bodies:
+        import numpy as np
+        if not model.body_count or np.any(model.body_mass.numpy()!=0) or np.any(model.body_inv_mass.numpy()!=0):
+            raise ValueError('This prescribed-boundary contract requires authored massless rigid bodies')
+        if np.any(model.joint_type.numpy()!=int(newton.JointType.FREE)) or len(spec.owners):
+            raise ValueError('Prescribed finite-joint/drive ownership needs a separate explicit contract')
+        if np.any(model.joint_target_ke.numpy()) or np.any(model.joint_target_kd.numpy()):
+            raise ValueError('Prescribed FREE drives need an explicit generalized force contract')
+        metadata.update(prescribed_pose_history='accepted_com_pose_v30',
+                        prescribed_rigid_ownership='massless_commands_v122',
+                        prescribed_rigid_node_ids=list(range(model.particle_count,model.particle_count+model.body_count)))
     scene = SurfaceJointScene(base.values, metadata, spec)
     scene.joint_controls = read_controls(spec, model.control(clone_variables=False))
     return scene

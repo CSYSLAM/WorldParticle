@@ -16,7 +16,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--motion-budget', type=float, default=.04)
-    parser.add_argument('--owned-free-bodies',action='store_true',help='Also admit dynamic owned FREE bodies with exact native continuity and explicit COM force/torque channels')
+    ownership=parser.add_mutually_exclusive_group()
+    ownership.add_argument('--owned-free-bodies',action='store_true',help='Also admit dynamic owned FREE bodies with exact native continuity and explicit COM force/torque channels')
+    ownership.add_argument('--prescribed-massless-bodies',action='store_true',help='Explicit authored massless FREE pose commands, accepted COM history and first-call rebaseline')
     args = parser.parse_args()
     if args.output.exists() or args.report.exists():
         raise FileExistsError('Preserve reference qualification evidence')
@@ -43,9 +45,9 @@ def main():
     asset = example.model
     if len(configurations) != 1:raise ValueError('Exactly one owned self-contact subsystem is required')
     n,b=asset.particle_count,asset.body_count
-    if not args.owned_free_bodies and (b or asset.joint_count):
-        raise ValueError('Rigid ownership requires explicit --owned-free-bodies admission')
-    if args.owned_free_bodies:
+    if not (args.owned_free_bodies or args.prescribed_massless_bodies) and (b or asset.joint_count):
+        raise ValueError('Rigid ownership requires an explicit owned-free or prescribed-massless contract')
+    if args.owned_free_bodies or args.prescribed_massless_bodies:
         if not b or not np.all(asset.joint_type.numpy()==int(newton.JointType.FREE)):
             raise ValueError('This owned-body data contract requires actual FREE rigid bodies')
         if np.any(asset.joint_target_ke.numpy()) or np.any(asset.joint_target_kd.numpy()):
@@ -62,8 +64,9 @@ def main():
                        for key in archive.files if key.startswith('solver0__geometry')})
     roundoff = restore_joint_source(asset, source)
     scene = export_model(asset, configuration, args.demo, newton, example.sim_dt,
-                          motion_budget=args.motion_budget, full_surface=authored_full_surface(example))
-    if b and (len(scene.joint_spec.owners) or not bool(scene.movable[n:n+b].all())):
+                          motion_budget=args.motion_budget, full_surface=authored_full_surface(example),
+                          prescribed_massless_bodies=args.prescribed_massless_bodies)
+    if b and not args.prescribed_massless_bodies and (len(scene.joint_spec.owners) or not bool(scene.movable[n:n+b].all())):
         raise ValueError('Prescribed, externally owned or finite-joint bodies require their explicit history contract')
     checks=manifest.get('authored_post_step_checks',{})
     if callable(getattr(example,'test_post_step',None)):
@@ -80,6 +83,8 @@ def main():
     trajectory, forces, torques, pin_history, pin_input = [], [], [], [], []
     previous = None
     calls = 0;replayed_checks=0
+    body_history=[];body_initialized=[];body_commands={key:[] for key in ('x','q','v','omega')}
+    maximum_prescribed_velocity_error=0.
 
     def convert(position, velocity, body_pose=None, body_velocity=None):
         x = np.zeros((scene.n, 3), np.float64)
@@ -111,7 +116,29 @@ def main():
             pin_history.append(incoming[0][pins].astype(float))
         else:
             assert all(np.array_equal(a[mobile], c[mobile]) for a, c in zip(previous[:2], incoming[:2]))
-            if b:assert all(np.array_equal(a,c) for a,c in zip(previous[2:],incoming[2:])), 'Unrepresented rigid pose/velocity edit between physical calls'
+            if b and not args.prescribed_massless_bodies:assert all(np.array_equal(a,c) for a,c in zip(previous[2:],incoming[2:])), 'Unrepresented rigid pose/velocity edit between physical calls'
+        if args.prescribed_massless_bodies:
+            from wp_vbd import math3d as so3
+            assert np.array_equal(incoming[2],output[2]),'A prescribed pose changed during the source solve'
+            if previous is not None:
+                assert np.array_equal(previous[2],data['aux_before__body_q_prev'])
+                assert np.array_equal(previous[3],incoming[3]),'Unrepresented prescribed velocity edit'
+            rebaseline=data['aux_before___rigid_pose_rebaseline_mask']
+            assert np.array_equal(rebaseline,np.full(b,calls==0)), 'Unexpected prescribed pose-history reset'
+            commanded=convert(*incoming)
+            old=convert(incoming[0],incoming[1],data['aux_before__body_q_prev'],incoming[3])
+            if calls==0:
+                body_history.append({key:old[key][n:n+b].copy() for key in ('x','q')});body_initialized.append(False)
+            for key in body_commands:body_commands[key].append(commanded[key][n:n+b].copy())
+            baseline=commanded if calls==0 else old
+            measured=(commanded['x'][n:n+b]-baseline['x'][n:n+b])/example.sim_dt
+            turn=so3.log(so3.multiply(torch.from_numpy(commanded['q'][n:n+b]),so3.conjugate(torch.from_numpy(baseline['q'][n:n+b])))).numpy()/example.sim_dt
+            error=max(float(np.abs(measured-output[3][:,:3]).max()),float(np.abs(turn-output[3][:,3:]).max()))
+            maximum_prescribed_velocity_error=max(maximum_prescribed_velocity_error,error)
+            assert error<2e-6,'Native prescribed velocity disagrees with causal accepted COM history'
+            assert np.array_equal(data['aux_after__body_q_prev'],output[2])
+            assert not np.any(data['aux_after___rigid_pose_rebaseline_mask'])
+            body_history.append({key:commanded[key][n:n+b].copy() for key in ('x','q')});body_initialized.append(True)
         assert np.array_equal(incoming[0][pins], output[0][pins])
         for name, value in data.items():
             if b and name.removeprefix('control__') in free_targets and name.startswith('control__'):
@@ -164,6 +191,11 @@ def main():
                   input_joint_target=np.zeros((calls, 0, 6)), input_joint_target_rate=np.zeros((calls, 0, 6)),
                   input_joint_effort=np.zeros((calls, 0, 6)), input_force=np.asarray(forces),
                   input_torque=np.asarray(torques))
+    if args.prescribed_massless_bodies:
+        arrays.update(history__prescribed_x_prev=np.stack([row['x'] for row in body_history]),
+                      history__prescribed_q_prev=np.stack([row['q'] for row in body_history]),
+                      history__prescribed_initialized=np.asarray(body_initialized,dtype=bool))
+        arrays.update({'input_prescribed_'+key:np.stack(value) for key,value in body_commands.items()})
     metadata = {**scene.metadata, 'teacher_iterations': configuration['iterations'],
                 'teacher_frames': manifest['frames_completed'], 'teacher_substeps': calls,
                 'reference_final_check': 'PASS', 'native_preserve_defaults': True,
@@ -172,9 +204,11 @@ def main():
                 'source_soft_material': {name: getattr(asset, name) for name in ('soft_contact_ke', 'soft_contact_kd', 'soft_contact_mu')},
                 'teacher_target': 'Authored finite-budget states; no converged-teacher claim. New reciprocal EE topology and independent path geometry are explicit research model choices, not hidden source equivalence.'}
     if capacity:metadata['reference_contact_capacity_overrides']=capacity
-    if b:metadata.update(owned_free_body_data_schema='continuous_com_pose_velocity_wrench_v94',source_post_step_checks=checks,
+    if b:metadata.update(source_post_step_checks=checks,
                          replayed_original_post_step_checks=replayed_checks,
                          source_maximum_authored_penetration_m=manifest.get('maximum_authored_penetration_m'))
+    if args.prescribed_massless_bodies:metadata['prescribed_body_data_schema']='commanded_com_pose_accepted_history_rebaseline_v122'
+    elif b:metadata['owned_free_body_data_schema']='continuous_com_pose_velocity_wrench_v94'
     args.output.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.output, **{key: value.numpy() for key, value in scene.values.items()},
                         **{'joint__'+key: value.numpy() for key, value in vars(scene.joint_spec).items()},
@@ -196,6 +230,12 @@ def main():
                        owned_body_force_torque_channels_explicit=True,source_post_step_checks=checks,
                        replayed_original_post_step_checks=replayed_checks,
                        source_maximum_authored_penetration_m=manifest.get('maximum_authored_penetration_m'))
+    if args.prescribed_massless_bodies:
+        report.update(native_body_continuity_bitexact=False,
+                      prescribed_pose_commands_and_accepted_history_explicit=True,prescribed_first_call_rebaseline=True,
+                      maximum_prescribed_velocity_reconstruction_error=maximum_prescribed_velocity_error,
+                      native_rigid_input_contract='authored_massless_pose_commands_and_continuous_incoming_velocity',
+                      scope='Original full trace, explicit prescribed COM commands/accepted history, source rebaseline, causal particle/force inputs and replayed final check only. No candidate, neural resource, complete model quality or training admission.')
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2)+'\n')
     print(json.dumps(report, indent=2))

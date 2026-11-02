@@ -84,6 +84,8 @@ class SelfContactExampleSolver(MixedContactExampleSolver):
         spec = scene.joint_spec
         value = scene.joint_coordinates(initial, spec.coordinate_offset[None, :, 3]).axis[..., 3]
         self.history['joint_angle_prev'] = torch.where(spec.angular_mode == 1, value, 0.).detach().clone()
+        from . import prescribed_motion as prescribed
+        if prescribed.enabled(scene):self.history.update(prescribed.initialize(scene,initial))
         for name in ('body_q', 'shape_margin', 'shape_collision_radius', 'shape_flags', 'edge_rest_angle',
                      'edge_rest_length', 'joint_type', 'joint_parent', 'joint_child', 'joint_X_p', 'joint_X_c',
                      'joint_axis', 'joint_dof_dim', 'joint_q', 'joint_q_start', 'joint_qd_start', 'joint_target_q_start'):

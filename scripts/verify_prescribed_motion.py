@@ -23,7 +23,10 @@ from wp_vbd.mixed_solver import MixedSolver
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu');args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--report',type=Path);args=parser.parse_args()
+    report=args.report if args.report else ROOT/'reports/prescribed_motion_v30'/('verification_cuda.json' if args.device.startswith('cuda') else 'verification.json')
+    if report.exists():raise FileExistsError(report)
     torch.set_num_threads(1);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     configuration={k:p.default for k,p in inspect.signature(newton.solvers.SolverVBD).parameters.items() if k not in ('model','collision_pipeline')}
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden in prescribed-motion checks')
@@ -86,7 +89,7 @@ def main():
     assert np.array_equal(before,other.body_q.numpy()) and np.array_equal(before_v,other.body_qd.numpy())
     assert old_steps==restarted.steps and all(torch.equal(v,restarted.history[k]) for k,v in old_h.items())
     result={'status':'PASS','device':args.device,'positive_inverse_mass_prescribed_body_has_zero_response':True,'prescribed_only_joint_rows_inactive':True,'previous_pose_induces_positive_traction_N':traction,'reset_baseline_tangential_force_N':reset_force,'float32_geometry_baseline_force_tolerance_N':reset_bound,'material_merit_gradient_max_error':error,'native_prescribed_pose_bitexact':True,'ninety_step_unwrapped_angle_radians':angles[-1],'restart_after_40_plus_50_steps_bitexact':True,'oversized_prescribed_jump_rejects_and_rolls_back_all_history':True,'full_vbd_prediction_calls':0,'new_training_admissions':0,'source_sha256':{name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('prescribed_motion.py','general_joint_scene.py','general_joint_system.py','rigid_contact_system.py','general_joint_runtime.py')},'scope':'Physical ownership, contact/joint history and native lifecycle on a controlled fixture, with identical supplied command sequence on restart. Does not claim the original conveyor or arbitrary controller checkpointing is complete.'}
-    directory=ROOT/'reports/prescribed_motion_v30';directory.mkdir(parents=True,exist_ok=True);(directory/('verification_cuda.json' if args.device.startswith('cuda') else 'verification.json')).write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
+    report.parent.mkdir(parents=True,exist_ok=True);report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
 
 if __name__=='__main__':main()

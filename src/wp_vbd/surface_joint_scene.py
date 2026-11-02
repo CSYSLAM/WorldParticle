@@ -38,6 +38,18 @@ class SurfaceJointScene(MixedContactScene):
     def __init__(self, values, metadata, spec):
         self.joint_spec = spec; self.mimic_spec = None
         super().__init__(values, metadata)
+        if metadata.get('prescribed_pose_history'):
+            from . import prescribed_motion as prescribed
+            n,b=metadata['particle_count'],metadata['body_count']
+            expected=list(range(n,n+b))
+            if not prescribed.enabled(self) or metadata.get('prescribed_rigid_ownership')!='massless_commands_v122':
+                raise ValueError('An explicit mixed prescribed-body ownership contract is required')
+            ids=metadata.get('prescribed_rigid_node_ids')
+            if not isinstance(ids,list) or any(type(i) is not int for i in ids) or ids!=expected or not b:
+                raise ValueError('This mixed boundary contract requires every authored massless rigid owner, in source order')
+            if bool((self.mass[n:n+b]!=0).any()) or bool(self.movable[n:n+b].any()):
+                raise ValueError('Prescribed massless ownership cannot replace a dynamic body')
+            prescribed.configure(self,prescribed_ids=torch.tensor(ids,device=self.device,dtype=torch.long))
 
     def all_relations(self, owners, active):
         if owners.shape[1] > 4: raise ValueError('Surface incidence exceeds four physical owners')

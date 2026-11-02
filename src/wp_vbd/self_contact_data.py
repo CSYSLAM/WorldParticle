@@ -31,9 +31,12 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
             raise ValueError('Self-contact source material changed: '+name)
     current = export_model(example.model, configurations[0][1], metadata['official_demo'], newton,
                            example.sim_dt, device, motion_budget=metadata['self_contact_motion_budget'],
-                           full_surface=metadata['self_shape_full_surface'],max_rows=metadata.get('self_contact_max_rows',200000))
+                           full_surface=metadata['self_shape_full_surface'],max_rows=metadata.get('self_contact_max_rows',200000),
+                           prescribed_massless_bodies=metadata.get('prescribed_rigid_ownership')=='massless_commands_v122')
     if current.metadata['solver_configuration'] != metadata['solver_configuration']:
         raise ValueError('Self-contact solver configuration changed')
+    for key in ('prescribed_pose_history','prescribed_rigid_ownership','prescribed_rigid_node_ids'):
+        if current.metadata.get(key)!=metadata.get(key):raise ValueError('Self-contact rigid ownership changed: '+key)
     static = {};derived_roundoff={}
     for name, value in current.values.items():
         recorded = torch.as_tensor(values[name], device=device, dtype=value.dtype)
@@ -64,6 +67,9 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     names = ('x', 'q', 'v', 'omega', 'history__pin_x_prev', 'history__pin_initialized',
              'history__joint_angle_prev', 'input_pin_x', 'input_joint_target',
              'input_joint_target_rate', 'input_joint_effort', 'input_force', 'input_torque')
+    if metadata.get('prescribed_pose_history'):
+        names+=('history__prescribed_x_prev','history__prescribed_q_prev','history__prescribed_initialized',
+                'input_prescribed_x','input_prescribed_q','input_prescribed_v','input_prescribed_omega')
     states = {name: torch.as_tensor(values[name], device=state_device or device) for name in names}
     if any(not bool(torch.isfinite(value).all()) for value in states.values()):
         raise ValueError('Nonfinite self-contact state or physical input')

@@ -84,7 +84,11 @@ def load_reference(path, wp, newton, device='cuda:0', *, state_device=None):
 
 
 def apply_pin_input(scene, state, states, index):
-    return State(state.x.index_copy(1, scene.fixed_particle_ids, states['input_pin_x'][index:index+1]), state.q, state.v, state.omega, state.history)
+    result=State(state.x.index_copy(1, scene.fixed_particle_ids, states['input_pin_x'][index:index+1]), state.q, state.v, state.omega, state.history)
+    if scene.metadata.get('prescribed_pose_history'):
+        from .general_joint_data import apply_prescribed_input
+        result=apply_prescribed_input(scene,result,states,index)
+    return result
 
 
 def query(scene, state, wp):

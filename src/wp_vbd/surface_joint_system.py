@@ -11,6 +11,7 @@ from .mixed_metric import FrozenMixedMetric, MetricTerm
 from .mixed_physics import residual_system, incremental_objective
 from .mixed_solver import relation_inputs
 from .unified_graph import build_topology
+from . import prescribed_motion as prescribed
 
 supports_rigid_component_batch = False
 contact_safety = 'BOUNDED_ENTITY_MOTION_AND_MATERIAL_ORIENTATION; FINITE_CONTACT_PENETRATION; NO_GENERAL_SURFACE_CCD_GUARANTEE'
@@ -24,12 +25,14 @@ def pin_state(state):
 
 
 def validate_history(scene, start):
-    if start.history is None or set(start.history) != HISTORY_KEYS:
+    expected=HISTORY_KEYS | (prescribed.HISTORY_KEYS if prescribed.enabled(scene) else set())
+    if start.history is None or set(start.history) != expected:
         raise ValueError('Complete accepted pin and joint-angle history required')
     pins.validate_history(scene, pin_state(start))
     angle = start.history['joint_angle_prev']
     if angle.shape != (len(start.x), len(scene.joint_spec.owners)) or not bool(torch.isfinite(angle).all()):
         raise ValueError('Invalid joint winding history')
+    if prescribed.enabled(scene):prescribed.previous(scene,start)
 
 
 def inverse_mass(scene, state):
@@ -47,6 +50,9 @@ def begin(scene, start, candidates, dt):
     ids = scene.fixed_particle_ids
     previous = torch.where(start.history['pin_initialized'][:, None, None], start.history['pin_x_prev'], start.x[:, ids])
     material_start = State(start.x.index_copy(1, ids, previous), start.q, start.v, start.omega)
+    if prescribed.enabled(scene):
+        material_start.history=start.history
+        material_start=prescribed.previous(scene,material_start)
     rc = rigid.begin(scene, start, candidates.rigid, dt); rc.material_start = material_start
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
                        candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start)
@@ -178,4 +184,7 @@ def finish(scene, start, output, context, accepted):
     value = scene.joint_coordinates(output, context.previous_angle).axis[..., 3]
     angle = torch.where(scene.joint_spec.angular_mode == 1, value, 0.)
     history = {**output.history, 'joint_angle_prev':torch.where(accepted[:, None], angle, context.previous_angle)}
-    return State(output.x, output.q, output.v, output.omega, history)
+    velocity,omega=output.v,output.omega
+    if prescribed.enabled(scene):
+        history,velocity,omega=prescribed.commit(scene,start,output,context,accepted,history,velocity,omega)
+    return State(output.x, output.q, velocity, omega, history)
