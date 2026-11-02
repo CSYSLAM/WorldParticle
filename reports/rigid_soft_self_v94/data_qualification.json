@@ -1,0 +1,33 @@
+{
+  "status": "SELF_CONTACT_TEACHER_DATA_QUALIFIED",
+  "demo": "multiphysics.example_vbd_dat_rigid_soft",
+  "path": ".local/rigid_soft_self_v94/dat_runtime_authored.npz",
+  "sha256": "2ea9d83ec1129eb3ea0c4f9b0a4919285b61c06785472f11d4f4d96644808299",
+  "teacher_frames": 300,
+  "teacher_substeps": 1200,
+  "teacher_iterations": 8,
+  "source_final_check": "PASS",
+  "particle_count": 2357,
+  "body_count": 6,
+  "static_source_roundoff_restored": {},
+  "authored_shape_full_surface": true,
+  "source_manifest_sha256": "be05e7df74f9cd22f0560a2e939caff6bb29a471ae7a54965c556fcb0c0e9342",
+  "chunk_hashes_verified": true,
+  "native_mobile_continuity_bitexact": true,
+  "accepted_history_and_force_pin_inputs_explicit": true,
+  "initial_pin_history_initialized_before_first_command": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "a0a606cd2fed72803ca26bf99ccd7ac625571b6c6a9dcee04d4e047e90157c16",
+  "scope": "Original full trace, causal state/input schema and final check only. No candidate or neural convergence qualification and no selected optimizer admission. Loaded self-contact coverage must be audited separately.",
+  "native_body_continuity_bitexact": true,
+  "body_position_representation": "com",
+  "owned_body_force_torque_channels_explicit": true,
+  "source_post_step_checks": {
+    "requested": true,
+    "calls": 300
+  },
+  "replayed_original_post_step_checks": 300,
+  "source_maximum_authored_penetration_m": 0.0
+}

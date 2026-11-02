@@ -48,6 +48,11 @@ def worker(args):
                                                ('particle_edge_contact_buffer_size',args.particle_edge_capacity)) if value is not None}
         example, solvers, arguments = make_example(args.worker, reference=True, allow_capture=False, preserve_defaults=True,contact_capacity=capacity)
         if capacity:report['contact_capacity_overrides']=capacity
+        if args.test_post_step:
+            if not callable(getattr(example,'test_post_step',None)) or not callable(getattr(example,'test_final',None)):
+                raise ValueError('Requested original post-step and final checks are unavailable')
+            report['authored_post_step_checks']={'requested':True,'calls':0}
+            report['authored_final_check']='NOT_RUN'
         report['collision_refresh_policy'] = 'authored'
         if args.fresh_rod_contacts:
             from wp_vbd.rod_input_policy import refresh_every_substep
@@ -127,10 +132,18 @@ def worker(args):
         for frame in range(args.frames):
             example.step()
             report['frames_completed'] = frame + 1
+            if args.test_post_step:
+                example.test_post_step()
+                report['authored_post_step_checks']['calls']+=1
             if (frame + 1) % 10 == 0:
                 print(args.worker, 'frames', frame + 1, 'VBD calls', writer.steps, flush=True)
         if not writer.steps:
             raise ValueError('No physical VBD calls were intercepted; capture or coupling adapter is incomplete')
+        if args.test_post_step:
+            example.test_final()
+            report['authored_final_check']='PASS'
+            maximum=getattr(example,'max_penetration',None)
+            if maximum is not None:report['maximum_authored_penetration_m']=float(maximum)
         report['status'] = 'PHYSICAL_SUBSTEP_TRACE_READY'
     except Exception as error:
         report.update(status='COLLECTION_FAILED', error=str(error), traceback=traceback.format_exc())
@@ -159,6 +172,7 @@ def main():
     parser.add_argument('--fresh-rod-contacts', action='store_true', help='Explicit supported cable numerical reference variant: refresh collision every physical step; keep original assets/material/control')
     parser.add_argument('--particle-vertex-capacity',type=int,help='Explicit source contact capacity expansion after a recorded overflow')
     parser.add_argument('--particle-edge-capacity',type=int,help='Explicit source contact capacity expansion after a recorded overflow')
+    parser.add_argument('--test-post-step',action='store_true',help='Run original per-frame validation hook and final check, including accumulated metrics')
     args = parser.parse_args()
     from wp_vbd.reference_tape import TRACE_FEATURE_SET
     if args.frames < 1 or args.chunk_steps < 1:
@@ -201,7 +215,9 @@ def main():
             requested_capacity={name:value for name,value in (('particle_vertex_contact_buffer_size',args.particle_vertex_capacity),
                                                                ('particle_edge_contact_buffer_size',args.particle_edge_capacity)) if value is not None}
             capacity_matches=row.get('contact_capacity_overrides',{})==requested_capacity
-            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device and requested_policy and capacity_matches:
+            checks_match=row.get('authored_post_step_checks',{}).get('requested',False)==args.test_post_step
+            if args.test_post_step:checks_match=checks_match and row.get('authored_post_step_checks',{}).get('calls',0)>=args.frames and row.get('authored_final_check')=='PASS'
+            if row['status'] == 'PHYSICAL_SUBSTEP_TRACE_READY' and row['frames_completed'] >= args.frames and current_format and requested_device and requested_policy and capacity_matches and checks_match:
                 results.append(row)
                 persist_summary()
                 continue
@@ -221,6 +237,7 @@ def main():
             raise ValueError(f'Existing partial/short tape retained; use a fresh output path or archive it explicitly: {identifier}')
         command = ['uv', 'run', '--no-sync', '--offline', '--project', str(NEWTON), 'python', str(Path(__file__).resolve()), '--worker', identifier, '--device', args.device, '--frames', str(args.frames), '--chunk-steps', str(args.chunk_steps), '--max-gb', str(args.max_gb), '--output', str(args.output), '--reports', str(args.reports)]
         if args.fresh_rod_contacts: command.append('--fresh-rod-contacts')
+        if args.test_post_step:command.append('--test-post-step')
         for flag,value in (('--particle-vertex-capacity',args.particle_vertex_capacity),('--particle-edge-capacity',args.particle_edge_capacity)):
             if value is not None:command.extend((flag,str(value)))
         with (args.reports / (identifier + '.log')).open('w') as log:

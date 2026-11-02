@@ -12,7 +12,14 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--data',type=Path,default=ROOT/'.local/cloth_self_contact_v64/twist_authored.npz')
+    parser.add_argument('--indices',type=int,nargs='+',default=[2304,2627,2950,3273,3597])
+    parser.add_argument('--capacities',type=int,nargs=2,default=[400000,800000])
+    parser.add_argument('--old-capacity',type=int,default=200000)
+    parser.add_argument('--overflow-index',type=int,default=3273)
+    parser.add_argument('--skip-overflow-check',action='store_true',help='Survey complete capacity invariance without claiming the old capacity overflows')
     args=parser.parse_args()
+    if not 0<args.old_capacity<args.capacities[0]<args.capacities[1]:parser.error('Strictly increasing positive capacities required')
     if args.report.exists():raise FileExistsError(args.report)
     import torch
     import warp as wp
@@ -25,7 +32,7 @@ def main():
     from wp_vbd.general_joint_data import set_controls
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
-    data=ROOT/'.local/cloth_self_contact_v64/twist_authored.npz'
+    data=args.data
     scene,states=load_reference(data,wp,newton)
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden during capacity qualification')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
@@ -34,12 +41,13 @@ def main():
         scene.metadata.update(self_contact_max_rows=capacity,self_contact_broad_phase='kdtree')
         scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
     results=[]
-    for index in (2304,2627,2950,3273,3597):
+    for index in args.indices:
+        if not 0<=index<len(states['x']):raise ValueError('Complete source state required')
         set_controls(scene,states,index)
         current=apply_pin_input(scene,select(states,slice(index,index+1)),states,index)
         history={k:v.clone() for k,v in current.history.items()}
-        prepare(400000);query(scene,current,wp);a=scene.candidates.self_snapshot
-        prepare(800000);query(scene,current,wp);b=scene.candidates.self_snapshot
+        prepare(args.capacities[0]);query(scene,current,wp);a=scene.candidates.self_snapshot
+        prepare(args.capacities[1]);query(scene,current,wp);b=scene.candidates.self_snapshot
         assert all(torch.equal(x,y) for x,y in zip(a.pairs,b.pairs))
         assert all(torch.equal(x,y) for x,y in zip(a.owners,b.owners))
         for first,second in zip(a.geometry,b.geometry):
@@ -50,16 +58,19 @@ def main():
         assert torch.equal(a.contacts.normal,b.contacts.normal)
         assert bool(a.path_feasible(current.x[0,:len(a.reference)]))
         assert all(torch.equal(current.history[k],v) for k,v in history.items())
-        row={'index':index,'candidate_rows':sum(len(p) for p in a.pairs),'capacity400k_vs800k_ordered_geometry_bitexact':True}
+        row={'index':index,'candidate_rows':sum(len(p) for p in a.pairs),'ordered_geometry_bitexact_between_capacities':True}
         results.append(row);print(json.dumps(row),flush=True)
-    index=3273;current=apply_pin_input(scene,select(states,slice(index,index+1)),states,index)
-    prepare(200000)
-    try:query(scene,current,wp)
-    except ValueError as error:assert 'capacity exceeded' in str(error)
-    else:raise AssertionError('Old capacity must reject this complete late snapshot')
+    index=args.overflow_index;overflow=None
+    if not args.skip_overflow_check:
+        if not 0<=index<len(states['x']):raise ValueError('Complete overflow source state required')
+        current=apply_pin_input(scene,select(states,slice(index,index+1)),states,index)
+        prepare(args.old_capacity)
+        try:query(scene,current,wp)
+        except ValueError as error:assert 'capacity exceeded' in str(error);overflow=True
+        else:raise AssertionError('Old capacity must reject this complete late snapshot')
     result={'status':'COMPLETE_SELF_CAPACITY_CPU_PASS','device':'cpu','cases':results,
-        'old_capacity200k_late_snapshot_rejects_without_truncation':True,
-        'runtime_capacity400k_explicit_in_scene_metadata':True,'physical_states_and_history_unchanged':True,
+        'old_capacity_rejects_without_truncation':overflow,'old_capacity':args.old_capacity,'overflow_index':None if args.skip_overflow_check else index,
+        'verified_capacities':args.capacities,'physical_states_and_history_unchanged':True,
         'material_margin_gap_motion_budget_and_filters_unchanged':True,
         'data_sha256':hashlib.sha256(data.read_bytes()).hexdigest(),'new_optimizer_updates':0,'new_training_admissions':0,
         'full_vbd_prediction_calls':0,'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

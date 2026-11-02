@@ -146,15 +146,19 @@ def main():
             try: example.render()
             finally: example.state_0 = previous; example.sim_time = clock
     record(example.state_0); solver.on_substep = record
-    begin = time.perf_counter(); frames = 0; failure = None; final = 'NOT_RUN'
+    begin = time.perf_counter(); frames = 0; failure = None; final = 'NOT_RUN';post_step_checks=0
     try:
         while viewer.is_running() and frames < args.frames:
             try:
                 with scope():
-                    if viewer.should_step(): example.step(); frames += 1; budget.observe()
+                    if viewer.should_step():
+                        example.step(); frames += 1
+                        if args.test_final and callable(getattr(example,'test_post_step',None)):
+                            example.test_post_step();post_step_checks+=1
+                        budget.observe()
                     example.render()
                 if frames % 10 == 0: print(f'frames={frames} steps={solver.steps} t={example.sim_time:.3f}', flush=True)
-            except (RuntimeError, ValueError) as error:
+            except (RuntimeError, ValueError, AssertionError) as error:
                 failure = str(error); break
         if args.test_final and failure is None:
             try: example.test_final(); final = 'PASS'
@@ -167,7 +171,9 @@ def main():
     samples = stored.get('active_weight_optimizer_samples', stored.get('sampled_updates', {}))
     if args.device.startswith('cuda'):torch.cuda.synchronize()
     budget.observe(force=True)
-    result = {'status': 'INFERENCE_EXECUTED' if failure is None else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
+    result = {'status': 'INFERENCE_EXECUTED' if failure is None and not final.startswith('FAIL') else 'MODEL_FAILED', 'demo': args.demo, 'frames': frames, 'requested_frames': args.frames, 'physical_substeps': solver.steps, 'physical_seconds': solver.steps * example.sim_dt, 'seconds': time.perf_counter() - begin, 'failure': failure, 'original_test_final': final, 'checkpoint_sha256': hashlib.sha256(raw).hexdigest(), 'learning_enabled': not args.disable_learning, 'optimizer_updates_during_inference': 0, 'current_mixed_training_samples': 0, 'training_status': 'UNTRAINED_MIXED_CONTACT_TRANSFER', 'inherited_dataset_labels': sorted(samples), 'particle_count': model.particle_count, 'body_count': model.body_count, 'pinned_particle_count': len(scene.fixed_particle_ids), 'collision_queries': solver.oracle.queries, 'maximum_contact_rows': max(contact_counts, default=0), 'history_keys': sorted(solver.history), 'full_vbd_prediction_calls': 0, 'teacher_trajectory_reads': 0, 'implementation_sha256': implementation, 'applied_parameters': {name: getattr(args, name) for name in ('friction', 'contact_stiffness', 'contact_damping', 'elastic_scale')}, 'source_controls_and_render_preserved': True, 'scope': 'New elastic/particle-shape physics path with the existing shared weights. This is not selected mixed-contact training, all-demo quality or realtime verification.'}
+    result['original_post_step_checks']=post_step_checks
+    if args.test_final and hasattr(example,'max_penetration'):result['maximum_authored_penetration_m']=float(example.max_penetration)
     result['gpu_resource_budget']=budget.report()
     result['neural_graph_replay']=attention_replay_report(network)
     result['execution_mode']='eager_physics_with_attention_replay' if result['neural_graph_replay']['captures'] else 'eager'
@@ -182,6 +188,18 @@ def main():
     result['current_mixed_training_samples'] = stored.get('sampled_updates', {}).get(label, 0)
     result['active_weight_mixed_training_samples'] = samples.get(label, 0)
     result['training_status'] = 'SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
+    if 'active_weight_official_optimizer_samples' in stored:
+        result['current_mixed_training_samples']=stored['sampled_official_updates'].get(args.demo,0)
+        result['active_weight_mixed_training_samples']=stored['active_weight_official_optimizer_samples'].get(args.demo,0)
+        result['training_status']='SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if result['active_weight_mixed_training_samples'] else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
+        result['training_count_scope']='Official demo counts embedded from the selected optimizer prefix, independent of dataset naming'
+    elif 'trained_official_demos' in stored:
+        trained=args.demo in stored['trained_official_demos']
+        result['training_status']='SAMPLED_IN_ACTIVE_WEIGHT_ANCESTRY' if trained else 'UNTRAINED_MIXED_CONTACT_TRANSFER'
+        if not trained:result['current_mixed_training_samples']=result['active_weight_mixed_training_samples']=0
+        elif not result['active_weight_mixed_training_samples']:
+            result['current_mixed_training_samples']=result['active_weight_mixed_training_samples']=None
+        result['training_count_scope']='Selected artifact declares official demo ancestry; per-demo numeric counts unavailable when legacy dataset naming does not match'
     result['scope'] = 'One shared checkpoint and native asset/control/render. Actual selected training, complete mixed task behavior and physical realtime are separate checks.'
     result['physical_scene_contract']=scene.metadata['contract']
     result['weighted_surface_joint_path']=args.surface_joints
@@ -211,7 +229,7 @@ def main():
     result['native_recording_includes_velocities']=True
     args.report.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps({key: result[key] for key in ('status', 'frames', 'physical_substeps', 'failure', 'original_test_final', 'seconds')}, indent=2), flush=True)
-    if failure: sys.exit(1)
+    if failure or final.startswith('FAIL'): sys.exit(1)
 
 
 if __name__ == '__main__': main()

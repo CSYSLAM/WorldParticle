@@ -39,6 +39,10 @@ def main():
     changed=[s for s in samples if s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']]
     positive=Counter(s['demo'] for s in changed if s.get('demo'))
     assert sorted(positive)==stored['trained_official_demos']==evidence['trained_official_demos']
+    embedded_counts='active_weight_official_optimizer_samples' in stored
+    if embedded_counts:
+        assert stored['active_weight_official_optimizer_samples']==dict(positive)
+        assert stored['sampled_official_updates']==dict(Counter(s['demo'] for s in samples if s.get('demo')))
     inventory=json.loads((ROOT/'reports/official_demos/coverage.json').read_text())
     target_ids={r['id'] for r in inventory['examples']}
     assert len(target_ids)==51 and set(positive)<=target_ids
@@ -60,6 +64,7 @@ def main():
             'actually_sampled_in_shared_training':len(positive),'not_yet_trained':51-len(positive),
             'all_trained':len(positive)==51,'all_inference_accepted':False,
             'historical_neural_coverage_inherited':False,
+            'official_demo_counts_embedded_and_verified':embedded_counts,
             'scope':'One selected648-wide model only. Short native execution and development endpoint caps do not certify complete trajectories, held-out parameter response, visual quality or physical realtime.',
             'examples':rows}
     args.output_prefix.parent.mkdir(parents=True,exist_ok=True)

@@ -1,5 +1,6 @@
 """Freeze a verified selected648-wide training prefix for native viewers."""
 import argparse
+from collections import Counter
 import hashlib
 import io
 import json
@@ -47,6 +48,9 @@ def main():
         if s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']:
             active[s['dataset']]=active.get(s['dataset'],0)+1
     demos=sorted({s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']})
+    official_sampled=Counter(s['demo'] for s in samples if s.get('demo'))
+    official_active=Counter(s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed'])
+    assert sorted(official_active)==demos
     assert demos==manifest['current_course_official_demos']
     config={'name':args.stage,'model':stored['model_config'],'loss_reference_dt':1/120,
             'newton_sha':manifest['newton_sha'],'report_dir':str(directory),'checkpoint_dir':str(checkpoints)}
@@ -66,6 +70,7 @@ def main():
     torch.save({'architecture':stored['architecture'],'config':config,'model':stored['model'],
                 'step':stored['step'],'sampled_updates':stored['sampled_updates'],
                 'active_weight_optimizer_samples':{**active,'capacity_probe/mixed08':manifest['initial_probe_updates']},
+                'sampled_official_updates':dict(official_sampled),'active_weight_official_optimizer_samples':dict(official_active),
                 'initial_checkpoint_sha256':stored['initial_checkpoint_sha256'],
                 'source_training_report':str(snapshot.relative_to(ROOT)),
                 'source_training_report_sha256':report_digest,'source_training_checkpoint_sha256':source_digest,
