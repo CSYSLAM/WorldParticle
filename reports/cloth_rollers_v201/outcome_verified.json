@@ -1,0 +1,20 @@
+{
+  "status": "SPARSE_ADJOINT_REMOVES_SAVED_GATHERS_BUT_COMPLETE_WIDE_ROW_STILL_OOM",
+  "failed_window_index": 700,
+  "both_forward_hops_accepted": true,
+  "failed_stage": "row_plus_relation_member_projection_in_outer_encoder_backward_recompute",
+  "failed_requested_allocation_mib": 226,
+  "failed_torch_allocated_gib": 9.83,
+  "failed_reserved_unused_mib": 142.48,
+  "child_exit_code": 1,
+  "unexecuted_windows": [
+    4,
+    0,
+    1400,
+    3000
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Original node/width/candidate/envelope and sparse linear-adjoint semantics retained. Simultaneous complete R-by648 row/member/projection matrices still exceed10GiB; entire independent row computation must be streamed. No five-phase success or course admission."
+}

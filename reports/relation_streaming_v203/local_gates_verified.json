@@ -1,0 +1,15 @@
+{
+  "status": "COMPLETE_STREAMED_RELATION_SUBNETWORK_CPU_CUDA_AND_SELECTED832_STATE_PASS",
+  "cpu_cases": 32,
+  "cuda_cases": 32,
+  "full_original648_channels": true,
+  "all_selected832_state_keys_shapes_and_values_unchanged": true,
+  "active_neural_parameters": 46882811,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "evidence_sha256": {
+    "reports/relation_streaming_v203/component_cpu.json": "68ed3cdef229912e5858b9d0337677563205a7f669aa9e861dbdba77f5fd267b",
+    "reports/relation_streaming_v203/component_cuda.json": "795ef8b63170c8653243546008db34e434d149380be9ed979e1175cdab197395"
+  },
+  "scope": "Complete pure relation-row neural algebra and gradients against independent FP64, no physical guard changes. Actual full700 and other original phases remain separate."
+}

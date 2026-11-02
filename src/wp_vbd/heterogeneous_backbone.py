@@ -305,6 +305,44 @@ class HeterogeneousBackbone(nn.Module):
             nn.init.zeros_(layer.weight);nn.init.zeros_(layer.bias)
         self.width=width
 
+    def _relation_chunk(self,h,features,material,mask,active,kinds,slots,movable):
+        count=features.shape[1]
+        row=self.relation_state(features)+self.relation_kind(kinds)[None]
+        members=relation_members(h,slots,count,chunk_rows=self.relation_condition.checkpoint_rows)
+        denominator=h.new_zeros(count,1)
+        for rows,ids in slots:
+            denominator=denominator.index_add(0,rows,movable[ids,None].to(h.dtype))
+        row=row+self.relation_members(members/denominator.clamp_min(1)[None])
+        row=self.relation_condition(row,torch.cat((material,mask),-1))
+        return relation_messages(row,slots,h.shape[1],active,chunk_rows=self.relation_condition.checkpoint_rows)
+
+    def stream_relation_messages(self,h,features,material,mask,active,kinds,slots,movable):
+        """Checkpoint complete independent relation rows before node reduction.
+
+        No full R-by-width relation/member matrix is materialized. Each pure
+        chunk returns a node message, then releases its wide row values.
+        FP32 node reduction association can differ from the dense schedule.
+        """
+        from torch.utils.checkpoint import checkpoint
+        bound=self.relation_condition.checkpoint_rows
+        if bound<=0:raise ValueError('Positive complete relation chunk bound required')
+        message=torch.zeros_like(h);count=features.shape[1]
+        for begin in tuple(range(0,count,bound)) or (0,):
+            end=min(begin+bound,count)
+            local=[]
+            for rows,ids in slots:
+                selected=(rows>=begin)&(rows<end)
+                local.append((rows[selected]-begin,ids[selected]))
+            def evaluate(node,rf,mat,mm,enabled,kind,*,positions=tuple(local)):
+                return self._relation_chunk(node,rf,mat,mm,enabled,kind,positions,movable)
+            storage=torch.autograd.graph.save_on_cpu(pin_memory=False) if self.relation_condition.checkpoint_inputs_on_cpu else nullcontext()
+            with storage:
+                partial=checkpoint(evaluate,h,features[:,begin:end].contiguous(),material[:,begin:end].contiguous(),
+                    mask[:,begin:end].contiguous(),active[:,begin:end].contiguous(),kinds[begin:end].contiguous(),
+                    use_reentrant=False,preserve_rng_state=False)
+            message=message+partial
+        return message
+
     def forward(self,graph,node_features,relation_features,material,material_mask,active,*,plan):
         # Shapes are fixed within one capture, while batch values/materials and
         # merge choices are refreshed on every call.
@@ -322,19 +360,23 @@ class HeterogeneousBackbone(nn.Module):
         relation_features=torch.where(active[...,None].bool(),relation_features,0.)
         material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
         material_mask=torch.where(active[...,None].bool(),material_mask,0.)
-        row=self.relation_state(relation_features)+self.relation_kind(layout.relation_kind)[None]
-        members=relation_members(h,layout.slots,len(layout.incidence),
-                                 chunk_rows=self.relation_condition.checkpoint_rows)
-        member_count=h.new_zeros(len(layout.incidence),1)
-        for rows,ids in layout.slots:
-            member_count=member_count.index_add(0,rows,graph.movable[ids,None].to(h.dtype))
-        row=row+self.relation_members(members/member_count.clamp_min(1)[None])
-        row=self.relation_condition(row,torch.cat((material,material_mask),-1))
         degree=h.new_zeros(len(h),graph.n,1);message=torch.zeros_like(h)
         bounded_messages=bool(self.relation_condition.checkpoint_rows)
-        if bounded_messages:
-            message=relation_messages(row,layout.slots,graph.n,active,
-                                      chunk_rows=self.relation_condition.checkpoint_rows)
+        if bounded_messages and self.training and torch.is_grad_enabled():
+            message=self.stream_relation_messages(h,relation_features,material,material_mask,active,
+                layout.relation_kind,layout.slots,graph.movable)
+        else:
+            row=self.relation_state(relation_features)+self.relation_kind(layout.relation_kind)[None]
+            members=relation_members(h,layout.slots,len(layout.incidence),
+                                     chunk_rows=self.relation_condition.checkpoint_rows)
+            member_count=h.new_zeros(len(layout.incidence),1)
+            for rows,ids in layout.slots:
+                member_count=member_count.index_add(0,rows,graph.movable[ids,None].to(h.dtype))
+            row=row+self.relation_members(members/member_count.clamp_min(1)[None])
+            row=self.relation_condition(row,torch.cat((material,material_mask),-1))
+            if bounded_messages:
+                message=relation_messages(row,layout.slots,graph.n,active,
+                                          chunk_rows=self.relation_condition.checkpoint_rows)
         condition=h.new_zeros(len(h),graph.n,18)
         for rows,ids in layout.slots:
             keep=active[:,rows,None].to(h.dtype)
