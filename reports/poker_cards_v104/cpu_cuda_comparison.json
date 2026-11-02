@@ -1,0 +1,113 @@
+{
+  "status": "INITIAL_FRAME_GPU_COMPARISON_RECORDED",
+  "created_utc": "2026-11-02T08:49:18.582192+00:00",
+  "demo": "cloth.example_cloth_poker_cards",
+  "frames": 1,
+  "physical_substeps": 20,
+  "checkpoint_sha256": "95b9e3b7b00fa84f9b74f05030eba73699f94459ad1cf0ac4e3b5938e1bf3f26",
+  "common_settings": {
+    "self_motion_budget_m": 0.004,
+    "self_candidate_capacity": 1000000,
+    "self_contact_broad_phase": "kdtree",
+    "learning_enabled": true,
+    "headless": true,
+    "optimizer_updates_during_inference": 0
+  },
+  "runs": {
+    "cpu": {
+      "report": "reports/poker_cards_v104/bounded_motion_initial_native_cpu.json",
+      "report_sha256": "3dd715c63ca7065f40b6d63d3ac7ceadf641f63f21197784f6bf189574477487",
+      "seconds": 1340.9795554099983,
+      "maximum_contact_rows": 505304,
+      "gpu_resource_budget": {
+        "enabled": false,
+        "process_budget_gib": 12.0,
+        "torch_allocator_cap_gib": 10.0,
+        "native_reserve_gib": 2,
+        "observed_process_max_mib": 0,
+        "process_observations": 0,
+        "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+      },
+      "full_vbd_prediction_calls": 0,
+      "teacher_trajectory_reads": 0
+    },
+    "cuda": {
+      "report": "reports/poker_cards_v104/initial_native_cuda_12gib.json",
+      "report_sha256": "d0c0080719ee499c73b811f8c517178b6fbd62ba87462986adc4c96966be24a8",
+      "seconds": 124.9091640350016,
+      "maximum_contact_rows": 505384,
+      "gpu_resource_budget": {
+        "enabled": true,
+        "process_budget_gib": 12.0,
+        "torch_allocator_cap_gib": 10.0,
+        "native_reserve_gib": 2,
+        "observed_process_max_mib": 8122.0,
+        "process_observations": 2,
+        "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+        "peak_torch_allocated_bytes": 4576281088,
+        "peak_torch_reserved_bytes": 9678356480
+      },
+      "full_vbd_prediction_calls": 0,
+      "teacher_trajectory_reads": 0
+    },
+    "cuda_compact": {
+      "report": "reports/compact_metric_v106/poker_initial_native_cuda_12gib.json",
+      "report_sha256": "55be99b32eda929689feb7b74ca21c95c729bbcadc03437ae84f478a1eb006a5",
+      "seconds": 104.93221522000022,
+      "maximum_contact_rows": 505356,
+      "gpu_resource_budget": {
+        "enabled": true,
+        "process_budget_gib": 12.0,
+        "torch_allocator_cap_gib": 10.0,
+        "native_reserve_gib": 2,
+        "observed_process_max_mib": 7628.0,
+        "process_observations": 2,
+        "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+        "peak_torch_allocated_bytes": 3847068672,
+        "peak_torch_reserved_bytes": 7082082304
+      },
+      "full_vbd_prediction_calls": 0,
+      "teacher_trajectory_reads": 0
+    }
+  },
+  "cpu_to_cuda_wall_time_ratio": 10.735637899507788,
+  "cpu_to_cuda_compact_wall_time_ratio": 12.779483903951794,
+  "cuda_to_cuda_compact_wall_time_ratio": 1.1903795585856816,
+  "cuda_compact_time_reduction_fraction": 0.15993181100310228,
+  "cuda_vs_cuda_compact_recorded_states": {
+    "physical_substep": {
+      "bitexact": true,
+      "maximum_absolute_difference": 0.0
+    },
+    "particle_position": {
+      "bitexact": false,
+      "maximum_absolute_difference": 5.960464477539063e-08
+    },
+    "body_pose": {
+      "bitexact": true,
+      "maximum_absolute_difference": 0.0
+    },
+    "particle_velocity": {
+      "bitexact": false,
+      "maximum_absolute_difference": 3.139674663543701e-05
+    },
+    "body_velocity": {
+      "bitexact": true,
+      "maximum_absolute_difference": 0.0
+    }
+  },
+  "compact_launch_provenance": {
+    "worker": ".local/validation_compact_metric_v106",
+    "source_commit": "d2a66b1",
+    "runtime_cli_flag": "--compact-frozen-contact-metric",
+    "primary_report_flag_omission": "This run used the CLI flag. Its script omitted the flag from runtime_model_config_overrides; the original report is preserved. Reporting for future runs was fixed in main."
+  },
+  "limitations": [
+    "Single initial native frame only; 20 physical substeps at 60 native frames per physical second.",
+    "This poker scene is an untrained transfer; no new official training admission.",
+    "No original final check or complete trajectory quality acceptance.",
+    "Single paired timing, not a repeated performance benchmark. Report seconds time the inference loop, not full process startup.",
+    "GPU process observations are sampled (two per run), not a guaranteed whole-process peak. Torch reserved memory is allocator accounting and differs from process samples.",
+    "No realtime claim; even the compact variant takes about 105 seconds per native frame."
+  ]
+}

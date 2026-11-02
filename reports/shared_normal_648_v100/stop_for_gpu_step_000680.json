@@ -1,0 +1,21 @@
+{
+  "status": "STOPPED_FOR_GPU_INFERENCE_BENCHMARK",
+  "producer_pid": 446522,
+  "producer_command_sha256": "e7b3d86df76dad01a4407c81b68f5b88bc2bdc7117c15c064ecb46ccba70e72c",
+  "source_worker": ".local/training_normal_648_v100",
+  "source_commit": "4af12890bb9cc990d8421e45aa86efaf5a739045",
+  "checkpoint": "checkpoints/shared_normal_648_v100/stopped_step_000680.pt",
+  "checkpoint_sha256": "72de54b923b007868d933492334650883075d3660a554be1307833a799036cc4",
+  "report": "reports/shared_normal_648_v100/training_stopped_step_000680.json",
+  "report_sha256": "99a62bcfd784cc8707f68045d103a822f1b36b5f3bc25fb37c9a8a31ef8cb1c4",
+  "completed_updates": 680,
+  "selected_step": 0,
+  "target_updates": 696,
+  "course_offset": 525,
+  "model_optimizer_rng_and_counts_saved": true,
+  "discarded_completed_updates": 0,
+  "original_report_status": "RUNNING",
+  "stop_reason": "User requested GPU inference timing; release the sole owned GPU job before benchmarking within12GiB.",
+  "scope": "Exact completed optimizer prefix; a partly computed next update, if any, is uncommitted and will be recomputed. No trained coverage or checkpoint selection is added by this stop.",
+  "original_producer_terminal_confirmed": true
+}

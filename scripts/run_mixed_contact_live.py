@@ -210,6 +210,7 @@ def main():
     result['runtime_model_config_overrides']={'mixed_component_batch':True} if args.component_batch else {}
     if args.predictive_contact_metric:result['runtime_model_config_overrides']['predictive_contact_metric']=True
     if args.allow_internal_stall:result['runtime_model_config_overrides']['allow_internal_stall']=True
+    if args.compact_frozen_contact_metric:result['runtime_model_config_overrides']['compact_frozen_contact_metric']=True
     if args.particle_self_contact:
         result['runtime_model_config_overrides']['particle_self_contact_v58']=True
         if args.retain_self_iterate:result['runtime_model_config_overrides']['self_retain_accepted_primal_iterate']=True
