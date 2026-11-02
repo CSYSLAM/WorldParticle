@@ -56,6 +56,7 @@ def main():
     parser.add_argument('--elastic-prestress-metric',action='store_true')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
     parser.add_argument('--checkpoint-contact-rows',action='store_true')
+    parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
@@ -70,6 +71,8 @@ def main():
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
     if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs',False) and not args.host_encoder_inputs:
         parser.error('This qualified course requires --host-encoder-inputs to keep the original GPU budget')
+    if manifest.get('resource_policy',{}).get('host_step_saved_tensors',False) and not args.host_step_saved_tensors:
+        parser.error('This qualified course requires --host-step-saved-tensors to keep the original GPU budget')
     if manifest.get('resource_policy',{}).get('host_rod_trajectories',False) and not args.host_rod_trajectories:
         parser.error('This qualified course requires --host-rod-trajectories to keep the original GPU budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
@@ -109,6 +112,7 @@ def main():
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Host encoder inputs require encoder checkpointing')
     model.protected_response.checkpoint_inputs_on_cpu=args.host_encoder_inputs
+    model.step_saved_tensors_on_cpu=args.host_step_saved_tensors
     assert model.protected_response.width==648
     for name,p in model.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
     parameters=[p for p in model.parameters() if p.requires_grad]
@@ -223,6 +227,7 @@ def main():
             'resume_evidence':resume_evidence,'resumed_valid_updates':resumed_steps,
             'selection_policy':'Every scheduled official demo needs a nonzero-gradient optimizer sample with an actually changed scalar. Every mobile object in development must stay within old32 error +20%*max(old32 error,0.1). Among eligible epochs minimize equal-dataset relative error. Native task and realtime certification remain separate.',
             'scope':'New648-wide full-backbone training, no inherited official counts from the old32-wide model. Current pure-VBD target is42; nine external-solver demos are excluded by user scope. Development is not held-out material/topology or complete native acceptance.'}
+    report['resource_budget']['host_step_saved_tensors']=args.host_step_saved_tensors
     def persist(status=None):
         report.update(completed_updates=len(samples),current_trial_optimizer_updates=len(samples)-resumed_steps,selected_step=selected,seconds=time.perf_counter()-begin,sampled_updates=counts.copy())
         if status:report['status']=status

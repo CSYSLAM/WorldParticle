@@ -34,6 +34,7 @@ def main():
     parser.add_argument('--resident-adam',action='store_true')
     parser.add_argument('--host-rod-trajectories',action='store_true')
     parser.add_argument('--host-encoder-inputs',action='store_true')
+    parser.add_argument('--host-step-saved-tensors',action='store_true',help='Offload saved step tensors to host without changing computation or dtype')
     parser.add_argument('--checkpoint-contact-rows',action='store_true',help='Recompute pure physical contact rows in backward; keep all candidates and history')
     parser.add_argument('--gradient-fingerprints',action='store_true',help='Record complete parameter gradient and two-hop output hashes for execution comparisons')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.)
@@ -42,7 +43,7 @@ def main():
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     if not 0<args.duty_cycle<=1:parser.error('Duty cycle must be in (0,1]')
-    if (args.resident_adam or args.host_encoder_inputs) and not args.full_backbone:
+    if (args.resident_adam or args.host_encoder_inputs or args.host_step_saved_tensors) and not args.full_backbone:
         parser.error('Resident Adam and host encoder inputs require the full shared backbone')
     def phase(name,**values):
         if not args.trace_phases:return
@@ -82,6 +83,7 @@ def main():
     if args.host_encoder_inputs and not configuration.get('neural_encoder_checkpointing'):
         parser.error('Host inputs require the existing encoder recomputation policy')
     model.protected_response.checkpoint_inputs_on_cpu=args.host_encoder_inputs
+    model.step_saved_tensors_on_cpu=args.host_step_saved_tensors
     if args.full_backbone:model.train()
     for name,value in model.named_parameters():value.requires_grad_(name.startswith('protected_response.' if args.full_backbone else 'protected_response.coarse_response.'))
     optimizer=None
@@ -181,6 +183,7 @@ def main():
             'full_shared_backbone_gradients_enabled':args.full_backbone,'adam_moments_resident_during_forward_backward':optimizer is not None,
             'host_rod_trajectories':args.host_rod_trajectories,'reference_state_device':str(reference_states['x'].device),
             'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'encoder_recomputation_enabled':configuration.get('neural_encoder_checkpointing',False),
+            'host_step_saved_tensors':args.host_step_saved_tensors,
             'parameter_versions_unchanged':unchanged,
             'gpu_resource_budget':gpu_report,'duty_cycle':args.duty_cycle,
             'model_configuration_overrides':{key:value for key,value in configuration.items() if stored['config']['model'].get(key)!=value},

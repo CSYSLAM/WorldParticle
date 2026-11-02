@@ -186,6 +186,16 @@ class MixedSolver(nn.Module):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if (getattr(self,'step_saved_tensors_on_cpu',False) and self.training
+                and torch.is_grad_enabled() and start.x.is_cuda):
+            # Offload autograd's saved copies, preserving the actual state,
+            # computation, dtype and complete contact graph. Nested encoder
+            # and contact checkpoints retain their own execution policy.
+            with torch.autograd.graph.save_on_cpu(pin_memory=False):
+                return self._forward_step(scene,start,dt,learned=learned,force=force,torque=torque)
+        return self._forward_step(scene,start,dt,learned=learned,force=force,torque=torque)
+
+    def _forward_step(self,scene,start,dt,*,learned=True,force=None,torque=None):
         compact=bool(self.config.get('compact_frozen_contact_metric',False))
         if bool(getattr(scene,'compact_frozen_contact_metric',False))!=compact:
             if hasattr(scene,'_protected_topology'):delattr(scene,'_protected_topology')
