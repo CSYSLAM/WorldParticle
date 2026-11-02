@@ -56,7 +56,7 @@ class SelfContactSnapshot:
 
 
 class SelfContactQuery:
-    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked'):
+    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None):
         if not configuration['particle_enable_self_contact']:
             raise ValueError('An explicitly enabled self-contact model is required')
         if not math.isfinite(motion_budget) or motion_budget <= 0:
@@ -69,6 +69,11 @@ class SelfContactQuery:
         self.broad_phase = broad_phase
         self.particle_count = model.particle_count
         self.node_count = model.particle_count+model.body_count+1
+        if responsive_particles is not None:
+            if responsive_particles.shape!=(self.particle_count,) or responsive_particles.dtype!=torch.bool or responsive_particles.device!=self.device:
+                raise ValueError('Explicit matched particle response mask required')
+            responsive_particles=responsive_particles.detach().clone()
+        self.responsive_particles=responsive_particles
         self.motion_budget = float(motion_budget)
         self.chunk_size, self.max_rows = chunk_size, max_rows
         self.margin, self.gap = interaction_geometry(configuration)
@@ -167,6 +172,8 @@ class SelfContactQuery:
             mask &= (a_world == right_world[None]) | (a_world < 0) | (right_world[None] < 0)
             shared = (primitive[:, None, :, None] == right[None, :, None, :]).any((-1, -2))
             mask &= ~shared
+            if self.responsive_particles is not None:
+                mask &= self.responsive_particles[primitive].any(-1)[:,None] | self.responsive_particles[right].any(-1)[None]
             if kind == 10:
                 mask &= ids[:, None] < torch.arange(len(right), device=self.device)[None]
             pair_ids = ids[:, None]*len(right)+torch.arange(len(right), device=self.device)[None]

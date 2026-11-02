@@ -38,6 +38,7 @@ def query_pairs(query, positions, kind, capacity):
     host_centers=center_a.cpu().numpy();host_radii=radius.cpu().numpy()
     keys = query.filter_keys[0 if kind == 9 else 1]
     right_world = query.world[right[:, 0]]
+    responsive=getattr(query,'responsive_particles',None)
     found = []
     for begin in range(0, len(left), query.chunk_size):
         end = min(begin+query.chunk_size, len(left))
@@ -51,6 +52,8 @@ def query_pairs(query, positions, kind, capacity):
         b = torch.as_tensor(np.concatenate(neighbors).astype(np.int64, copy=False), dtype=torch.long,device=positions.device)
         mask = (query.world[left[a, 0]] == right_world[b]) | (query.world[left[a, 0]] < 0) | (right_world[b] < 0)
         mask &= ~(left[a, :, None] == right[b, None, :]).any((-1, -2))
+        if responsive is not None:
+            mask &= responsive[left[a]].any(-1) | responsive[right[b]].any(-1)
         if kind == 10:
             mask &= a < b
         if len(keys):

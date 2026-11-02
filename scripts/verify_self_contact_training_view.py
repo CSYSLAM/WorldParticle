@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--contact-family',choices=('particle_shape','self','soft_cloth','none'),default='particle_shape')
     parser.add_argument('--typed-self-learning',action='store_true')
     parser.add_argument('--self-max-rows',type=int)
+    parser.add_argument('--responsive-self-only',action='store_true')
     parser.add_argument('--retain-self-iterate',action='store_true')
     parser.add_argument('--self-geometric-step',action='store_true')
     parser.add_argument('--compact-neural-relations',action='store_true')
@@ -64,11 +65,12 @@ def main():
     path = args.data
     scene, reference_states = load_reference(path, wp, newton,args.device,
                                              state_device='cpu' if args.host_self_trajectories else None)
-    if args.broad_phase!='chunked' or args.self_max_rows is not None:
+    if args.broad_phase!='chunked' or args.self_max_rows is not None or args.responsive_self_only:
         from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
         source=scene.geometry_oracle.source_model
         scene.metadata['self_contact_broad_phase']=args.broad_phase
         if args.self_max_rows is not None:scene.metadata['self_contact_max_rows']=args.self_max_rows
+        if args.responsive_self_only:scene.metadata['self_contact_responsive_pairs_only']=True
         scene.geometry_oracle=SelfContactCollisionOracle(source,scene,wp,newton)
     def forbidden(*unused, **kwargs):
         raise AssertionError('Full VBD forbidden during training view checks')
@@ -220,6 +222,8 @@ def main():
               'current_window_logical_bytes':sum(t.numel()*t.element_size() for t in states.values()),
               'gpu_resource_budget':budget.report(),
               'nonzero_self_contact_learning_claimed': False,'broad_phase':args.broad_phase,
+              'responsive_self_pairs_only':args.responsive_self_only,
+              'self_contact_pair_scope':'at_least_one_responsive_primitive_vertex' if args.responsive_self_only else 'all_authored_topology_pairs',
               'effective_trainable_parameters':effective_parameters,'typed_self_learning_enabled':args.typed_self_learning,
               'full_shared_backbone_gradients_enabled':args.train_shared_backbone,
               'compact_neural_relations':bool(config.get('compact_neural_relations',False)),

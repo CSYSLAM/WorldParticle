@@ -236,9 +236,12 @@ def main():
                       load_self(path,wp,newton,args.device,state_device='cpu') if loader=='self' and args.host_self_trajectories else
                       {'rigid':load_rigid,'joint':load_joint,'rod':load_rod,'surface':load_surface,'self':load_self,'mixed':load_mixed}[loader](path,wp,newton,args.device))
         self_query=args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')
-        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None):
+        response_pairs=row.get('self_contact_responsive_pairs_only',False)
+        if type(response_pairs) is not bool:raise ValueError('Explicit Boolean self-contact pair eligibility required')
+        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None or response_pairs):
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
             scene.metadata['self_contact_broad_phase']=self_query
+            if response_pairs:scene.metadata['self_contact_responsive_pairs_only']=True
             if row.get('self_contact_max_rows') is not None:
                 capacity=row['self_contact_max_rows']
                 if type(capacity) is not int or capacity<=0:raise ValueError('Positive complete self-contact capacity required')

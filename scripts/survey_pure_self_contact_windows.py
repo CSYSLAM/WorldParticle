@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--data',type=Path,required=True)
     parser.add_argument('--indices',type=int,nargs='+',required=True)
     parser.add_argument('--max-rows',type=int,default=1000000)
+    parser.add_argument('--responsive-self-only',action='store_true')
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -31,6 +32,7 @@ def main():
     assert scene.metadata['official_demo'] in load_scope(ROOT)['target_demos']
     assert not scene.metadata['solver_configuration']['integrate_with_external_rigid_solver']
     scene.metadata.update(self_contact_max_rows=args.max_rows,self_contact_broad_phase='kdtree')
+    if args.responsive_self_only:scene.metadata['self_contact_responsive_pairs_only']=True
     scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
     def forbidden(*unused,**kwargs):raise AssertionError('Full VBD forbidden during source-window survey')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
@@ -57,6 +59,7 @@ def main():
     result={'status':'PURE_VBD_QUALIFIED_SOURCE_CONTACT_PHASE_SURVEY','device':'cpu','demo':scene.metadata['official_demo'],
         'cases':rows,'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),
         'self_motion_budget_m':scene.metadata['self_contact_motion_budget'],'max_rows':args.max_rows,
+        'responsive_self_pairs_only':args.responsive_self_only,
         'full_vbd_prediction_calls':0,'new_optimizer_updates':0,'new_training_admissions':0,
         'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'scope':'Complete geometry-only queries on recorded source states; no learned predictions, backward, resource admission or training coverage. Initial non-contact frames are not treated as contact-learning evidence.'}

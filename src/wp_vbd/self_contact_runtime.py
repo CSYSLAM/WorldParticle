@@ -16,10 +16,14 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
         super().__init__(model, scene, wp, newton,
                          motion_budget=scene.metadata['self_contact_motion_budget'],
                          full_surface=scene.metadata['self_shape_full_surface'])
+        responsive_only=scene.metadata.get('self_contact_responsive_pairs_only',False)
+        if type(responsive_only) is not bool:
+            raise ValueError('Explicit Boolean self-contact pair eligibility required')
         self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
                                            device=scene.device, motion_budget=self.motion_budget,
                                            max_rows=scene.metadata.get('self_contact_max_rows',200000),
-                                           broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'))
+                                           broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'),
+                                           responsive_particles=scene.movable[:scene.metadata['particle_count']] if responsive_only else None)
         self.self_snapshot = None
 
     def snapshot(self, state):

@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--allow-internal-stall',action='store_true',help='Keep a rejected internal proposal unchanged; the last fixed-budget iteration must still pass')
     parser.add_argument('--surface-joints', action='store_true', help='Experimental analytic face/edge contacts and finite joints in the same shared response')
     parser.add_argument('--particle-self-contact', action='store_true', help='Experimental reciprocal particle VF/EE plus elastic/surface/joint assembly')
+    parser.add_argument('--responsive-self-only',action='store_true',help='Self pairs must contain a responsive primitive vertex; prescribed meshes remain colliders, but their mutual separation is not asserted')
     parser.add_argument('--retain-self-iterate',action='store_true',help='Experimental fixed-budget retention of already accepted regular self-contact iterates')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true',help='Experimental omission of zero solve-metric blocks; full physical candidates/forces/path tests remain')
     parser.add_argument('--self-motion-budget', type=float, default=.04, help='Self-contact particle motion envelope in metres')
@@ -40,6 +41,7 @@ def main():
     if args.neural_graphs and not args.device.startswith('cuda'):parser.error('--neural-graphs requires CUDA')
     if args.surface_joints and args.particle_self_contact:parser.error('Select one complete experimental assembly')
     if args.retain_self_iterate and not args.particle_self_contact:parser.error('Self iterate retention requires the complete self-contact assembly')
+    if args.responsive_self_only and not args.particle_self_contact:parser.error('Responsive pair eligibility requires particle self-contact')
     if not __import__('math').isfinite(args.self_motion_budget) or args.self_motion_budget<=0:parser.error('Finite positive self motion budget required')
     if args.self_max_rows<=0:parser.error('Positive self-contact capacity required')
     if args.report.exists(): raise FileExistsError(args.report)
@@ -107,6 +109,7 @@ def main():
         from wp_vbd.self_contact_scene import authored_full_surface
         extra={'motion_budget':args.self_motion_budget,'full_surface':authored_full_surface(example),'broad_phase':args.self_broad_phase,'max_rows':args.self_max_rows}
     scene = export_model(model, configuration, args.demo, newton, example.sim_dt, args.device, **extra)
+    if args.responsive_self_only:scene.metadata['self_contact_responsive_pairs_only']=True
     self_camera=None
     if args.particle_self_contact and not args.headless:
         # The standalone viewer starts at ground level, while some official
@@ -221,6 +224,8 @@ def main():
         result['self_EE_reciprocal_topology_rule']=scene.metadata['self_contact_EE_topology_rule']
         result['self_shape_full_surface']=scene.metadata['self_shape_full_surface']
         result['self_contact_broad_phase']=scene.metadata['self_contact_broad_phase']
+        result['self_contact_responsive_pairs_only']=args.responsive_self_only
+        result['self_contact_pair_scope']='at_least_one_responsive_primitive_vertex' if args.responsive_self_only else 'all_authored_topology_pairs'
         result['source_bvh_rebuild_requests']=solver.source_bvh_rebuild_requests
         result['self_geometry_query_policy']='Fresh expanded geometry every physical step; authored frame BVH rebuild requests acknowledged without physical advancement'
         result['self_scene_camera']=self_camera
