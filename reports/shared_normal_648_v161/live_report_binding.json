@@ -1,0 +1,16 @@
+{
+  "status": "LIVE_TRAINING_REPORT_FILE_LINK_BOUND_TO_ATOMIC_PRODUCER",
+  "training_pid": 1693611,
+  "training_start_ticks": 5746647,
+  "worker_commit": "0e097325ff3dd8676b1a9d0343b98d14e8a65f49",
+  "source": "/home/oem/code/worldparticle/.local/training_normal_648_v162/reports/shared_normal_648_v161/training.json",
+  "destination": "/home/oem/code/worldparticle/reports/shared_normal_648_v161/training.json",
+  "observed_utc": "2026-11-02T18:28:06.621109+00:00",
+  "previous_stale_report_preserved_in": "reports/shared_normal_648_v161/training_launch_snapshot.json",
+  "previous_sha256": "4e8a7fe13816091df0ef6cf7209e95bf939ff7bbede387fecc3f45f684e67ad5",
+  "hardlink_was_invalidated_by_producer_atomic_replace": true,
+  "binding": "File symlink follows subsequent atomically replaced source paths; no directory symlink. Read one complete JSON snapshot for evidence.",
+  "terminal_action": "When producer has stopped, replace this live file link with the final regular report bytes before committing the terminal report.",
+  "new_optimizer_updates": 0,
+  "scope": "Progress visibility repair only; selected-prefix and weight proofs remain separate."
+}

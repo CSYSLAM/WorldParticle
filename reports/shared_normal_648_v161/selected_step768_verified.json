@@ -1,0 +1,33 @@
+{
+  "status": "FORTY_PURE_DEMO_SELECTED768_MODEL_AND_PREFIX_VERIFIED",
+  "selected_step": 768,
+  "trained_pure_demos": 40,
+  "target_pure_demos": 42,
+  "excluded_external_demos": 9,
+  "eligible_development_cases": 41,
+  "eligible_development_mobile_objects": 1645,
+  "all_existing_object_caps_passed": true,
+  "development_score": 0.9909579218856923,
+  "selected_prefix_optimizer_calls": 768,
+  "selected_prefix_positive_changed_weight_calls": 762,
+  "parent704_sample_prefix_bitexact": true,
+  "new_selected_optimizer_calls": 64,
+  "inference_checkpoint": "checkpoints/shared_normal_648_v161/shared_step_000768.pt",
+  "inference_checkpoint_sha256": "1800e41b2e2e8e133ffb2d71f4888d806f6a67c218dfab3f7df0df8984550e8b",
+  "frozen_raw_checkpoint": "checkpoints/shared_normal_648_v161/shared_raw_step_000768.pt",
+  "frozen_raw_checkpoint_sha256": "f095e499c5b447c1527beeab8506b5c9a63e48b0477c05012e8bdd98ee23b71e",
+  "all_model_tensors_match_frozen_raw_bitexact": true,
+  "model_configuration_bitexact": true,
+  "optimizer_and_rng_present_only_in_raw": true,
+  "learning_rate": 1e-07,
+  "producer_commit": "0e097325ff3dd8676b1a9d0343b98d14e8a65f49",
+  "evidence_sha256": {
+    "inference_checkpoint_step_000768.json": "9f2ec19ff801f7ab78523e810a384509f598a7af888553734618847ec127dbc9",
+    "training_coverage_step768.json": "a49c55325e964e406b5bdbe7f4a1277b85bafacd37276f819c24b300e993c169",
+    "pure_course_selected_step768.json": "b403f750b8e31fa0577962674b32fc0c98ae99aabdc9635bf4e572a405b65385",
+    "training_export_step_000768_snapshot.json": "e4bc1827d1ca585def5623e3b9f9bdd56a5f088a2e571d65e257acbe559bac66"
+  },
+  "default_viewer_changed": false,
+  "full_vbd_prediction_calls": 0,
+  "scope": "Actually trained selected prefix with unchanged development caps. Native full trajectories, held-out materials/topologies, visual quality, rollers/RJ45 and realtime remain incomplete. Ongoing epochs do not change these frozen artifacts."
+}
