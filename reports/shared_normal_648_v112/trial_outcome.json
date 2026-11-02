@@ -1,0 +1,104 @@
+{
+  "status": "TERMINAL_RESEARCH_WEIGHTS_AND_ACTUAL_SAMPLES_VERIFIED",
+  "producer_status": "TRAINING_COMPLETED",
+  "completed_optimizer_calls": 699,
+  "inherited_selected_calls": 525,
+  "new_optimizer_calls": 174,
+  "selected_step_in_this_trial": 0,
+  "last_checkpoint": "checkpoints/shared_normal_648_v112/last.pt",
+  "last_checkpoint_sha256": "2f92ca5d5fe2b8d3ae8aeb535aa299a89e4a894d93dc3d7e443f62fc5164d6d0",
+  "last_checkpoint_is_selected": false,
+  "actual_changed_weight_official_demo_count_in_last_weights": 34,
+  "active_official_samples": {
+    "basic.example_basic_conveyor": 13,
+    "basic.example_basic_conveyor_forces": 13,
+    "basic.example_basic_dzhanibekov": 26,
+    "basic.example_basic_joints": 13,
+    "basic.example_basic_mimic_joint": 13,
+    "basic.example_basic_shapes": 7,
+    "basic.example_basic_urdf": 7,
+    "cable.example_cable_bundle_hysteresis": 13,
+    "cable.example_cable_initial_rest_pose": 13,
+    "cable.example_cable_twist": 13,
+    "cable.example_cable_y_junction": 13,
+    "cloth.example_cloth_bending": 13,
+    "cloth.example_cloth_hanging": 7,
+    "contacts.example_balance_bird": 13,
+    "contacts.example_domino_spiral": 13,
+    "contacts.example_newton_cradle": 13,
+    "multiphysics.example_rigid_soft_contact": 5,
+    "multiphysics.example_softbody_dropping_to_cloth": 5,
+    "multiphysics.example_softbody_gift": 4,
+    "multiphysics.example_vbd_dat_rigid_soft": 3,
+    "softbody.example_softbody_hanging": 26,
+    "vbd.example_cable_bend_stiffness": 26,
+    "vbd.example_cable_bend_twist_analytic": 26,
+    "vbd.example_cable_dahl_hysteresis": 13,
+    "vbd.example_cable_michell_threshold": 13,
+    "vbd.example_cable_torsion_material_mapping": 26,
+    "vbd.example_cable_twist_transfer": 26,
+    "vbd.example_cloth_stiff_material_hanging": 26,
+    "vbd.example_cloth_stiff_material_stretch": 26,
+    "vbd.example_vbd_gripper_soft_grid": 13,
+    "vbd.example_vbd_gripper_soft_triangle": 13,
+    "vbd.example_vbd_rigid_rigid_contact": 13,
+    "vbd.example_vbd_soft_rigid_contact": 9,
+    "vbd.example_vbd_soft_rigid_mix_contact": 9
+  },
+  "validations": [
+    {
+      "update": 583,
+      "eligible": false,
+      "score": 0.9904856867865135,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07571617793485222,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 641,
+      "eligible": false,
+      "score": 0.9904556648212175,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07606432945718482,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    },
+    {
+      "update": 699,
+      "eligible": false,
+      "score": 0.9905434969249386,
+      "failed_objects": [
+        {
+          "demo": "vbd.example_vbd_soft_rigid_contact",
+          "index": 960,
+          "object": 10,
+          "old32": 0.05451876748997984,
+          "new648": 0.07697414882324584,
+          "within_cap": false,
+          "unchanged_cap": 0.07451876748997985
+        }
+      ]
+    }
+  ],
+  "report_sha256": "feb1fdb844fd926ea29a4b2cd91f23310112aedddf48d9ecc1bb52b4ed9177a3",
+  "manifest_sha256": "490ad1fddaf6caf3a58af323ded5255a6b9961a6d8287a2a0bc033dde925bbc3",
+  "selected_parent_prefix_bitexact_in_sample_log": true,
+  "new_optimizer_updates_by_this_audit": 0,
+  "scope": "Real training coverage of the terminal research weights only. Failed development caps remain failures; this audit exports no inference checkpoint and promotes no selected model. Complete native quality and realtime remain unproven.",
+  "script_sha256": "0f668e717977196e80d7c0dfb04dfe282edc741aadbe5e4e7e33a6b68b52d39c"
+}

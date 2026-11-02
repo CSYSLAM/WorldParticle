@@ -21,13 +21,16 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--parent-stage',default='shared_normal_648_v84')
     parser.add_argument('--report',type=Path,default=ROOT/'reports/shared_normal_648_v88/data_manifest.json')
-    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal'),default='mixed')
+    parser.add_argument('--course',choices=('mixed','large_normal','coupled_normal','gift_normal','dat_normal','dat_twist_normal'),default='mixed')
     parser.add_argument('--selected-export',type=Path,help='Explicit selected-prefix export from a stopped parent course')
     parser.add_argument('--preflight-directory',type=Path,help='Read new-asset runtime proofs from this directory instead of the parent stage')
     parser.add_argument('--contact-metric-ray-step',action='store_true',help='Explicitly migrate the contact proposal policy; requires matching effective-runtime proofs and pretraining development checks')
     parser.add_argument('--elastic-prestress-metric',action='store_true',help='Explicitly migrate the elastic metric; requires matching effective-runtime proofs and unchanged inherited development caps')
     parser.add_argument('--compact-frozen-contact-metric',action='store_true')
+    parser.add_argument('--extension-learning-rate',type=float,help='Declare a uniform rate change while retaining selected Adam moments and RNG')
+    parser.add_argument('--learning-rate-reason',help='Required explanation for an explicit continuation rate change')
     args=parser.parse_args()
+    if (args.extension_learning_rate is None)!=(args.learning_rate_reason is None):parser.error('A learning-rate change and its reason must be supplied together')
     if args.report.exists():raise FileExistsError(args.report)
     parent=ROOT/'reports'/args.parent_stage
     export_path=args.selected_export if args.selected_export else parent/'inference_checkpoint.json'
@@ -66,19 +69,27 @@ def main():
         'coupled_normal':{'rigid_soft_train_default':('mixed','rigid_soft_full_backbone_cuda.json'),
                           'soft_cloth_train_default':('self','soft_cloth_full_backbone_cuda.json')},
         'gift_normal':{'softbody_gift_train_default':('self','gift_full_backbone_cuda.json')},
-        'dat_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json')}}
+        'dat_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json')},
+        'dat_twist_normal':{'dat_rigid_soft_train_default':('self','dat_full_backbone_cuda.json'),
+                            'cloth_twist_self_train_default':('self','twist_full_backbone_cuda.json')}}
     pairs=courses[args.course]
-    if args.course in ('coupled_normal','gift_normal','dat_normal'):
-        specifications=(('rigid_soft_train_default','rigid_soft_v72','MIXED_TEACHER_DATA_ADMITTED',
+    complete_courses=('coupled_normal','gift_normal','dat_normal','dat_twist_normal')
+    if args.course in complete_courses:
+        specifications_by_course={
+            'coupled_normal':(('rigid_soft_train_default','rigid_soft_v72/data_qualification.json','MIXED_TEACHER_DATA_ADMITTED',
                          [800,900],[1100]),
-                        ('soft_cloth_train_default','soft_cloth_v66','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [400,800],[1600])) if args.course=='coupled_normal' else (
-                        ('softbody_gift_train_default','softbody_gift_v93','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [1500,1800,2100],[3000]),) if args.course=='gift_normal' else (
-                        ('dat_rigid_soft_train_default','rigid_soft_self_v94','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
-                         [100,300,600],[1000]),)
+                        ('soft_cloth_train_default','soft_cloth_v66/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [400,800],[1600])),
+            'gift_normal':(('softbody_gift_train_default','softbody_gift_v93/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [1500,1800,2100],[3000]),),
+            'dat_normal':(('dat_rigid_soft_train_default','rigid_soft_self_v94/data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+                         [100,300,600],[1000]),)}
+        specifications_by_course['dat_twist_normal']=specifications_by_course['dat_normal']+(
+            ('cloth_twist_self_train_default','cloth_self_contact_v64/twist_data_qualification.json','SELF_CONTACT_TEACHER_DATA_QUALIFIED',
+             [2000,2627],[3273]),)
+        specifications=specifications_by_course[args.course]
         for label,stage,status,starts,validation in specifications:
-            qualification_path=ROOT/'reports'/stage/'data_qualification.json'
+            qualification_path=ROOT/'reports'/stage
             qualification=json.loads(qualification_path.read_text())
             assert qualification['status']==status and qualification['source_final_check']=='PASS'
             path=Path(qualification['path']);path=path if path.is_absolute() else ROOT/path
@@ -89,14 +100,18 @@ def main():
                          'qualified_train_starts':starts,'validation_starts':validation,
                          'data_qualification':str(qualification_path.relative_to(ROOT)),
                          'data_qualification_sha256':digest(qualification_path)})
-            if args.course=='dat_normal':full[-1]['self_contact_max_rows']=1000000
+            if args.course in ('dat_normal','dat_twist_normal'):full[-1]['self_contact_max_rows']=1000000
             manifest['source_manifests_sha256'][str(qualification_path.relative_to(ROOT))]=digest(qualification_path)
     for label,(loader,filename) in pairs.items():
         row=copy.deepcopy(next(r for r in full if r['dataset_id']==label))
-        proof_path=proof_directory/filename;proof=json.loads(proof_path.read_text())
+        if args.course=='dat_twist_normal':
+            proof_path=ROOT/({'dat_rigid_soft_train_default':'reports/shared_normal_648_v112/dat_full_backbone_cuda.json',
+                              'cloth_twist_self_train_default':'reports/cloth_twist_v117/full_backbone_cuda.json'}[label])
+        else:proof_path=proof_directory/filename
+        proof=json.loads(proof_path.read_text())
         assert proof['status'] in ('PASS','GENERAL_JOINT_FULL_BACKBONE_WINDOWS_DIAGNOSED') and proof['device']=='cuda:0'
         assert proof['checkpoint_sha256']==evidence['checkpoint_sha256']
-        if runtime_overrides or args.course in ('gift_normal','dat_normal'):
+        if runtime_overrides or args.course in ('gift_normal','dat_normal','dat_twist_normal'):
             assert proof['effective_model_config']==expected_config,'Preflight must use the exact effective runtime configuration'
             assert proof['model_configuration_overrides']==runtime_overrides
         assert proof['data_sha256']==row['sha256']==digest(ROOT/row['path'])
@@ -111,7 +126,7 @@ def main():
             assert all(r['two_hop_accepted'] and all(v>0 for v in r['backbone_gradient_norms'].values()) for r in proof['cases'])
         assert proof['new_optimizer_updates']==0 and proof['full_vbd_prediction_calls']==0
         assert proof['gpu_resource_budget']['observed_process_max_mib']<=12*1024
-        if args.course in ('coupled_normal','gift_normal','dat_normal'):
+        if args.course in complete_courses:
             cases=proof['results'] if loader=='mixed' else proof['cases']
             assert sorted(r['index'] for r in cases)==sorted(row['qualified_train_starts']+row['validation_starts'])
             assert proof['effective_trainable_parameters']==46882811 and proof['adam_moments_resident_during_forward_backward']
@@ -119,10 +134,12 @@ def main():
             else:
                 assert proof['broad_phase']=='kdtree'
                 assert all(all(r['self_relation_embedding_gradient_norms'][str(k)]>0 for k in (9,10)) for r in cases)
-                if args.course=='dat_normal':
+                if label=='dat_rigid_soft_train_default':
                     assert all(r['active_dynamic_particle_body_rows']>0 and all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
+                elif label=='cloth_twist_self_train_default':
+                    assert all(all(r['active_self_rows_by_kind'][str(k)]>0 for k in (9,10)) for r in cases)
                 else:assert all(r['active_soft_cloth_self_rows']>0 for r in cases)
-                if args.course in ('gift_normal','dat_normal'):
+                if args.course in ('gift_normal','dat_normal','dat_twist_normal'):
                     assert proof['host_self_trajectories'] and proof['reference_state_device']=='cpu'
                     if expected_config.get('contact_metric_ray_step'):
                         assert all(len(r['contact_metric_ray_scales'])==2 and all(len(step)==4 for step in r['contact_metric_ray_scales']) for r in cases)
@@ -160,6 +177,11 @@ def main():
                                      'snapshot_sha256':digest(export_report_path)},
                     scope=f'Continue the same selected648-wide model and Adam state with {len(pairs)} qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. Current pure-VBD target42 and full native quality/realtime remain required.')
     manifest['source_manifests_sha256'][str((parent/'data_manifest.json').relative_to(ROOT))]=digest(parent/'data_manifest.json')
+    if args.extension_learning_rate is not None:
+        from wp_vbd.training_schedule import learning_rate_migration
+        manifest['optimizer_learning_rate_migration']=learning_rate_migration(
+            producer['optimizer']['learning_rate'],args.extension_learning_rate,args.learning_rate_reason)
+    else:manifest.pop('optimizer_learning_rate_migration',None)
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(manifest,indent=2)+'\n')
     print(json.dumps({k:v for k,v in manifest.items() if k not in ('scenes','current_course_official_demos')},indent=2))

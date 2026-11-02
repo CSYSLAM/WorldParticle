@@ -65,6 +65,8 @@ def main():
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     from wp_vbd.training_scope import load_scope,validate_rows
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
+        parser.error('A declared rate migration requires the bound selected-prefix continuation')
     training_scope=validate_rows(rows,load_scope(ROOT))
     import torch
     import warp as wp
@@ -163,7 +165,8 @@ def main():
         assert [s['update'] for s in samples]==list(range(1,resumed_steps+1))
         assert all(sum(s['dataset']==label for s in samples)==count for label,count in counts.items())
         model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
-        assert all(g['lr']==args.learning_rate and g['eps']==1e-12 for g in optimizer.param_groups)
+        from wp_vbd.training_schedule import apply_learning_rate_migration
+        optimizer_migration=apply_learning_rate_migration(optimizer,args.learning_rate,manifest.get('optimizer_learning_rate_migration'))
         rng.setstate(recovered['rng_state']);course_offset=resumed_steps
         resume_evidence={'mode':'completed_selected_course_extension' if prior['status']=='TRAINING_COMPLETED' else 'failed_course_selected_prefix_extension',
                          'producer_status':prior['status'],'producer_failure':prior.get('failure'),'checkpoint':str(args.extend_from),
@@ -171,6 +174,7 @@ def main():
                          'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
                          'valid_updates_recovered':resumed_steps,'model_and_optimizer_loaded_strictly':True,
                          'allowed_config_changes':sorted(runtime_overrides),'unchanged_replay_datasets':len(prior_manifest['scenes']),
+                         'optimizer_learning_rate_migration':optimizer_migration,
                          'parent_completed_optimizer_calls':prior['completed_updates'],
                          'unselected_parent_calls_not_inherited':prior['completed_updates']-resumed_steps,
                          'new_dataset_ids':sorted(set(by_id)-set(recovered['sampled_updates'])),
@@ -332,17 +336,19 @@ def main():
                 'parent_selected_step':resumed_steps,'metrics':metrics,'all_mobile_objects_within_existing_caps':caps,
                 'development_comparison_policy':report['development_comparison_policy'],
                 'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
+                'optimizer':report['optimizer'],
                 'resource_budget':report['resource_budget'],'seconds':time.perf_counter()-begin,
                 'gpu_resource_budget':budget.report(),
                 'scope':'All scheduled development demos on the effective migrated runtime and unchanged selected NN weights. This check adds no training coverage, full native quality, held-out material/topology or realtime certification.'}
         write(path,result);print(json.dumps(result),flush=True)
         if not caps:raise SystemExit(1)
         return
-    if manifest.get('model_configuration_overrides'):
+    if manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration'):
         proof=json.loads((directory/'pretraining_development.json').read_text())
         assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
         assert proof['config']==config and proof['data_manifest_sha256']==sha(args.manifest)
         assert proof['module_sha256']==report['module_sha256'] and proof['script_sha256']==report['script_sha256']
+        if manifest.get('optimizer_learning_rate_migration'):assert proof['optimizer']==report['optimizer']
         assert resume_evidence and proof['parent_checkpoint_sha256']==resume_evidence['checkpoint_sha256']
         assert proof['new_optimizer_updates']==proof['new_training_admissions']==0
         report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')

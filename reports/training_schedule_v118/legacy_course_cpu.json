@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "legacy_course_manifest_structurally_identical": true,
+  "reference": "reports/shared_normal_648_v112/data_manifest.json",
+  "reference_sha256": "490ad1fddaf6caf3a58af323ded5255a6b9961a6d8287a2a0bc033dde925bbc3",
+  "new_optimizer_updates": 0
+}
