@@ -1,0 +1,36 @@
+{
+  "status": "RECORDED_BOUNDARY_AND_JOINT_PATH_DIAGNOSED",
+  "demo": "cloth.example_cloth_rollers",
+  "index": 700,
+  "responsive_self_pairs_only": true,
+  "motion_budget_m": 0.04,
+  "maximum_command_travel_this_step_m": 0.10701579180043552,
+  "maximum_native_endpoint_travel_this_step_m": 0.12617720532373142,
+  "maximum_prescribed_pin_travel_entire_trace_m": 0.10705012435727637,
+  "imposed_only_path_feasible": false,
+  "native_joint_endpoint_path_feasible": false,
+  "cases": [
+    {
+      "kind": 9,
+      "candidates": 119586,
+      "imposed_only_feature_certificate_failures": 0,
+      "native_joint_endpoint_feature_certificate_failures": 0,
+      "commanded_closest_feature_distance_minimum_m": 0.22909899465938763,
+      "commanded_endpoint_nonpositive_separation_certificates": 0
+    },
+    {
+      "kind": 10,
+      "candidates": 483352,
+      "imposed_only_feature_certificate_failures": 0,
+      "native_joint_endpoint_feature_certificate_failures": 0,
+      "commanded_closest_feature_distance_minimum_m": 0.22034999045193732,
+      "commanded_endpoint_nonpositive_separation_certificates": 0
+    }
+  ],
+  "data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "65b253105fb258831622bce492ac266507ab82161aa8c0811a48a2bd6222506c",
+  "scope": "Recorded path diagnostics only. Feature certificates are sufficient tests; their failure is not a claim of actual intersection. Numerical closest distances are reported separately. No motion-budget change is admitted to a training course."
+}

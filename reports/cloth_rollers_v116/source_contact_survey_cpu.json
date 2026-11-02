@@ -1,0 +1,81 @@
+{
+  "status": "PURE_VBD_QUALIFIED_SOURCE_CONTACT_PHASE_SURVEY",
+  "device": "cpu",
+  "demo": "cloth.example_cloth_rollers",
+  "cases": [
+    {
+      "index": 0,
+      "seconds": 38.874169113998505,
+      "full_self_candidate_rows": 514880,
+      "active_self_rows_by_kind": {
+        "9": 6954,
+        "10": 31574
+      },
+      "particle_shape_candidate_rows": 1335,
+      "active_particle_shape_rows": 1260,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 700,
+      "seconds": 35.514273295997555,
+      "full_self_candidate_rows": 665679,
+      "active_self_rows_by_kind": {
+        "9": 11651,
+        "10": 43293
+      },
+      "particle_shape_candidate_rows": 1363,
+      "active_particle_shape_rows": 1305,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 1400,
+      "seconds": 32.95049261399981,
+      "full_self_candidate_rows": 703508,
+      "active_self_rows_by_kind": {
+        "9": 14314,
+        "10": 53284
+      },
+      "particle_shape_candidate_rows": 1276,
+      "active_particle_shape_rows": 1260,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 2200,
+      "seconds": 30.354064635001123,
+      "full_self_candidate_rows": 664989,
+      "active_self_rows_by_kind": {
+        "9": 12498,
+        "10": 49385
+      },
+      "particle_shape_candidate_rows": 1352,
+      "active_particle_shape_rows": 1266,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    },
+    {
+      "index": 3000,
+      "seconds": 29.306271458000992,
+      "full_self_candidate_rows": 627238,
+      "active_self_rows_by_kind": {
+        "9": 12362,
+        "10": 49251
+      },
+      "particle_shape_candidate_rows": 1449,
+      "active_particle_shape_rows": 1405,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    }
+  ],
+  "data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "self_motion_budget_m": 0.2,
+  "max_rows": 1000000,
+  "responsive_self_pairs_only": true,
+  "full_vbd_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "8bc8283bc8c04e535a0e47fe98573527abb71694f56f73abfaaac490bc1f0a76",
+  "scope": "Complete geometry-only queries on recorded source states; no learned predictions, backward, resource admission or training coverage. Initial non-contact frames are not treated as contact-learning evidence."
+}

@@ -1,0 +1,46 @@
+{
+  "status": "SOURCE_GEOMETRY_QUERY_FAILURE_RETAINED",
+  "demo": "cloth.example_cloth_rollers",
+  "source_commit": "7148f4b",
+  "diagnosis": "Response eligibility passes at0, but the old0.04m motion envelope cannot represent the authored boundary command at700",
+  "completed_cases": [
+    {
+      "index": 0,
+      "seconds": 38.49962411200249,
+      "full_self_candidate_rows": 458146,
+      "active_self_rows_by_kind": {
+        "9": 6954,
+        "10": 31574
+      },
+      "particle_shape_candidate_rows": 1275,
+      "active_particle_shape_rows": 1260,
+      "active_dynamic_particle_body_rows": 0,
+      "source_state_self_path_feasible": true
+    }
+  ],
+  "log": ".local/logs/rollers_v115_responsive_survey_cpu.log",
+  "log_sha256": "4312bf5dd9ddef69038e6945fd15bd79c911d5b14edce3ea30d05bfd2d0ea901",
+  "failure_tail": [
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/scripts/survey_pure_self_contact_windows.py\", line 69, in <module>",
+    "    if __name__=='__main__':main()",
+    "                            ^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/scripts/survey_pure_self_contact_windows.py\", line 43, in main",
+    "    state=apply_pin_input(scene,select(states,slice(index,index+1)),states,index);query(scene,state,wp)",
+    "                                                                                  ^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/src/wp_vbd/mixed_contact_data.py\", line 96, in query",
+    "    else: run()",
+    "          ^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/src/wp_vbd/mixed_contact_data.py\", line 92, in run",
+    "    scene.candidates = scene.geometry_oracle.query(state)",
+    "                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/src/wp_vbd/mixed_contact_runtime.py\", line 40, in query",
+    "    return self.snapshot(state)",
+    "           ^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/oem/code/worldparticle/.local/validation_responsive_self_v115/src/wp_vbd/self_contact_runtime.py\", line 41, in snapshot",
+    "    raise ValueError('Imposed particle input violates self-contact path or detection envelope')",
+    "ValueError: Imposed particle input violates self-contact path or detection envelope"
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0
+}

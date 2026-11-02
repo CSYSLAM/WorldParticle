@@ -1,0 +1,27 @@
+{
+  "status": "COMPLETE_RECORDED_SELF_PARTICLE_MOTION_CAPACITY_AUDITED",
+  "demo": "cloth.example_cloth_rollers",
+  "physical_steps": 3600,
+  "reference_length_m": 120.0,
+  "physical_dt": 0.0016666666666666666,
+  "maximum_native_particle_endpoint_travel_m": 0.7650013672479832,
+  "maximum_native_particle_endpoint_travel_location": {
+    "physical_step": 4,
+    "particle": 4783
+  },
+  "maximum_prescribed_command_travel_m": 0.10705012435727637,
+  "maximum_native_speed_times_dt_m": 0.7650013425674084,
+  "maximum_responsive_additive_velocity_slack_needed_m": 0.7649877647801071,
+  "maximum_responsive_additive_velocity_slack_location": {
+    "physical_step": 0,
+    "particle": 4784
+  },
+  "recorded_query_motion_budget_m": 0.04,
+  "necessary_recorded_endpoint_envelope_m": 0.7650013672479832,
+  "data_sha256": "154c030d9d3177e39facf5d13ac1175bdf2c717810aacf7d26826c26ac934cb0",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "script_sha256": "8e3e7de710c3356dfa10154de9eb1cb51d6a0b0266caaac65fae9c6145c43879",
+  "scope": "Necessary capacity for these recorded native endpoints and boundary commands, not a sufficient path certificate or a model prediction/resource admission. This audit changes no source state, label or query setting."
+}

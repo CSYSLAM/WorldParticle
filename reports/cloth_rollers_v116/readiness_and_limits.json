@@ -1,0 +1,19 @@
+{
+  "status": "SOURCE_PHASE_GEOMETRY_PASS_BUT_FULL_MOTION_CAPACITY_NOT_ADMITTED",
+  "survey_sha256": "f08828689256690b4ffab199ffc8e153791edc5697f4b2267ac4552fd3e12c14",
+  "capacity_audit_sha256": "83a145ac26965b3ad1994ad7010b1498483b15e18adf1fb054aa88e5622f2692",
+  "source_pose_indices": [
+    0,
+    700,
+    1400,
+    2200,
+    3000
+  ],
+  "motion_budget_used_for_source_pose_queries_m": 0.2,
+  "necessary_whole_trace_endpoint_envelope_m": 0.7650013672479832,
+  "maximum_responsive_additive_velocity_slack_needed_m": 0.7649877647801071,
+  "next_required_work": "Design and verify a complete scalable motion envelope using current inertial/material response, without discarding responsive interactions or shrinking authored motion. Then verify two-hop shared gradients and12GiB GPU resources before training admission.",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Five source poses pass complete responsive feature certificates. This does not prove that the0.2m motion envelope can reproduce the full recorded native trajectory; the early0.765m step is retained explicitly as a required case."
+}
