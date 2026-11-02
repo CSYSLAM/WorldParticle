@@ -34,7 +34,7 @@ def main():
     evidence=json.loads(export_path.read_text())
     producer=json.loads((parent/'training.json').read_text())
     from wp_vbd.development_baseline import extend_policies,selected_parent_record
-    selected_parent_record(producer)
+    parent_selected=selected_parent_record(producer)
     expected_config=copy.deepcopy(producer['config'])
     if args.contact_metric_ray_step:expected_config['contact_metric_ray_step']=True
     if args.elastic_prestress_metric:expected_config['elastic_prestress_metric']=True
@@ -42,7 +42,16 @@ def main():
     runtime_overrides={k:v for k,v in expected_config.items() if v!=producer['config'].get(k)}
     proof_directory=ROOT/args.preflight_directory if args.preflight_directory else parent
     assert producer['selected_step']==evidence['selected_updates']<=producer['completed_updates']
-    assert digest(parent/'training.json')==evidence['source_training_report_sha256']
+    # An export made while later updates ran pins its immutable report
+    # snapshot. Bind that snapshot to the stopped producer's same selected
+    # prefix rather than comparing its hash to the later terminal report.
+    export_report_path=ROOT/evidence['source_training_report'] if evidence.get('source_training_report') else parent/'training.json'
+    assert digest(export_report_path)==evidence['source_training_report_sha256']
+    export_report=json.loads(export_report_path.read_text())
+    assert export_report['source_git_commit']==producer['source_git_commit'] and export_report['config']==producer['config']
+    selected_updates=evidence['selected_updates']
+    assert [r for r in export_report['optimization_samples'] if r['update']<=selected_updates]==[r for r in producer['optimization_samples'] if r['update']<=selected_updates]
+    assert [v for v in export_report['validation_history'] if v['update']==selected_updates and v['eligible']]==[parent_selected]
     trial=ROOT/evidence['source_trial_checkpoint']
     assert digest(trial)==evidence['source_trial_checkpoint_sha256']
     manifest=copy.deepcopy(json.loads((parent/'data_manifest.json').read_text()))
@@ -145,6 +154,10 @@ def main():
                                      'report':str((parent/'training.json').relative_to(ROOT)),'report_sha256':digest(parent/'training.json'),
                                      'inference_checkpoint_sha256':evidence['checkpoint_sha256'],'selected_updates':evidence['selected_updates']},
                     new_dataset_preflight_sha256=proofs,
+                    selected_export={'evidence':str(export_path.relative_to(ROOT)) if export_path.is_absolute() else str(export_path),
+                                     'evidence_sha256':digest(export_path),
+                                     'snapshot':str(export_report_path.relative_to(ROOT)),
+                                     'snapshot_sha256':digest(export_report_path)},
                     scope=f'Continue the same selected648-wide model and Adam state with {len(pairs)} qualified {args.course} assets plus unchanged parent replay. Only the selected parent prefix is inherited; later unselected optimizer calls remain separate. No new coverage until changed-weight samples and expanded development selection pass. Current pure-VBD target42 and full native quality/realtime remain required.')
     manifest['source_manifests_sha256'][str((parent/'data_manifest.json').relative_to(ROOT))]=digest(parent/'data_manifest.json')
     args.report.parent.mkdir(parents=True,exist_ok=True)
