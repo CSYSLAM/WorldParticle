@@ -7,6 +7,17 @@ from .vector_response import VectorInverseResponse,dimensionless_relations
 from .vector_transport import InvariantVectorTransport
 
 
+def _snapshot_scene(scene):
+    # Scene exports replace topology rather than editing its index tensors.
+    # Keep this call's physical components, but give neural caches a new owner.
+    # MixedScene.__getattr__ makes copy.copy unsafe before values is installed.
+    frozen=type(scene).__new__(type(scene))
+    vars(frozen).update(vars(scene))
+    frozen._hierarchy_plans={};frozen._hierarchy_material_masks={}
+    frozen._component_batch_layout=None
+    return frozen
+
+
 def relation_features(scene,state,relation):
     value,rate=relation[...,:9],relation[...,18:27]
     layout=scene.layout;batch=len(value)
@@ -55,17 +66,27 @@ class HierarchicalVectorResponse(VectorInverseResponse):
         return raw+addition
 
     def encode(self,scene,state,physical,baseline,relation,dt):
+        prepacked=False
+        if (getattr(self,'prepack_before_encode',True) and
+            getattr(self,'compact_relations',False) and
+            (not self.hierarchy_enabled or getattr(self.hierarchy,'compact_relations',False))):
+            from .neural_relations import active_layout
+            layout,selected=active_layout(scene.layout,relation[...,27])
+            if len(selected)<relation.shape[1]:
+                # Both encoders already discard exactly these inactive rows.
+                # Do it before normalization and checkpoint input storage, so
+                # a dense physical candidate matrix is not retained per round.
+                # Never replace the caller's physical topology or components.
+                scene=_snapshot_scene(scene)
+                scene.layout=layout
+                relation=relation[:,selected]
+                prepacked=True
         if getattr(self,'encoder_checkpointing',False) and self.training and torch.is_grad_enabled():
             from torch.utils.checkpoint import checkpoint
             from .data import State
             # Physical steps replace contact topology and accepted history.
             # Backward must recompute against this invocation's snapshot.
-            # MixedScene.__getattr__ delegates to values; copy.copy probes an
-            # uninitialized instance before that dictionary exists.
-            frozen=type(scene).__new__(type(scene))
-            vars(frozen).update(vars(scene))
-            frozen._hierarchy_plans={};frozen._hierarchy_material_masks={}
-            frozen._component_batch_layout=None
+            frozen=scene if prepacked else _snapshot_scene(scene)
             history=None if state.history is None else dict(state.history)
             def evaluate(x,q,v,omega,force,inverse,relations):
                 current=State(x,q,v,omega,history)
