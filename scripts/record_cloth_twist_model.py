@@ -22,8 +22,12 @@ def main():
     parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=360)
     parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
+    parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
+    parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
+    parser.add_argument('--self-motion-budget',type=float,default=.005)
     parser.add_argument('--duty-cycle',type=float,default=.25);args=parser.parse_args()
     if args.frames<1 or not 0<args.duty_cycle<=1:parser.error('Positive frames and duty in(0,1] required')
+    if args.simulation_substeps is not None and args.simulation_substeps<1:parser.error('Positive simulation substeps required')
     if args.output.exists():raise FileExistsError(args.output)
     args.output.mkdir(parents=True)
     if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
@@ -48,17 +52,27 @@ def main():
     config={**stored['config']['model'],'particle_self_contact_v58':True}
     network=MixedSolver(config).to(args.device).eval();network.load_state_dict(stored['model'])
     if args.neural_graphs:enable_attention_replay(network)
+    from wp_vbd.neural_precision import NeuralPrecision
+    precision=NeuralPrecision(network.protected_response,args.neural_precision,args.device)
     viewer=newton.viewer.ViewerNull(num_frames=args.frames)
     example,configurations,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
     assert len(configurations)==1
+    original_dt=example.sim_dt
+    if args.simulation_substeps is not None:
+        example.sim_substeps=args.simulation_substeps;example.sim_dt=example.frame_dt/example.sim_substeps
     calls={'construct':0,'step':0};constructor=newton.solvers.SolverVBD.__init__
     @functools.wraps(constructor)
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No full VBD during model recording')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No full VBD step during recording')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,args.device,
-        motion_budget=.005,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
+        motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
     solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
+    original_step=solver.step
+    @functools.wraps(original_step)
+    def physical_step(*a,**kw):
+        precision.verify_physical_boundary();value=original_step(*a,**kw);precision.verify_physical_boundary();return value
+    solver.step=physical_step
     example.solver=solver;neural={'calls':0,'seconds':0.};query={'calls':0,'seconds':0.};neural_begin=[]
     def sync():
         if args.device.startswith('cuda'):torch.cuda.synchronize()
@@ -83,16 +97,18 @@ def main():
     result={'status':'RECORDING_INDEPENDENT_MODEL_STATES','demo':'cloth.example_cloth_twist','requested_frames':args.frames,
         'frames':0,'physical_seconds':0.,'physical_dt':example.sim_dt,'physical_substeps_per_frame':example.sim_substeps,
         'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'checkpoint_step':stored['step'],
+        'original_physical_dt':original_dt,'explicit_numerical_preview':original_dt!=example.sim_dt,
+        'self_motion_budget_m':args.self_motion_budget,
         'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,
         'source_git_commit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'script_sha256':digest(Path(__file__)),'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
-        'scope':'Actual independent shared-model dynamics; original asset, controls, h and four-round physical budget. No rendering during simulation. Later recorded-state video is offline visualization, not realtime inference.'}
+        'scope':'Actual independent shared-model dynamics; original asset, controls and four-round physical budget. Original/actual h and any explicit numerical preview are recorded separately. No rendering during simulation. Later recorded-state video is offline visualization, not realtime inference or a default-h quality certificate.'}
     def persist():
         result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=solver.steps*example.sim_dt,
             wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
             collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
-            gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network))
+            gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network),neural_precision=precision.report())
         temporary=args.output/'recording.tmp';temporary.write_text(json.dumps(result,indent=2)+'\n');temporary.replace(args.output/'recording.json')
     persist()
     try:
@@ -104,7 +120,7 @@ def main():
                 remaining=(time.perf_counter()-start)*(1/args.duty_cycle-1)
                 while remaining>0:delay=min(.25,remaining);time.sleep(delay);remaining-=delay
     except (RuntimeError,ValueError,AssertionError) as error:failure=repr(error)
-    finally:viewer.close()
+    finally:viewer.close();precision.close()
     unchanged=all(torch.equal(v,network.state_dict()[k].detach().cpu()) for k,v in stored['model'].items())
     assert unchanged and calls=={'construct':0,'step':0}
     result.update(status='MODEL_RECORDING_COMPLETE' if frames==args.frames and failure is None else 'MODEL_RECORDING_INCOMPLETE',
