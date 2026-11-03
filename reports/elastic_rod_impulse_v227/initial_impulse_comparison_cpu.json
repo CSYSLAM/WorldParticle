@@ -1,0 +1,123 @@
+{
+  "status": "ACTUAL_INITIAL_CONTACT_MOTION_ENVELOPE_COMPARISON_MEASURED",
+  "physical_steps": 20,
+  "dt": 0.0016666666666666668,
+  "maximum_native_particle_pose_change_due_to_envelope_m": 9.91523265838623e-05,
+  "families": {
+    "softbody": {
+      "teacher": {
+        "initial_mass_centre_m": [
+          0.04499999899417162,
+          0.04499999899417162,
+          0.10999999940395355
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          0.257577421143651,
+          0.14363648369908333,
+          2.082025073468685
+        ],
+        "step20_mass_centre_m": [
+          0.07197268027812243,
+          0.047411669977009296,
+          0.20249351859092712
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.0
+      },
+      "motion1cm": {
+        "initial_mass_centre_m": [
+          0.04499999899417162,
+          0.04499999899417162,
+          0.10999999940395355
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          0.10309643112123013,
+          0.07230760529637337,
+          1.7875777557492254
+        ],
+        "step20_mass_centre_m": [
+          0.06243666366208345,
+          0.03854336799122393,
+          0.19454091787338257
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.009944599889386648
+      },
+      "motion2cm": {
+        "initial_mass_centre_m": [
+          0.04499999899417162,
+          0.04499999899417162,
+          0.10999999940395355
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          0.10309643112123013,
+          0.07230760529637337,
+          1.7875777557492254
+        ],
+        "step20_mass_centre_m": [
+          0.06243496504612267,
+          0.038528412813320756,
+          0.19455217756330967
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.009943561505847548
+      }
+    },
+    "cloth_mobile": {
+      "teacher": {
+        "initial_mass_centre_m": [
+          0.15000000223517418,
+          0.10000000149011612,
+          0.05999999865889549
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          -0.010281801223754883,
+          0.07578128388559535,
+          -2.3613926023244844
+        ],
+        "step20_mass_centre_m": [
+          0.1401789846519629,
+          0.09745198023059251,
+          0.016281478262195986
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.0
+      },
+      "motion1cm": {
+        "initial_mass_centre_m": [
+          0.15000000223517418,
+          0.10000000149011612,
+          0.05999999865889549
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          0.04960298538208008,
+          0.002203933763664234,
+          -2.048613876104356
+        ],
+        "step20_mass_centre_m": [
+          0.14090492576360703,
+          0.09699588138513111,
+          0.016394515211383503
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.0029243997567461794
+      },
+      "motion2cm": {
+        "initial_mass_centre_m": [
+          0.15000000223517418,
+          0.10000000149011612,
+          0.05999999865889549
+        ],
+        "first_step_mass_centre_velocity_m_s": [
+          0.04960298538208008,
+          0.002203933763664234,
+          -2.048613876104356
+        ],
+        "step20_mass_centre_m": [
+          0.1408898321290811,
+          0.096974831802072,
+          0.01640248065814376
+        ],
+        "first20_rms_position_error_to_teacher_m": 0.0029113491374481142
+      }
+    }
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Same native asset/physical parameters/checkpoint; only original1cm versus explicit2cm geometry envelope changes. Teacher is offline comparison only. Does not identify a unique source of impulse or repair complete quality."
+}
