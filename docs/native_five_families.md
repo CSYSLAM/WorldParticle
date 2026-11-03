@@ -23,14 +23,15 @@ ROD刚体、1个自由盒子、1个世界转动关节球体和地面。3条原�
 
 实际四步原生推理验证摩擦0.35→0、弹性倍率1→2和质量倍率1→2均改变预测，
 同一初态、同一832次检查点，VBD与优化调用均为0。
-这只是参数响应证据，尚无该新混合资产的教师轨迹、训练资格或质量通过结论。
+这只是参数响应证据；后续教师与训练加载进展见下文，仍无新混合资产的实际
+训练覆盖、质量或实时通过结论。
 旧120体纯杆、非零COM/固定尾杆算子和旧自接触重启/拒绝检查通过。
 
 窗口入口：
 
 ```bash
 cd /home/oem/code/worldparticle
-.venv/bin/python -B scripts/run_elastic_rod_live.py --device cpu
+.venv/bin/python -B scripts/run_elastic_rod_live.py --device cpu --software-rendering --motion-budget .02
 ```
 
 默认读取`configs/native_five_families.json`，可通过`--parameters`指定同格式
@@ -38,7 +39,27 @@ cd /home/oem/code/worldparticle
 几何仍是上面的固定研究资产，三个倍率不是任意资产接口。运行报告与逐步
 原生位姿自动存入`reports/native_five_families/`；Pause/Step沿用原生viewer。
 
-GPU入口使用`--device cuda:0`，默认12GiB预算、25%占空比；若已有本项目GPU
-计算或队列持锁则拒绝启动。当前GPU训练仍在进行，本轮仅执行CPU/headless
-验证，未打开GL窗口或验证GPU画面。更长轨迹、混合训练、资产泛化、效果及
-实时性仍须继续验证，不能计入新增官方训练覆盖。
+GPU入口使用`--device cuda:0`并去掉`--software-rendering`，默认12GiB预算、
+25%占空比；若已有本项目GPU计算或队列持锁则拒绝启动。v226已实际打开
+llvmpipe原生GL窗口，推进4个独立NN子步并保存画面；CUDA设备对该进程隐藏，
+图形与物理均在CPU，未增加GPU任务。证据为
+`reports/elastic_rod_teacher_v226/native_window_current_cpu.{json,npz,png}`。
+CPU显示/推理很慢，这不是GPU画面或实时性能验收。
+
+v225已在固定54c4559源码以原生默认10次VBD迭代采完300帧/3000子步/5s
+离线教师，无NN加载或预测调用，CPU含采集约37.67s。v226核对200个源模型
+数值字段、全轨迹状态与数值dual连续性、因果Dahl/绕转/固定点历史，以及每步
+材质和完整VF/EE路径。首步最大位移0.0121396m超出旧0.01m检测包络，原拒绝
+报告保留；显式0.02m查询/运动包络覆盖全轨迹，不改变材料、摩擦或误差上限。
+最终数据为`.local/elastic_rod_teacher_v226/default300_final_authored.npz`，SHA256
+`d41bf21291128421731b36c4c43ec25afc9e7bd93654b25cd2fc6620b6f57d2a`。
+
+实际数据在0/600/2800三个窗口完成两步共享648推理与全46,882,811参数有限
+反向。扰乱未来教师位姿、速度和历史后预测/新历史逐比特一致，完整host窗口
+转移也一致，反向不重复查询几何。9个实际文件拒绝检查涵盖短段、缺失/额外
+历史、未来输入、错误时域、非有限值、材料改动、历史不同步及外部求解器。
+普通训练入口已接入专用`elastic_rod` loader和显式模型开关。命名自定义纯VBD
+数据独立计数，不会增加42个官方demo覆盖数，也不能通过匿名行绕过范围。
+
+这些都是CPU数据/接口证据，没有新优化更新。GPU完整反向、Adam常驻预算、
+全部旧课程比较上限、新混合课程准备/训练、完整效果与实时性仍须继续验证。

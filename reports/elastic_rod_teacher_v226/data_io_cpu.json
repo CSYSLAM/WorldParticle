@@ -1,0 +1,52 @@
+{
+  "status": "ACTUAL_MIXED_REFERENCE_NINE_REFUSALS_CPU_PASS",
+  "checks": [
+    {
+      "case": "actual_short_reference_is_not_normal_course",
+      "failure": "Short mixed reference probes cannot enter a normal training course"
+    },
+    {
+      "case": "missing_rod_history",
+      "failure": "Missing explicit mixed temporal fields"
+    },
+    {
+      "case": "future_teacher_input_channel",
+      "failure": "Unknown or missing exogenous mixed input channels"
+    },
+    {
+      "case": "unknown_history_channel",
+      "failure": "Unknown or missing mixed accepted history channels"
+    },
+    {
+      "case": "wrong_force_horizon",
+      "failure": "Invalid mixed temporal field: input_force"
+    },
+    {
+      "case": "nonfinite_pose",
+      "failure": "Invalid mixed temporal field: x"
+    },
+    {
+      "case": "wrong_physical_friction",
+      "failure": "Mixed source asset changed: shape_material_mu, max difference=0.09999999403953552"
+    },
+    {
+      "case": "inconsistent_accepted_pose_history",
+      "failure": "Mixed material history is not the accepted current pose: x"
+    },
+    {
+      "case": "external_solver_ownership",
+      "failure": "The rod history path requires compliant ALM and owned rigid integration"
+    }
+  ],
+  "original_dataset_unchanged_sha256": "1b18ae773b080a16be17871a2d1e25ab8a88f8a92b506266958c31be231b5ded",
+  "full_solver_and_geometry_calls": {
+    "construct": 0,
+    "step": 0,
+    "shape_query": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "module_sha256": "2120b86869d581f98602a516c1126c780287a5dde61be2978b680daef56dbcc2",
+  "script_sha256": "54fcc27f28e3554808f035e4dd4f51795a6b4bcebe96218d7cb98864a2fb83bb",
+  "scope": "Real qualified reference plus explicit malformed-file canaries; no prediction, GPU or training admission."
+}

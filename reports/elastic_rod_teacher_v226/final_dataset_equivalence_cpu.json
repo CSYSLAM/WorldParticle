@@ -1,0 +1,7 @@
+{
+  "status": "FINAL_DATASET_ALL_NAMED_ARRAYS_AND_METADATA_EQUAL_VERIFIED_THREE_WINDOW_DATASET",
+  "field_count": 305,
+  "previous_dataset_sha256": "1b18ae773b080a16be17871a2d1e25ab8a88f8a92b506266958c31be231b5ded",
+  "final_dataset_sha256": "d41bf21291128421731b36c4c43ec25afc9e7bd93654b25cd2fc6620b6f57d2a",
+  "scope": "Exact named-array/metadata equivalence. Qualification minimum now includes the initial pose as well as every output; byte ZIP ordering can differ. No optimizer or new admission."
+}

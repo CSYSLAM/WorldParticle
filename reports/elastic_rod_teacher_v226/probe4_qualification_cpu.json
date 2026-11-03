@@ -1,0 +1,8 @@
+{
+  "status": "NATIVE_MIXED_REFERENCE_REFUSED",
+  "failure": "'control__muscle_activations'",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/prepare_elastic_rod_tape.py\", line 173, in main\n    try:result=qualify(args);code=0\n               ^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/scripts/prepare_elastic_rod_tape.py\", line 84, in qualify\n    if not np.array_equal(data['control__'+name],value):raise ValueError('Unrepresented controller change: '+name)\n                          ~~~~^^^^^^^^^^^^^^^^^^\nKeyError: 'control__muscle_activations'\n",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "bcac3a22419d19b9fd977f2aa01193936b33c12ad8857037c905a7fd33e2131c"
+}

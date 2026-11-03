@@ -1,0 +1,8 @@
+{
+  "status": "NATIVE_MIXED_REFERENCE_REFUSED",
+  "failure": "Teacher call 0 exceeds shared motion envelope: 0.01213961108439836",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/scripts/prepare_elastic_rod_tape.py\", line 175, in main\n    try:result=qualify(args);code=0\n               ^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/scripts/prepare_elastic_rod_tape.py\", line 103, in qualify\n    raise ValueError(f'Teacher call {count} exceeds shared motion envelope: {float(travel.max())}')\nValueError: Teacher call 0 exceeds shared motion envelope: 0.01213961108439836\n",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "ad92f589c03406de46d355cb99bb99f1c7d18fa5197023549238c5cb960d169c"
+}

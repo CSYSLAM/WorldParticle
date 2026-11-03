@@ -1,0 +1,12 @@
+{
+  "status": "BOUND_OFFLINE_NATIVE_TEACHER_COMPLETED_3000_REFERENCE_STEPS",
+  "producer_pid": 2696085,
+  "source_worker_commit": "54c45597f294dd82537a38c43f64b012a7710571",
+  "source_report_sha256": "deb7b0ef8727df91ebd39479793673f57304e861ddb56d3e07f4ec2755bcba87",
+  "source_trace_manifest_sha256": "deb7b0ef8727df91ebd39479793673f57304e861ddb56d3e07f4ec2755bcba87",
+  "recorded_reference_steps": 3000,
+  "neural_prediction_calls": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Exact frozen teacher source identity and completed raw trace only. Native labels do not establish trained-model quality."
+}

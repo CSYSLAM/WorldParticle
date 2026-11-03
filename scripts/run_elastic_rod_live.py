@@ -23,9 +23,12 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt')
     parser.add_argument('--device',default='cpu')
     parser.add_argument('--headless',action='store_true')
+    parser.add_argument('--software-rendering',action='store_true',help='Use CPU OpenGL when the GPU is occupied')
+    parser.add_argument('--screenshot',type=Path)
     parser.add_argument('--frames',type=int,default=300)
     parser.add_argument('--substeps',type=int,default=10)
     parser.add_argument('--dt',type=float,default=1/600)
+    parser.add_argument('--motion-budget',type=float,default=.01)
     parser.add_argument('--friction',type=float)
     parser.add_argument('--elastic-scale',type=float)
     parser.add_argument('--mass-scale',type=float)
@@ -37,6 +40,7 @@ def main():
         parser.error('Positive frame/substep counts and finite positive dt required')
     if not math.isfinite(args.duty_cycle) or not 0<args.duty_cycle<=1:
         parser.error('Duty cycle must lie in (0,1]')
+    if not math.isfinite(args.motion_budget) or args.motion_budget<=0:parser.error('Finite positive motion budget required')
     parameters=json.loads(args.parameters.read_text())
     if not isinstance(parameters,dict) or set(parameters)-{'friction','elastic_scale','mass_scale'}:
         parser.error('The five-family asset accepts friction, elastic_scale and mass_scale')
@@ -50,6 +54,14 @@ def main():
         stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ')
         args.report=ROOT/'reports/native_five_families'/f'live_{stamp}.json'
     if args.report.exists():raise FileExistsError(args.report)
+    if args.screenshot is not None and (args.headless or args.screenshot.exists()):
+        parser.error('Screenshot needs a window and a fresh output path')
+    if args.software_rendering:
+        if args.device!='cpu':parser.error('Software rendering requires --device cpu')
+        os.environ['CUDA_VISIBLE_DEVICES']=''
+        os.environ['LIBGL_ALWAYS_SOFTWARE']='1'
+        os.environ['MESA_LOADER_DRIVER_OVERRIDE']='llvmpipe'
+        os.environ['__GLX_VENDOR_LIBRARY_NAME']='mesa'
     ownership=None
     if args.device.startswith('cuda'):
         lock=ROOT/'.local/owned_gpu_compute.lock';lock.parent.mkdir(parents=True,exist_ok=True)
@@ -91,14 +103,22 @@ def main():
     network.load_state_dict(stored['model'])
     asset,description=build_asset(newton,wp,device=args.device,**parameters)
     scene=export_model(asset,configuration,'research.native_five_families',newton,args.dt,args.device,
-                       motion_budget=.01,full_surface=True)
+                       motion_budget=args.motion_budget,full_surface=True)
     native=asset.state();output=asset.state();control=asset.control()
     solver=ElasticRodExampleSolver(network,scene,args.dt,wp,newton,asset,native)
-    viewer=newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1440,height=900,vsync=False)
+    options={'enable_cuda_interop':newton.viewer.ViewerGL.CudaInterop.NONE} if args.software_rendering else {}
+    viewer=newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600,height=900,vsync=False,**options)
     viewer.set_model(asset)
+    renderer_name=None
     if not args.headless:
+        from pyglet import gl
+        renderer_name=gl.gl_info.get_renderer()
+        if args.software_rendering and not any(name in renderer_name.lower() for name in ('llvmpipe','softpipe','swrast')):
+            viewer.close();raise RuntimeError('Requested software OpenGL renderer is not active: '+renderer_name)
         viewer.renderer.set_title('WorldParticle | mixed physics inference')
-        viewer.set_camera(pos=wp.vec3(.45,-.55,.4),pitch=-25.,yaw=145.)
+        viewer.set_camera(pos=wp.vec3(.55,-.7,.5))
+        viewer.camera.look_at((.1,.07,.05))
+        viewer.camera.pan(-.12,0.)
     trajectory=[]
     def record():
         trajectory.append((native.particle_q.numpy().copy(),native.body_q.numpy().copy()))
@@ -118,6 +138,10 @@ def main():
                 frames+=1
                 if frames%10==0:print(f'frames={frames} steps={solver.steps} t={solver.steps*args.dt:.3f}',flush=True)
             viewer.begin_frame(solver.steps*args.dt);viewer.log_state(native);viewer.end_frame()
+        if args.screenshot is not None:
+            from PIL import Image
+            args.screenshot.parent.mkdir(parents=True,exist_ok=True)
+            Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     except (ValueError,RuntimeError,AssertionError) as error:failure=str(error)
     finally:viewer.close()
     budget.observe(force=True)
@@ -126,9 +150,12 @@ def main():
         'frames':frames,'requested_frames':args.frames,'physical_substeps':solver.steps,
         'physical_seconds':solver.steps*args.dt,'seconds':time.perf_counter()-begin,'failure':failure,
         'device':args.device,'headless':args.headless,'asset':description,'scene_contract':scene.metadata['contract'],
+        'opengl_renderer':renderer_name,'software_rendering':args.software_rendering,
+        'screenshot':str(args.screenshot) if args.screenshot else None,
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),
         'checkpoint_model_configuration':stored['config']['model'],'composition_enabled':True,
         'physical_dt':args.dt,'substeps_per_frame':args.substeps,'duty_cycle':args.duty_cycle,
+        'motion_budget_m':args.motion_budget,
         'collision_queries':solver.oracle.queries,'history_keys':sorted(solver.history),
         'last_loaded_rows':{k:v for k,v in (solver.last_diagnostic or {}).items() if k.startswith('active_') or k.endswith('nonzero_wrench')},
         'gpu_resource_budget':budget.report(),'full_vbd_calls':calls,'teacher_trajectory_reads':0,

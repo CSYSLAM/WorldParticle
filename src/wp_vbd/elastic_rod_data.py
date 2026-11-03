@@ -1,0 +1,133 @@
+"""Causal native mixed-asset data with accepted shared material history."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+import numpy as np
+import torch
+
+from . import elastic_rod_system as physics,math3d as so3
+from .data import State
+from .elastic_rod_demo import build_asset
+from .elastic_rod_scene import CONTRACT,export_model
+from .elastic_rod_runtime import ElasticRodCollisionOracle
+from .reference_tape import arrays
+
+SCHEMA='accepted_elastic_rod_inputs_and_history_v226'
+TIME_INPUTS=('input_pin_x','input_joint_target','input_joint_target_rate','input_joint_effort',
+             'input_force','input_torque')
+
+
+def convert(scene,particle_q,particle_qd,body_q,body_qd):
+    n=scene.metadata['particle_count'];b=scene.metadata['body_count']
+    x=scene.rest_x.new_zeros(1,scene.n,3);q=scene.rest_q.new_zeros(1,scene.n,4);q[...,3]=1.
+    v=torch.zeros_like(x);omega=torch.zeros_like(x)
+    x[0,:n]=torch.as_tensor(particle_q,device=scene.device,dtype=torch.float64)
+    v[0,:n]=torch.as_tensor(particle_qd,device=scene.device,dtype=torch.float64)
+    pose=torch.as_tensor(body_q,device=scene.device,dtype=torch.float64)
+    velocity=torch.as_tensor(body_qd,device=scene.device,dtype=torch.float64)
+    if pose.shape!=(b,7) or not bool((pose[:,3:].norm(dim=-1)>1e-12).all()):
+        raise ValueError('Finite nondegenerate native body pose layout required')
+    q[0,n:n+b]=so3.normalize(pose[:,3:])
+    x[0,n:n+b]=pose[:,:3]+so3.rotate(q[0,n:n+b],scene.body_com[n:n+b])
+    v[0,n:n+b]=velocity[:,:3];omega[0,n:n+b]=velocity[:,3:]
+    return State(x,q,v,omega)
+
+
+def verify_source(model,source):
+    """Exact CPU source fields after bounded explicit native-input restoration."""
+    current=arrays(model)
+    expected={k.removeprefix('source__'):v for k,v in source.items() if k.startswith('source__')}
+    expected.pop('joint_target_q_start',None)  # Public alias is not in vars(model).
+    if set(current)!=set(expected):
+        raise ValueError('Native source descriptor fields changed: '+str(set(current)^set(expected)))
+    for name,value in current.items():
+        if not np.array_equal(value,expected[name]):raise ValueError('Native mixed source field changed: '+name)
+    return len(current)
+
+
+def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_probe=False):
+    with np.load(path,allow_pickle=False) as archive:
+        metadata=json.loads(str(archive['metadata']))
+        values={key:archive[key].copy() for key in archive.files if key!='metadata'}
+    if metadata.get('contract')!=CONTRACT or metadata.get('training_schema')!=SCHEMA or not metadata.get('reference_format_qualified'):
+        raise ValueError('Qualified explicit elastic/rod reference required')
+    if not metadata.get('eligible_normal_course') and not allow_short_probe:
+        raise ValueError('Short mixed reference probes cannot enter a normal training course')
+    names=('x','q','v','omega',*('history__'+name for name in sorted(physics.HISTORY_KEYS)),*TIME_INPUTS)
+    if set(names)-set(values):raise ValueError('Missing explicit mixed temporal fields')
+    if {k for k in values if k.startswith('history__')}!={'history__'+k for k in physics.HISTORY_KEYS}:
+        raise ValueError('Unknown or missing mixed accepted history channels')
+    if {k for k in values if k.startswith('input_')}!=set(TIME_INPUTS):
+        raise ValueError('Unknown or missing exogenous mixed input channels')
+    newton_root=Path('/home/oem/code/engine/newton')
+    if subprocess.check_output(['git','rev-parse','HEAD'],cwd=newton_root,text=True).strip()!=metadata['newton_sha']:
+        raise ValueError('Pinned Newton revision changed')
+    factory=Path(__file__).with_name('elastic_rod_demo.py')
+    if hashlib.sha256(factory.read_bytes()).hexdigest()!=metadata['factory_sha256']:
+        raise ValueError('Qualified native mixed asset factory changed')
+    trace=Path(metadata['source_trace_path'])/'manifest.json'
+    if hashlib.sha256(trace.read_bytes()).hexdigest()!=metadata['source_trace_manifest_sha256']:
+        raise ValueError('Source teacher trace changed')
+    model,_=build_asset(newton,wp,device=device,**metadata['physical_parameters'])
+    from .surface_joint_data import restore_joint_source
+    roundoff=restore_joint_source(model,values)
+    # Derived native input arrays have already been restored and all other
+    # numeric source fields must still match. No geometry is rescaled here.
+    verify_source(model,values)
+    scene=export_model(model,metadata['solver_configuration'],metadata['official_demo'],newton,
+        metadata['dt'],device,motion_budget=metadata['self_contact_motion_budget'],
+        full_surface=metadata['self_shape_full_surface'],max_rows=metadata['self_contact_max_rows'])
+    for prefix,fields in [('scene__',scene.values),('joint__',vars(scene.joint_spec)),('rod__',vars(scene.rod))]:
+        for name,current in fields.items():
+            recorded=torch.as_tensor(values[prefix+name],device=device,dtype=current.dtype)
+            if not torch.equal(current,recorded):
+                if prefix!='scene__' or name!='tet_volume':
+                    raise ValueError('Qualified mixed descriptor changed: '+prefix+name)
+                from .derived_geometry import certify_tet_volume_roundoff
+                roundoff['tet_volume']=certify_tet_volume_roundoff(current,recorded,scene.tet_Dm)
+                scene.values['tet_volume']=recorded
+                scene.objective_scene.tet_volume=recorded;scene.elastic_scene.tet_volume=recorded
+    scene.metadata=metadata
+    scene.current_device_static_roundoff=roundoff
+    states={name:torch.as_tensor(values[name],device=state_device or device) for name in names}
+    t,n,j=metadata['teacher_substeps'],scene.n,len(scene.joint_spec.owners)
+    expected={'x':(t+1,n,3),'q':(t+1,n,4),'v':(t+1,n,3),'omega':(t+1,n,3),
+        'input_pin_x':(t,len(scene.fixed_particle_ids),3),'input_force':(t,n,3),'input_torque':(t,n,3)}
+    expected.update({k:(t,j,6) for k in TIME_INPUTS if k.startswith('input_joint_')})
+    initial=physics.initial_history(scene,convert(scene,model.particle_q.numpy(),model.particle_qd.numpy(),
+                                                  model.body_q.numpy(),model.body_qd.numpy()))
+    expected.update({'history__'+k:(t+1,*v.shape[1:]) for k,v in initial.items()})
+    for name,value in states.items():
+        if tuple(value.shape)!=expected[name] or not bool(torch.isfinite(value).all()):
+            raise ValueError('Invalid mixed temporal field: '+name)
+        boolean=name in ('history__pin_initialized','history__rod_initialized')
+        if value.dtype!=(torch.bool if boolean else torch.float64):raise ValueError('Invalid mixed temporal dtype: '+name)
+    initialized=states['history__rod_initialized']
+    if bool(initialized[0]) or not bool(initialized[1:].all()) or not bool(states['history__pin_initialized'].all()):
+        raise ValueError('Invalid accepted mixed history initialization')
+    for name in ('x','q'):
+        if not torch.equal(states['history__rod_previous_'+name],states[name]):
+            raise ValueError('Mixed material history is not the accepted current pose: '+name)
+    pin_ids=scene.fixed_particle_ids.to(states['x'].device)
+    if not torch.equal(states['history__pin_x_prev'],states['x'][:,pin_ids]):
+        raise ValueError('Fixed-pin history changed during the constant-input episode')
+    scene.geometry_oracle=ElasticRodCollisionOracle(model,scene,wp,newton)
+    return scene,states
+
+
+def step(network,scene,current,states,index,wp,*,before_model=None):
+    """One own geometry query and prediction; labels and future history unread."""
+    physics.validate_history(scene,current)
+    device=scene.device
+    commands=[states[key][index:index+1].to(device) for key in TIME_INPUTS]
+    pins,target,rate,effort,force,torque=commands
+    scene.joint_controls=(target,rate,effort)
+    commanded=State(current.x.index_copy(1,scene.fixed_particle_ids,pins),current.q,
+                     current.v,current.omega,current.history)
+    candidates=scene.geometry_oracle.query(commanded)
+    scene.candidates=candidates;scene.candidate_kind=candidates.relation_kind
+    if before_model is not None:before_model()
+    predicted,diagnostic=network(scene,commanded,scene.metadata['dt'],force=force,torque=torque)
+    return (predicted if bool(diagnostic['accepted'].all()) else current),diagnostic

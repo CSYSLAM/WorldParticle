@@ -64,6 +64,7 @@ def main():
     parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--contact-structural-support',action='store_true')
     parser.add_argument('--caller-pose-history',action='store_true')
+    parser.add_argument('--elastic-rod-self-contact',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -113,6 +114,7 @@ def main():
     from wp_vbd.general_joint_data import load_reference as load_joint,set_controls,apply_prescribed_input
     from wp_vbd.surface_joint_data import load_reference as load_surface
     from wp_vbd.self_contact_data import load_reference as load_self
+    from wp_vbd.elastic_rod_data import load_reference as load_elastic_rod,step as elastic_rod_step
     from wp_vbd.mixed_contact_data import load_reference as load_mixed,apply_pin_input,query as query_mixed
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
@@ -133,6 +135,7 @@ def main():
     if args.elastic_prestress_metric:config['elastic_prestress_metric']=True
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
+    if args.elastic_rod_self_contact:config['elastic_rod_self_contact']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.contact_structural_support:config['contact_structural_support']=True
@@ -290,6 +293,7 @@ def main():
         assert sha(path)==expected,path
         loader=row['loader']
         scene,states=(load_sample(path,args.device) if loader=='legacy' else
+                      load_elastic_rod(path,wp,newton,args.device,state_device='cpu' if args.host_self_trajectories else args.device) if loader=='elastic_rod' else
                       load_mixed(path,wp,newton,args.device,state_device='cpu') if loader=='mixed' and args.host_mixed_trajectories else
                       load_self(path,wp,newton,args.device,state_device='cpu',compact_reference_constants=args.compact_host_reference_constants) if loader=='self' and args.host_self_trajectories else
                       load_rod(path,wp,newton,args.device,state_device='cpu') if loader=='rod' and args.host_rod_trajectories else
@@ -299,8 +303,9 @@ def main():
         if type(response_pairs) is not bool:raise ValueError('Explicit Boolean self-contact pair eligibility required')
         motion_budget=row.get('self_contact_motion_budget')
         if motion_budget is not None and (isinstance(motion_budget,bool) or not isinstance(motion_budget,(int,float)) or not math.isfinite(motion_budget) or motion_budget<=0):raise ValueError('Finite positive complete motion envelope required')
-        if loader=='self' and (self_query!='chunked' or row.get('self_contact_max_rows') is not None or response_pairs or motion_budget is not None):
+        if loader in ('self','elastic_rod') and (self_query!='chunked' or row.get('self_contact_max_rows') is not None or response_pairs or motion_budget is not None):
             from wp_vbd.self_contact_runtime import SelfContactCollisionOracle
+            from wp_vbd.elastic_rod_runtime import ElasticRodCollisionOracle
             scene.metadata['self_contact_broad_phase']=self_query
             if response_pairs:scene.metadata['self_contact_responsive_pairs_only']=True
             if motion_budget is not None:scene.metadata['self_contact_motion_budget']=float(motion_budget)
@@ -308,11 +313,15 @@ def main():
                 capacity=row['self_contact_max_rows']
                 if type(capacity) is not int or capacity<=0:raise ValueError('Positive complete self-contact capacity required')
                 scene.metadata['self_contact_max_rows']=capacity
-            scene.geometry_oracle=SelfContactCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+            oracle_type=ElasticRodCollisionOracle if loader=='elastic_rod' else SelfContactCollisionOracle
+            scene.geometry_oracle=oracle_type(scene.geometry_oracle.source_model,scene,wp,newton)
         trim_host()
         return scene,states
     def advance(network,row,scene,states,current,index):
         loader=row['loader']
+        if loader=='elastic_rod':
+            result=elastic_rod_step(network,scene,current,states,index,wp,before_model=trim_host)
+            trim_host();return result
         if loader=='rod':
             from wp_vbd.rod_caller_window import enabled as caller_enabled,step as caller_step
             if caller_enabled(scene):
@@ -352,7 +361,7 @@ def main():
                 if key in seen:continue
                 seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
-                if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
+                if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader'] in ('self','elastic_rod') and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
                 policy=baseline_policies[key];use_matched=bool(policy)
                 comparison=comparison_models[tuple(sorted(policy.items()))]
@@ -425,7 +434,7 @@ def main():
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
             physical_index=index
-            if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader']=='self' and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
+            if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader'] in ('self','elastic_rod') and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
                 states=transfer_window(states,index,2,args.device);physical_index=0
             model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             diagnostic=[];scale=(1/120/scene.metadata['dt'])**4

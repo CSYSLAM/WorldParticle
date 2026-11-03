@@ -1,0 +1,22 @@
+{
+  "pid": 2696085,
+  "start_ticks": 7896473,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/validation_elastic_teacher_v225/scripts/collect_elastic_rod_substeps.py",
+    "--device",
+    "cpu",
+    "--frames",
+    "300",
+    "--parameters",
+    "/home/oem/code/worldparticle/configs/native_five_families.json",
+    "--output",
+    "/home/oem/code/worldparticle/.local/elastic_rod_teacher_v225/default300",
+    "--report",
+    "/home/oem/code/worldparticle/reports/elastic_rod_teacher_v225/default300_cpu.json"
+  ],
+  "worker_commit": "54c45597f294dd82537a38c43f64b012a7710571",
+  "plan_sha256": "31a986ea19cb75a728354637a28a37a0de3e9227533cb8957fc8cafd8b060dd1"
+}
