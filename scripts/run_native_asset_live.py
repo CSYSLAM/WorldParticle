@@ -26,6 +26,8 @@ def main():
     parser.add_argument('--frames',type=int,default=300);parser.add_argument('--substeps',type=int)
     parser.add_argument('--physics-only',action='store_true');parser.add_argument('--screenshot',type=Path)
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32',help='Optional neural inference precision; physical operators keep their original dtype')
+    parser.add_argument('--protect-complete-response',action='store_true',help='Experimental bounded neural gains on complete physical coarse spaces')
+    parser.add_argument('--max-query-motion',type=float,help='Experimental C222 complete query envelopes up to this explicit maximum, in metres')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.);parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--report',type=Path);args=parser.parse_args()
     if args.frames<1 or args.substeps is not None and args.substeps<1:parser.error('Positive frame/substep budgets required')
@@ -68,6 +70,10 @@ def main():
     model,configuration,provenance=build(spec,newton,wp,device=args.device)
     stored=torch.load(args.checkpoint,weights_only=True,map_location=args.device)
     effective=model_configuration(stored['config']['model'],model,provenance['motion_budget'],newton)
+    if args.protect_complete_response:
+        if not effective.get('shared_constitutive_coarse'):parser.error('Complete-response policy requires the shared constitutive coarse head')
+        if effective.get('relaxation')!=.8:parser.error('Complete-response bound currently requires relaxation0.8')
+        effective['protected_complete_response']=True
     network=MixedSolver(effective).to(args.device).eval();network.load_state_dict(stored['model'])
     from wp_vbd.neural_precision import NeuralPrecision
     precision=NeuralPrecision(network.protected_response,args.neural_precision,args.device)
@@ -77,6 +83,9 @@ def main():
         if args.physics_only:raise AssertionError('Neural response executed in a physical control')
     hook=network.protected_response.register_forward_hook(observe)
     scene,solver=prepare(network,model,configuration,provenance,wp,newton,args.device,learned=not args.physics_only)
+    if args.max_query_motion is not None:
+        from wp_vbd.query_budget import QueryBudgetBank
+        solver.query_budget_policy=QueryBudgetBank(solver,args.max_query_motion,observe_memory=lambda:budget.observe(force=True))
     from wp_vbd.reference_tape import arrays
     static=arrays(model);descriptor=args.report.with_suffix('.asset.npz');descriptor.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(descriptor,metadata=json.dumps({'schema':'native_shared_asset_static_v250',
@@ -135,7 +144,9 @@ def main():
     failure_gates={}
     if failure is not None:
         keys=('accepted','finite','min_alpha','contact_motion_domain_valid','contact_motion_ray_scales',
-            'geometric_step_domain_valid','geometric_step_caps','contact_activation_ray_scales')
+            'geometric_step_domain_valid','geometric_step_caps','contact_activation_ray_scales',
+            'predictor_motion_valid','predictor_physics_domain_valid','predictor_maximum_surface_travel',
+            'final_physics_domain_valid')
         failure_gates={key:portable(solver.last_diagnostic[key]) for key in keys if key in (solver.last_diagnostic or {})}
     result={'status':'NATIVE_ASSET_INFERENCE_EXECUTED' if complete else 'NATIVE_ASSET_INFERENCE_INCOMPLETE',
         'asset':provenance,'scene_contract':scene.metadata['contract'],'frames':frames,'requested_frames':args.frames,
@@ -144,6 +155,7 @@ def main():
         'software_rendering':args.software_rendering,'failure':failure,'learned_corrections_enabled':not args.physics_only,
         'neural_precision':precision.report(),
         'failure_acceptance_diagnostic':failure_gates,
+        'geometry_query_budget_policy':solver.query_budget_policy.report() if hasattr(solver,'query_budget_policy') else {'enabled':False},
         'neural_response_calls':neural_calls['count'],'active_neural_parameters':sum(p.numel() for p in network.protected_response.parameters()),
         'all_model_tensor_values_unchanged':all_weights_unchanged,
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'checkpoint_selected_step':stored.get('step'),

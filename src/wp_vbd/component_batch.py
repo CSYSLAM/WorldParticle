@@ -198,6 +198,7 @@ def vector_response(module, scene, state, residual, whitening, baseline, relatio
     valid &= (info == 0).all(-1) & (ib == 0).all(-1) & (ia == 0).all(-1) & (iz == 0).all(-1)
     valid &= torch.isfinite(root).flatten(1).all(-1) & torch.isfinite(delta).flatten(1).all(-1)
     if return_coarse_gain:
-        gain = module.coarse_response(scene, h, relation) if module.mode == 'learned' else h.new_ones(*h.shape[:2])
+        from .complete_response import coarse_gain
+        gain = coarse_gain(module,scene,h,relation,coarse) if module.mode == 'learned' else h.new_ones(*h.shape[:2])
         return result, valid, gain.double()
     return result, valid

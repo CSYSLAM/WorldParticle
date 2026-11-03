@@ -180,7 +180,7 @@ class MixedSolver(nn.Module):
         if config.get('shared_constitutive_coarse'):
             if not config.get('shared_hierarchy'):raise ValueError('Shared constitutive coarse response requires the typed hierarchy')
             from .constitutive_coarse import ConstitutiveCoarseGain
-            self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32),scope=config.get('constitutive_coarse_scope','all'))
+            self.protected_response.coarse_response=ConstitutiveCoarseGain(config.get('protected_width',32),scope=config.get('constitutive_coarse_scope','all'),protect_complete_response=config.get('protected_complete_response',False))
             self.architecture_id='shared_constitutive_v21'
         if self.protected_response is not None:
             self.protected_response.compact_relations=bool(config.get('compact_neural_relations',False))

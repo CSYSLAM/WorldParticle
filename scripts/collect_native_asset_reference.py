@@ -35,6 +35,12 @@ def main():
     if commit!='25298aea1691e060c86f95e8d2b773c898c006d3' or subprocess.run(['git','diff','--quiet'],cwd=source).returncode:
         raise ValueError('Pinned clean tracked Newton source required')
     model,configuration,provenance=build(read(args.asset,args.set),newton,wp,device='cpu');configuration['iterations']=args.iterations
+    from wp_vbd.elastic_rod_configuration import record_configuration
+    requested_configuration=record_configuration(configuration)
+    # The pinned native solver's self-contact branch assumes a particle
+    # detector exists. A zero-particle model has no such interaction.
+    inactive_particle_self_contact_disabled=not model.particle_count and configuration['particle_enable_self_contact']
+    if inactive_particle_self_contact_disabled:configuration={**configuration,'particle_enable_self_contact':False}
     static=arrays(model);args.report.parent.mkdir(parents=True,exist_ok=True);descriptor=args.report.with_suffix('.asset.npz')
     np.savez_compressed(descriptor,metadata=json.dumps({'schema':'native_shared_asset_static_v250',
         'scene_contract':'offline_native_VBD_reference','provenance':provenance}),**{'source__'+k:v for k,v in static.items()})
@@ -60,7 +66,7 @@ def main():
             solver.step(incoming,outgoing,control,contacts,provenance['dt']);steps+=1;incoming,outgoing=outgoing,incoming
             record()
             if not all(np.isfinite(value).all() for value in trajectory[-1]):raise RuntimeError('Nonfinite offline reference')
-    except (RuntimeError,ValueError,AssertionError) as error:failure=str(error)
+    except (RuntimeError,ValueError,AssertionError,AttributeError) as error:failure=type(error).__name__+': '+str(error)
     np.savez_compressed(args.report.with_suffix('.npz'),particle_q=np.stack([v[0] for v in trajectory]),
         body_q=np.stack([v[1] for v in trajectory]),physical_substep=np.arange(len(trajectory)))
     result={'status':'OFFLINE_NATIVE_ASSET_REFERENCE_GENERATED' if failure is None else 'OFFLINE_NATIVE_ASSET_REFERENCE_INCOMPLETE',
@@ -68,6 +74,9 @@ def main():
         'scene_contract':'offline_native_VBD_reference','physical_substeps':steps,'physical_dt':provenance['dt'],
         'physical_seconds':steps*provenance['dt'],'seconds':time.perf_counter()-began,'iterations':args.iterations,
         'failure':failure,'source_constructor_changed_numeric_fields':changed,
+        'requested_native_solver_configuration':requested_configuration,
+        'effective_native_solver_configuration':record_configuration(configuration),
+        'inactive_particle_self_contact_disabled':bool(inactive_particle_self_contact_disabled),
         'collision_capacities':{'rigid':rigid_capacity,'soft':soft_capacity},'maximum_observed_contacts':maximum_counts,
         'static_asset_descriptor':str(descriptor),'static_asset_descriptor_sha256':digest(descriptor),
         'offline_vbd_reference_calls':{'construct':1,'step':steps},'full_vbd_prediction_calls':{'construct':0,'step':0},

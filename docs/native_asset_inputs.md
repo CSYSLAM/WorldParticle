@@ -40,6 +40,14 @@ GPU默认12GiB进程预算、10GiB Torch分配预算和25%计算窗口占空比�
 物理步数；Pause/Step/鼠标施力沿用原生viewer。参数在构造时应用，修改后重新
 启动会重建模型和历史。`--physics-only`运行相同预算的物理消融。
 
+当前还有两个默认关闭的研究开关：`--protect-complete-response`保护完整物理
+粗空间的有限轮响应，减少额外耗散；`--max-query-motion 0.08`允许C222混合
+资产在每个物理步开始前选择最大80mm的完整检测包络，每步只查询一次。
+后者拒绝训练及外部求解器重启。二者尚未完成全部官方场景及GPU准入，
+实际范围与失败记录见[研究设计](architecture_v32_complete_response_query_envelopes.md)。
+独立材料响应资产为`assets/live/native_small_pendulum.json`和
+`assets/live/native_friction_slide.json`；它们的检查结果不增加正式训练覆盖。
+
 ## 格式与物理含义
 
 顶层使用`schema: native_shared_asset_v1`、`objects`、可选`joints`，其余字段见

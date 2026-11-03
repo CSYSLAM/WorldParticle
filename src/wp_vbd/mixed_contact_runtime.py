@@ -146,6 +146,9 @@ class MixedContactExampleSolver(SolverBase):
                 self.history,self.steps=self._coupling_transaction.abort()
                 for name,value in saved.items():native_tensor(self.wp,getattr(state_out,name)).copy_(value)
             raise
+        finally:
+            policy=getattr(self,'query_budget_policy',None)
+            if policy is not None:policy.finish_attempt()
 
     def _step_impl(self, state_in, state_out, control, contacts, dt, *, observables=None):
         if observables is not None: raise ValueError('Mixed contact wrench export needs an explicit native readout contract')
@@ -167,9 +170,18 @@ class MixedContactExampleSolver(SolverBase):
             wrench = self.wp.to_torch(state_in.body_f).double(); force[0, n:n+b] = wrench[:, :3]; torque[0, n:n+b] = wrench[:, 3:]
         if not bool(torch.isfinite(force).all() & torch.isfinite(torque).all()): raise ValueError('Nonfinite mixed external force')
         self.scene.values['gravity'] = gravity[0]
-        candidates = self.oracle.query(start)
+        policy=getattr(self,'query_budget_policy',None)
+        if policy is not None:
+            try:policy.prepare(start,force,torque,dt)
+            except Exception:self.last_diagnostic=None;raise
+        try:candidates = self.oracle.query(start)
+        except Exception:
+            if policy is not None:policy.queried(False)
+            raise
+        if policy is not None:policy.queried(True)
         self.scene.candidates = candidates; self.scene.candidate_kind = candidates.relation_kind; self.scene.geometry_oracle = self.oracle
         result, diagnostic = self.network(self.scene, start, dt, learned=self.learned, force=force, torque=torque)
+        if policy is not None:policy.check_frozen()
         self.last_diagnostic = diagnostic
         if not bool(diagnostic['accepted'].all()):
             summary=[]

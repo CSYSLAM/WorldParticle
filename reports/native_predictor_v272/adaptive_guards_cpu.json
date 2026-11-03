@@ -1,0 +1,56 @@
+{
+  "status": "ACTUAL_QUERY_BUDGET_CAP_FROZEN_ENVELOPE_AND_NO_COMMIT_GUARDS_CPU_VERIFIED",
+  "refusals": [
+    {
+      "case": "invalid_maximum_0.01",
+      "failure": "Finite maximum>=base and headroom>=1 required"
+    },
+    {
+      "case": "invalid_maximum_inf",
+      "failure": "Finite maximum>=base and headroom>=1 required"
+    },
+    {
+      "case": "invalid_maximum_nan",
+      "failure": "Finite maximum>=base and headroom>=1 required"
+    },
+    {
+      "case": "training_policy",
+      "failure": "Standalone inference without external restart or matched-contact caches required"
+    },
+    {
+      "case": "external_iteration_restart_coupling",
+      "failure": "Standalone inference without external restart or matched-contact caches required"
+    },
+    {
+      "case": "over_maximum_motion",
+      "failure": "Forecast surface travel 1.66681159m exceeds configured query maximum 0.08m"
+    },
+    {
+      "case": "mutated_envelope_during_K",
+      "failure": "Query envelope changed inside a physical step"
+    }
+  ],
+  "causal_state_checks": [
+    {
+      "case": "over_maximum_motion",
+      "native_input_output_history_clock_and_weights_unchanged": true,
+      "actual_query_attempts": 0
+    },
+    {
+      "case": "mutated_envelope_during_K",
+      "native_input_output_history_clock_and_weights_unchanged": true,
+      "actual_query_attempts": 1
+    }
+  ],
+  "causal_snapshot_sha256": "d2976dfca9fecb1f8c7f6edbf2f2323281d8e7e3362221ae974419e992bc9c3d",
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_GPU_jobs": 0,
+  "script_sha256": "41d9efa1b01121666a4925ae150141289e33ddd8e3cf108b1cc657a1e68c27aa",
+  "implementation_sha256": "63883200831ddcf7c227b2c93cd696fbc1919fa8473f80e53a3876c5dc2aecdb",
+  "scope": "Actual failed-frame state, invalid configuration guards and explicit velocity/envelope corruption canaries. Query/state/history commits are checked directly. Canaries are negative tests, not CUDA, all-geometry or long-trajectory certificates."
+}

@@ -1,0 +1,35 @@
+Warp CUDA error 100: no CUDA-capable device is detected (in function init_cuda_driver, /builds/omniverse/warp/warp/native/cuda_util.cpp:333)
+Warp UserWarning: Kernel cache artifacts from a previous Warp version were found in '/home/oem/code/worldparticle/.local/p0/warp-cache'. These will be ignored. You can safely delete them.
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, CUDA driver not available (NVRTC compilation available)
+   Devices:
+     "cpu"      : "x86_64"
+   Kernel cache:
+     /home/oem/code/worldparticle/.local/p0/warp-cache/1.17.0
+Module validate_and_correct_inertia_kernel_1ff2ac62 6ad45b8 load on device 'cpu' took 1.05 ms  (cached)
+Module newton._src.geometry.bvh 4ca29f5 load on device 'cpu' took 0.16 ms  (cached)
+Module newton._src.solvers.vbd.rigid_vbd_kernels a63bb8a load on device 'cpu' took 0.40 ms  (cached)
+Module newton._src.solvers.solver 5e8bff5 load on device 'cpu' took 4.65 ms  (cached)
+Module newton._src.sim.collide b4a2d06 load on device 'cpu' took 0.24 ms  (cached)
+Module newton._src.geometry.broad_phase_nxn fb0ade4 load on device 'cpu' took 0.16 ms  (cached)
+Module narrow_phase_primitive_write_contact_False_False_False 1da0602 load on device 'cpu' took 0.23 ms  (cached)
+Module newton._src.geometry.narrow_phase b72af6e load on device 'cpu' took 0.17 ms  (cached)
+Module newton._src.geometry.contact_sort 28f11ac load on device 'cpu' took 0.14 ms  (cached)
+Traceback (most recent call last):
+  File "/home/oem/code/worldparticle/scripts/collect_native_asset_reference.py", line 81, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/home/oem/code/worldparticle/scripts/collect_native_asset_reference.py", line 60, in main
+    solver.step(incoming,outgoing,control,contacts,provenance['dt']);steps+=1;incoming,outgoing=outgoing,incoming
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py", line 2791, in step
+    if self._pre_initialization_detection(state_in, dt):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py", line 5233, in _pre_initialization_detection
+    self._refresh_collision_sets(state_in, dt, run_rigid_collision=rigid_due, run_soft_self_collision=soft_due)
+  File "/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py", line 3242, in _refresh_collision_sets
+    self._collision_detection_penetration_free(state, reset_reference=False)
+  File "/home/oem/code/engine/newton/newton/_src/solvers/vbd/solver_vbd.py", line 5300, in _collision_detection_penetration_free
+    self.trimesh_collision_detector.refit(current_state.particle_q)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'SolverVBD' object has no attribute 'trimesh_collision_detector'

@@ -117,8 +117,12 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         scene.component_batch=False;scene.fast_rigid_contact=False
     tx,tq=predictor(scene,start,dt,force,torque)
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
-    valid,_=oracle.motion(start,forecast)
-    if physics is not None:valid=valid&physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
+    predictor_motion_valid,forecast_travel=oracle.motion(start,forecast)
+    predictor_physics_valid=torch.ones_like(predictor_motion_valid)
+    valid=predictor_motion_valid
+    if physics is not None:
+        predictor_physics_valid=physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
+        valid=valid&predictor_physics_valid
     context=begin_rows(scene,start,scene.candidates,dt)
     current=start;feedback=torch.ones_like(start.x[...,0]);roots=torch.zeros_like(feedback,dtype=torch.bool)
     frozen=evaluate_rows(scene,current,start,context)
@@ -226,11 +230,18 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if hasattr(context,'motion_step_valid'):valid=valid&context.motion_step_valid
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
-    if physics is not None:valid=valid&physics.valid_state(scene,result)
+    final_physics_valid=torch.ones_like(valid)
+    if physics is not None:
+        final_physics_valid=physics.valid_state(scene,result)
+        valid=valid&final_physics_valid
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
     diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    diagnostic.update(predictor_motion_valid=predictor_motion_valid.detach(),
+        predictor_physics_domain_valid=predictor_physics_valid.detach(),
+        predictor_maximum_surface_travel=forecast_travel.detach().amax(-1),
+        final_physics_domain_valid=final_physics_valid.detach())
     if metric_ray_scales:
         diagnostic['contact_metric_ray_scales']=metric_ray_scales
     if activation_ray_scales:

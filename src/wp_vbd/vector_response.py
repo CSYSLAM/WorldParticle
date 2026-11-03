@@ -3,6 +3,7 @@ import torch
 from .inverse_response import InversePortResponse,energy_gram,inverse_replacement
 from .protected_response import metric_action
 from .vector_ports import SharedVectorPorts
+from .complete_response import coarse_gain
 
 
 def dimensionless_relations(scene,relation,dt):
@@ -63,7 +64,7 @@ class VectorInverseResponse(InversePortResponse):
             valid=torch.ones(len(source),device=source.device,dtype=torch.bool)
             if return_coarse_gain:
                 h,_=self.encode(scene,state,physical,baseline,relation,dt) if self.mode=='learned' else (physical.new_zeros(len(physical),scene.n,self.width),None)
-                gain=self.coarse_response(scene,h,relation) if self.mode=='learned' else h.new_ones(*h.shape[:2])
+                gain=coarse_gain(self,scene,h,relation,coarse) if self.mode=='learned' else h.new_ones(*h.shape[:2])
                 return torch.zeros_like(source),valid&torch.isfinite(gain).all(-1),gain.double()
             return torch.zeros_like(source),valid
         local=-(w@baseline.double()@(w@source[...,None]))[...,0]
@@ -102,6 +103,6 @@ class VectorInverseResponse(InversePortResponse):
             valid=valid&ok&(ib==0).all(-1)&(ia==0).all(-1)
             result=result.index_add(1,ids,-delta)
         if return_coarse_gain:
-            gain=self.coarse_response(scene,h,relation) if self.mode=='learned' else h.new_ones(*h.shape[:2])
+            gain=coarse_gain(self,scene,h,relation,coarse) if self.mode=='learned' else h.new_ones(*h.shape[:2])
             return result*scene.dof,valid,gain.double()
         return result*scene.dof,valid
