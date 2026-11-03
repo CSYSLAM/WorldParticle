@@ -20,16 +20,17 @@ def main():
     parser.add_argument('--stage',default='shared_normal_648_v84')
     parser.add_argument('--allow-running-selected',action='store_true',help='Freeze an already eligible selected prefix while later training continues')
     parser.add_argument('--allow-failed-selected',action='store_true',help='Export only an eligible retained prefix of a failed stopped producer; preserve its failure evidence')
+    parser.add_argument('--allow-interrupted-selected',action='store_true',help='Export the retained eligible prefix of an explicitly recorded course replan')
     args=parser.parse_args()
     import torch
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.training_scope import load_scope,changed_weight_coverage,CUSTOM_PURE_VBD,validate_rows
     directory=ROOT/'reports'/args.stage;checkpoints=ROOT/'checkpoints'/args.stage
     report_path=directory/'training.json';report_raw=report_path.read_bytes();report=json.loads(report_raw)
-    permitted=('TRAINING_COMPLETED',)+(('RUNNING',) if args.allow_running_selected else ())+ (('FAILED_WITH_RETAINED_WEIGHTS',) if args.allow_failed_selected else ())
+    permitted=('TRAINING_COMPLETED',)+(('RUNNING',) if args.allow_running_selected else ())+ (('FAILED_WITH_RETAINED_WEIGHTS',) if args.allow_failed_selected else ())+(('INTERRUPTED_FOR_COURSE_REPLAN',) if args.allow_interrupted_selected else ())
     if report['status'] not in permitted or report['selected_step']<=0:
         raise ValueError('An eligible selected trained prefix is required; live export must be explicit')
-    if report['status']=='FAILED_WITH_RETAINED_WEIGHTS':
+    if report['status'] in ('FAILED_WITH_RETAINED_WEIGHTS','INTERRUPTED_FOR_COURSE_REPLAN'):
         from wp_vbd.development_baseline import selected_parent_record
         selected_parent_record(report)
     manifest_path=directory/'data_manifest.json';manifest=json.loads(manifest_path.read_text())

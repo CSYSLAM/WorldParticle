@@ -47,8 +47,10 @@ def recorded_policies(metrics,metadata):
 
 def selected_parent_record(producer):
     status=producer.get('status');step=producer.get('selected_step',0)
-    if status not in ('TRAINING_COMPLETED','FAILED_WITH_RETAINED_WEIGHTS') or type(step) is not int or step<=0:
+    if status not in ('TRAINING_COMPLETED','FAILED_WITH_RETAINED_WEIGHTS','INTERRUPTED_FOR_COURSE_REPLAN') or type(step) is not int or step<=0:
         raise ValueError('A stopped producer with an eligible selected prefix is required')
+    if status=='INTERRUPTED_FOR_COURSE_REPLAN' and not producer.get('interruption_reason'):
+        raise ValueError('An intentionally interrupted producer must record its actual replan reason')
     if status=='FAILED_WITH_RETAINED_WEIGHTS' and (not producer.get('failure') or type(producer.get('completed_updates')) is not int):
         raise ValueError('A failed producer must retain its actual failure and completed call count')
     if step>producer.get('completed_updates',step):raise ValueError('Selected prefix exceeds completed optimizer calls')

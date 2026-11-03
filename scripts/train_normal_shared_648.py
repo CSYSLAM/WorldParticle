@@ -70,11 +70,15 @@ def main():
     parser.add_argument('--elastic-rod-differentiated-residual',action='store_true',help='Differentiate composed material/contact residuals while preserving legacy backward policies')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
+    parser.add_argument('--joint-course',action='store_true',help='Explicit combined course: retain selected baseline, use bound CUDA admissions, and defer full development to the declared final interval')
+    parser.add_argument('--loss-monitor-interval',type=int,default=0,help='Monitor fixed authored development windows without gradients or old32 comparisons')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
     if args.checkpoint_relation_ffn_rows<0:parser.error('Nonnegative relation FFN chunk size required')
+    if args.loss_monitor_interval<0:parser.error('Nonnegative loss monitor interval required')
+    if args.joint_course and (not args.extend_from or not args.loss_monitor_interval):parser.error('A joint course requires a bound selected parent and fixed-window loss monitoring')
     if args.compact_host_reference_constants and not args.host_self_trajectories:parser.error('Constant reference sharing requires --host-self-trajectories')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
@@ -226,7 +230,9 @@ def main():
         from wp_vbd.training_schedule import apply_learning_rate_migration
         optimizer_migration=apply_learning_rate_migration(optimizer,args.learning_rate,manifest.get('optimizer_learning_rate_migration'))
         rng.setstate(recovered['rng_state']);course_offset=resumed_steps
-        resume_evidence={'mode':'completed_selected_course_extension' if prior['status']=='TRAINING_COMPLETED' else 'failed_course_selected_prefix_extension',
+        resume_evidence={'mode':('completed_selected_course_extension' if prior['status']=='TRAINING_COMPLETED' else
+                                'interrupted_course_selected_prefix_extension' if prior['status']=='INTERRUPTED_FOR_COURSE_REPLAN' else
+                                'failed_course_selected_prefix_extension'),
                          'producer_status':prior['status'],'producer_failure':prior.get('failure'),'checkpoint':str(args.extend_from),
                          'checkpoint_sha256':sha(args.extend_from),'report':str(args.extend_report),
                          'report_sha256':sha(args.extend_report),'producer_commit':prior['source_git_commit'],
@@ -241,6 +247,9 @@ def main():
         recorded_sha=prior.get('development_comparison_policy',{}).get('old32_checkpoint_sha256')
         if recorded_sha:assert recorded_sha==sha(baseline_path)
         del recovered,prior,recovered_raw,prior_raw
+    if args.joint_course:
+        from wp_vbd.joint_course import verify_joint_training_policy
+        verify_joint_training_policy(manifest,ROOT,config,resume_evidence,args.updates,args.validation_interval,args.loss_monitor_interval)
     baseline_policies=manifest.get('development_baseline_policies',inherited_baseline_policies)
     if baseline_policies is None:baseline_policies={case_key(r):{} for r in development_rows}
     baseline_policies={key:validate_policy(value) for key,value in baseline_policies.items()}
@@ -276,6 +285,9 @@ def main():
     report['resource_budget']['trim_host_allocator']=args.trim_host_allocator
     report['resource_budget']['checkpoint_relation_ffn_rows']=config.get('checkpoint_relation_ffn_rows',0)
     report['resource_budget']['checkpoint_attention_blocks']=config.get('checkpoint_attention_blocks',False)
+    if args.joint_course:
+        report['joint_course_policy']=manifest['joint_course_policy']
+        report['loss_monitor_history']=[]
     def trim_host():
         if args.trim_host_allocator:
             from wp_vbd.host_allocator import release_unused_host_memory
@@ -389,6 +401,31 @@ def main():
                 print(json.dumps({'development':metrics[-1]}),flush=True)
                 del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
         model.train();return metrics
+    def monitor_loss(update):
+        model.eval();measured=[];by_dataset={}
+        with torch.no_grad():
+            for row in development_rows:
+                if row.get('demo') not in CUSTOM_PURE_VBD:continue
+                began_case=time.perf_counter();scene,states=load(row,True)
+                index=start_index(row,scene,states,True);physical_index=index
+                if args.host_self_trajectories:states=transfer_window(states,index,2,args.device);physical_index=0
+                current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
+                scale=(1/120/scene.metadata['dt'])**4
+                for offset in range(2):
+                    current,diagnostic=advance(model,row,scene,states,current,physical_index+offset)
+                    if not bool(diagnostic['accepted'].all()):raise RuntimeError('Fixed loss-monitor prediction rejected '+case_key(row))
+                    objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
+                value=float(objective)
+                if not math.isfinite(value):raise RuntimeError('Nonfinite fixed-window loss')
+                item={'after_update':update,'dataset_id':row['dataset_id'],'index':index,'two_hop_loss_scaled':value}
+                if args.device.startswith('cuda'):item['observed_process_gpu_mib']=budget.observe(force=True)
+                measured.append(item);by_dataset.setdefault(row['dataset_id'],[]).append(value)
+                print(json.dumps({'loss_monitor':item}),flush=True)
+                del scene,states,current,objective,diagnostic;release();idle(time.perf_counter()-began_case)
+        model.train()
+        entry={'after_update':update,'fixed_windows':measured,'dataset_means':{k:sum(v)/len(v) for k,v in by_dataset.items()},
+               'scope':'Fixed authored development windows only; no gradients, optimizer updates, old32 comparison, selection or all42 quality claim'}
+        report['loss_monitor_history'].append(entry);persist()
     if args.development_only:
         path=directory/'pretraining_development.json'
         if path.exists():raise FileExistsError(path)
@@ -415,7 +452,7 @@ def main():
         write(path,result);print(json.dumps(result),flush=True)
         if not caps:raise SystemExit(1)
         return
-    if (manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration')
+    if not args.joint_course and (manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration')
             or manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs')):
         proof=json.loads((directory/'pretraining_development.json').read_text())
         assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
@@ -429,6 +466,7 @@ def main():
         report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')
     persist()
     try:
+        if args.joint_course:monitor_loss(resumed_steps)
         for update in range(resumed_steps+1,args.updates+1):
             work_begin=time.perf_counter();row=rows[(update-course_offset-1)%len(rows)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
@@ -464,6 +502,8 @@ def main():
             del scene,states,current,objective,d,available,norms,chosen,relation_before;release()
             if update%10==0:save('last.pt',update)
             idle(time.perf_counter()-work_begin)
+            if args.joint_course and ((update-course_offset)%args.loss_monitor_interval==0 or update==args.updates):
+                save('last.pt',update);monitor_loss(update)
             if (update-course_offset)%args.validation_interval==0 or update==args.updates:
                 metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
                 coverage=changed_weight_coverage(samples,pure_scope)

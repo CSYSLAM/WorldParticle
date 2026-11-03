@@ -1,0 +1,35 @@
+{
+  "status": "JOINT_COURSE_REAL_CPU_PROOF_AND_REPLAY_POLICY_REFUSALS_VERIFIED",
+  "negative_input_canaries": [
+    {
+      "case": "actual_CPU_only_proof_cannot_admit_GPU_training",
+      "reason": "Actual successful CUDA mixed training preflight required; CPU is not admission"
+    },
+    {
+      "case": "missing_explicit_joint_policy",
+      "reason": "Explicit user-directed combined-course policy required"
+    },
+    {
+      "case": "silently_drop_final_full_development",
+      "reason": "Declare deferred full development without fabricating a pretraining PASS"
+    },
+    {
+      "case": "incorrect_optimizer_prefix_budget",
+      "reason": "Exact selected-parent optimizer prefix and update budget required"
+    },
+    {
+      "case": "changed_inherited_window",
+      "reason": "Every inherited dataset/window must remain unchanged"
+    },
+    {
+      "case": "changed_parent_manifest",
+      "reason": "Inherited manifest changed"
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_GPU_jobs": 0,
+  "synthetic_positive_GPU_certificate_created": false,
+  "script_sha256": "e07ba827bca7a4866d9e385b715cb000558c5e58f67a02811068ede1e8634f62",
+  "scope": "Input-validator negative canaries from real parent rows and actual CPU proof. No positive combined manifest, CUDA admission or training result is fabricated."
+}
