@@ -1,0 +1,38 @@
+{
+  "status": "ACTUAL_FROZEN_PARAMETER_CONTINUATION_VERIFIED_WAITING_NO_NEW_CUDA",
+  "observed_utc": "2026-11-03T04:10:26.324156+00:00",
+  "pid": 3253168,
+  "identity": {
+    "start_ticks": 9501853,
+    "argv": [
+      "/home/oem/code/worldparticle/.venv/bin/python",
+      "-u",
+      "-B",
+      "/home/oem/code/worldparticle/.local/native_parameter_course_v264/scripts/continue_native_parameter_course.py",
+      "--plan",
+      "/home/oem/code/worldparticle/reports/native_parameter_course_v264/continuation_plan.json"
+    ]
+  },
+  "worker_commit": "2b12177905b1ae2f31feda3f19dbc1e24b17d423",
+  "plan_sha256": "753c6b8f320a02a106ecf68f21aaabc2024442cc6f851450e817c6029d5c71d5",
+  "exact_live_parents": [
+    {
+      "pid": 3238588,
+      "start_ticks": 9422552,
+      "argv": [
+        "/home/oem/code/worldparticle/.venv/bin/python",
+        "-u",
+        "-B",
+        "/home/oem/code/worldparticle/.local/native_mixed_recovery_v262/scripts/continue_native_five_family_course.py",
+        "--plan",
+        "/home/oem/code/worldparticle/reports/native_mixed_recovery_v262/continuation_plan.json"
+      ]
+    }
+  ],
+  "journal_sha256": "18f46dd5b940c512adb3b6ab38984f097fd8ce412358651e6773edbe7c94c7c9",
+  "observed_compute_processes": "3234819, 1470 MiB",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_owned_GPU_jobs": 0,
+  "scope": "Actual /proc identity/cwd and hashes checked now; waiting coordinator imports no device libraries. Requires stopped real42+mixed parent, both CUDA proofs and all inherited/material caps before training. Queuing is not admission, successful training or quality acceptance."
+}
