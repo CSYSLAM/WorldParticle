@@ -1,0 +1,85 @@
+{
+  "status": "COMPLETE_REFRESHED_MIXED_TRAJECTORY_MEASURED_QUALITY_NOT_ACHIEVED",
+  "worker_commit": "50f3bf4cb44ac2b8789aa2f72b83b6296e646da1",
+  "producer_terminal": true,
+  "frames": 300,
+  "physical_substeps": 3000,
+  "physical_seconds": 5.0,
+  "cpu_seconds": 1831.2385409609997,
+  "original_reference_errors": {
+    "softbody": {
+      "rms_position_error_m": 0.2617698022187553,
+      "maximum_position_error_m": 0.2773395115007244,
+      "final_rms_position_error_m": 0.2735892802856167
+    },
+    "cloth": {
+      "rms_position_error_m": 0.0016321801402417436,
+      "maximum_position_error_m": 0.006483059253245389,
+      "final_rms_position_error_m": 0.0018612667043056467
+    },
+    "cable": {
+      "rms_origin_position_error_m": 0.010130204164103094,
+      "maximum_origin_position_error_m": 0.01909323742220907,
+      "final_rms_origin_position_error_m": 0.013066883183414682,
+      "rms_orientation_error_degrees": 25.17610223726164
+    },
+    "free_rigid": {
+      "rms_origin_position_error_m": 0.059134231968732964,
+      "maximum_origin_position_error_m": 0.06447370763171958,
+      "final_rms_origin_position_error_m": 0.0638742500911723,
+      "rms_orientation_error_degrees": 83.56814498286803
+    },
+    "hinge": {
+      "rms_origin_position_error_m": 1.5066282586640816e-06,
+      "maximum_origin_position_error_m": 4.9287620369147794e-05,
+      "final_rms_origin_position_error_m": 0.0,
+      "rms_orientation_error_degrees": 99.92971538964817
+    }
+  },
+  "alternate_reference_errors": {
+    "softbody": {
+      "rms_position_error_m": 0.0906752382424429,
+      "maximum_position_error_m": 0.12409195014687742,
+      "final_rms_position_error_m": 0.09303637772752768
+    },
+    "cloth": {
+      "rms_position_error_m": 0.001614991727848469,
+      "maximum_position_error_m": 0.006337119768103772,
+      "final_rms_position_error_m": 0.0017192506342647053
+    },
+    "cable": {
+      "rms_origin_position_error_m": 0.00808161610652745,
+      "maximum_origin_position_error_m": 0.02122059338773415,
+      "final_rms_origin_position_error_m": 0.010059205989112262,
+      "rms_orientation_error_degrees": 9.187005515990707
+    },
+    "free_rigid": {
+      "rms_origin_position_error_m": 0.06297233871760179,
+      "maximum_origin_position_error_m": 0.06862268321040459,
+      "final_rms_origin_position_error_m": 0.06801802950717067,
+      "rms_orientation_error_degrees": 83.4563544697279
+    },
+    "hinge": {
+      "rms_origin_position_error_m": 1.5461332608977616e-06,
+      "maximum_origin_position_error_m": 4.760516463777052e-05,
+      "final_rms_origin_position_error_m": 0.0,
+      "rms_orientation_error_degrees": 70.11428984342074
+    }
+  },
+  "all_native_states_finite": true,
+  "minimum_recorded_tet_determinant": 0.9999998824297924,
+  "full_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "teacher_prediction_reads": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "proof_sha256": {
+    "native_300frames_cpu.json": "0662776a2e6db14ea56af9e1c3ed5987fd6a78fba1f5c84d3c021c839eeed13e",
+    "native_300frames_cpu.npz": "d0fbef4544785f751dc2bc31beb3ec63c774f11813017e7f2680ba94e0c40017",
+    "original_reference_comparison_cpu.json": "39f445792b4e2b2ec819281f435ec9e58b22fb4960ad915f95d1e1099ca3cd0f",
+    "reciprocal_reference_comparison_cpu.json": "d793f74afb9440bf8566c1062b0d6dd4a38b4a5e14d551bc8afc7053098a3841"
+  },
+  "scope": "Actual frozen-code5s independent learned trajectory. Original-default quality remains inadequate, and alternate topology is a separate reference. Compared with old v223, both witness refresh and motion envelope changed; no isolated causal or realtime claim."
+}

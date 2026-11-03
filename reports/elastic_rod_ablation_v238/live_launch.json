@@ -1,0 +1,27 @@
+{
+  "status": "EXACT_FROZEN_GEOMETRY_CONTROL_CPU_PROCESS_LAUNCHED",
+  "pid": 3041715,
+  "start_ticks": 8384825,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/validation_elastic_ablation_v237/scripts/run_elastic_rod_live.py",
+    "--headless",
+    "--device",
+    "cpu",
+    "--frames",
+    "300",
+    "--motion-budget",
+    ".02",
+    "--checkpoint",
+    "/home/oem/code/worldparticle/checkpoints/shared_normal_648_v161/shared_step_000832.pt",
+    "--parameters",
+    "/home/oem/code/worldparticle/configs/native_five_families.json",
+    "--report",
+    "/home/oem/code/worldparticle/reports/elastic_rod_ablation_v238/frozen_geometry_300frames_cpu.json"
+  ],
+  "worker": "/home/oem/code/worldparticle/.local/validation_elastic_ablation_v237",
+  "worker_commit": "72687e529fff4d5979e8e89bce594f28fd136158",
+  "plan_sha256": "08e43f8c4d22f28ec57da7066266a1275e63db8efcd7e2c0433258e76c598227"
+}

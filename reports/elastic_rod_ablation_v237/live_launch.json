@@ -1,0 +1,29 @@
+{
+  "status": "FULL_CPU_PHYSICAL_ABLATION_LAUNCHED",
+  "pid": 3017216,
+  "start_ticks": 8339266,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/validation_elastic_ablation_v237/scripts/run_elastic_rod_live.py",
+    "--physics-only",
+    "--refresh-self-geometry",
+    "--headless",
+    "--device",
+    "cpu",
+    "--frames",
+    "300",
+    "--motion-budget",
+    ".02",
+    "--checkpoint",
+    "/home/oem/code/worldparticle/checkpoints/shared_normal_648_v161/shared_step_000832.pt",
+    "--parameters",
+    "/home/oem/code/worldparticle/configs/native_five_families.json",
+    "--report",
+    "/home/oem/code/worldparticle/reports/elastic_rod_ablation_v237/physical_300frames_cpu.json"
+  ],
+  "worker": "/home/oem/code/worldparticle/.local/validation_elastic_ablation_v237",
+  "worker_commit": "72687e529fff4d5979e8e89bce594f28fd136158",
+  "plan_sha256": "20e2ef8033f7067612b0817e29016b52652a6e06a7e61614c7b7e9dc3be88ce3"
+}
