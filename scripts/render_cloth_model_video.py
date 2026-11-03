@@ -62,6 +62,15 @@ def main():
     pin_colors=wp.array(np.tile(np.array([.08,.42,.91],np.float32),(len(pinned),1)),dtype=wp.vec3,device='cpu')
     pin_radii=wp.full(len(pinned),.005,dtype=wp.float32,device='cpu')
     if not np.isfinite(positions).all():raise ValueError('Finite recorded vertices required')
+    resolution=run.get('preview_asset',{}).get('resolution',50) if run.get('preview_asset') else 50
+    if len(pinned)!=2*resolution:raise ValueError('Both original-style driven edges required')
+    reference=rest[pinned]
+    positive_edge=reference[:,1]>(reference[:,1].min()+reference[:,1].max())/2
+    if int(positive_edge.sum())!=resolution:raise ValueError('Matched driven edges on opposite Y sides required')
+    angle=np.arctan2(reference[None,:,2]*positions[:,pinned,0]-reference[None,:,0]*positions[:,pinned,2],
+        reference[None,:,0]*positions[:,pinned,0]+reference[None,:,2]*positions[:,pinned,2])
+    angle=np.unwrap(angle,axis=0)
+    relative_turns=np.abs(angle[:,positive_edge].mean(1)-angle[:,~positive_edge].mean(1))/(2*np.pi)
     bounds=np.stack((positions.min((0,1)),positions.max((0,1)))).astype(float);center=bounds.mean(0)
     points=np.asarray(positions).reshape(-1,3).astype(float)-center
     cameras=[]
@@ -104,7 +113,7 @@ def main():
             if panel.shape!=(height,width,3):raise ValueError('Exact renderer dimensions required')
             frame.paste(Image.fromarray(panel),(x,164))
         physical=index*run['frame_dt']
-        draw.text((32,995),f'物理时间 {physical:5.2f} / {run["physical_seconds"]:.2f} s   ·   {playback:.2f}×播放',font=medium,fill=(235,241,250))
+        draw.text((32,995),f'物理时间 {physical:5.2f} / {run["physical_seconds"]:.2f} s   ·   相对边界扭转 {relative_turns[index]:.2f} 圈   ·   {playback:.2f}×播放',font=medium,fill=(235,241,250))
         footer='蓝点：驱动边界。无完整 VBD 推理 / 无教师轨迹输入；播放速度不代表实时求解速度。'
         if not complete_recording:
             footer=f'有效片段：{run["physical_seconds"]:.2f}s 后录制中止。'
@@ -140,6 +149,7 @@ def main():
         'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'model_execution_during_render':False,
         'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],
         'preview_asset':run.get('preview_asset'),'explicit_geometry_preview':run.get('explicit_geometry_preview',False),
+        'measured_final_relative_boundary_turns':float(relative_turns[-1]),
         'script_sha256':digest(Path(__file__)),'scope':'Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed.'}
     args.output.with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
     args.output.with_suffix('.recording_snapshot.json').write_bytes(record_raw)

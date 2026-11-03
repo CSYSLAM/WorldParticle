@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--physics-device',choices=('cpu',),help='Optional CPU physical operators with CUDA neural blocks')
     parser.add_argument('--resolution',type=int,help='Explicit lower resolution cloth grid preview')
+    parser.add_argument('--state-interval',type=int,default=0,help='Save exact native/accepted-history states every N video frames')
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
@@ -30,6 +31,7 @@ def main():
     parser.add_argument('--duty-cycle',type=float,default=.25);args=parser.parse_args()
     if args.frames<1 or not 0<args.duty_cycle<=1:parser.error('Positive frames and duty in(0,1] required')
     if args.simulation_substeps is not None and args.simulation_substeps<1:parser.error('Positive simulation substeps required')
+    if args.state_interval<0:parser.error('Nonnegative saved-state interval required')
     if args.output.exists():raise FileExistsError(args.output)
     args.output.mkdir(parents=True)
     if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
@@ -119,18 +121,35 @@ def main():
         'script_sha256':digest(Path(__file__)),'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'scope':'Actual independent shared-model dynamics; original asset, controls and four-round physical budget. Original/actual h and any explicit numerical preview are recorded separately. No rendering during simulation. Later recorded-state video is offline visualization, not realtime inference or a default-h quality certificate.'}
     def persist():
-        result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=solver.steps*example.sim_dt,
+        result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=frames*example.frame_dt,
+            accepted_physical_seconds=solver.steps*example.sim_dt,
             wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
             collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
             gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network),neural_precision=precision.report())
         if bridge is not None:result['neural_device_bridge']=bridge.report()
         temporary=args.output/'recording.tmp';temporary.write_text(json.dumps(result,indent=2)+'\n');temporary.replace(args.output/'recording.json')
+    def save_state():
+        source={}
+        for index,native in enumerate((example.state_0,example.state_1)):
+            for name in ('particle_q','particle_qd','particle_f','body_q','body_qd','body_f'):
+                value=getattr(native,name,None)
+                if value is not None:source[f'{index}_{name}']=wp.to_torch(value).detach().cpu().clone()
+        saved={'frames':frames,'physical_substeps':solver.steps,'frame_dt':example.frame_dt,'physical_dt':example.sim_dt,
+            'sim_time':example.sim_time,'controller_time':wp.to_torch(example.t).detach().cpu().clone(),'native':source,
+            'history':{k:v.detach().cpu().clone() for k,v in solver.history.items()},
+            'checkpoint_sha256':result['checkpoint_sha256'],'script_sha256':result['script_sha256'],
+            'module_sha256':result['module_sha256'],'effective_model_configuration':config,'preview_asset':preview_asset,
+            'self_motion_budget_m':args.self_motion_budget,'static_sha256':digest(args.output/'static.npz'),
+            'scope':'Own independent model accepted state at a complete video-frame boundary, including both native buffers and causal history. No teacher state or model weights included.'}
+        target=args.output/f'state_frame_{frames:06d}.pt';temporary=target.with_suffix('.tmp')
+        torch.save(saved,temporary);temporary.replace(target)
     persist()
     try:
         while frames<args.frames:
             start=time.perf_counter();example.step();sync();timings.append(time.perf_counter()-start)
             frames+=1;positions[frames]=example.state_0.particle_q.numpy();positions.flush();budget.observe()
             persist();print(json.dumps({'frames':frames,'physical_seconds':result['physical_seconds'],'frame_compute_seconds':timings[-1],'wall_seconds':result['wall_seconds']}),flush=True)
+            if args.state_interval and frames%args.state_interval==0:save_state()
             if args.device.startswith('cuda'):
                 remaining=(time.perf_counter()-start)*(1/args.duty_cycle-1)
                 while remaining>0:delay=min(.25,remaining);time.sleep(delay);remaining-=delay
@@ -143,6 +162,15 @@ def main():
     result.update(status='MODEL_RECORDING_COMPLETE' if frames==args.frames and failure is None else 'MODEL_RECORDING_INCOMPLETE',
         failure=failure,all_model_tensor_values_unchanged=unchanged,frame_compute_seconds=timings,
         static_sha256=digest(args.output/'static.npz'))
+    if failure and solver.last_diagnostic is not None:
+        def serial(value):
+            if isinstance(value,torch.Tensor):return value.detach().cpu().tolist()
+            if isinstance(value,dict):return {k:serial(v) for k,v in value.items()}
+            if isinstance(value,(tuple,list)):return [serial(v) for v in value]
+            return value
+        diagnostic_path=args.output/'terminal_solver_diagnostic.json'
+        diagnostic_path.write_text(json.dumps(serial(solver.last_diagnostic),indent=2)+'\n')
+        result['terminal_solver_diagnostic']=str(diagnostic_path)
     persist();print(json.dumps({k:result[k] for k in ['status','frames','physical_seconds','failure','wall_seconds']},indent=2),flush=True)
     if failure or frames!=args.frames:raise SystemExit(1)
 
