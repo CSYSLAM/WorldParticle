@@ -195,6 +195,10 @@ Adam不能解释该问题。保留残差导数后方向变为下降，但度量�
 `reports/elastic_rod_backward_v245/`，这是可学习性证据，未证明长期收敛或质量。
 CPU探针独立保存，主课程训练覆盖不增加。旧v240队列已在等待阶段终止，
 取消身份和原因在其`cancelled_before_cuda.json`，没有启动额外GPU任务。
+修正版v246已固定faa1291源码并启动CPU协调器PID3116892，等待原v219全42
+流程；下一课程为`shared_normal_648_v247`。新队列会以新反向策略重新做实际
+CUDA/Adam预算检查，再开发检查与续训。完整神经/物理推演后同时记录真实
+几何/形变及两种参考误差。计划和启动核对见`reports/native_mixed_course_v246/`。
 
 用户最新验收以物理观感、不穿模和合理形变为主，允许轨迹差异，见
 `demo_plausibility_acceptance.md`。新增`review_elastic_rod_plausibility.py`

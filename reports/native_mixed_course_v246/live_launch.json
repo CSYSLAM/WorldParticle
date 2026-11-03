@@ -1,0 +1,23 @@
+{
+  "status": "CORRECTED_FROZEN_MIXED_CPU_COORDINATOR_LAUNCHED",
+  "pid": 3116892,
+  "identity": {
+    "start_ticks": 8690306,
+    "argv": [
+      "/home/oem/code/worldparticle/.venv/bin/python",
+      "-u",
+      "-B",
+      "/home/oem/code/worldparticle/.local/native_mixed_course_v246/scripts/continue_native_five_family_course.py",
+      "--plan",
+      "/home/oem/code/worldparticle/reports/native_mixed_course_v246/continuation_plan.json"
+    ]
+  },
+  "worker": "/home/oem/code/worldparticle/.local/native_mixed_course_v246",
+  "worker_commit": "faa129186901bdb59d169480a53787de890753ed",
+  "plan_sha256": "fb48f98819226372c7acd213f48c274a3418b0c5ac76e21ed5dad4a86f1c207b",
+  "replaces_cancelled_pid": 3094935,
+  "new_gpu_jobs": 0,
+  "new_optimizer_updates_at_launch": 0,
+  "new_training_admissions_at_launch": 0,
+  "scope": "CPU-only waiting coordinator. Canonical ownership, exact stopped selected42 parent and actual full CUDA/Adam proof are still required before mixed training."
+}

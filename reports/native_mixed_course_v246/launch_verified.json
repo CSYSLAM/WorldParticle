@@ -1,0 +1,30 @@
+{
+  "status": "CORRECTED_FROZEN_MIXED_PIPELINE_WAITING_VERIFIED",
+  "pid": 3116892,
+  "worker_commit": "faa129186901bdb59d169480a53787de890753ed",
+  "exact_process_identity_and_cwd_verified": true,
+  "old_cancelled_pipeline_terminal": true,
+  "all_module_and_static_input_hashes_verified": true,
+  "new_backward_policy_only_selects_composed_contract": true,
+  "journal_snapshot": {
+    "status": "WAITING_FOR_BOUND_FULL_OFFICIAL_COURSE",
+    "plan_sha256": "fb48f98819226372c7acd213f48c274a3418b0c5ac76e21ed5dad4a86f1c207b",
+    "new_optimizer_updates_at_launch": 0,
+    "observed_utc": "2026-11-03T01:55:00.313956+00:00"
+  },
+  "owned_cuda_processes": [
+    {
+      "pid": 2594584,
+      "observed_gpu_mib": 1732,
+      "cwd": "/home/oem/code/worldparticle/.local/validation_neuralpaths_v209"
+    }
+  ],
+  "official_training_snapshot": {
+    "status": "RUNNING",
+    "completed_updates": 1013,
+    "selected_step": 897
+  },
+  "new_normal_course_admissions": 0,
+  "new_gpu_jobs_at_launch": 0,
+  "scope": "Replacement coordinator is confirmed live in CPU wait, after the erroneous detached mixed queue stopped before CUDA. Existing official trainer remains the only owned CUDA context. Actual selected42 parent and new real CUDA preflight still required."
+}
