@@ -31,6 +31,8 @@ def main():
     parser.add_argument('--train-indices',type=int,nargs='+',default=[0,1])
     parser.add_argument('--holdout-indices',type=int,nargs='+',default=[4,16,2800])
     parser.add_argument('--residual-backward',choices=('detached','differentiated'),default='detached')
+    parser.add_argument('--learned-contact-repair',action='store_true')
+    parser.add_argument('--allow-diagnostic-rate-change',action='store_true',help='Change only lr in this isolated CPU copy; main training and inherited moments remain unchanged')
     args=parser.parse_args()
     if args.report.exists() or args.report.with_suffix('.pt').exists():raise FileExistsError(args.report)
     if args.updates<1 or not math.isfinite(args.learning_rate) or args.learning_rate<=0:parser.error('Finite positive budgets required')
@@ -69,6 +71,7 @@ def main():
         'contact_activation_ray_step':True,'contact_motion_ray_step':True,'contact_structural_support':True,
         'contact_row_checkpointing':True,'checkpoint_relation_ffn_rows':8192,'checkpoint_attention_blocks':True}
     config['elastic_rod_differentiated_residual_backward']=args.residual_backward=='differentiated'
+    if args.learned_contact_repair:config['learned_contact_repair']=True
     network=MixedSolver(config).train();network.load_state_dict(stored['model'])
     network.protected_response.checkpoint_inputs_on_cpu=True;network.step_saved_tensors_on_cpu=True
     for name,p in network.named_parameters():p.requires_grad_(name.startswith('protected_response.'))
@@ -76,8 +79,11 @@ def main():
     assert sum(p.numel() for p in parameters)==46882811
     optimizer=torch.optim.AdamW(parameters,lr=args.learning_rate,eps=1e-12,weight_decay=0.,foreach=False)
     optimizer.load_state_dict(stored.pop('optimizer'))
-    if any(group['lr']!=args.learning_rate for group in optimizer.param_groups):
+    inherited_rates=[group['lr'] for group in optimizer.param_groups]
+    if any(rate!=args.learning_rate for rate in inherited_rates) and not args.allow_diagnostic_rate_change:
         raise ValueError('Probe must preserve the selected parent learning rate and Adam moments')
+    if args.allow_diagnostic_rate_change:
+        for group in optimizer.param_groups:group['lr']=args.learning_rate
     if len(optimizer.state)!=len(parameters):raise ValueError('Complete selected resident Adam state required')
     initial_adam_steps=[float(optimizer.state[p]['step']) for p in parameters]
     original=stored['model'];samples=[];evaluations=[];failure=None;began=time.perf_counter()
@@ -87,7 +93,8 @@ def main():
         'data_sha256':digest(args.data),'configuration':config,
         'explicit_configuration_overrides':{k:v for k,v in config.items() if stored['model_config'].get(k)!=v},
         'train_indices':args.train_indices,'holdout_indices':args.holdout_indices,
-        'optimizer':'inherited selected AdamW and unchanged uniform learning rate',
+        'optimizer':'inherited selected AdamW; only lr may change in an explicitly declared isolated diagnostic',
+        'inherited_learning_rates':inherited_rates,'diagnostic_rate_change_allowed':args.allow_diagnostic_rate_change,
         'learning_rate':args.learning_rate,'initial_adam_step_range':[min(initial_adam_steps),max(initial_adam_steps)],
         'samples':samples,'evaluations':evaluations,'new_optimizer_updates':0,'new_training_admissions':0,
         'scope':'Isolated CPU probe on an immutable selected shared model. Actual probe updates are recorded but never admitted to the normal42-demo course, selected, promoted or counted as current main-model coverage. Complete native quality and held-out assets/materials remain separate.'}
@@ -109,9 +116,12 @@ def main():
         for offset in range(2):
             current,diagnostic=step(network,scene,current,states,offset,wp)
             if not bool(diagnostic['accepted'].all()):raise RuntimeError('Probe prediction rejected')
-            objective=objective+loss(scene,current,select(states,slice(offset+1,offset+2)))*(1/120/scene.metadata['dt'])**4/2
+            objective=objective+(loss(scene,current,select(states,slice(offset+1,offset+2)))+diagnostic.get('contact_repair_supervision',0.))*(1/120/scene.metadata['dt'])**4/2
             rows.append({k:diagnostic[k] for k in ('active_soft_cloth_self_rows','active_dynamic_particle_body_rows',
                                                  'rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench')})
+            if 'contact_repair_calls' in diagnostic:
+                rows[-1].update(contact_repair_calls=diagnostic['contact_repair_calls'],
+                    contact_repair_supervision=float(diagnostic['contact_repair_supervision'].detach()))
         assert scene.geometry_oracle.queries==queries+2
         if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite probe objective')
         return current,objective,rows
