@@ -1,0 +1,187 @@
+{
+  "status": "NATIVE_ASSET_INPUTS_AND_SHARED_BACKENDS_CPU_VERIFIED",
+  "cases": [
+    {
+      "name": "all_five",
+      "physical_contract": "elastic_rod_surface_joint_self_contact_v222",
+      "particles": 17,
+      "bodies": 6,
+      "source_joints": 6,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "elastic_without_rod",
+      "physical_contract": "elastic_surface_joint_self_contact_v58",
+      "particles": 17,
+      "bodies": 2,
+      "source_joints": 2,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rod_and_joint",
+      "physical_contract": "rod_finite_joint_contact_com_v143",
+      "particles": 0,
+      "bodies": 6,
+      "source_joints": 6,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rod_only",
+      "physical_contract": "rod_shape_contact_com_v40",
+      "particles": 0,
+      "bodies": 4,
+      "source_joints": 4,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rigid_joint",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 2,
+      "source_joints": 2,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "cloth_only",
+      "physical_contract": "elastic_surface_joint_self_contact_v58",
+      "particles": 9,
+      "bodies": 0,
+      "source_joints": 0,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "softbody_only",
+      "physical_contract": "elastic_surface_joint_self_contact_v58",
+      "particles": 8,
+      "bodies": 0,
+      "source_joints": 0,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "free_rigid",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 1,
+      "source_joints": 1,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "obj_and_tet_files",
+      "physical_contract": "elastic_rod_surface_joint_self_contact_v222",
+      "particles": 20,
+      "bodies": 6,
+      "source_joints": 6,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": [
+        "/home/oem/code/worldparticle/assets/live/cloth_patch.obj",
+        "/tmp/native-asset-inputs-z_ywc20e/tet.npz"
+      ]
+    },
+    {
+      "name": "soft_E_nu",
+      "physical_contract": "elastic_rod_surface_joint_self_contact_v222",
+      "particles": 17,
+      "bodies": 6,
+      "source_joints": 6,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rigid_fixed",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 1,
+      "source_joints": 1,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rigid_ball",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 1,
+      "source_joints": 1,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rigid_prismatic",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 1,
+      "source_joints": 1,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    },
+    {
+      "name": "rigid_d6",
+      "physical_contract": "rigid_joint_contact_finite_v26",
+      "particles": 0,
+      "bodies": 1,
+      "source_joints": 1,
+      "actual_neural_response_calls": 8,
+      "independent_native_substeps": 2,
+      "finite_native_poses": true,
+      "all_model_tensors_bitexact": true,
+      "mesh_files_read": []
+    }
+  ],
+  "active_neural_parameters": 46882811,
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "teacher_trajectory_reads": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "571cbbb053d79d476b5c91cc7a925d46f84cd002cd1a991fbab3bd71e8c730a0",
+  "scope": "Actual short native predictions from static asset inputs, including real OBJ and explicitly synthetic static tetrahedral geometry. One unchanged NN across physical backends. No new demo training, complete trajectory, nonpenetration, visual quality or realtime acceptance."
+}

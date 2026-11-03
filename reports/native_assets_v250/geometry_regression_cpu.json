@@ -1,0 +1,8 @@
+{
+  "status": "GENERIC_GEOMETRY_MEASUREMENTS_BITEXACT_TO_FULL_PRIOR_AUDIT",
+  "substeps": 3000,
+  "body_gaps_tet_cloth_crossings_and_speeds_bitexact": true,
+  "source": "reports/elastic_rod_plausibility_v248/refreshed_neural_measured_cpu.json",
+  "new_optimizer_updates": 0,
+  "scope": "Measurement regression only; prior audit remains incomplete for all-pair and continuous nonpenetration."
+}

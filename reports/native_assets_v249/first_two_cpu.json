@@ -1,0 +1,661 @@
+{
+  "status": "NATIVE_ASSET_INFERENCE_EXECUTED",
+  "asset": {
+    "schema": "native_shared_asset_v1",
+    "name": "five_families_ground",
+    "asset_file": "/home/oem/code/worldparticle/assets/live/native_five_families.json",
+    "asset_sha256": "113ab38664061b4da28f0747c93ed4b5602c28a108fdafcd45c835f668109a53",
+    "resolved_spec": {
+      "schema": "native_shared_asset_v1",
+      "name": "five_families_ground",
+      "gravity": [
+        0,
+        0,
+        -9.8
+      ],
+      "simulation": {
+        "dt": 0.0016666666666666668,
+        "substeps": 10,
+        "motion_budget": 0.02
+      },
+      "contact": {
+        "friction": 0.35,
+        "rigid_ke": 2000,
+        "rigid_kd": 0.1,
+        "soft_ke": 100,
+        "soft_kd": 0.1,
+        "shape_margin": 0.003,
+        "self_margin": 0.01,
+        "self_gap": 0.005,
+        "ground_height": 0
+      },
+      "objects": [
+        {
+          "name": "cloth",
+          "family": "cloth",
+          "position": [
+            0,
+            0,
+            0.06
+          ],
+          "geometry": {
+            "type": "grid",
+            "resolution": [
+              2,
+              2
+            ],
+            "size": [
+              0.2,
+              0.2
+            ]
+          },
+          "particle_radius": 0.005,
+          "pins": [
+            0,
+            3,
+            6
+          ],
+          "material": {
+            "stretch": 300,
+            "area": 300,
+            "bending": 0.03,
+            "damping": 0.1,
+            "bend_damping": 0.01,
+            "mass": 0.001
+          }
+        },
+        {
+          "name": "soft_cube",
+          "family": "softbody",
+          "position": [
+            0.025,
+            0.025,
+            0.105
+          ],
+          "geometry": {
+            "type": "grid",
+            "resolution": [
+              1,
+              1,
+              1
+            ],
+            "size": [
+              0.04,
+              0.04,
+              0.04
+            ]
+          },
+          "particle_radius": 0.005,
+          "pins": [],
+          "material": {
+            "mu": 100,
+            "lambda": 100,
+            "density": 50,
+            "damping": 0.1
+          }
+        },
+        {
+          "name": "cable",
+          "family": "rod",
+          "position": [
+            -0.04,
+            0.03,
+            0.08
+          ],
+          "geometry": {
+            "type": "polyline",
+            "points": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.075,
+                0,
+                0
+              ],
+              [
+                0.15,
+                0,
+                0
+              ],
+              [
+                0.225,
+                0,
+                0
+              ],
+              [
+                0.3,
+                0,
+                0
+              ]
+            ],
+            "radius": 0.012
+          },
+          "fixed_segments": [],
+          "material": {
+            "stretch": 1000,
+            "shear": 1000,
+            "bending": 0.1,
+            "twist": 0.1,
+            "density": 1000,
+            "bend_damping": 0.01
+          }
+        },
+        {
+          "name": "free_box",
+          "family": "rigid",
+          "position": [
+            0.28,
+            0.03,
+            0.036
+          ],
+          "geometry": {
+            "type": "box",
+            "half_extents": [
+              0.025,
+              0.025,
+              0.03
+            ]
+          },
+          "material": {
+            "density": 1000
+          }
+        },
+        {
+          "name": "hinged_bar",
+          "family": "rigid",
+          "position": [
+            -0.06,
+            0.03,
+            0.14
+          ],
+          "geometry": {
+            "type": "box",
+            "half_extents": [
+              0.05,
+              0.012,
+              0.012
+            ]
+          },
+          "material": {
+            "density": 1000
+          }
+        }
+      ],
+      "joints": [
+        {
+          "type": "revolute",
+          "parent": "world",
+          "child": "hinged_bar",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "parent_frame": [
+            -0.11,
+            0.03,
+            0.14,
+            0,
+            0,
+            0,
+            1
+          ],
+          "child_frame": [
+            -0.05,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    "mesh_sha256": {},
+    "objects": [
+      {
+        "name": "cloth",
+        "family": "cloth",
+        "particle_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "body_ids": [],
+        "physical_parameters": {
+          "stretch": 300.0,
+          "area": 300.0,
+          "bending": 0.03,
+          "damping": 0.1,
+          "bend_damping": 0.01,
+          "mass": 0.001
+        }
+      },
+      {
+        "name": "soft_cube",
+        "family": "softbody",
+        "particle_ids": [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "body_ids": [],
+        "physical_parameters": {
+          "mu": 100.0,
+          "lambda": 100.0,
+          "density": 50.0,
+          "damping": 0.1
+        }
+      },
+      {
+        "name": "cable",
+        "family": "rod",
+        "particle_ids": [],
+        "body_ids": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "physical_parameters": {
+          "stretch": 1000.0,
+          "shear": 1000.0,
+          "bending": 0.1,
+          "twist": 0.1,
+          "density": 1000.0,
+          "bend_damping": 0.01
+        }
+      },
+      {
+        "name": "free_box",
+        "family": "rigid",
+        "particle_ids": [],
+        "body_ids": [
+          4
+        ],
+        "physical_parameters": {
+          "density": 1000
+        }
+      },
+      {
+        "name": "hinged_bar",
+        "family": "rigid",
+        "particle_ids": [],
+        "body_ids": [
+          5
+        ],
+        "physical_parameters": {
+          "density": 1000
+        }
+      }
+    ],
+    "joints": [
+      {
+        "source_joint": 4,
+        "type": "revolute",
+        "parent": "world",
+        "child": "hinged_bar",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "parent_frame": [
+          -0.11,
+          0.03,
+          0.14,
+          0,
+          0,
+          0,
+          1
+        ],
+        "child_frame": [
+          -0.05,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    ],
+    "contact": {
+      "friction": 0.35,
+      "rigid_ke": 2000,
+      "rigid_kd": 0.1,
+      "shape_margin": 0.003,
+      "soft_ke": 100,
+      "soft_kd": 0.1,
+      "self_margin": 0.01,
+      "self_gap": 0.005,
+      "ground_height": 0
+    },
+    "dt": 0.0016666666666666668,
+    "substeps": 10,
+    "motion_budget": 0.02,
+    "body_names": {
+      "cable:0": 0,
+      "cable:1": 1,
+      "cable:2": 2,
+      "cable:3": 3,
+      "free_box": 4,
+      "hinged_bar": 5
+    },
+    "source_topology": {
+      "schema": "native_source_EE_force_scope_v233",
+      "compatible": true,
+      "source_asymmetric_EE_exclusion_count": 0,
+      "native_directional_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+      "reciprocal_union_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+      "policy": "source_EE_ownership_matches_reciprocal_rows"
+    },
+    "has_native_rods": true,
+    "scope": "Static authored geometry and physical parameters only; no solver construction, trajectory, training admission or quality claim."
+  },
+  "scene_contract": "elastic_rod_surface_joint_self_contact_v222",
+  "frames": 1,
+  "requested_frames": 1,
+  "physical_substeps": 2,
+  "physical_dt": 0.0016666666666666668,
+  "substeps_per_frame": 2,
+  "physical_seconds": 0.0033333333333333335,
+  "seconds": 1.558277668998926,
+  "device": "cpu",
+  "headless": true,
+  "renderer": null,
+  "software_rendering": false,
+  "failure": null,
+  "learned_corrections_enabled": true,
+  "neural_response_calls": 8,
+  "active_neural_parameters": 46882811,
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "checkpoint_selected_step": 832,
+  "effective_model_configuration": {
+    "width": 64,
+    "rank": 2,
+    "unroll": 4,
+    "relaxation": 0.8,
+    "trust_radius": 0.1,
+    "response_gain": 1.0,
+    "line_search": [
+      1.0,
+      0.5,
+      0.25,
+      0.125,
+      0.0625
+    ],
+    "root_tolerance": [
+      5e-07,
+      2e-06
+    ],
+    "coarse_mode": "bending",
+    "learned_coarse": true,
+    "coarse_composition": "balanced",
+    "coupled_attachments": true,
+    "material_film": true,
+    "coarse_metric": "objective",
+    "guard_predictor_merit": true,
+    "collective_retraction": true,
+    "coarse_gain_mode": "centered",
+    "exact_inertia": true,
+    "require_coarse_root": true,
+    "frozen_residual_backward": true,
+    "coarse_velocity_predictor": true,
+    "joint_history": true,
+    "rod_unroll": 4,
+    "rod_cycle_modes": true,
+    "rod_cycle_velocity": true,
+    "rod_boundary_lift": true,
+    "rod_material_twist_modes": true,
+    "rod_material_velocity": true,
+    "rod_chain_shear_modes": true,
+    "rod_curvature_ports": true,
+    "rod_geometry_fp64": true,
+    "rod_curvature_flexure": true,
+    "protected_learning": true,
+    "protected_width": 648,
+    "protected_factor_bound": 0.4,
+    "protected_inverse_replacement": true,
+    "protected_inverse_ridge": 1e-08,
+    "protected_vector_ports": true,
+    "shared_hierarchy": true,
+    "maximum_super_tokens": 128,
+    "shared_constitutive_coarse": true,
+    "constitutive_coarse_scope": "all",
+    "rigid_contact_singleton_fast_path": true,
+    "rigid_component_batch": true,
+    "general_joint_singleton_fast_path": true,
+    "mixed_component_batch": true,
+    "predictive_contact_metric": true,
+    "allow_internal_stall": true,
+    "rod_contact_force_ports": true,
+    "rod_prescribed_fresh_inputs": true,
+    "retain_accepted_primal_iterate": true,
+    "rod_prescribed_removal_events": true,
+    "rod_dahl_history_features": true,
+    "rod_native_float64_state": true,
+    "particle_self_contact_v58": true,
+    "hierarchy_heads": 12,
+    "hierarchy_encoder_layers": 6,
+    "hierarchy_decoder_layers": 4,
+    "compact_neural_relations": true,
+    "self_retain_accepted_primal_iterate": true,
+    "self_geometric_step_cap": true,
+    "neural_encoder_checkpointing": true,
+    "contact_metric_ray_step": true,
+    "elastic_prestress_metric": true,
+    "compact_frozen_contact_metric": true,
+    "contact_row_checkpointing": true,
+    "native_contact_motion_budget": 0.02,
+    "elastic_rod_self_contact": true,
+    "elastic_rod_refresh_self_geometry": true
+  },
+  "collision_queries": 2,
+  "last_diagnostic": {
+    "minimum_contact_normal_physical_separation": 0.0028220789059038923,
+    "active_particle_shape_rows": 4,
+    "active_dynamic_particle_body_rows": 3,
+    "active_soft_feature_rows": {
+      "1": 0,
+      "2": 1,
+      "3": 3
+    },
+    "active_self_rows_by_kind": {
+      "9": 0,
+      "10": 0
+    },
+    "active_soft_cloth_self_rows": 0,
+    "rod_rows_with_nonzero_wrench": 3,
+    "finite_joint_rows_with_nonzero_wrench": 1
+  },
+  "solver_step_seconds_p50": 0.7786044839958777,
+  "solver_step_seconds_p95": 0.9816221009990841,
+  "duty_cycle": 0.25,
+  "gpu_resource_budget": {
+    "enabled": false,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 0,
+    "process_observations": 0,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time."
+  },
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "teacher_trajectory_reads": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "a412deae5cfae7a5ab136d6ebf286859de2c8b0542e68c517f0631e919e7380a",
+  "implementation_sha256": {
+    "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+    "mixed_collision.py": "58b799caee2b7dc764084452da14b8090a03316f4537578b37fc52b90d60238c",
+    "heterogeneous_backbone.py": "ece5aa1b96393d0e0a34e71f62bceb820e986488ce3d44858a381afa4f4fb070",
+    "elastic_rod_scene.py": "edb4e3cd1b3fd7e6c470bd7eb17a71b8449224142fb2f7b943acd52a37d43e3c",
+    "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+    "elastic_rod_system.py": "aeff16ce343f2f33e8d554836f078c5ea2511f30703717e789361079acd7d335",
+    "general_joint_rows.py": "7611552b1b1bb3a9ddabeda97b195866df92f1791e7bcad14008cfa4c06cde6c",
+    "contact_motion_step.py": "93c691d6d34c9fdb55b4cb63ff176bdf79019fc6ddf66298edd75a1b171d9dbc",
+    "reference_tape.py": "e814df471466d5a9888fae2d8cf36b9576b6f9fae84a542ea22dfaad06b2dbf1",
+    "neural_cuda_graph.py": "1f5e25c9851812a7d6b8021d450ba64b3d2185d7cab098093082e159aea9fa72",
+    "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+    "contact_activation_step.py": "a67ed591c92206b0f64e7d9a7455d4169417299ba49aa30f421f06b3a8433724",
+    "gpu_ownership.py": "e5de223a8d685bb950b56f517eb2daaa4488aa94c6470b7e51656efc3f1185b3",
+    "elastic_rod_demo.py": "a18cf0949f89ff52bd39dd207bb5a76d33ac58ee43a1087dc3e69127e866155e",
+    "self_contact_runtime.py": "b60b5493251b1c44bb706b81e4de422bdf03ddb4dbdacc5e8c9d0e3742928e65",
+    "official.py": "14777850dcd2c899374108d76657a5b38659c5f4370a2ad574662691df18a767",
+    "hierarchical_response.py": "46200b024deba9d769352e41720a35458e1ae81c64168af3fcac975972ad8a0e",
+    "surface_joint_scene.py": "075d87c1c112eb66b3e3b8ede8afe085ae9810cb4048044e2fdad03efb79d781",
+    "surface_contact_anticipation.py": "7efa51abf1976faad208d3361e0bc5da89e6d37ad9fb493c5411ffc04b57a099",
+    "general_joint_system.py": "4887b1a65ddae09f0ce13aa5e22f542a6e20f5a6358f57bab77719f6db5c7426",
+    "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+    "self_contact_learning.py": "cc4e1665a9337f0d8566ada2fb50384c5174731934fdf89cca827c36e70c6c61",
+    "elastic_rod_runtime.py": "fd42a031a2b0cf1643690e99c8fa4c5c79bd47aed048d4a8c7febf1a499f9629",
+    "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+    "self_contact_refresh.py": "86e86b1a40443dd336af56e435e806fab86a8b964e0a2feedcab17beb3b275d0",
+    "gpu_budget.py": "a1528e75aedf7af04cb9caa3cebf93788092a0cce588b734d0b9e8f2c57c54d6",
+    "rod_material_ports.py": "e80e3664f6e06ca9fb7c4a3b9b7c35c60f449113359a88f12b38f97c86d4491d",
+    "self_contact_system.py": "325e881b7d99bfe66c28e27bfc84890451e6cc3e2f659433e13786bd048d32fd",
+    "official_inference.py": "1d507f33b44804edb3535f746ed3e471529a017b4cd072d554d04a3db6678fd2",
+    "self_surface_collision.py": "6daa032420c1d7289c21a9eb7636c324c3914ca0dc73f5f5c3dd0ad913b66756",
+    "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+    "vector_response.py": "8c248e05c6acf383e28855c2034964b552cd9000ee8f98386d23da610d3fe98d",
+    "component_batch.py": "5c32e156d39b2dadb7efa2eaaf8cd6efa1d445d9155c876ca6b21d227b068f2d",
+    "packed_world.py": "074b8ea116b7f567481a4608f34849d365e5e6d885460294f6275c5d82c66a57",
+    "caller_program_io.py": "2f42845b21550d6d9f9280f8ff3e9499cd83e9f6e4b1f2732fcee4db655eb0df",
+    "vector_transport.py": "21695fe16cd489890f448a9c18b5a96e984dbf2d191b52cb60c1f813fc401f80",
+    "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+    "residual_backward.py": "80bcec0f496ed83fb69d4ea0018d934a06f4ac4ef0b5262dc660ac0a21b491c7",
+    "development_baseline.py": "30796fbf14083978bce9da8b8872da57f23bf244e870fabb41e3bfce4ec0009c",
+    "host_allocator.py": "6568256953666689f63ee81aec0c6c1bbf95566b0a3149b9e577c8fc41f51981",
+    "mixed_metric.py": "ad8fa4eedaab57ca2a2fd9f25f57b7057a0a2eb276a9dd18e9d13583829ce4fa",
+    "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+    "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+    "contact_stationarity.py": "ab2a4589369e61439f185a62cf7be295137aedbfb916a14357ac1d2b6dddde54",
+    "native_mixed_course.py": "a268cfc82691461e384a1a18ec173054248839fb75b03a5b083b1f612839ea30",
+    "self_contact_step.py": "69314501589e6eeea741ab86c45f705a9aa447ee9f0633b65127fc03f190cc48",
+    "surface_joint_data.py": "4be0ae12ad1e79593864adddb978039c04bde01097f64b12e61ad2fe04a091ed",
+    "rod_reference_memory.py": "45fa921f3b246b16a47f69f29e908c4794a4b4953e8bbaddd2f68e590e11550e",
+    "mixed_state.py": "3da32b14b751479e716cd76a7967284adbdb0aca1c1af4731e2c396e530c8af1",
+    "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+    "rod_boundary_ports.py": "a302bd3e1b232794f7a43065800da46e9bf615beedaefcd1ae5394749df717f5",
+    "rigid_mesh_reference.py": "6f0b3139820e2da5423a46513c4d3ae04ced24ba67819f43349c3e567ec8f6d9",
+    "rigid_contact_runtime.py": "f079bd54a92baaa8247df6913bf7b932baed9ae629d8a9b80cbc5f43de865974",
+    "physical_loads.py": "99a65ddaf53a8320aa94c14719c45d789fb5d0c525994635460bdf58c454057c",
+    "prescribed_motion.py": "e07950049b816945d50d14ca432e20de3f9d417bca4cf9953a05f5746dbeca5c",
+    "rod_joint_runtime.py": "2d9c9666da5c25e0f82b69d977b20e3ccbf6e56fd5d3efc75ecdc8753aa9ab1f",
+    "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+    "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+    "rod_input_policy.py": "6d39df22cb2fe1646a4d38ff40b244ab0c5cf844c1559b9792c0901e76573f6d",
+    "mixed_contact_scene.py": "02f379770cba4a0b473dfa5056d2769e7088e243817db7d7f9672645ab478b3c",
+    "contact_ports.py": "5f0a62aed7aaa82f299fdface1d70cd8575163701f4e37f365ba5c3805d08b80",
+    "rigid_contact_capacity.py": "b63659d655423d90be4ea495950676993841ebdfd5f655a26d38746eeb4732e0",
+    "native_assets.py": "067181539ca56f3019c6e47c965f4c36280c86e03d92659bff2fa37e1635caf4",
+    "contact_order.py": "c58b559b3cc46709fb555fdb87416ffb0898b8f2dda3bb2b911c47ebdd4db358",
+    "asset_roundoff.py": "88e14b6e29ca7734f75ed2514bbaecc0df845bf058d98798efda67f9f87d973f",
+    "rod_adapter.py": "d081b69a49b753fa2160575dddae05f6e36a59ea64261e9ea7a3635123d51601",
+    "rigid_contact_system.py": "5ef9bc3619586cb7b1fd02d5029f92b2bf0d5c87ffd977aa4a104720dd9ad075",
+    "general_joint_runtime.py": "0c369d0ca593f6a77975daa0f9cbc6b688dc6c670c1f4ce058906029c3ed86fe",
+    "constitutive_coarse.py": "b4a34e6ece1fa28fe04a8fe4d2ca0f64cc67e463b37f14e0132122a674fff3d7",
+    "reference_storage.py": "612e8a4f056858a47fdb7e0f4aecf44be2dd2a219b036dd7d80a1dee99c49571",
+    "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+    "mixed_solver.py": "07ebd73e7cc6b0954e1ef5703b5796d945161951a215b96390a0269c3e255d1a",
+    "elastic_rod_data.py": "bf32130d6cddaa59adf87c96eb9614fff48d778f213fb73e82dec06bf3b0af32",
+    "rigid_contact_memory.py": "86b2555edaa408fdf725876df0af4ff21c174afc632fce78e0f4a648b9a6ea36",
+    "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+    "training_scope.py": "06887ab26d0bb4a399bd93583380ff47ab3a8b690de195380857901bc5cedaa0",
+    "rigid_contact_scene.py": "c870c488a98987d4bbee9cd281c6eecacefb11272cce681c58a3ab1e575ccef3",
+    "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+    "mixed_contact_data.py": "707568c90b3320ae4b4bce6d0efd0dd07e8802ab0b1169403e71fa6d5f8addcf",
+    "surface_joint_runtime.py": "970ca0ca6ceae600bda32b2178b46f7ef4df3bc0caf7b0e6ec6bc6661d81f23e",
+    "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+    "rigid_caller_program.py": "b66b0746c0235cef1314b697555a69e9a2e9aa860bec946bddf51ed08506ffc3",
+    "general_joint_data.py": "411691fbc4c97062da5208232fe7331841b0613c471eef18f236baaa2a895e90",
+    "rod_prescribed_events.py": "d9c341b43d142eb22f2c7c59fe6e3295ba8fca757565fdd17ab7e8e825c22d48",
+    "soft_surface_ports.py": "db0ac82c72c76416e404e2824fc4069f44b1ac79cf5e71009e6be9f00e893847",
+    "self_contact_spatial.py": "1ba575f5d99258dba27970fbf2b4df8106652a90faf07e492d4cc7be212a768b",
+    "native_asset_runtime.py": "fc332e5c6d0ae75db9fee6973a7bc48c27ffa53c87461ed088632f173d02297f",
+    "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+    "material_damping.py": "cf52bc683a710a57f2af96929448787b2107079af2a3a1ba835718cf94166dbf",
+    "general_joint_scene.py": "2e799f3313ad6ca371921313dbe30b9d78ec86c2ef5f54c57cffbecda38bcb0a",
+    "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+    "joint_coordinates.py": "00f70d20853bbb73c268cedf182e560539ad366b7a6fd935373d6af0be377032",
+    "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+    "elastic_prestress.py": "41fe7a459438a6fb3023fd772fed751d032c89062413baffaf20f65c61ddc590",
+    "analytic_contact_capacity.py": "45d3cf628da0b9fc3992d0e6a045687d2cefe1d3e72f81f1ab0a0574272fb251",
+    "caller_pose.py": "f672b99ae36d637992a8da06cdab8e67169c07af27a7d09fa22609d227b3c29f",
+    "rod_contact_system.py": "d2dbe6866cef8fc495fa214074ebdc7a9b723d53dba150d9e21329d65d7b0595",
+    "metric_ray_step.py": "d7e179fb72c2de965fc8cc766fa576c95f698f6e8b3b0d3fddd1a451c2e96d96",
+    "self_contact_geometry.py": "9919d3d4396c3d59ce4eaf91ec95b884e5443010ffba184277dae3b5c105de77",
+    "adapters.py": "7787a621c9d726528f22bfcce9bbd3a4685e08ab852fb9d62ee1d56b4a30f6c5",
+    "mimic_constraint.py": "05b86ad4e2123722e9b016d0efaa0287e4cbf9bc42cd43248ad419965531da1e",
+    "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+    "rod_rows.py": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+    "host_scalar_compat.py": "bd7e89189f739bd8f24454c910171d8662c1b0c949665bd7bc5d789498418f7d",
+    "self_contact_data.py": "3bb1ea55d0a946bf36ca4cb04185eec444d99e965ef9468c3f2023eb0061a2d1",
+    "contact_activation_bound.py": "c5fe64d02a400b48b6f38056d1799ec4fddfb473e6282b00d4e2bdd806b2b6b2",
+    "coupled_history.py": "c453d7e78d061ee180cd1dce5d07e7a4843fe1e9fdf624b4aa62308ab93d96fe",
+    "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+    "particle_springs.py": "88c28958b1baeabd0573252406d4592f5fecd83977509bddec61071cf737b997",
+    "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+    "neural_relations.py": "0d22d5515c6dbfb44e76d3db7fa19cabbd943840505590985e7e0c5680d991f0",
+    "contact_conditioning.py": "d1cc55811085a5a1d5a06197594bc778662bdb5dc70a5db3dc0eb8f7bffc2fe9",
+    "surface_joint_system.py": "564036f673d1f027093f04c893d7f3a19f96f8b3822fd846d5f226cd5e64bce2",
+    "rod_contact_runtime.py": "bbedafcc8e546682507d889e705124987eaf689446929c1b17d47d47c40bc461",
+    "self_contact_query.py": "b3a1523e9efdf3d918c47759181ac8e929bb01898348f2f1d5f70405aab02526",
+    "rod_caller_window.py": "f9419dbec7170b5715d4bf4cae9a004b89f0534a5503970bf95176516173a079",
+    "rod_gravity_ports.py": "a3575eeb964304190438bd6e19c42d6b7e18e38dcc4da1b85929004bc624d10c",
+    "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+    "rigid_collision.py": "e2a182878460fc806f1a127aaa97d79b6299dac2531a00b9f5cb3c8244634559",
+    "surface_joint_collision.py": "52e9409ffa57c10d6588ed4be9b601c6b6fdda18446ee3978b349374dff2a79d",
+    "mixed_contact_system.py": "47364946abab0c69a3bda24988f5a45b406cef1eeb99037060c925e2e00767f3",
+    "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+    "mixed_contact_runtime.py": "e4828a72d856c0264b7ecedb6ff65d5fc2b7510e2be7d7e0a3f5b40f0253d6bc",
+    "rigid_feedback.py": "7a8db21cf69ead8ed750f288168d4ed78b30a2d85752d6a960287a602b48c015",
+    "general_joint_export.py": "009350a66ba614eae1e371baa792d21febcbdf8d3cf7f3a9f6b6e2813b87cb3d",
+    "rigid_contact_solver.py": "ab2bf2d7a48994482f585bfd5357c921dda45861dc4577780d013c3d222796f1",
+    "derived_geometry.py": "15902021f4fd2ca6031412fd713c87a402bd0bddf42b6c5daca03245dc863c92",
+    "native_array.py": "ca1e3e1a7b121ca68444f9ac3b1f56541a36bfb64c1d5a1a180a9cb13f588722",
+    "math3d.py": "edf403fa31dc2a4e113f0eae46a27bc4430b012fe33d8e9eb4a65f43d7e6c200",
+    "self_contact_rows.py": "79638f8bbac1c07bc3f50ad355bcc56aea1050c821b4a91716ae894e65ce9067",
+    "training_schedule.py": "2affac8435585a11e746bccda18880f3d7f5e823a8be8badafaaf1b370404efc",
+    "rod_joint_system.py": "b9a2b7b291b10886ac145584bbdf3111ad8ce63ae5a6c95cf4ef0f4cd60c8e1e",
+    "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+    "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+    "elastic_rod_configuration.py": "14301ceb2f2f65574ebd92b07c658786a102a536242a2c709bdc43fd0e42f2b6",
+    "contact_anticipation.py": "542672d12d0d7481ea39273044ef6105599b40c2ec9170c7114ca0efacd0b936",
+    "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+    "rod_contact_data.py": "802fe867af1ad72be6bd2c05c124d2e731697c6647757c460dcaf86508ada463",
+    "protected_response.py": "6284d8180d6892e53142ef1d0808e982e6698e80ad917083fe641850c82e69e2",
+    "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+    "rod_contact_scene.py": "5030707e67e1187a8f29148c205ddaf0b87016cf930f10cf2636b9da1ff08aa2",
+    "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+    "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+    "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+    "contact_observables.py": "501c8e677fb76d7e1d680b7ab7ca5245eaf08a49125544f8f6b0ef6eb18a2f9a",
+    "rod_joint_scene.py": "247995a0b305e3458a1e666490cbdb5bb3f43ead47ee345b079b4c007802fd4f",
+    "self_contact_scene.py": "2f625e082440ca729714eeb4690c6397746c0df0bd00683b88cc0099f11917ba",
+    "training_window.py": "30ac2154b9c99461a4825b0d030a3e86450575b2b7cb5b746c3b26c58aa0c8a3",
+    "surface_contact_rows.py": "6b0f06a061e0ae4a6281b0c564ee37dbfa63d615b907474f22ff6fc729835907",
+    "inverse_response.py": "d03688b758f19a11da331e1422f37ba9e37fab03fe6335d36b8a917a14f5c2c7",
+    "mixed_physics.py": "de79a773e86291dbd2248ea0d3de38779d7ba07b7251c8b6a98a49eddd7c4860"
+  },
+  "scope": "Actual asset/physical-parameter input and independent native shared-model inference. Backend selected by physical contents. Execution does not certify trained asset/material generalization, nonpenetration, visual quality or realtime; those require independent measurement."
+}
