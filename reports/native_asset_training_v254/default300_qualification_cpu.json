@@ -1,0 +1,8 @@
+{
+  "status": "NATIVE_MIXED_REFERENCE_REFUSED",
+  "failure": "Teacher material path leaves the local domain at call 824",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/oem/code/worldparticle/.local/native_asset_training_source_v254/scripts/prepare_elastic_rod_tape.py\", line 200, in main\n    try:result=qualify(args);code=0\n               ^^^^^^^^^^^^^\n  File \"/home/oem/code/worldparticle/.local/native_asset_training_source_v254/scripts/prepare_elastic_rod_tape.py\", line 124, in qualify\n    raise ValueError(f'Teacher material path leaves the local domain at call {count}')\nValueError: Teacher material path leaves the local domain at call 824\n",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "e805fed1e385206e207cd4ea38166d95b6446912e2c72ece6cae77d2378506f3"
+}

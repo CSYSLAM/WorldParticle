@@ -1,0 +1,405 @@
+{
+  "status": "OFFLINE_NATIVE_ASSET_REFERENCE_GENERATED",
+  "recording_kind": "offline_native_VBD_reference",
+  "reference_only": true,
+  "asset": {
+    "schema": "native_shared_asset_v1",
+    "name": "five_families_ground",
+    "asset_file": "/home/oem/code/worldparticle/assets/live/native_five_families.json",
+    "asset_sha256": "113ab38664061b4da28f0747c93ed4b5602c28a108fdafcd45c835f668109a53",
+    "resolved_spec": {
+      "schema": "native_shared_asset_v1",
+      "name": "five_families_ground",
+      "gravity": [
+        0,
+        0,
+        -9.8
+      ],
+      "simulation": {
+        "dt": 0.0016666666666666668,
+        "substeps": 10,
+        "motion_budget": 0.02
+      },
+      "contact": {
+        "friction": 0.35,
+        "rigid_ke": 2000,
+        "rigid_kd": 0.1,
+        "soft_ke": 100,
+        "soft_kd": 0.1,
+        "shape_margin": 0.003,
+        "self_margin": 0.01,
+        "self_gap": 0.005,
+        "ground_height": 0
+      },
+      "objects": [
+        {
+          "name": "cloth",
+          "family": "cloth",
+          "position": [
+            0,
+            0,
+            0.06
+          ],
+          "geometry": {
+            "type": "grid",
+            "resolution": [
+              2,
+              2
+            ],
+            "size": [
+              0.2,
+              0.2
+            ]
+          },
+          "particle_radius": 0.005,
+          "pins": [
+            0,
+            3,
+            6
+          ],
+          "material": {
+            "stretch": 300,
+            "area": 300,
+            "bending": 0.03,
+            "damping": 0.1,
+            "bend_damping": 0.01,
+            "mass": 0.001
+          }
+        },
+        {
+          "name": "soft_cube",
+          "family": "softbody",
+          "position": [
+            0.025,
+            0.025,
+            0.105
+          ],
+          "geometry": {
+            "type": "grid",
+            "resolution": [
+              1,
+              1,
+              1
+            ],
+            "size": [
+              0.04,
+              0.04,
+              0.04
+            ]
+          },
+          "particle_radius": 0.005,
+          "pins": [],
+          "material": {
+            "mu": 100,
+            "lambda": 100,
+            "density": 50,
+            "damping": 0.1
+          }
+        },
+        {
+          "name": "cable",
+          "family": "rod",
+          "position": [
+            -0.04,
+            0.03,
+            0.08
+          ],
+          "geometry": {
+            "type": "polyline",
+            "points": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0.075,
+                0,
+                0
+              ],
+              [
+                0.15,
+                0,
+                0
+              ],
+              [
+                0.225,
+                0,
+                0
+              ],
+              [
+                0.3,
+                0,
+                0
+              ]
+            ],
+            "radius": 0.012
+          },
+          "fixed_segments": [],
+          "material": {
+            "stretch": 1000,
+            "shear": 1000,
+            "bending": 0.1,
+            "twist": 0.1,
+            "density": 1000,
+            "bend_damping": 0.01
+          }
+        },
+        {
+          "name": "free_box",
+          "family": "rigid",
+          "position": [
+            0.28,
+            0.03,
+            0.036
+          ],
+          "geometry": {
+            "type": "box",
+            "half_extents": [
+              0.025,
+              0.025,
+              0.03
+            ]
+          },
+          "material": {
+            "density": 1000
+          }
+        },
+        {
+          "name": "hinged_bar",
+          "family": "rigid",
+          "position": [
+            -0.06,
+            0.03,
+            0.14
+          ],
+          "geometry": {
+            "type": "box",
+            "half_extents": [
+              0.05,
+              0.012,
+              0.012
+            ]
+          },
+          "material": {
+            "density": 1000
+          }
+        }
+      ],
+      "joints": [
+        {
+          "type": "revolute",
+          "parent": "world",
+          "child": "hinged_bar",
+          "axis": [
+            0,
+            1,
+            0
+          ],
+          "parent_frame": [
+            -0.11,
+            0.03,
+            0.14,
+            0,
+            0,
+            0,
+            1
+          ],
+          "child_frame": [
+            -0.05,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    "mesh_sha256": {},
+    "objects": [
+      {
+        "name": "cloth",
+        "family": "cloth",
+        "particle_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "body_ids": [],
+        "physical_parameters": {
+          "stretch": 300.0,
+          "area": 300.0,
+          "bending": 0.03,
+          "damping": 0.1,
+          "bend_damping": 0.01,
+          "mass": 0.001
+        }
+      },
+      {
+        "name": "soft_cube",
+        "family": "softbody",
+        "particle_ids": [
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ],
+        "body_ids": [],
+        "physical_parameters": {
+          "mu": 100.0,
+          "lambda": 100.0,
+          "density": 50.0,
+          "damping": 0.1
+        }
+      },
+      {
+        "name": "cable",
+        "family": "rod",
+        "particle_ids": [],
+        "body_ids": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "physical_parameters": {
+          "stretch": 1000.0,
+          "shear": 1000.0,
+          "bending": 0.1,
+          "twist": 0.1,
+          "density": 1000.0,
+          "bend_damping": 0.01
+        }
+      },
+      {
+        "name": "free_box",
+        "family": "rigid",
+        "particle_ids": [],
+        "body_ids": [
+          4
+        ],
+        "physical_parameters": {
+          "density": 1000
+        }
+      },
+      {
+        "name": "hinged_bar",
+        "family": "rigid",
+        "particle_ids": [],
+        "body_ids": [
+          5
+        ],
+        "physical_parameters": {
+          "density": 1000
+        }
+      }
+    ],
+    "joints": [
+      {
+        "source_joint": 4,
+        "type": "revolute",
+        "parent": "world",
+        "child": "hinged_bar",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "parent_frame": [
+          -0.11,
+          0.03,
+          0.14,
+          0,
+          0,
+          0,
+          1
+        ],
+        "child_frame": [
+          -0.05,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    ],
+    "contact": {
+      "friction": 0.35,
+      "rigid_ke": 2000,
+      "rigid_kd": 0.1,
+      "shape_margin": 0.003,
+      "soft_ke": 100,
+      "soft_kd": 0.1,
+      "self_margin": 0.01,
+      "self_gap": 0.005,
+      "ground_height": 0
+    },
+    "dt": 0.0016666666666666668,
+    "substeps": 10,
+    "motion_budget": 0.02,
+    "body_names": {
+      "cable:0": 0,
+      "cable:1": 1,
+      "cable:2": 2,
+      "cable:3": 3,
+      "free_box": 4,
+      "hinged_bar": 5
+    },
+    "source_topology": {
+      "schema": "native_source_EE_force_scope_v233",
+      "compatible": true,
+      "source_asymmetric_EE_exclusion_count": 0,
+      "native_directional_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+      "reciprocal_union_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+      "policy": "source_EE_ownership_matches_reciprocal_rows"
+    },
+    "has_native_rods": true,
+    "scope": "Static authored geometry and physical parameters only; no solver construction, trajectory, training admission or quality claim."
+  },
+  "scene_contract": "offline_native_VBD_reference",
+  "physical_substeps": 900,
+  "physical_dt": 0.0016666666666666668,
+  "physical_seconds": 1.5,
+  "seconds": 55.44884519799962,
+  "iterations": 80,
+  "failure": null,
+  "source_constructor_changed_numeric_fields": [],
+  "collision_capacities": {
+    "rigid": 8192,
+    "soft": 8192
+  },
+  "maximum_observed_contacts": {
+    "rigid": 29,
+    "soft": 67
+  },
+  "static_asset_descriptor": "reports/native_asset_reference_v255/soft_iterations80_90frames_cpu.asset.npz",
+  "static_asset_descriptor_sha256": "25a8fd910425dbfd941d96ac7e7f2cd5deb4d8bb44836e135c62524b7d149381",
+  "offline_vbd_reference_calls": {
+    "construct": 1,
+    "step": 900
+  },
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "neural_model_constructed_or_loaded": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "newton_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "script_sha256": "84fe0e84e6ce7180f467dde67d459de0535b1eadcd887c57631e4557453ecc2a",
+  "scope": "Explicit offline native reference benchmark. No NN model is loaded or corrected. This pose-only recording lacks qualified accepted-history training data and does not certify source convergence, force equivalence, complete nonpenetration or realtime."
+}

@@ -42,7 +42,8 @@ def main():
     def guard(path,*a,**kw):
         if path.resolve()==asset_file.resolve():raise AssertionError('Reconstruction reread a mutable original asset JSON')
         return original_read_text(path,*a,**kw)
-    with patch.object(Path,'read_text',guard):scene,states=load_reference(args.data,wp,newton,allow_short_probe=True)
+    with patch.object(Path,'read_text',guard):
+        scene,states=load_reference(args.data,wp,newton,allow_short_probe=not metadata['eligible_normal_course_length'])
     assert scene.metadata['asset_definition']==metadata['asset_definition']
     checks=[{'case':'embedded_static_definition_loads_without_reading_original_json','result':'PASS'}]
     if not metadata['eligible_normal_course_length']:

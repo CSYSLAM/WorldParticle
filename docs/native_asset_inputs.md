@@ -100,3 +100,51 @@ v250另实际验证box/sphere/capsule、自定义质量/惯量/非零质心、�
 
 v251已固定a463b73源码，启动同一新资产600步/1s的神经/物理CPU对照，身份与
 来源核对见`reports/native_asset_rollout_v251/`。运行中记录不作为完成/质量证明。
+
+v251–v253随后完成上述1s对照，并只修改软体μ、λ各10倍重跑同一冻结权重。
+μ=λ=100时，学习版最小局部体积比0.03123；μ=λ=1000时为0.67512，软体
+总体积最低值由0.41860变为0.92007。物理控制和显式离线VBD也有相同响应
+方向。这是单组参数对照，没有证明所有参数或资产泛化；原低刚度结果保留。
+可以显式预览较硬的这一组，不修改默认资产：
+
+```bash
+./run-native-asset.sh --device cpu --software-rendering --frames 60 \
+  --set objects.1.material.mu=1000 --set objects.1.material.lambda=1000
+```
+
+上述CPU版本每1s物理时间约需5分半，不能作为实时演示。完整面–primitive、
+不同刚体primitive对及有限包含见证的离线检查见`review_native_asset_pairs.py`；
+连续路径、全部包含和共面自接触仍未覆盖。对照图在
+`reports/native_asset_material_v253/material_comparison_cpu.png`。
+
+## 从同一资产采集完整历史
+
+`collect_elastic_rod_substeps.py --asset`现在支持当前同时含粒子和原生rod的
+JSON组合，用相同资产及参数产生完整原生状态、控制和求解历史。其他纯类型
+的JSON输入仍由各自推理适配器处理，这个新数据入口不冒充其全部训练格式。
+资产解析后的静态JSON嵌入数据；重建不读取后来可能被编辑的原JSON，mesh
+字节和builder实现仍按SHA绑定。旧固定研究场景数据保留原factory验证。
+
+```bash
+.venv/bin/python -B scripts/collect_elastic_rod_substeps.py \
+  --asset assets/live/native_five_families.json --device cpu --frames 300 \
+  --set objects.1.material.mu=1000 --set objects.1.material.lambda=1000 \
+  --output /tmp/native_stiff_trace --report /tmp/native_stiff_collection.json
+.venv/bin/python -B scripts/prepare_elastic_rod_tape.py \
+  --tape /tmp/native_stiff_trace --motion-budget .02 \
+  --output /tmp/native_stiff_authored.npz --report /tmp/native_stiff_qualification.json
+```
+
+只有实际完整路径检查通过的数据才可继续训练预算检查；采集、加载、CPU反向
+均不计训练准入。v254的较硬组完整3000步/5s通过；低刚度组在824号调用
+跌破模型0.01局部体积比下限，已拒绝，不能截短或降低下限冒充同一完整课程。
+CPU入口在导入设备库前隐藏CUDA，CUDA训练仍需独立占用受控时段并实际证明
+12GB预算。新数据尚未加入正在运行的官方课程或冻结的旧混合课程队列。
+
+μ100/λ1000的独立新增条件同样通过完整5s检查，源最小tet体积比0.56152；
+它保留较低剪切刚度，只提高体积刚度。两组各七窗口CPU完整反向和驻留Adam
+检查均已通过，模型与Adam没有更新。低刚度μ=λ100的80迭代对照仍越过
+模型下限并出现一次记录的tet翻转，不能把“多迭代”当成已收敛相容教师。
+完整来源、数据SHA和未完成项见`reports/native_asset_training_v254/full_data_readiness.json`。
+另两组完整5s独立NN推理已启动，尚需实际结束后检查，不能用参考轨迹或
+CPU窗口反向代替完整预测的观感、非穿透和实时验收。

@@ -1,0 +1,67 @@
+{
+  "status": "EMBEDDED_NATIVE_ASSET_CAUSAL_DATA_DEFINITION_CPU_VERIFIED",
+  "checks": [
+    {
+      "case": "embedded_static_definition_loads_without_reading_original_json",
+      "result": "PASS"
+    },
+    {
+      "case": "missing_version",
+      "failure": "Explicit versioned native asset training definition required"
+    },
+    {
+      "case": "future_input_in_static_asset",
+      "failure": "Invalid or missing asset fields"
+    },
+    {
+      "case": "wrong_material",
+      "failure": "Mixed source asset changed: tet_materials, max difference=1000.0"
+    },
+    {
+      "case": "wrong_builder",
+      "failure": "Native asset training builder changed"
+    },
+    {
+      "case": "wrong_configuration",
+      "failure": "Embedded native asset physical solver definition changed"
+    },
+    {
+      "case": "wrong_dt",
+      "failure": "Authored reference physical timestep or motion envelope changed"
+    },
+    {
+      "case": "wrong_motion_envelope",
+      "failure": "Authored reference physical timestep or motion envelope changed"
+    },
+    {
+      "case": "wrong_mesh_hash",
+      "failure": "Native asset training mesh changed: /home/oem/code/worldparticle/assets/live/native_five_families.json"
+    },
+    {
+      "case": "legacy_factory_injection",
+      "failure": "Qualified native mixed asset factory changed"
+    },
+    {
+      "case": "missing_accepted_history",
+      "failure": "Missing explicit mixed temporal fields"
+    }
+  ],
+  "physical_substeps": 3000,
+  "eligible_normal_course_length": true,
+  "full_solver_and_collision_query_calls": {
+    "construct": 0,
+    "step": 0,
+    "collision_query": 0
+  },
+  "reconstructed_node_count": 24,
+  "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "18caab82350b2843186d2ab34573449141a6753cc09df3f2b30ea827d5fc11f6",
+  "module_sha256": {
+    "elastic_rod_data.py": "b0d1f972ae087cc0a964e2c2f30152677ac06ee5c0aa3ae678553db9d85c0e70",
+    "native_asset_training_definition.py": "9cdc8eaacb28257214661627ca650f09246bdf08f4a09676db758ac8c3c998f2",
+    "native_assets.py": "ada06e17567576c4ceaeaed27a10768c53137a2c0e2cad151a22935ec55ba7aa"
+  },
+  "scope": "Actual embedded authored data and mutated-input refusals. No neural prediction, normal training admission, GPU/Adam proof, complete source convergence, physical quality or realtime acceptance."
+}
