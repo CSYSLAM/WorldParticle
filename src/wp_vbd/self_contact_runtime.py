@@ -24,6 +24,7 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
                                            device=scene.device, motion_budget=self.motion_budget,
                                            max_rows=scene.metadata.get('self_contact_max_rows',200000),
                                            broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'),
+                                           path_subdivision_depth=scene.metadata.get('self_contact_path_subdivision_depth',0),
                                            responsive_particles=scene.movable[:scene.metadata['particle_count']] if responsive_only else None)
         self.self_snapshot = None
 

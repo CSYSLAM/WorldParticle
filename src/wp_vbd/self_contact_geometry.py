@@ -141,3 +141,33 @@ def path_feasible(geometry,candidate,*,relaxation=.9):
     total=travel[...,:3].amax(-1)+travel[...,3] if geometry.kind==9 else travel[...,:2].amax(-1)+travel[...,2:].amax(-1)
     bounded=total<=relaxation*geometry.separation_lower_bound
     return (geometry.separation_lower_bound>slack)&(plane|bounded)
+
+
+def refined_path_feasible(geometry,candidate,depth=0):
+    """Prove one linear path by a finite union of certified subintervals.
+
+    This only refines the supplied pairs; the caller still owns complete
+    candidate coverage and the motion envelope. Unproved intervals reject.
+    Existing F64 support-gap slack also dominates convex-midpoint roundoff.
+    """
+    if type(depth) is not int or not 0<=depth<=8:raise ValueError('Path subdivision depth in [0,8] required')
+    if depth and geometry.reference.ndim!=3:raise ValueError('One primitive-row batch required for path refinement')
+    good=path_feasible(geometry,candidate)
+    if not depth:return good
+    pending=torch.where(~good)[0]
+    if not len(pending):return good
+    reference=geometry.reference[pending];end=candidate[pending];middle=(reference+end)/2
+    compute=vertex_face if geometry.kind==9 else edge_edge
+    end_geometry=compute(end);middle_geometry=compute(middle)
+    # A zero lower bound remains uncertified, even if an approximate closest
+    # distance happens to be positive.
+    valid=(end_geometry.separation_lower_bound>0)&(middle_geometry.separation_lower_bound>0)
+    selected=torch.where(valid)[0]
+    if not len(selected):return good
+    reference=reference[selected];end=end[selected];middle=middle[selected]
+    left=refined_path_feasible(compute(reference),middle,depth-1)
+    indices=torch.where(left)[0]
+    if len(indices):
+        right=refined_path_feasible(compute(middle[indices]),end[indices],depth-1)
+        good=good.index_copy(0,pending[selected[indices]],right)
+    return good

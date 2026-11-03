@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from .contact_ports import PointPorts
-from .self_contact_geometry import edge_edge, path_feasible, vertex_face
+from .self_contact_geometry import edge_edge, path_feasible, refined_path_feasible, vertex_face
 from .self_contact_rows import SelfPointContacts, safe_norm
 
 
@@ -43,6 +43,7 @@ class SelfContactSnapshot:
     geometry: tuple
     motion_budget: float
     query_radius: float
+    path_subdivision_depth: int = 0
 
     def path_feasible(self, positions):
         if positions.shape != self.reference.shape or positions.dtype != torch.float64:
@@ -51,12 +52,12 @@ class SelfContactSnapshot:
             return positions.new_tensor(False, dtype=torch.bool)
         allowed = (safe_norm(positions-self.reference) <= self.motion_budget).all()
         for owners, geometry in zip(self.owners, self.geometry):
-            allowed = allowed & path_feasible(geometry, positions[owners]).all()
+            allowed = allowed & refined_path_feasible(geometry, positions[owners],self.path_subdivision_depth).all()
         return allowed
 
 
 class SelfContactQuery:
-    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None):
+    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None,path_subdivision_depth=0):
         if not configuration['particle_enable_self_contact']:
             raise ValueError('An explicitly enabled self-contact model is required')
         if not math.isfinite(motion_budget) or motion_budget <= 0:
@@ -74,6 +75,8 @@ class SelfContactQuery:
                 raise ValueError('Explicit matched particle response mask required')
             responsive_particles=responsive_particles.detach().clone()
         self.responsive_particles=responsive_particles
+        if type(path_subdivision_depth) is not int or not 0<=path_subdivision_depth<=8:raise ValueError('Path subdivision depth in [0,8] required')
+        self.path_subdivision_depth=path_subdivision_depth
         self.motion_budget = float(motion_budget)
         self.chunk_size, self.max_rows = chunk_size, max_rows
         self.margin, self.gap = interaction_geometry(configuration)
@@ -222,4 +225,4 @@ class SelfContactQuery:
         contacts = SelfPointContacts(ports, torch.cat([value.normal for value in geometry]),
                                      positions.new_full((count,), self.margin), kinds)
         return SelfContactSnapshot(contacts, positions.detach().clone(), pairs, owners, geometry,
-                                   self.motion_budget, self.query_radius)
+                                   self.motion_budget, self.query_radius,self.path_subdivision_depth)

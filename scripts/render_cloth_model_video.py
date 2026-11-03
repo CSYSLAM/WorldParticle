@@ -117,6 +117,8 @@ def main():
         footer='蓝点：驱动边界。无完整 VBD 推理 / 无教师轨迹输入；播放速度不代表实时求解速度。'
         if not complete_recording:
             footer=f'有效片段：{run["physical_seconds"]:.2f}s 后录制中止。'
+            if run['status']=='RECORDING_INDEPENDENT_MODEL_STATES':
+                footer='录制中的相机检查。'
             if 'self-contact path or detection envelope' in str(run.get('failure')):
                 footer=f'有效片段：{run["physical_seconds"]:.2f}s 后驱动输入触发自接触保护。'
             footer+=' 蓝点：驱动边界；非完整场景结果，播放速度不代表实时求解速度。'

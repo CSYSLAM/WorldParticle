@@ -50,12 +50,25 @@ def proposal_scale(snapshot, state, update, *, fraction=.9):
     if len(state.x)!=1 or update.shape!=(*state.x.shape[:2],6):
         raise ValueError('Matched one-scene generalized proposal required')
     scale=state.x.new_ones(1);valid=torch.ones(1,device=state.x.device,dtype=torch.bool)
-    limited=0
+    limited=0;recentered=0
     for ids,geometry in zip(snapshot.owners,snapshot.geometry):
         if not len(ids):continue
         cap,good=separating_plane_cap(geometry,state.x[0,ids],update[0,ids,:3],fraction=fraction)
+        if getattr(snapshot,'path_subdivision_depth',0):
+            # A refined physical path can be valid after the original query
+            # axis ceases to separate. Recenter only the proposal cone; the
+            # full accepted path is still certified against the old state.
+            bad=torch.where(~good)[0]
+            if len(bad):
+                recentered+=len(bad)
+                from .self_contact_geometry import vertex_face,edge_edge
+                current=state.x[0,ids[bad]]
+                refreshed=(vertex_face if geometry.kind==9 else edge_edge)(current)
+                local,valid_local=separating_plane_cap(refreshed,current,update[0,ids[bad],:3],fraction=fraction)
+                cap=cap.index_copy(0,bad,local);good=good.index_copy(0,bad,valid_local)
         scale=torch.minimum(scale,cap.amin().reshape(1));valid&=good.all()
         limited+=int((cap<1).sum())
     return scale[:,None].expand(-1,state.x.shape[1]),valid,{
         'scale':float(scale[0]),'limited_feature_pairs':limited,'fraction':fraction,
+        'recentered_start_planes':recentered,
         'all_start_planes_valid':bool(valid.all()),'scope':'One common proposal scale; existing candidate path checks still run'}

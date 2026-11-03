@@ -24,6 +24,8 @@ def main():
     parser.add_argument('--physics-device',choices=('cpu',),help='Optional CPU physical operators with CUDA neural blocks')
     parser.add_argument('--resolution',type=int,help='Explicit lower resolution cloth grid preview')
     parser.add_argument('--state-interval',type=int,default=0,help='Save exact native/accepted-history states every N video frames')
+    parser.add_argument('--path-subdivision-depth',type=int,default=0)
+    parser.add_argument('--resume-state',type=Path);parser.add_argument('--resume-recording',type=Path)
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
@@ -32,6 +34,8 @@ def main():
     if args.frames<1 or not 0<args.duty_cycle<=1:parser.error('Positive frames and duty in(0,1] required')
     if args.simulation_substeps is not None and args.simulation_substeps<1:parser.error('Positive simulation substeps required')
     if args.state_interval<0:parser.error('Nonnegative saved-state interval required')
+    if not 0<=args.path_subdivision_depth<=8:parser.error('Path subdivision depth in [0,8] required')
+    if bool(args.resume_state)!=bool(args.resume_recording):parser.error('Both own-state resume arguments required')
     if args.output.exists():raise FileExistsError(args.output)
     args.output.mkdir(parents=True)
     if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
@@ -80,7 +84,8 @@ def main():
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No full VBD step during recording')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,physical_device,
-        motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
+        motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000,
+        path_subdivision_depth=args.path_subdivision_depth)
     solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
     original_step=solver.step
     @functools.wraps(original_step)
@@ -115,14 +120,53 @@ def main():
         'preview_asset':preview_asset,'explicit_geometry_preview':preview_asset is not None,
         'rotation_angular_velocity_rad_s':example.rot_angular_velocity,'rotation_end_seconds':example.rot_end_time,
         'self_motion_budget_m':args.self_motion_budget,
+        'self_path_subdivision_depth':args.path_subdivision_depth,
         'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,
         'source_git_commit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'script_sha256':digest(Path(__file__)),'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
-        'scope':'Actual independent shared-model dynamics; original asset, controls and four-round physical budget. Original/actual h and any explicit numerical preview are recorded separately. No rendering during simulation. Later recorded-state video is offline visualization, not realtime inference or a default-h quality certificate.'}
+        'scope':'Actual independent shared-model dynamics; source controller and four-round budget. Explicit geometry/time-step preview settings and any own-state continuation are recorded. No rendering during simulation, teacher input or default-asset quality certificate.'}
+    if args.resume_state:
+        saved=torch.load(args.resume_state,weights_only=True,map_location='cpu')
+        parent_raw=(args.resume_recording/'recording.json').read_bytes();parent=json.loads(parent_raw)
+        if saved['checkpoint_sha256']!=result['checkpoint_sha256'] or saved['effective_model_configuration']!=config:
+            raise ValueError('Own-state continuation must retain the exact checkpoint/configuration')
+        if any(saved[key]!=expected for key,expected in [('physical_dt',example.sim_dt),('frame_dt',example.frame_dt),
+            ('preview_asset',preview_asset),('self_motion_budget_m',args.self_motion_budget)]):
+            raise ValueError('Own-state continuation must retain asset, timing and detection coverage')
+        if not parent.get('all_model_tensor_values_unchanged') or parent['teacher_trajectory_reads'] or parent['full_vbd_prediction_calls']!={'construct':0,'step':0}:
+            raise ValueError('Only an actual unchanged-weight independent model recording may resume')
+        if parent['checkpoint_sha256']!=saved['checkpoint_sha256'] or parent['module_sha256']!=saved['module_sha256']:
+            raise ValueError('Saved own state must bind its source recording')
+        if digest(args.resume_recording/'static.npz')!=saved['static_sha256']:raise ValueError('Saved source static archive changed')
+        with np.load(args.resume_recording/'static.npz') as previous,np.load(args.output/'static.npz') as current:
+            if any(not np.array_equal(previous[k],current[k]) for k in previous.files):raise ValueError('Native preview asset changed')
+        implementation_changes={k for k in result['module_sha256'] if result['module_sha256'][k]!=saved['module_sha256'].get(k)}
+        allowed={'self_contact_geometry.py','self_contact_query.py','self_contact_runtime.py','self_contact_step.py','self_contact_scene.py'}
+        if set(result['module_sha256'])!=set(saved['module_sha256']) or not implementation_changes<=allowed:
+            raise ValueError('Only the explicitly measured self-path refinement may change on this continuation')
+        if implementation_changes and not args.path_subdivision_depth:raise ValueError('Declare the measured path refinement')
+        frames=saved['frames']
+        if not 0<frames<args.frames or frames>parent['frames'] or saved['physical_substeps']!=frames*example.sim_substeps:
+            raise ValueError('A complete accepted source-frame boundary is required')
+        previous=np.load(args.resume_recording/'particle_position.npy',mmap_mode='r')
+        if not np.array_equal(previous[frames],saved['native']['0_particle_q'].numpy()):raise ValueError('Saved native pose differs from the source frame')
+        positions[:frames+1]=previous[:frames+1];positions.flush()
+        for index,native in enumerate((example.state_0,example.state_1)):
+            for name in ('particle_q','particle_qd','particle_f','body_q','body_qd','body_f'):
+                if f'{index}_{name}' in saved['native']:wp.to_torch(getattr(native,name)).copy_(saved['native'][f'{index}_{name}'])
+        solver.history={k:v.to(physical_device) for k,v in saved['history'].items()};solver.steps=saved['physical_substeps']
+        example.sim_time=saved['sim_time'];wp.to_torch(example.t).copy_(saved['controller_time'])
+        result['resume']={'own_state':str(args.resume_state.resolve()),'own_state_sha256':digest(args.resume_state),
+            'source_recording':str(args.resume_recording.resolve()),'source_recording_sha256':hashlib.sha256(parent_raw).hexdigest(),
+            'starting_frame':frames,'starting_physical_seconds':frames*example.frame_dt,
+            'source_module_changes':{k:{'before':saved['module_sha256'][k],'after':result['module_sha256'][k]} for k in sorted(implementation_changes)},
+            'weights_asset_timing_history_and_native_buffers_preserved':True,'teacher_state_reads':0}
+    session_start_frame=frames
     def persist():
         result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=frames*example.frame_dt,
             accepted_physical_seconds=solver.steps*example.sim_dt,
+            session_start_frame=session_start_frame,
             wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
             collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
             gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network),neural_precision=precision.report())

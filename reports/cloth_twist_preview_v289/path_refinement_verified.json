@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "actual_false_rejection_certified": [
+    {
+      "device": "cpu",
+      "actual_rejected_kind": 10,
+      "actual_rejected_rows_now_certified": 2
+    },
+    {
+      "device": "cuda:0",
+      "actual_rejected_kind": 10,
+      "actual_rejected_rows_now_certified": 2
+    }
+  ],
+  "VF_and_EE_swept_crossings_rejected_on_cpu_and_cuda": true,
+  "endpoint_touch_rejected_on_cpu_and_cuda": true,
+  "depth0_preserves_original_predicate": true,
+  "source_replay_exact_frames": [
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    308,
+    309,
+    310,
+    311,
+    312
+  ],
+  "new_optimizer_updates": 0
+}

@@ -23,7 +23,7 @@ def authored_full_surface(example):
     return flags[0] if flags else False
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000, prescribed_massless_bodies=False):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000, prescribed_massless_bodies=False,path_subdivision_depth=0):
     if type(prescribed_massless_bodies) is not bool:
         raise ValueError('Explicit Boolean prescribed-body ownership required')
     if type(max_rows) is not int or max_rows<=0:
@@ -47,6 +47,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
                 'self_shape_full_surface': bool(full_surface),
                 'self_contact_broad_phase': broad_phase,
                 'self_contact_max_rows':max_rows,
+                'self_contact_path_subdivision_depth':path_subdivision_depth,
                 'self_contact_motion_budget': .05*base.length if motion_budget is None else float(motion_budget),
                 'scope': 'Experimental complete self-contact assembly; no training, large-scene, external ownership or realtime claim.'}
     if prescribed_massless_bodies:
