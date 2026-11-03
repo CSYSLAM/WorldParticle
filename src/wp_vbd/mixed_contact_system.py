@@ -111,6 +111,10 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
     ids = scene.fixed_particle_ids
     travel = (start.x[:, ids] - start.history['pin_x_prev']).norm(dim=-1)
     imposed = (travel <= scene.geometry_oracle.motion_budget).all(-1) | ~start.history['pin_initialized']
+    if getattr(scene,'learned_contact_repair',False) and hasattr(scene.candidates,'self_snapshot'):
+        # Check the joint material path after free vertices accommodate the
+        # prescribed boundary command, rather than checking pins in isolation.
+        return imposed
     return imposed & imposed_path_feasible(scene,start)
 
 

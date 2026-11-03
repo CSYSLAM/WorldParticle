@@ -1,4 +1,4 @@
-"""Plot fixed authored-window loss; heterogeneous training losses stay separate."""
+"""Plot comparable fixed-window validation and component losses."""
 import argparse
 import json
 from pathlib import Path
@@ -24,17 +24,18 @@ def main():
         pairs=[(r['after_update'],r['dataset_means'][dataset]) for r in history if dataset in r['dataset_means']]
         x,y=np.array(pairs).T
         if not np.isfinite(y).all() or np.any(y<0):raise ValueError('Finite nonnegative measured losses required')
-        axes[0].plot(x,y,'o-',label=labels.get(dataset,dataset));axes[1].plot(x,y/max(y[0],1e-30),'o-',label=labels.get(dataset,dataset))
-    axes[0].set(title='Fixed development-window loss',ylabel='Two-hop scaled position/rotation loss')
+        axes[0].plot(x,y,'o-',label=labels.get(dataset,dataset));axes[1].plot(x,y/max(y[0],1e-8),'o-',label=labels.get(dataset,dataset))
+    axes[0].set(title='Fixed development-window loss',ylabel='Two-hop scaled state + contact-repair loss')
     axes[0].set_yscale('symlog',linthresh=1e-8)
     axes[1].set(title='Same fixed windows, relative to initial loss',ylabel='Loss / initial loss');axes[1].axhline(1,color='gray',linestyle='--',linewidth=1)
     for axis in axes:axis.set_xlabel('Cumulative optimizer updates');axis.grid(alpha=.25);axis.legend(fontsize=8)
-    fig.suptitle('One shared648 model; fixed authored windows; full official development deferred to course end',fontsize=11)
+    fig.suptitle('Shared648 model; fixed authored + official-family windows; full development at course end',fontsize=11)
     fig.tight_layout();args.output.parent.mkdir(parents=True,exist_ok=True)
     temporary=args.output.with_suffix('.tmp');fig.savefig(temporary,format='png',dpi=160);temporary.replace(args.output);plt.close(fig)
-    result={'status':'ACTUAL_FIXED_AUTHORED_LOSS_CURVES_WRITTEN','completed_updates':report['completed_updates'],
+    result={'status':'ACTUAL_FIXED_DEVELOPMENT_LOSS_CURVES_WRITTEN','completed_updates':report['completed_updates'],
         'monitor_count':len(history),'datasets':datasets,'fixed_monitor_history':history,
-        'scope':'Fixed authored-window monitoring only. Raw losses from different training samples are not treated as a comparable convergence curve. No all42, held-out material/topology or realtime certification.'}
+        'convergence':report.get('loss_convergence'),
+        'scope':'Fixed authored + representative official-family windows. Raw losses from different training samples are not a comparable convergence curve. Full all42 development remains separate.'}
     target=args.output.with_suffix('.json');temporary=target.with_suffix('.tmp');temporary.write_text(json.dumps(result,indent=2)+'\n');temporary.replace(target)
 
 

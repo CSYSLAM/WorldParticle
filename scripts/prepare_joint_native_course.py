@@ -13,7 +13,8 @@ def main():
     parser.add_argument('--parent-stage',required=True);parser.add_argument('--selected-export',type=Path,required=True)
     parser.add_argument('--mixed-data',type=Path,required=True);parser.add_argument('--mixed-qualification',type=Path,required=True)
     parser.add_argument('--candidates',type=Path,required=True);parser.add_argument('--preflight-directory',type=Path,required=True)
-    parser.add_argument('--epochs',type=int,default=4);parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--epochs',type=int,default=4);parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--learned-contact-repair',action='store_true');args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     from wp_vbd.joint_course import digest
     from wp_vbd.native_mixed_course import selected_official_parent,MIXED_POLICY
@@ -30,6 +31,7 @@ def main():
     for key,sha in [('checkpoint','checkpoint_sha256'),('source_trial_checkpoint','source_trial_checkpoint_sha256'),('source_training_report','source_training_report_sha256')]:
         if digest(ROOT/export[key])!=export[sha]:raise ValueError('Selected parent artifact changed: '+key)
     configuration={**producer['config'],**MIXED_POLICY}
+    if args.learned_contact_repair:configuration['learned_contact_repair']=True
     overrides=validate_runtime_overrides({k:v for k,v in configuration.items() if producer['config'].get(k)!=v})
     metadata,data_sha=qualified_asset(args.mixed_data,args.mixed_qualification,manifest['newton_sha'])
     def relative(path):
@@ -60,9 +62,10 @@ def main():
     policy={'kind':'joint_authored_course_deferred_full_development_v282','user_requested_combined_training':True,
         'reason':'User requests all mixed/material data trained together and fixed-window loss convergence checks; repeated full-suite prechecks and interstage CPU rollouts are deferred.',
         'epochs':args.epochs,'full_development_at_end':True,'pretraining_full_suite_skipped':True,
+        'early_stop':'Observed fixed-validation plateau after at least four complete courses; full development at the actual end before promotion.',
         'inherited_manifest':str(Path('reports')/args.parent_stage/'data_manifest.json'),'inherited_manifest_sha256':digest(parent/'data_manifest.json'),
         'parent_inference_sha256':export['checkpoint_sha256'],'cuda_admissions':{key:{'path':str(path.resolve()),'sha256':digest(path)} for key,path in preflights.items()},
-        'loss_monitor_scope':'Fixed five authored held-out windows, equal-dataset means; all69 actual training samples remain recorded separately'}
+        'loss_monitor_scope':'Fixed authored windows plus five official object-family development windows; equal-dataset means. State and repair losses reported separately.'}
     manifest.update(status='JOINT_ALL_OFFICIAL_AND_THREE_AUTHORED_DATASETS_PREPARED_NOT_TRAINED',scenes=rows,
         training_scope=validate_rows(rows,load_scope(ROOT)),current_course_official_demos=coverage['official_demos'],current_course_demo_count=42,
         current_course_dataset_count=len(rows),current_course_custom_pure_vbd_demos=['research.native_five_families'],current_course_custom_pure_vbd_demo_count=1,

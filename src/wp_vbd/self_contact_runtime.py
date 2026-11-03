@@ -36,8 +36,8 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
         reference = self.material_reference(state)
         if not bool(state.history['pin_initialized'].all()):
             raise ValueError('Self-contact must initialize accepted pin history before the first boundary command')
-        snapshot = self.self_query.snapshot(reference)
-        if not bool(snapshot.path_feasible(state.x[0, :len(reference)])):
+        snapshot = self.self_query.snapshot(reference,finite_overlap_length=scene.length if getattr(scene,'learned_contact_repair',False) else None)
+        if not getattr(scene,'learned_contact_repair',False) and not bool(snapshot.path_feasible(state.x[0, :len(reference)])):
             raise ValueError('Imposed particle input violates self-contact path or detection envelope')
         base = SurfaceJointContacts.snapshot(self.query_model, self.contacts, self.wp, self.newton)
         self.self_snapshot = snapshot

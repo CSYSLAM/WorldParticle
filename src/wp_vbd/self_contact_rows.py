@@ -84,7 +84,7 @@ def begin(snapshot,start,body_com,dt,stiffness,damping,friction,friction_epsilon
     return SimpleNamespace(start_point=previous,dt=dt,stiffness=stiffness,damping=damping,friction=friction,epsilon=friction_epsilon*dt)
 
 
-def _row_values(snapshot,x,q,body_com,start_point,dt,stiffness,damping_coefficient,friction,epsilon,factorized):
+def _row_values(snapshot,x,q,body_com,start_point,dt,stiffness,damping_coefficient,friction,epsilon,factorized,allowed_overlap):
     """Pure continuous rows: no query, history advance or metric-cache writes."""
     state=SimpleNamespace(x=x,q=q)
     point,jacobian,distance=snapshot.geometry(state,body_com,jacobian=not factorized);normal=snapshot.normal
@@ -107,7 +107,7 @@ def _row_values(snapshot,x,q,body_com,start_point,dt,stiffness,damping_coefficie
     return {'point':point,'jacobian':jacobian,'distance':distance,'raw_depth':snapshot.margin-distance,
             'force':force,'residual':residual,'_metric':metric.detach(),'normal_load':load,'damping_active':damping,
             'tangent_displacement':tangent,'active':active,'normal_energy':energy,
-            'valid':torch.isfinite(distance)&(distance>0),
+            'valid':torch.isfinite(distance)&torch.where(allowed_overlap[None]>0,distance>=-allowed_overlap[None],distance>0),
             # Native self friction is direct regularized Coulomb, not an ALM
             # state. No numerical tangent dual is advanced for these rows.
             'tangent_force':torch.zeros_like(endpoint_force)}
@@ -117,7 +117,8 @@ def rows(snapshot,state,body_com,context):
     compact=getattr(context,'compact_frozen_contact_metric',False)
     factorized=compact and not snapshot.ports.has_rigid and not snapshot.ports.has_repeated_owners and state.q.dtype==state.x.dtype==body_com.dtype
     arguments=(snapshot,state.x,state.q,body_com,context.start_point,context.dt,
-               context.stiffness,context.damping,context.friction,context.epsilon,factorized)
+               context.stiffness,context.damping,context.friction,context.epsilon,factorized,
+               getattr(context,'allowed_overlap',state.x.new_zeros(len(snapshot.kind))))
     if getattr(context,'contact_row_checkpointing',False) and torch.is_grad_enabled() and len(snapshot.kind):
         from torch.utils.checkpoint import checkpoint
         # Bind this round's tensors/scalars explicitly. The live context and

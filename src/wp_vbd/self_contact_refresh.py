@@ -28,6 +28,8 @@ def fields(snapshot,state):
     for kind,compute in ((9,vertex_face),(10,edge_edge)):
         ids=torch.where(snapshot.kind==kind)[0]
         geometry=compute(state.x[0,snapshot.ports.ids[ids]])
+        if getattr(snapshot,'allow_finite_overlap',False):
+            geometry.normal=torch.where((geometry.distance>1e-12)[:,None],geometry.normal,snapshot.normal[ids])
         weights=weights.index_copy(0,ids,geometry.weights)
         normal=normal.index_copy(0,ids,geometry.normal)
         distance=distance.index_copy(0,ids,geometry.distance)
@@ -53,6 +55,7 @@ def snapshots(snapshot,state):
                            differentiable_weights=differentiable)
     current=SelfPointContacts(ports(True),normal,snapshot.margin,snapshot.kind)
     frozen=SelfPointContacts(ports(False),normal.detach(),snapshot.margin,snapshot.kind)
+    current.allow_finite_overlap=frozen.allow_finite_overlap=getattr(snapshot,'allow_finite_overlap',False)
     current.metric_ports=frozen.ports
     return current,frozen
 
@@ -64,6 +67,7 @@ def contexts(snapshot,state,body_com,context,material_start):
                      context.epsilon/context.dt,material_start=material_start)
         result.compact_frozen_contact_metric=getattr(context,'compact_frozen_contact_metric',False)
         result.contact_row_checkpointing=getattr(context,'contact_row_checkpointing',False)
+        if hasattr(context,'allowed_overlap'):result.allowed_overlap=context.allowed_overlap
         return result
     return current,frozen,make(current),make(frozen)
 

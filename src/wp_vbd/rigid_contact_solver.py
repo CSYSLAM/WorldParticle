@@ -58,6 +58,9 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         if scaled is not None and not geometry_prepared:trial_scale=trial_scale*cap
         if remaining_motion_scale:trial_scale=trial_scale*motion_cap[:,None]
         candidate=move(scene,current,update,trial_scale)
+        if getattr(scene,'learned_contact_repair',False):
+            from .self_contact_repair import candidate as repair_candidate
+            candidate=repair_candidate(scene,candidate,context)
         feasible=torch.ones(len(candidate.x),device=candidate.x.device,dtype=torch.bool)
         if physics is not None:candidate,feasible=physics.retract(scene,candidate)
         if physics is not None and hasattr(physics,'path_feasible'):
@@ -120,13 +123,24 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     predictor_motion_valid,forecast_travel=oracle.motion(start,forecast)
     predictor_physics_valid=torch.ones_like(predictor_motion_valid)
     valid=predictor_motion_valid
-    if physics is not None:
+    repair_enabled=bool(getattr(scene,'learned_contact_repair',False)) and hasattr(scene.candidates,'self_snapshot')
+    if physics is not None and not repair_enabled:
         predictor_physics_valid=physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
         valid=valid&predictor_physics_valid
     context=begin_rows(scene,start,scene.candidates,dt)
     current=start;feedback=torch.ones_like(start.x[...,0]);roots=torch.zeros_like(feedback,dtype=torch.bool)
+    if repair_enabled:
+        from .self_contact_repair import candidate as repair_candidate
+        from .mixed_contact_system import path_feasible as material_path
+        snapshot=scene.candidates.self_snapshot;n=len(snapshot.reference)
+        reference=State(torch.cat((snapshot.reference[None],start.x[:,n:]),1),start.q,start.v,start.omega,start.history)
+        current=repair_candidate(scene,current,context)
+        predictor_physics_valid=physics.predictor_domain(scene,current,forecast,model.config,dt=dt)&material_path(scene,reference,current)
+        # Free-flight is an inertial target. Only accepted/repaired geometry
+        # spends the query envelope; a distant target is not itself a step.
+        valid=torch.isfinite(tx).all((1,2))&torch.isfinite(tq).all((1,2))&predictor_physics_valid
     frozen=evaluate_rows(scene,current,start,context)
-    warm=torch.cat((tx-start.x,so3.log(so3.multiply(tq,so3.conjugate(start.q)))),-1)
+    warm=torch.cat((tx-current.x,so3.log(so3.multiply(tq,so3.conjugate(current.q)))),-1)
     current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics,remaining_motion_scale=bool(model.config.get('contact_motion_ray_step',False)))
     # Only the chosen state survives the predictor line search. Keeping its
     # initial row dictionary also keeps every unused dense contact Jacobian
@@ -139,6 +153,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))) or rod_retention or self_retention
     retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention or self_retention
     progressed=torch.zeros_like(roots) if retain_accepted else None
+    if repair_enabled and retain_accepted:progressed[:]=True
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[];metric_ray_scales=[];activation_ray_scales=[]
     for _ in range(model.config.get('unroll',4)):
@@ -233,6 +248,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     final_physics_valid=torch.ones_like(valid)
     if physics is not None:
         final_physics_valid=physics.valid_state(scene,result)
+        if repair_enabled:final_physics_valid=final_physics_valid&material_path(scene,reference,result)
         valid=valid&final_physics_valid
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
@@ -242,6 +258,13 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         predictor_physics_domain_valid=predictor_physics_valid.detach(),
         predictor_maximum_surface_travel=forecast_travel.detach().amax(-1),
         final_physics_domain_valid=final_physics_valid.detach())
+    if repair_enabled:
+        repairs=getattr(context,'contact_repairs',[])
+        auxiliary=getattr(context,'contact_repair_loss',start.x.new_zeros(()))
+        diagnostic.update(contact_acceptance='finite_oriented_overlap_with_local_repair',
+            contact_repair_calls=len(repairs),contact_repairs=repairs,
+            contact_repair_supervision=1000*auxiliary/max(1,len(repairs)),
+            inertial_forecast_is_target_only=True)
     if metric_ray_scales:
         diagnostic['contact_metric_ray_scales']=metric_ray_scales
     if activation_ray_scales:

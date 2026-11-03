@@ -39,6 +39,7 @@ def main():
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--contact-structural-support',action='store_true')
+    parser.add_argument('--learned-contact-repair',action='store_true')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'))
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
@@ -76,7 +77,7 @@ def main():
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     configuration={**stored['config']['model'],'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True,
                    'elastic_rod_differentiated_residual_backward':True}
-    for flag in ('checkpoint_attention_blocks','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support'):
+    for flag in ('checkpoint_attention_blocks','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support','learned_contact_repair'):
         if getattr(args,flag):configuration[flag]=True
     if args.checkpoint_relation_ffn_rows:configuration['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     configuration['contact_row_checkpointing']=True
@@ -102,9 +103,12 @@ def main():
             for offset in range(2):
                 current,diagnostic=step(network,scene,current,states,offset,wp)
                 if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Prediction rejected at {index+offset}')
-                objective=objective+loss(scene,current,select(states,slice(offset+1,offset+2)))/2
+                objective=objective+(loss(scene,current,select(states,slice(offset+1,offset+2)))+diagnostic.get('contact_repair_supervision',0.))/2
                 rows.append({k:diagnostic[k] for k in ('active_self_rows_by_kind','active_soft_cloth_self_rows',
                     'active_dynamic_particle_body_rows','rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench')})
+                if 'contact_repair_calls' in diagnostic:
+                    rows[-1].update(contact_repair_calls=diagnostic['contact_repair_calls'],
+                        contact_repair_supervision=float(diagnostic['contact_repair_supervision'].detach()))
             assert scene.geometry_oracle.queries==queries+2
             history_versions={k:v._version for k,v in current.history.items()}
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite objective')
@@ -149,6 +153,7 @@ def main():
         'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'host_step_saved_tensors':args.host_step_saved_tensors,
         'all_model_weights_and_adam_unchanged':unchanged,'gpu_resource_budget':budget.report(),'duty_cycle':args.duty_cycle,
         'source_contact_definition':scene.metadata['source_self_contact_definition'],
+        'device_acceleration_differences':scene.current_device_acceleration_differences,
         'self_contact_broad_phase':scene.geometry_oracle.self_query.broad_phase,
         'self_contact_motion_budget':scene.metadata['self_contact_motion_budget'],
         'data_sha256':digest(args.data),'checkpoint_sha256':digest(args.checkpoint),'script_sha256':digest(Path(__file__)),

@@ -69,9 +69,10 @@ def main():
     parser.add_argument('--elastic-rod-current-geometry',action='store_true',help='Refresh composed elastic/ROD self geometry while preserving legacy self-demo policies')
     parser.add_argument('--elastic-rod-differentiated-residual',action='store_true',help='Differentiate composed material/contact residuals while preserving legacy backward policies')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
+    parser.add_argument('--learned-contact-repair',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--joint-course',action='store_true',help='Explicit combined course: retain selected baseline, use bound CUDA admissions, and defer full development to the declared final interval')
-    parser.add_argument('--loss-monitor-interval',type=int,default=0,help='Monitor fixed authored development windows without gradients or old32 comparisons')
+    parser.add_argument('--loss-monitor-interval',type=int,default=0,help='Monitor fixed authored and representative official windows without gradients or old32 comparisons')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
     args=parser.parse_args()
     if args.updates<1 or args.validation_interval<1 or not 0<args.duty_cycle<=1:parser.error('Positive update budgets and duty cycle in (0,1] required')
@@ -157,6 +158,7 @@ def main():
     if args.caller_pose_history:config['rod_caller_pose_history']=True
     if args.checkpoint_relation_ffn_rows:config['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
     if args.checkpoint_attention_blocks:config['checkpoint_attention_blocks']=True
+    if args.learned_contact_repair:config['learned_contact_repair']=True
     if 'effective_model_config' in manifest:assert config==manifest['effective_model_config']
     model=MixedSolver(config).to(args.device);model.load_state_dict(stored['model'])
     if args.host_encoder_inputs and not config.get('neural_encoder_checkpointing'):parser.error('Host encoder inputs require encoder checkpointing')
@@ -287,7 +289,12 @@ def main():
     report['resource_budget']['checkpoint_attention_blocks']=config.get('checkpoint_attention_blocks',False)
     if args.joint_course:
         report['joint_course_policy']=manifest['joint_course_policy']
+        report['selection_policy']='Select the lowest balanced fixed-window validation checkpoint after observed plateau, provided every scheduled dataset learned with changed weights and all final per-object development caps pass. Native long rollouts and realtime remain separate.'
         report['loss_monitor_history']=[]
+        report['loss_specification']={'state':'1e4 normalized position MSE +100 SO3 rotation MSE',
+            'contact':'1000 normalized raw-proposal / detached local-repair target MSE, mean over repair calls',
+            'two_hop_scaling':'Average both hops; multiply by ((1/120)/h)^4',
+            'architecture_scope':'Existing shared648 inverse-response backbone and four physical rounds retained for this contact-learning iteration. A direct feed-forward dynamics replacement is not implemented by this flag.'}
     def trim_host():
         if args.trim_host_allocator:
             from wp_vbd.host_allocator import release_unused_host_memory
@@ -341,6 +348,8 @@ def main():
         trim_host()
         return scene,states
     def advance(network,row,scene,states,current,index):
+        from wp_vbd.self_contact_repair import configure as configure_repair
+        configure_repair(scene,network.config)
         loader=row['loader']
         if loader=='elastic_rod':
             result=elastic_rod_step(network,scene,current,states,index,wp,before_model=trim_host)
@@ -403,29 +412,43 @@ def main():
         model.train();return metrics
     def monitor_loss(update):
         model.eval();measured=[];by_dataset={}
+        representative={'cloth.example_cloth_twist','softbody.example_softbody_hanging',
+            'vbd.example_vbd_rigid_rigid_contact','basic.example_basic_joints','cable.example_cable_twist'}
         with torch.no_grad():
             for row in development_rows:
-                if row.get('demo') not in CUSTOM_PURE_VBD:continue
+                if row.get('demo') not in CUSTOM_PURE_VBD and row.get('demo') not in representative:continue
                 began_case=time.perf_counter();scene,states=load(row,True)
                 index=start_index(row,scene,states,True);physical_index=index
                 if args.host_self_trajectories:states=transfer_window(states,index,2,args.device);physical_index=0
                 current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
+                state_objective=current.x.new_zeros(());repair_objective=current.x.new_zeros(())
                 scale=(1/120/scene.metadata['dt'])**4
                 for offset in range(2):
                     current,diagnostic=advance(model,row,scene,states,current,physical_index+offset)
                     if not bool(diagnostic['accepted'].all()):raise RuntimeError('Fixed loss-monitor prediction rejected '+case_key(row))
-                    objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
+                    state_objective=state_objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
+                    repair_objective=repair_objective+diagnostic.get('contact_repair_supervision',0.)*scale/2
+                    objective=state_objective+repair_objective
                 value=float(objective)
                 if not math.isfinite(value):raise RuntimeError('Nonfinite fixed-window loss')
-                item={'after_update':update,'dataset_id':row['dataset_id'],'index':index,'two_hop_loss_scaled':value}
+                item={'after_update':update,'dataset_id':row['dataset_id'],'index':index,'two_hop_loss_scaled':value,
+                    'state_loss_scaled':float(state_objective),'repair_loss_scaled':float(repair_objective)}
                 if args.device.startswith('cuda'):item['observed_process_gpu_mib']=budget.observe(force=True)
                 measured.append(item);by_dataset.setdefault(row['dataset_id'],[]).append(value)
                 print(json.dumps({'loss_monitor':item}),flush=True)
-                del scene,states,current,objective,diagnostic;release();idle(time.perf_counter()-began_case)
+                del scene,states,current,objective,state_objective,repair_objective,diagnostic;release();idle(time.perf_counter()-began_case)
         model.train()
         entry={'after_update':update,'fixed_windows':measured,'dataset_means':{k:sum(v)/len(v) for k,v in by_dataset.items()},
-               'scope':'Fixed authored development windows only; no gradients, optimizer updates, old32 comparison, selection or all42 quality claim'}
+               'scope':'Fixed authored and five official-family development windows; no gradients, optimizer updates, old32 comparisons or all42 quality claim'}
         report['loss_monitor_history'].append(entry);persist()
+        from analyze_joint_training_loss import analyze
+        report['loss_convergence']=analyze(report['loss_monitor_history'])
+        if update>resumed_steps:
+            score=report['loss_convergence']['balanced_relative_scores'][-1]
+            if score<report.get('lowest_fixed_validation',{}).get('score',float('inf')):
+                save('lowest_fixed_loss.pt',update)
+                report['lowest_fixed_validation']={'update':update,'score':score,'checkpoint':str(checkpoints/'lowest_fixed_loss.pt')}
+        persist()
     if args.development_only:
         path=directory/'pretraining_development.json'
         if path.exists():raise FileExistsError(path)
@@ -476,11 +499,17 @@ def main():
                 states=transfer_window(states,index,2,args.device);physical_index=0
             model.train();optimizer.zero_grad(set_to_none=True);current=select(states,slice(physical_index,physical_index+1));objective=current.x.new_zeros(())
             diagnostic=[];scale=(1/120/scene.metadata['dt'])**4
+            state_objective=current.x.new_zeros(());repair_objective=current.x.new_zeros(())
             for offset in range(2):
                 current,d=advance(model,row,scene,states,current,physical_index+offset)
                 if not bool(d['accepted'].all()):raise RuntimeError(f'Training prediction rejected {label} {index+offset}')
-                objective=objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
+                state_objective=state_objective+loss(scene,current,select(states,slice(physical_index+offset+1,physical_index+offset+2)))*scale/2
+                repair_objective=repair_objective+d.get('contact_repair_supervision',0.)*scale/2
+                objective=state_objective+repair_objective
                 diagnostic.append({k:d[k] for k in ('active_rigid_contact_rows','active_particle_shape_rows','active_dynamic_particle_body_rows','active_self_rows_by_kind','active_soft_cloth_self_rows','rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench') if k in d})
+                if 'contact_repair_calls' in d:
+                    diagnostic[-1].update(contact_repair_calls=d['contact_repair_calls'],contact_repair_supervision=float(d['contact_repair_supervision'].detach()),
+                        maximum_oriented_overlap_after_m=max((r['maximum_oriented_overlap_after_m'] for r in d['contact_repairs']),default=0.))
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
             available=[p for p in parameters if p.grad is not None]
@@ -492,6 +521,7 @@ def main():
             relation_changed=(relation_before!=relation_parameter.detach()).any(-1).cpu().tolist()
             counts[label]+=1
             sample={'update':update,'dataset':label,'demo':row.get('demo'),'index':index,'two_hop_loss_scaled':float(objective.detach()),
+                    'state_loss_scaled':float(state_objective.detach()),'repair_loss_scaled':float(repair_objective.detach()),
                     'gradient_norm_before_clip':float(norm),'actual_max_gradient_scalar_changed':changed,'physical_rows':diagnostic,
                     'relation_embedding_gradient_norm_after_clip':relation_gradient,'relation_embedding_rows_changed':relation_changed}
             if args.device.startswith('cuda'):
@@ -499,25 +529,42 @@ def main():
                 sample['observed_process_gpu_mib']=budget.observe(force=True)
             samples.append(sample);persist();print(json.dumps(sample),flush=True)
             if args.device.startswith('cuda') and sample['observed_process_gpu_mib']>args.gpu_memory_gib*1024:raise MemoryError('Shared-GPU process budget exceeded')
-            del scene,states,current,objective,d,available,norms,chosen,relation_before;release()
+            del scene,states,current,objective,state_objective,repair_objective,d,available,norms,chosen,relation_before;release()
             if update%10==0:save('last.pt',update)
             idle(time.perf_counter()-work_begin)
+            stop_for_plateau=False
             if args.joint_course and ((update-course_offset)%args.loss_monitor_interval==0 or update==args.updates):
                 save('last.pt',update);monitor_loss(update)
-            if (update-course_offset)%args.validation_interval==0 or update==args.updates:
+                stop_for_plateau=bool(report['loss_convergence']['converged'])
+            if (update-course_offset)%args.validation_interval==0 or update==args.updates or stop_for_plateau:
+                evaluation_update=update;selection_snapshot=None
+                if args.joint_course and report.get('lowest_fixed_validation',{}).get('update',update)!=update:
+                    selection_snapshot=torch.load(checkpoints/'lowest_fixed_loss.pt',weights_only=True,map_location='cpu')
+                    model.load_state_dict(selection_snapshot['model']);evaluation_update=selection_snapshot['step']
                 metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
-                coverage=changed_weight_coverage(samples,pure_scope)
+                coverage=changed_weight_coverage(samples,pure_scope,selected_step=evaluation_update)
                 learned=set(coverage['official_demos'])
                 covered=(set(manifest['current_course_official_demos'])<=learned and
                          required_custom_datasets<=set(coverage['custom_pure_vbd_datasets']))
                 score=equal_dataset_score(metrics)
-                eligible=caps and covered
-                history.append({'update':update,'score':score,'eligible':eligible,'actually_learned_official_demos':sorted(learned),'metrics':metrics})
+                eligible=caps and covered and (not args.joint_course or report.get('loss_convergence',{}).get('converged',False))
+                history.append({'update':evaluation_update,'score':score,'eligible':eligible,'actually_learned_official_demos':sorted(learned),'metrics':metrics})
                 if required_custom_datasets:
                     history[-1].update(actually_learned_custom_pure_vbd_demos=coverage['custom_pure_vbd_demos'],
                                        actually_learned_custom_pure_vbd_datasets=coverage['custom_pure_vbd_datasets'])
-                if eligible and (best is None or score<best):best=score;selected=update;save('shared_candidate.pt',update)
+                if eligible and (best is None or score<best):
+                    best=score;selected=evaluation_update
+                    if selection_snapshot is None:save('shared_candidate.pt',update)
+                    else:
+                        temporary=(checkpoints/'shared_candidate.pt').with_suffix('.tmp')
+                        torch.save(selection_snapshot,temporary);temporary.replace(checkpoints/'shared_candidate.pt')
+                if selection_snapshot is not None:
+                    latest=torch.load(checkpoints/'last.pt',weights_only=True,map_location='cpu');model.load_state_dict(latest['model'])
+                    del latest,selection_snapshot
                 save('last.pt',update);persist()
+            if stop_for_plateau:
+                report['early_stop']={'update':update,'planned_maximum_updates':args.updates,'reason':'Observed fixed-validation plateau after at least four complete courses; full development executed before selection.'}
+                break
         persist('TRAINING_COMPLETED')
         if selected:
             chosen=torch.load(checkpoints/'shared_candidate.pt',weights_only=True,map_location='cpu')

@@ -33,6 +33,9 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
                                            material_start=context.material_start)
     context.self_contact.compact_frozen_contact_metric=bool(getattr(scene,'compact_frozen_contact_metric',False))
     context.self_contact.contact_row_checkpointing=bool(getattr(scene,'contact_row_checkpointing',False))
+    if getattr(scene,'learned_contact_repair',False):
+        from .self_contact_repair import tolerances
+        context.self_contact.allowed_overlap=torch.cat(tolerances(candidates.self_snapshot,scene.rest_x[:n],scene.length))
     count = len(candidates.self_contacts.kind)
     zero = start.x.new_zeros(len(start.x), count, 3)
     context.dual_t = torch.cat((context.dual_t, zero), 1)
@@ -167,10 +170,14 @@ def relation_features(scene, state, start, context, result, feedback):
 def path_feasible(scene, start, end):
     n = scene.metadata['particle_count']
     snapshot = scene.candidates.self_snapshot
+    if getattr(scene,'learned_contact_repair',False):
+        from .self_contact_repair import bounded_path
+        return base.path_feasible(scene,start,end)&bounded_path(snapshot,end.x[0,:n],scene.rest_x[:n],scene.length)[None]
     return base.path_feasible(scene, start, end) & snapshot.path_feasible(end.x[0, :n])[None]
 
 
 def proposal_scale(scene,state,update):
+    if getattr(scene,'learned_contact_repair',False):return None
     if not getattr(scene,'self_geometric_step_cap',False):return None
     from .self_contact_step import proposal_scale as cap
     return cap(scene.candidates.self_snapshot,state,update)
@@ -198,7 +205,8 @@ def diagnostics(scene, result):
             'active_soft_cloth_self_rows':int((result['self_rows']['active']&cross[None]).sum()),
             'self_EE_reciprocal_topology_rule': 'union_of_source_directional_exclusions',
             'self_contact_pair_scope':'at_least_one_responsive_primitive_vertex' if responsive_only else 'all_authored_topology_pairs',
-            'contact_safety':('BOUNDED_COMPLETE_RESPONSIVE_VF_EE_CANDIDATES_AND_LINEAR_PARTICLE_PATH_CERTIFICATES; PRESCRIBED_PRESCRIBED_SEPARATION_NOT_ASSERTED; ANALYTIC_SHAPE_CCD_NOT_CLAIMED' if responsive_only else contact_safety)}
+            'contact_safety':('BOUNDED_MOTION_AND_LOCAL_FINITE_ORIENTED_OVERLAP_WITH_REPAIR; NO_ZERO_INTERSECTION_CERTIFICATE' if getattr(scene,'learned_contact_repair',False) else
+                'BOUNDED_COMPLETE_RESPONSIVE_VF_EE_CANDIDATES_AND_LINEAR_PARTICLE_PATH_CERTIFICATES; PRESCRIBED_PRESCRIBED_SEPARATION_NOT_ASSERTED; ANALYTIC_SHAPE_CCD_NOT_CLAIMED' if responsive_only else contact_safety)}
     if scene.metadata.get('prescribed_pose_history'):
         soft=scene.candidates.soft;n=scene.metadata['particle_count']
         participating=(soft.ports.owners>=0)&(soft.ports.weights>0).any(1)

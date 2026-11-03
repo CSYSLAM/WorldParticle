@@ -36,14 +36,32 @@ def convert(scene,particle_q,particle_qd,body_q,body_qd):
 
 
 def verify_source(model,source):
-    """Exact CPU source fields after bounded explicit native-input restoration."""
+    """Exact physical source fields; validate device-owned BVH roots locally."""
     current=arrays(model)
     expected={k.removeprefix('source__'):v for k,v in source.items() if k.startswith('source__')}
     expected.pop('joint_target_q_start',None)  # Public alias is not in vars(model).
     if set(current)!=set(expected):
         raise ValueError('Native source descriptor fields changed: '+str(set(current)^set(expected)))
+    acceleration={}
     for name,value in current.items():
-        if not np.array_equal(value,expected[name]):raise ValueError('Native mixed source field changed: '+name)
+        if np.array_equal(value,expected[name]):continue
+        if model.device.is_cuda and name in ('bvh_particles_group_roots','bvh_shapes_group_roots'):
+            # The pinned ModelBuilder uses device-dependent BVH constructors.
+            # Node indices belong to that live tree, not the physical asset.
+            # Restoring CPU indices into a GPU tree would corrupt traversal.
+            import warp as wp
+            from newton._src.geometry.bvh import compute_bvh_group_roots
+            tree=getattr(model,name.removesuffix('_group_roots'));roots=getattr(model,name)
+            if value.shape!=expected[name].shape or roots.dtype!=wp.int32 or len(roots)!=model.world_count+1:
+                raise ValueError('Native acceleration world layout changed: '+name)
+            verified=wp.empty_like(roots)
+            wp.launch(compute_bvh_group_roots,dim=len(roots),inputs=[tree.id,verified],device=model.device)
+            if not np.array_equal(verified.numpy(),value):raise ValueError('Native acceleration roots disagree with their own tree: '+name)
+            acceleration[name]={'reference_cpu_roots':expected[name].tolist(),'native_device_roots':value.tolist(),
+                'verified_against_current_device_tree':True}
+            continue
+        raise ValueError('Native mixed source field changed: '+name)
+    model._wp_vbd_verified_acceleration_differences=acceleration
     return len(current)
 
 
@@ -103,6 +121,7 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
                 scene.objective_scene.tet_volume=recorded;scene.elastic_scene.tet_volume=recorded
     scene.metadata={**metadata,'solver_configuration':configuration}
     scene.current_device_static_roundoff=roundoff
+    scene.current_device_acceleration_differences=model._wp_vbd_verified_acceleration_differences
     states={name:torch.as_tensor(values[name],device=state_device or device) for name in names}
     t,n,j=metadata['teacher_substeps'],scene.n,len(scene.joint_spec.owners)
     expected={'x':(t+1,n,3),'q':(t+1,n,4),'v':(t+1,n,3),'omega':(t+1,n,3),
@@ -141,6 +160,8 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
 def step(network,scene,current,states,index,wp,*,before_model=None):
     """One own geometry query and prediction; labels and future history unread."""
     from .self_contact_refresh import enabled as refresh_self_geometry
+    from .self_contact_repair import configure
+    configure(scene,network.config)
     if scene.metadata.get('source_self_contact_definition',{}).get('compatible') and not refresh_self_geometry(network.config,scene.metadata.get('contract')):
         raise ValueError('This source-consistent mixed reference requires current self-contact geometry')
     physics.validate_history(scene,current)

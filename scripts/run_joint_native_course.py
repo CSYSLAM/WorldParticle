@@ -60,6 +60,7 @@ def main():
                 '--device','cuda:0','--indices',*[str(i) for i in row['preflight_windows']],'--self-broad-phase','kdtree',
                 '--host-encoder-inputs','--host-step-saved-tensors','--checkpoint-relation-ffn-rows','8192','--checkpoint-attention-blocks',
                 '--contact-activation-ray-step','--contact-motion-ray-step','--contact-structural-support','--gpu-memory-gib','12','--duty-cycle','.25','--report',str(run)]
+            if plan.get('learned_contact_repair'):argv.append('--learned-contact-repair')
             profile=[sys.executable,'-B','scripts/profile_command_host_memory.py','--report',str(out/(name+'_profile_cuda.json')),'--host-rss-gib','12','--no-address-limit','--minimum-available-gib','8','--',*argv]
             ownership=acquire();ownership.close();persist('MEASURING_ACTUAL_JOINT_CUDA_'+name);command(profile,out/(name+'_probe_driver.log'))
             measured=json.loads((out/(name+'_profile_cuda.json')).read_text())
@@ -68,6 +69,7 @@ def main():
         builder=[sys.executable,'-B','scripts/prepare_joint_native_course.py','--parent-stage',plan['parent_stage'],
             '--selected-export',str(parent/'inference_checkpoint.json'),'--mixed-data',plan['mixed_data'],'--mixed-qualification',plan['mixed_qualification'],
             '--candidates',plan['candidates'],'--preflight-directory',str(out),'--epochs',str(plan['epochs']),'--report',str(manifest)]
+        if plan.get('learned_contact_repair'):builder.append('--learned-contact-repair')
         persist('PREPARING_ONE_ALL69_COURSE');command(builder,out/'course_builder_cpu.log',cpu=True)
         built=json.loads(manifest.read_text());count=len(built['scenes']);assert count==69
         public=root/'reports'/plan['next_stage'];public.mkdir(exist_ok=True);(public/'data_manifest.json').write_bytes(manifest.read_bytes())
@@ -82,6 +84,7 @@ def main():
             '--updates',str(target),'--validation-interval',str(plan['epochs']*count),'--loss-monitor-interval',str(count),'--joint-course',
             '--learning-rate',str(producer['optimizer']['learning_rate']),'--gpu-memory-gib','12','--duty-cycle','.25',*flags,
             '--extend-from',evidence['source_trial_checkpoint'],'--extend-report',str(Path('reports')/plan['parent_stage']/'training.json')]
+        if plan.get('learned_contact_repair'):argv.append('--learned-contact-repair')
         link=public/'training.json'
         if link.exists() or link.is_symlink():raise FileExistsError(link)
         link.symlink_to(manifest.parent/'training.json')
@@ -92,8 +95,11 @@ def main():
             persist('TRAINING_ONE_SHARED_MODEL_ALL69_DATASETS_WITH_FIXED_LOSS_MONITORS');command(argv,out/'training_driver.log',training=True)
         finally:ownership.close()
         final=json.loads(link.read_text());state.update(completed_updates=final['completed_updates'],selected_step=final['selected_step'])
+        state['loss_convergence']=final.get('loss_convergence')
         if final['status']!='TRAINING_COMPLETED':raise ValueError('Actual combined training did not complete')
         if not final['selected_step']:persist('JOINT_TRAINING_COMPLETED_NO_ELIGIBLE_EXPORT_REVIEW_LOSS_AND_CAPS');return
+        if plan.get('require_observed_convergence') and not final.get('loss_convergence',{}).get('converged'):
+            persist('JOINT_TRAINING_FINISHED_CONVERGENCE_NOT_ESTABLISHED_CANDIDATE_RETAINED_NOT_PROMOTED');return
         persist('EXPORTING_SELECTED_ALL69_SHARED_MODEL');command([sys.executable,'-B','scripts/export_normal_648_checkpoint.py','--stage',plan['next_stage']],out/'export_cpu.log',cpu=True)
         for name in ['inference_checkpoint.json','training_export_snapshot.json']:(public/name).write_bytes((manifest.parent/name).read_bytes())
         persist('JOINT_ALL69_TRAINING_AND_FINAL_DEVELOPMENT_COMPLETED_NATIVE_ACCEPTANCE_PENDING')

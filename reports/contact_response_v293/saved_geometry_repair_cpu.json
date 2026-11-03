@@ -1,0 +1,25 @@
+{
+  "status": "CONTACT_REPAIR_LOCAL_CPU_PASS",
+  "actual_saved_geometry_sha256": "3fc3f3356e6de9c41ef84aa01f627f3591840c92c783421dc854e7bb4ff93dee",
+  "repair": {
+    "sweeps": 8,
+    "local_feature_overlap_fraction": 0.01,
+    "maximum_overlap_length_fraction": 0.001,
+    "maximum_oriented_overlap_before_m": 0.0021740607437377157,
+    "maximum_oriented_overlap_after_m": 0.0005000042855955456,
+    "maximum_oriented_overlap_to_tolerance_ratio": 0.5000042855955456,
+    "remaining_excess_constraints": 0,
+    "prescribed_prescribed_excess_constraints": 0,
+    "maximum_position_repair_m": 0.0016740564581421689,
+    "seconds": 0.0016050709964474663,
+    "prescribed_positions_unchanged": true,
+    "scope": "Finite-budget mass-weighted contact corrections, with fixed boundaries and unchanged query coverage. Oriented overlap tolerance is explicit. Not a zero-intersection or exact solid penetration certificate; material/orientation validation remains the caller responsibility. Auxiliary loss uses a detached repair target."
+  },
+  "repair_target_nonzero_finite_gradient": true,
+  "prescribed_positions_unchanged": true,
+  "small_signed_overlap_accepted_only_with_explicit_tolerance": true,
+  "large_signed_overlap_rejected": true,
+  "training_input_perturbations": false,
+  "new_optimizer_updates": 0,
+  "scope": "Four saved failed feature rows in isolation and signed constitutive-row tolerance checks. Complete-scene CUDA admission, training convergence and visual quality remain separate."
+}

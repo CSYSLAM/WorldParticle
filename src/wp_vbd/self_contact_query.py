@@ -201,7 +201,7 @@ class SelfContactQuery:
         return torch.cat((self.edges[pairs[:, 0]], self.edges[pairs[:, 1]]), -1)
 
     @torch.no_grad()
-    def snapshot(self, positions):
+    def snapshot(self, positions, *, finite_overlap_length=None):
         if positions.shape != (self.particle_count, 3) or positions.dtype != torch.float64 or positions.device != self.device:
             raise ValueError('One matched F64 material position array required')
         if not bool(torch.isfinite(positions).all()):
@@ -211,8 +211,24 @@ class SelfContactQuery:
         pairs = (pairs_vf, pairs_ee)
         owners = tuple(self._owners(kind, value) for kind, value in zip((9, 10), pairs))
         geometry = tuple(compute(positions[ids]) for compute, ids in zip((vertex_face, edge_edge), owners))
-        if any(bool((value.separation_lower_bound <= 0).any()) for value in geometry):
-            raise ValueError('Initial self-contact candidate lacks a positive separation certificate')
+        if finite_overlap_length is None:
+            if any(bool((value.separation_lower_bound <= 0).any()) for value in geometry):
+                raise ValueError('Initial self-contact candidate lacks a positive separation certificate')
+        else:
+            if not math.isfinite(finite_overlap_length) or finite_overlap_length<=0:raise ValueError('Positive finite overlap scale required')
+            from types import SimpleNamespace
+            from .self_contact_repair import tolerances
+            bounds=tolerances(SimpleNamespace(owners=owners,geometry=geometry),self.rest,finite_overlap_length)
+            for ids,value,tol in zip(owners,geometry,bounds):
+                # Touching references need a unit feature frame rather than a
+                # strictly positive certificate. Do not invent a zero normal.
+                if not len(ids):continue
+                axis=value.separating_axis;split=3 if value.kind==9 else 2
+                projection=(positions[ids]*axis[:,None]).sum(-1)
+                gap=projection[:,split:].amin(-1)-projection[:,:split].amax(-1)
+                if bool((((axis.square().sum(-1)-1).abs()>1e-8)|(gap< -tol)).any()):
+                    raise ValueError('Initial feature exceeds the finite oriented-overlap domain')
+                value.normal=torch.where((value.distance>1e-12*finite_overlap_length)[:,None],value.normal,axis)
         all_owners = torch.cat(owners)
         count = len(all_owners)
         body_mask = torch.zeros(self.node_count, device=self.device, dtype=torch.bool)
@@ -224,5 +240,6 @@ class SelfContactQuery:
                            for kind, value in zip((9, 10), pairs)])
         contacts = SelfPointContacts(ports, torch.cat([value.normal for value in geometry]),
                                      positions.new_full((count,), self.margin), kinds)
+        contacts.allow_finite_overlap=finite_overlap_length is not None
         return SelfContactSnapshot(contacts, positions.detach().clone(), pairs, owners, geometry,
                                    self.motion_budget, self.query_radius,self.path_subdivision_depth)

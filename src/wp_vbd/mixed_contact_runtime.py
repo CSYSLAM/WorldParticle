@@ -54,6 +54,8 @@ class MixedContactExampleSolver(SolverBase):
     def __init__(self, network, scene, dt, wp, newton, source_model, *, learned=True, oracle_type=MixedCollisionOracle):
         super().__init__(source_model)
         self.network = network; self.scene = scene; self.dt = dt; self.wp = wp; self.learned = learned
+        from .self_contact_repair import configure
+        configure(scene,network.config)
         self.source_model = source_model; self.steps = 0; self.last_diagnostic = None; self.on_substep = None
         self.oracle = oracle_type(source_model, scene, wp, newton)
         self.history = {'pin_x_prev': scene.rest_x[scene.fixed_particle_ids][None].clone(), 'pin_initialized': torch.zeros(1, device=scene.device, dtype=torch.bool)}
@@ -162,7 +164,7 @@ class MixedContactExampleSolver(SolverBase):
         ids = self.scene.fixed_particle_ids
         travel = (start.x[:, ids] - self.history['pin_x_prev']).norm(dim=-1)
         if bool(self.history['pin_initialized'].any()) and bool((travel > self.oracle.motion_budget).any()): raise ValueError('Imposed particle motion exceeds detection envelope')
-        if not bool(imposed_path_feasible(self.scene,start).all()): raise ValueError('Imposed particle path collapses or reverses a material element')
+        if not getattr(self.scene,'learned_contact_repair',False) and not bool(imposed_path_feasible(self.scene,start).all()): raise ValueError('Imposed particle path collapses or reverses a material element')
         force = torch.zeros_like(start.x); torque = torch.zeros_like(start.x)
         n = self.scene.metadata['particle_count']; b = self.scene.metadata['body_count']
         if n: force[0, :n] = self.wp.to_torch(state_in.particle_f).double()

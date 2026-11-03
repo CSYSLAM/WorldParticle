@@ -206,6 +206,8 @@ class MixedSolver(nn.Module):
         return self._forward_step(scene,start,dt,learned=learned,force=force,torque=torque)
 
     def _forward_step(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        from .self_contact_repair import configure
+        configure(scene,self.config)
         compact=bool(self.config.get('compact_frozen_contact_metric',False))
         if bool(getattr(scene,'compact_frozen_contact_metric',False))!=compact:
             if hasattr(scene,'_protected_topology'):delattr(scene,'_protected_topology')
