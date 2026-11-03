@@ -95,7 +95,10 @@ def main():
         preview='大时间步预览' if run.get('explicit_numerical_preview') else '原始时间步'
         precision=run.get('neural_precision',{}).get('policy','fp32').upper()
         geometry=f'低分辨率 {run["preview_asset"]["resolution"]}×{run["preview_asset"]["resolution"]} 预览' if run.get('preview_asset') else f'{len(rest)} 粒子'
-        draw.text((32,77),f'离线模型推理回放  |  {geometry}  |  h = {run["physical_dt"]:.6g}s（{preview}） | {precision}神经计算',font=small,fill=(167,188,212))
+        schedule=run.get('time_step_schedule',[])
+        step_text=f'h = {run["physical_dt"]:.6g}s（{preview}）'
+        if len(schedule)>1:step_text='h = '+' → '.join(f'{row["physical_dt"]:.6g}' for row in schedule)+'s（分段时间步）'
+        draw.text((32,77),f'离线模型推理回放  |  {geometry}  |  {step_text} | {precision}神经计算',font=small,fill=(167,188,212))
         for camera,x,label in zip(cameras,[24,960],['斜正面 · 看整体形态','侧视角 · 看扭转与褶皱']):
             draw.text((x+12,122),label,font=medium,fill=(196,219,243))
             example.state_0.particle_q.assign(positions[index]);example.sim_time=index*run['frame_dt']
@@ -152,6 +155,7 @@ def main():
         'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],
         'preview_asset':run.get('preview_asset'),'explicit_geometry_preview':run.get('explicit_geometry_preview',False),
         'measured_final_relative_boundary_turns':float(relative_turns[-1]),
+        'time_step_schedule':run.get('time_step_schedule',[]),'own_state_resume':run.get('resume'),
         'script_sha256':digest(Path(__file__)),'scope':'Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed.'}
     args.output.with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
     args.output.with_suffix('.recording_snapshot.json').write_bytes(record_raw)

@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "actual_rejected_start_planes_recentered": 2,
+  "whole_path_still_certified": true,
+  "detail": {
+    "scale": 1.0,
+    "limited_feature_pairs": 0,
+    "fraction": 0.9,
+    "recentered_start_planes": 2,
+    "all_start_planes_valid": true,
+    "scope": "One common proposal scale; existing candidate path checks still run"
+  }
+}

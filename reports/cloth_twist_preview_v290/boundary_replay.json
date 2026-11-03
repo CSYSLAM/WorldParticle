@@ -1,0 +1,119 @@
+{
+  "status": "OWN_ACCEPTED_STATE_BOUNDARY_REJECTION_DIAGNOSED",
+  "source_state": "reports/cloth_twist_preview_v289/full_gpu/state_frame_000300.pt",
+  "starting_frame": 300,
+  "last_accepted_substep": 639,
+  "failure": "ValueError('Imposed particle input violates self-contact path or detection envelope')",
+  "boundary_path": {
+    "error": "ValueError('Imposed particle input violates self-contact path or detection envelope')",
+    "maximum_imposed_particle_travel": 0.004363303168470496,
+    "motion_budget": 0.02,
+    "per_kind": [
+      {
+        "kind": 9,
+        "failed_fixed_plane_rows": 0,
+        "certified_by_subdivision_depth8": 0,
+        "certified_by_subdivision_depth16": 0
+      },
+      {
+        "kind": 10,
+        "failed_fixed_plane_rows": 4,
+        "certified_by_subdivision_depth8": 2,
+        "certified_by_subdivision_depth16": 2
+      }
+    ]
+  },
+  "replayed_prefix_comparisons": [
+    {
+      "frame": 301,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 302,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 303,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 304,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 305,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 306,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 307,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 308,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 309,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 310,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 311,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 312,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 313,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 314,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 315,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 316,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 317,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 318,
+      "maximum_position_difference_m": 0.0
+    },
+    {
+      "frame": 319,
+      "maximum_position_difference_m": 0.0
+    }
+  ],
+  "all_model_weights_unchanged": true,
+  "gpu_resource_budget": {
+    "enabled": true,
+    "process_budget_gib": 12,
+    "torch_allocator_cap_gib": 10,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 1850.0,
+    "process_observations": 11,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 683836416,
+    "peak_torch_reserved_bytes": 950009856
+  },
+  "full_vbd_calls": 0,
+  "teacher_state_reads": 0,
+  "scope": "Replay starts from this model own saved accepted state, not a teacher. Subdivision uses only the existing sufficient separating-plane/path bound on every subinterval; diagnosis does not advance or certify an unaccepted pose."
+}

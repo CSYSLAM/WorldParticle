@@ -26,6 +26,7 @@ def main():
     parser.add_argument('--state-interval',type=int,default=0,help='Save exact native/accepted-history states every N video frames')
     parser.add_argument('--path-subdivision-depth',type=int,default=0)
     parser.add_argument('--resume-state',type=Path);parser.add_argument('--resume-recording',type=Path)
+    parser.add_argument('--resume-smaller-timestep',action='store_true',help='Explicit own-state continuation with smaller physical steps')
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
@@ -121,6 +122,7 @@ def main():
         'rotation_angular_velocity_rad_s':example.rot_angular_velocity,'rotation_end_seconds':example.rot_end_time,
         'self_motion_budget_m':args.self_motion_budget,
         'self_path_subdivision_depth':args.path_subdivision_depth,
+        'time_step_schedule':[{'first_frame':0,'physical_dt':example.sim_dt,'substeps_per_frame':example.sim_substeps}],
         'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,
         'source_git_commit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -131,9 +133,12 @@ def main():
         parent_raw=(args.resume_recording/'recording.json').read_bytes();parent=json.loads(parent_raw)
         if saved['checkpoint_sha256']!=result['checkpoint_sha256'] or saved['effective_model_configuration']!=config:
             raise ValueError('Own-state continuation must retain the exact checkpoint/configuration')
-        if any(saved[key]!=expected for key,expected in [('physical_dt',example.sim_dt),('frame_dt',example.frame_dt),
+        if any(saved[key]!=expected for key,expected in [('frame_dt',example.frame_dt),
             ('preview_asset',preview_asset),('self_motion_budget_m',args.self_motion_budget)]):
             raise ValueError('Own-state continuation must retain asset, timing and detection coverage')
+        changed_dt=saved['physical_dt']!=example.sim_dt
+        if changed_dt and (not args.resume_smaller_timestep or example.sim_dt>=saved['physical_dt']):
+            raise ValueError('Explicitly declare a smaller continuation timestep')
         if not parent.get('all_model_tensor_values_unchanged') or parent['teacher_trajectory_reads'] or parent['full_vbd_prediction_calls']!={'construct':0,'step':0}:
             raise ValueError('Only an actual unchanged-weight independent model recording may resume')
         if parent['checkpoint_sha256']!=saved['checkpoint_sha256'] or parent['module_sha256']!=saved['module_sha256']:
@@ -147,7 +152,11 @@ def main():
             raise ValueError('Only the explicitly measured self-path refinement may change on this continuation')
         if implementation_changes and not args.path_subdivision_depth:raise ValueError('Declare the measured path refinement')
         frames=saved['frames']
-        if not 0<frames<args.frames or frames>parent['frames'] or saved['physical_substeps']!=frames*example.sim_substeps:
+        schedule=saved.get('time_step_schedule',[{'first_frame':0,'physical_dt':saved['physical_dt'],
+            'substeps_per_frame':round(saved['frame_dt']/saved['physical_dt'])}])
+        expected_steps=sum((min(frames,schedule[i+1]['first_frame'] if i+1<len(schedule) else frames)-row['first_frame'])*row['substeps_per_frame']
+            for i,row in enumerate(schedule) if row['first_frame']<frames)
+        if not 0<frames<args.frames or frames>parent['frames'] or saved['physical_substeps']!=expected_steps:
             raise ValueError('A complete accepted source-frame boundary is required')
         previous=np.load(args.resume_recording/'particle_position.npy',mmap_mode='r')
         if not np.array_equal(previous[frames],saved['native']['0_particle_q'].numpy()):raise ValueError('Saved native pose differs from the source frame')
@@ -157,15 +166,25 @@ def main():
                 if f'{index}_{name}' in saved['native']:wp.to_torch(getattr(native,name)).copy_(saved['native'][f'{index}_{name}'])
         solver.history={k:v.to(physical_device) for k,v in saved['history'].items()};solver.steps=saved['physical_substeps']
         example.sim_time=saved['sim_time'];wp.to_torch(example.t).copy_(saved['controller_time'])
+        if changed_dt:
+            # Preserve the last accepted command phase and its angular rate:
+            # next target = previous target + new h, rather than retaining a
+            # large old-h target jump in a smaller physical interval.
+            wp.to_torch(example.t).add_(example.sim_dt-saved['physical_dt'])
+            schedule=[*schedule,{'first_frame':frames,'physical_dt':example.sim_dt,'substeps_per_frame':example.sim_substeps}]
+        result['time_step_schedule']=schedule
+        result['explicit_numerical_preview']=any(row['physical_dt']!=original_dt for row in schedule)
         result['resume']={'own_state':str(args.resume_state.resolve()),'own_state_sha256':digest(args.resume_state),
             'source_recording':str(args.resume_recording.resolve()),'source_recording_sha256':hashlib.sha256(parent_raw).hexdigest(),
             'starting_frame':frames,'starting_physical_seconds':frames*example.frame_dt,
             'source_module_changes':{k:{'before':saved['module_sha256'][k],'after':result['module_sha256'][k]} for k in sorted(implementation_changes)},
-            'weights_asset_timing_history_and_native_buffers_preserved':True,'teacher_state_reads':0}
+            'weights_asset_history_and_native_buffers_preserved':True,'physical_dt_preserved':not changed_dt,
+            'controller_phase_adjustment_seconds':example.sim_dt-saved['physical_dt'] if changed_dt else 0.,'teacher_state_reads':0}
     session_start_frame=frames
+    session_start_steps=solver.steps
     def persist():
         result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=frames*example.frame_dt,
-            accepted_physical_seconds=solver.steps*example.sim_dt,
+            accepted_physical_seconds=session_start_frame*example.frame_dt+(solver.steps-session_start_steps)*example.sim_dt,
             session_start_frame=session_start_frame,
             wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
             collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
@@ -184,6 +203,7 @@ def main():
             'checkpoint_sha256':result['checkpoint_sha256'],'script_sha256':result['script_sha256'],
             'module_sha256':result['module_sha256'],'effective_model_configuration':config,'preview_asset':preview_asset,
             'self_motion_budget_m':args.self_motion_budget,'static_sha256':digest(args.output/'static.npz'),
+            'time_step_schedule':result['time_step_schedule'],
             'scope':'Own independent model accepted state at a complete video-frame boundary, including both native buffers and causal history. No teacher state or model weights included.'}
         target=args.output/f'state_frame_{frames:06d}.pt';temporary=target.with_suffix('.tmp')
         torch.save(saved,temporary);temporary.replace(target)

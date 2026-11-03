@@ -68,8 +68,10 @@ def main():
     example.sim_dt=state['physical_dt'];example.sim_substeps=round(example.frame_dt/example.sim_dt)
     def forbidden(*unused,**kwargs):raise AssertionError('No full VBD in own-state replay')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    parent_report=json.loads((args.recording/'recording.json').read_text())
     scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,'cuda:0',
-        motion_budget=state['self_motion_budget_m'],full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
+        motion_budget=state['self_motion_budget_m'],full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000,
+        path_subdivision_depth=parent_report.get('self_path_subdivision_depth',0))
     solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
     example.solver=solver
     for i,native in enumerate((example.state_0,example.state_1)):
@@ -88,7 +90,8 @@ def main():
             for kind,ids,geometry in zip((9,10),snapshot.owners,snapshot.geometry):
                 bad=~path_feasible(geometry,end[ids]);selected=ids[bad]
                 a=reference[selected].cpu();b=end[selected].cpu()
-                row={'kind':kind,'failed_fixed_plane_rows':len(selected),'certified_by_subdivision_depth8':int(certify(a,b,kind,8).sum())}
+                row={'kind':kind,'failed_fixed_plane_rows':len(selected),'certified_by_subdivision_depth8':int(certify(a,b,kind,8).sum()),
+                    'certified_by_subdivision_depth16':int(certify(a,b,kind,16).sum())}
                 captured['per_kind'].append(row);features.append({'kind':kind,'owners':selected.cpu(),'reference':a,'candidate':b})
             raise
     solver.oracle.snapshot=inspect_path

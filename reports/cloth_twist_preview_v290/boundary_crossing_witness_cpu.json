@@ -1,0 +1,60 @@
+{
+  "status": "ACTUAL_IMPOSED_PATH_EDGE_CROSSING_FOUND",
+  "rows": [
+    {
+      "row": 0,
+      "owners": [
+        12,
+        13,
+        24,
+        25
+      ],
+      "certified_depth8": false,
+      "coplanarity_roots_checked": [
+        {
+          "time_fraction": 0.8234302930148193,
+          "edge_edge_distance_m": 1.0007415106216802e-16
+        }
+      ]
+    },
+    {
+      "row": 1,
+      "owners": [
+        11,
+        10,
+        22,
+        23
+      ],
+      "certified_depth8": true,
+      "coplanarity_roots_checked": []
+    },
+    {
+      "row": 2,
+      "owners": [
+        118,
+        119,
+        130,
+        131
+      ],
+      "certified_depth8": false,
+      "coplanarity_roots_checked": [
+        {
+          "time_fraction": 0.8233520863150755,
+          "edge_edge_distance_m": 2.7755575615628914e-17
+        }
+      ]
+    },
+    {
+      "row": 3,
+      "owners": [
+        120,
+        121,
+        132,
+        133
+      ],
+      "certified_depth8": true,
+      "coplanarity_roots_checked": []
+    }
+  ],
+  "scope": "Independent cubic coplanarity roots checked against closest segment distance. Diagnostic numerical witness, not acceptance of a rejected path."
+}
