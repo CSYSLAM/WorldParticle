@@ -49,7 +49,7 @@ class InvariantVectorTransport(nn.Module):
                     distance=(position[:,selected][:,:,:,None]-pos[:,:,None]).square().sum(-1)
                     scores=q[:,selected]@context.transpose(-1,-2)/math.sqrt(self.key_width)-distance/(2*bandwidth.square())
                     transported=scores.softmax(-1)@source
-                    out=out.index_copy(1,selected.flatten(),transported.flatten(1,2))
+                    out=out.index_copy(1,selected.flatten(),transported.flatten(1,2).to(out.dtype))
         for ids in (() if batched else scene._transport_plans[key]):
             context=k[:,ids];source=values[:,ids];pos=position[:,ids]
             for start in range(0,len(ids),self.tile):
@@ -57,6 +57,6 @@ class InvariantVectorTransport(nn.Module):
                 distance=(position[:,selected,None]-pos[:,None]).square().sum(-1)
                 scores=q[:,selected]@context.transpose(-1,-2)/math.sqrt(self.key_width)-distance/(2*bandwidth.square())
                 transported=scores.softmax(-1)@source
-                out=out.index_copy(1,selected,transported)
+                out=out.index_copy(1,selected,transported.to(out.dtype))
         gain=.5*self.gain(hidden).tanh()
         return out.to(proposal.dtype),gain.to(proposal.dtype)

@@ -1,0 +1,113 @@
+"""Native two-camera video from recorded model states, with explicit physical time."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+
+
+def digest(path):
+    with Path(path).open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--recording',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True);parser.add_argument('--allow-partial',action='store_true')
+    parser.add_argument('--thumbnail-only',action='store_true');parser.add_argument('--fps',type=int,default=30)
+    args=parser.parse_args()
+    if args.output.exists() or args.output.with_suffix('.json').exists():raise FileExistsError(args.output)
+    record=args.recording/'recording.json';run=json.loads(record.read_text())
+    if run['status']!='MODEL_RECORDING_COMPLETE' and not args.allow_partial:raise ValueError('Complete model recording required')
+    if run['frames']<1 or run['teacher_trajectory_reads'] or run['full_vbd_prediction_calls']!={'construct':0,'step':0}:raise ValueError('Actual non-teacher model states required')
+    os.environ.update(CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',__GLX_VENDOR_LIBRARY_NAME='mesa')
+    import numpy as np
+    from PIL import Image,ImageDraw,ImageFont
+    import imageio_ffmpeg
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
+    width,height=936,810
+    viewer=newton.viewer.ViewerGL(width=width,height=height,vsync=False,headless=True,enable_cuda_interop=newton.viewer.ViewerGL.CudaInterop.NONE)
+    example,_,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
+    def forbidden(*unused,**kwargs):raise AssertionError('No dynamics during offline video rendering')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    example.step=forbidden;example.solver.step=forbidden
+    from pyglet import gl
+    renderer=gl.gl_info.get_renderer()
+    if 'llvmpipe' not in renderer.lower() and 'softpipe' not in renderer.lower():raise RuntimeError('Software rendering required')
+    viewer.show_ui=False;viewer.show_particles=False;viewer.show_joints=False;viewer.show_contacts=False
+    viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=True
+    viewer.renderer.background_color=(.90,.93,.97);viewer.renderer.spotlight_enabled=False
+    positions=np.load(args.recording/'particle_position.npy',mmap_mode='r')[:run['frames']+1]
+    with np.load(args.recording/'static.npz') as static:
+        assert np.array_equal(static['rest'],example.model.particle_q.numpy()) and np.array_equal(static['faces'],example.faces)
+        faces=static['faces'];rest=static['rest'].astype(float)
+    if not np.isfinite(positions).all():raise ValueError('Finite recorded vertices required')
+    bounds=np.stack((positions.min((0,1)),positions.max((0,1)))).astype(float);center=bounds.mean(0)
+    points=np.asarray(positions).reshape(-1,3).astype(float)-center
+    cameras=[]
+    for axis in [[1.,.42,.28],[.48,-1.,.24]]:
+        axis=np.array(axis);axis/=np.linalg.norm(axis);front=-axis
+        right=np.cross(front,[0,0,1.]);right/=np.linalg.norm(right);up=np.cross(right,front)
+        tan_v=np.tan(np.deg2rad(viewer.camera.fov)/2);tan_h=tan_v*width/height
+        depth=points@front
+        distance=max(float((np.abs(points@right)/(.82*tan_h)-depth).max()),float((np.abs(points@up)/(.82*tan_v)-depth).max()))+.04
+        eye=center+axis*distance
+        clip_x=np.abs(points@right)/(distance+depth)/tan_h;clip_y=np.abs(points@up)/(distance+depth)/tan_v
+        if max(clip_x.max(),clip_y.max())>=.9:raise ValueError('Recorded motion extends outside fitted camera')
+        cameras.append({'eye':eye.tolist(),'target':center.tolist(),'maximum_normalized_horizontal_extent':float(clip_x.max()),'maximum_normalized_vertical_extent':float(clip_y.max()),'fov':viewer.camera.fov})
+    font_path='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+    large=ImageFont.truetype(font_path,37);medium=ImageFont.truetype(font_path,25);small=ImageFont.truetype(font_path,22)
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    source_fps=1/run['frame_dt'];playback=args.fps/source_fps
+    def compose(index):
+        frame=Image.new('RGB',(1920,1080),(15,23,42));draw=ImageDraw.Draw(frame)
+        draw.text((30,20),f'Cloth Twist · 共享模型 / 第 {run["checkpoint_step"]} 步权重',font=large,fill=(240,245,252))
+        preview='大时间步预览' if run.get('explicit_numerical_preview') else '原始时间步'
+        precision=run.get('neural_precision',{}).get('policy','fp32').upper()
+        draw.text((32,77),f'离线模型推理回放  |  2500 粒子  |  h = {run["physical_dt"]:.6g}s（{preview}） | {precision}神经计算',font=small,fill=(167,188,212))
+        for camera,x,label in zip(cameras,[24,960],['斜正面 · 看整体形态','侧视角 · 看扭转与褶皱']):
+            draw.text((x+12,122),label,font=medium,fill=(196,219,243))
+            example.state_0.particle_q.assign(positions[index]);example.sim_time=index*run['frame_dt']
+            viewer.set_camera(wp.vec3(*camera['eye']));viewer.camera.look_at(tuple(center));example.render()
+            panel=viewer.get_frame(render_ui=False).numpy()[...,:3]
+            if panel.shape!=(height,width,3):raise ValueError('Exact renderer dimensions required')
+            frame.paste(Image.fromarray(panel),(x,164))
+        physical=index*run['frame_dt']
+        draw.text((32,995),f'物理时间 {physical:5.2f} / {run["physical_seconds"]:.2f} s   ·   {playback:.2f}×播放',font=medium,fill=(235,241,250))
+        draw.text((32,1037),'同一份模型权重；无完整 VBD 推理 / 无教师轨迹输入；视频播放速度不代表实时求解速度。',font=small,fill=(151,174,203))
+        return np.asarray(frame)
+    first=compose(0);Image.fromarray(first).save(args.output.with_suffix('.poster.png'))
+    snapshots=[0,run['frames']//2,run['frames']]
+    for index in snapshots:Image.fromarray(compose(index)).save(args.output.with_name(args.output.stem+f'_frame{index:04d}.png'))
+    written=0
+    try:
+        if not args.thumbnail_only:
+            writer=imageio_ffmpeg.write_frames(str(args.output),(1920,1080),fps=args.fps,codec='libx264',quality=8,macro_block_size=2,
+                output_params=['-movflags','+faststart','-preset','fast','-threads','2'])
+            writer.send(None)
+            try:
+                for _ in range(args.fps):writer.send(first);written+=1
+                for index in range(len(positions)):
+                    latest=compose(index);writer.send(latest);written+=1
+                    if index%30==0:print(f'rendered={index}/{run["frames"]}',flush=True)
+                for _ in range(2*args.fps):writer.send(latest);written+=1
+            finally:writer.close()
+    finally:viewer.close()
+    result={'status':'RECORDED_CLOTH_MODEL_VIDEO_RENDERED' if not args.thumbnail_only else 'CAMERA_PREVIEW_RENDERED',
+        'video':str(args.output),'video_frames':written,'video_fps':args.fps,'physical_seconds':run['physical_seconds'],
+        'playback_physical_speed':playback,'start_hold_seconds':1,'end_hold_seconds':2,
+        'source_recording':str(record),'source_recording_sha256':digest(record),'checkpoint_sha256':run['checkpoint_sha256'],
+        'recorded_frames':run['frames'],'camera_views':cameras,'bounds':bounds.tolist(),'renderer':renderer,
+        'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'model_execution_during_render':False,
+        'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],
+        'script_sha256':digest(Path(__file__)),'scope':'Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed.'}
+    args.output.with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
+
+
+if __name__=='__main__':main()
