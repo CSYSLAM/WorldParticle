@@ -18,6 +18,7 @@ def digest(path):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--asset',type=Path,required=True)
+    parser.add_argument('--set',action='append',default=[],help='Existing asset.path=JSON physical parameter override')
     parser.add_argument('--frames',type=int,default=60);parser.add_argument('--iterations',type=int,default=10)
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.frames<=0 or args.iterations<=0:parser.error('Positive reference budgets required')
@@ -33,7 +34,7 @@ def main():
     source=Path('/home/oem/code/engine/newton');commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=source,text=True).strip()
     if commit!='25298aea1691e060c86f95e8d2b773c898c006d3' or subprocess.run(['git','diff','--quiet'],cwd=source).returncode:
         raise ValueError('Pinned clean tracked Newton source required')
-    model,configuration,provenance=build(read(args.asset),newton,wp,device='cpu');configuration['iterations']=args.iterations
+    model,configuration,provenance=build(read(args.asset,args.set),newton,wp,device='cpu');configuration['iterations']=args.iterations
     static=arrays(model);args.report.parent.mkdir(parents=True,exist_ok=True);descriptor=args.report.with_suffix('.asset.npz')
     np.savez_compressed(descriptor,metadata=json.dumps({'schema':'native_shared_asset_static_v250',
         'scene_contract':'offline_native_VBD_reference','provenance':provenance}),**{'source__'+k:v for k,v in static.items()})

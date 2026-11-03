@@ -1,0 +1,31 @@
+{
+  "status": "RECORDED_NATIVE_ASSET_SCIENTIFIC_PLOTS_WRITTEN",
+  "recording_replay_only": true,
+  "inputs": [
+    {
+      "run_report": "reports/native_asset_rollout_v251/neural_60frames_cpu.json",
+      "run_sha256": "829849fe9423b496f5d39be6ae1a78ee35fe2147a8fdfc018ae5db7506ee45c8",
+      "trajectory_sha256": "f422df70f86c07c272a0ef81ee2335c393286ba825364895402c6486d9608deb"
+    },
+    {
+      "run_report": "reports/native_asset_rollout_v251/physical_60frames_cpu.json",
+      "run_sha256": "05968ec41161f9089be1ff2ad1d3020641e5ea1cba758909f34ef7ee748aa478",
+      "trajectory_sha256": "b07f8c20d013b74163e95a0f11f473d42eb2740a783d28ee279eab8639b59262"
+    },
+    {
+      "run_report": "reports/native_asset_rollout_v251/reference_60frames_cpu.json",
+      "run_sha256": "301f91e6788277f747528a6312b4632b12fdd4ab2d51837c5b61cfabb24cd405",
+      "trajectory_sha256": "b35ec390f3070361e6a358d589aaec1f8b841d78e52c86771dd38aba42b96e54"
+    }
+  ],
+  "requested_physical_times_s": [
+    0.0,
+    0.32,
+    0.94
+  ],
+  "live_inference_frames": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "71c53633690284f21b2377bfb0249ae807da581c990723c1cde8c96032619f92",
+  "scope": "Plots of existing native recordings only. Primitive tessellation is visualization, not the analytic intersection test; no visual quality or live performance acceptance."
+}
