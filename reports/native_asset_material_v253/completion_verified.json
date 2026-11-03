@@ -1,0 +1,65 @@
+{
+  "status": "MATCHED_NATIVE_ASSET_MATERIAL_CONTROLS_COMPLETED",
+  "observed_utc": "2026-11-03T02:57:59.965388+00:00",
+  "results": {
+    "neural": {
+      "actual_child_pid": 3167281,
+      "actual_child_has_exited": true,
+      "all_model_tensor_values_unchanged": true,
+      "neural_response_calls": 2400,
+      "wall_seconds": 326.38354926899774,
+      "sampled_peak_rss_bytes": 1479380992,
+      "run_report_sha256": "2495dbe3283509444b3f3b11b5985ce34ba5aae68d31f15a272993889f8ebadd",
+      "profile_report_sha256": "e574127bc96eaf61838cb094d58511a9041cb5f888888dc122ae67019708508b",
+      "geometry_report_sha256": "912f19adb1e1876ac9bcb571569e68d65a2f7f451fee2bf4403fcf53482b459c",
+      "pair_report_sha256": "a35e0525438d0fd4d58907beeb128a04e6c13af148a15d92fadab804cb688a80"
+    },
+    "physical": {
+      "actual_child_pid": 3167282,
+      "actual_child_has_exited": true,
+      "all_model_tensor_values_unchanged": true,
+      "neural_response_calls": 0,
+      "wall_seconds": 228.12277940000058,
+      "sampled_peak_rss_bytes": 1475371008,
+      "run_report_sha256": "b7c109f0e12a07ef1a54f9594564772bbcea6de208942f888eddba767936b60a",
+      "profile_report_sha256": "009cc78be5d8760194c3a503479282bfdf8dbf58dd37c12fb190b4a2e28e7bf1",
+      "geometry_report_sha256": "6acc960220fe326de2d8afc348c239b360abc766c8bde1d4e0246d7fe5930b16",
+      "pair_report_sha256": "27fca78f06fc360e136874383c702398bbca10698c65c686e3da03f63a64fb3c"
+    }
+  },
+  "comparison_report_sha256": "3d9af030872f3c3fd59d06b6607c2801a2963daae73e867ebf95b53587f72af2",
+  "changed_native_fields_by_case": {
+    "neural": [
+      "tet_materials"
+    ],
+    "physical": [
+      "tet_materials"
+    ],
+    "reference": [
+      "tet_materials"
+    ]
+  },
+  "directions_observed_by_case": {
+    "neural": {
+      "minimum_local_volume_ratio_increases": true,
+      "minimum_total_volume_ratio_increases": true,
+      "rms_log_strain_decreases": true
+    },
+    "physical": {
+      "minimum_local_volume_ratio_increases": true,
+      "minimum_total_volume_ratio_increases": true,
+      "rms_log_strain_decreases": true
+    },
+    "reference": {
+      "minimum_local_volume_ratio_increases": true,
+      "minimum_total_volume_ratio_increases": true,
+      "rms_log_strain_decreases": true
+    }
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_owned_cuda_jobs": 0,
+  "quality_accepted": false,
+  "parameter_generalization_accepted": false,
+  "scope": "Completed controlled 1s material pair, with unchanged inference weights/code and native source numeric fields except the declared Lam\u00e9 entries. This does not repair the low-stiffness model error, add training coverage, establish all parameter responses or certify long-rollout/realtime quality."
+}

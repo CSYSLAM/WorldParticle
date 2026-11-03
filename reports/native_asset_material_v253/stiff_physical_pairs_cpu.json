@@ -1,0 +1,610 @@
+{
+  "status": "NATIVE_RECORDED_PRIMITIVE_PAIRS_MEASURED",
+  "recording_kind": "independent_physical_control",
+  "physical_substeps": 600,
+  "physical_seconds": 1.0,
+  "schema": "native_sampled_primitive_pairs_v252",
+  "physical_roundoff_tolerance_m": 1e-07,
+  "shape_vertex_gaps": [
+    {
+      "shape": 0,
+      "body": 0,
+      "kind": 4,
+      "surface_vertex": {
+        "initial_minimum_m": 0.013495095797911659,
+        "minimum_recorded_m": 0.008505905257527889,
+        "minimum_step": 23,
+        "minimum_feature": 9,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.008495095909670368,
+        "minimum_recorded_m": 0.003505905369286598,
+        "minimum_step": 23,
+        "minimum_feature": 9,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    },
+    {
+      "shape": 1,
+      "body": 1,
+      "kind": 4,
+      "surface_vertex": {
+        "initial_minimum_m": 0.013495095797911659,
+        "minimum_recorded_m": 0.008510753213453456,
+        "minimum_step": 24,
+        "minimum_feature": 10,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.008495095909670368,
+        "minimum_recorded_m": 0.0035107533252121646,
+        "minimum_step": 24,
+        "minimum_feature": 10,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    },
+    {
+      "shape": 2,
+      "body": 2,
+      "kind": 4,
+      "surface_vertex": {
+        "initial_minimum_m": 0.02541657641179778,
+        "minimum_recorded_m": 0.009496663427856347,
+        "minimum_step": 504,
+        "minimum_feature": 10,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.02041657652355649,
+        "minimum_recorded_m": 0.0044966635396150555,
+        "minimum_step": 504,
+        "minimum_feature": 10,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    },
+    {
+      "shape": 3,
+      "body": 3,
+      "kind": 4,
+      "surface_vertex": {
+        "initial_minimum_m": 0.024055511844428244,
+        "minimum_recorded_m": 0.00805953503015961,
+        "minimum_step": 444,
+        "minimum_feature": 14,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.019055511956186953,
+        "minimum_recorded_m": 0.0030595351419183195,
+        "minimum_step": 444,
+        "minimum_feature": 14,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    },
+    {
+      "shape": 4,
+      "body": 4,
+      "kind": 7,
+      "surface_vertex": {
+        "initial_minimum_m": 0.055226802839705214,
+        "minimum_recorded_m": 0.009608651675798914,
+        "minimum_step": 435,
+        "minimum_feature": 15,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.05022680295146392,
+        "minimum_recorded_m": 0.004608651787557623,
+        "minimum_step": 435,
+        "minimum_feature": 15,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    },
+    {
+      "shape": 5,
+      "body": 5,
+      "kind": 7,
+      "surface_vertex": {
+        "initial_minimum_m": 0.03499999828636646,
+        "minimum_recorded_m": 0.03429688488862525,
+        "minimum_step": 28,
+        "minimum_feature": 13,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      },
+      "particle_radius_surface": {
+        "initial_minimum_m": 0.02999999839812517,
+        "minimum_recorded_m": 0.02929688500038396,
+        "minimum_step": 28,
+        "minimum_feature": 13,
+        "recorded_steps_with_strict_overlap": 0,
+        "initial_strict_overlap": false,
+        "first_strict_overlap_step": null
+      }
+    }
+  ],
+  "shape_triangle_overlaps": [
+    {
+      "shape": 0,
+      "body": 0,
+      "kind": 4,
+      "measurement": "triangle_axis_distance_minus_radius",
+      "initial_minimum_m": 0.007999999448657036,
+      "minimum_recorded_m": 0.004906968312414887,
+      "minimum_step": 46,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shape": 1,
+      "body": 1,
+      "kind": 4,
+      "measurement": "triangle_axis_distance_minus_radius",
+      "initial_minimum_m": 0.007999999448657036,
+      "minimum_recorded_m": 0.0077741795366320435,
+      "minimum_step": 6,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shape": 2,
+      "body": 2,
+      "kind": 4,
+      "measurement": "triangle_axis_distance_minus_radius",
+      "initial_minimum_m": 0.007999999448657036,
+      "minimum_recorded_m": 0.007700397570853338,
+      "minimum_step": 3,
+      "minimum_feature": 2,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shape": 3,
+      "body": 3,
+      "kind": 4,
+      "measurement": "triangle_axis_distance_minus_radius",
+      "initial_minimum_m": 0.007999999448657036,
+      "minimum_recorded_m": 0.00777258104305692,
+      "minimum_step": 416,
+      "minimum_feature": 17,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shape": 4,
+      "body": 4,
+      "kind": 7,
+      "measurement": "triangle_box_separating_axis_gap",
+      "initial_minimum_m": 0.05499999783933163,
+      "minimum_recorded_m": 0.007726335438831347,
+      "minimum_step": 460,
+      "minimum_feature": 12,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shape": 5,
+      "body": 5,
+      "kind": 7,
+      "measurement": "triangle_box_separating_axis_gap",
+      "initial_minimum_m": 0.03499999828636646,
+      "minimum_recorded_m": 0.029931159246395687,
+      "minimum_step": 48,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    }
+  ],
+  "rigid_primitive_pairs": [
+    {
+      "shapes": [
+        0,
+        1
+      ],
+      "bodies": [
+        0,
+        1
+      ],
+      "direct_joint_connection": true,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": -0.024000000208616236,
+      "minimum_recorded_m": -0.024000000208616236,
+      "minimum_step": 0,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 601,
+      "initial_strict_overlap": true,
+      "first_strict_overlap_step": 0
+    },
+    {
+      "shapes": [
+        0,
+        2
+      ],
+      "bodies": [
+        0,
+        2
+      ],
+      "direct_joint_connection": false,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": 0.05100001022219659,
+      "minimum_recorded_m": 0.050125666967133636,
+      "minimum_step": 12,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        0,
+        3
+      ],
+      "bodies": [
+        0,
+        3
+      ],
+      "direct_joint_connection": false,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": 0.12599999830126762,
+      "minimum_recorded_m": 0.12237859342949342,
+      "minimum_step": 493,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        0,
+        4
+      ],
+      "bodies": [
+        0,
+        4
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.20844500135413957,
+      "minimum_recorded_m": 0.20594993714304,
+      "minimum_step": 600,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        0,
+        5
+      ],
+      "bodies": [
+        0,
+        5
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.036000002175569534,
+      "minimum_recorded_m": 0.004583379784569304,
+      "minimum_step": 41,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        1,
+        2
+      ],
+      "bodies": [
+        1,
+        2
+      ],
+      "direct_joint_connection": true,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": -0.02399999275803566,
+      "minimum_recorded_m": -0.02399999275803566,
+      "minimum_step": 0,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 601,
+      "initial_strict_overlap": true,
+      "first_strict_overlap_step": 0
+    },
+    {
+      "shapes": [
+        1,
+        3
+      ],
+      "bodies": [
+        1,
+        3
+      ],
+      "direct_joint_connection": false,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": 0.050999995321035385,
+      "minimum_recorded_m": 0.05016796246612015,
+      "minimum_step": 6,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        1,
+        4
+      ],
+      "bodies": [
+        1,
+        4
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.1336742881622161,
+      "minimum_recorded_m": 0.1330786290835881,
+      "minimum_step": 56,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        1,
+        5
+      ],
+      "bodies": [
+        1,
+        5
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.05379513938031341,
+      "minimum_recorded_m": 0.04612464673979125,
+      "minimum_step": 36,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        2,
+        3
+      ],
+      "bodies": [
+        2,
+        3
+      ],
+      "direct_joint_connection": true,
+      "measurement": "axis_distance_minus_radii",
+      "initial_minimum_m": -0.024000000208616257,
+      "minimum_recorded_m": -0.024000000208616257,
+      "minimum_step": 0,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 601,
+      "initial_strict_overlap": true,
+      "first_strict_overlap_step": 0
+    },
+    {
+      "shapes": [
+        2,
+        4
+      ],
+      "bodies": [
+        2,
+        4
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.0593862643306059,
+      "minimum_recorded_m": 0.05820751148508113,
+      "minimum_step": 50,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        2,
+        5
+      ],
+      "bodies": [
+        2,
+        5
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.11724396745865759,
+      "minimum_recorded_m": 0.11599868920191173,
+      "minimum_step": 23,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        3,
+        4
+      ],
+      "bodies": [
+        3,
+        4
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.0020000003278255463,
+      "minimum_recorded_m": 0.0020000003278255463,
+      "minimum_step": 0,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        3,
+        5
+      ],
+      "bodies": [
+        3,
+        5
+      ],
+      "direct_joint_connection": false,
+      "measurement": "capsule_box_axis_distance_minus_radius",
+      "initial_minimum_m": 0.18882081638416578,
+      "minimum_recorded_m": 0.18664238955294538,
+      "minimum_step": 17,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    },
+    {
+      "shapes": [
+        4,
+        5
+      ],
+      "bodies": [
+        4,
+        5
+      ],
+      "direct_joint_connection": false,
+      "measurement": "separating_axis_gap",
+      "initial_minimum_m": 0.2649999987334013,
+      "minimum_recorded_m": 0.26497086874561276,
+      "minimum_step": 1,
+      "minimum_feature": 0,
+      "recorded_steps_with_strict_overlap": 0,
+      "initial_strict_overlap": false,
+      "first_strict_overlap_step": null
+    }
+  ],
+  "rigid_witnesses_inside_soft_tets": [
+    {
+      "shape": 0,
+      "body": 0,
+      "witnesses_per_state": 3,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    },
+    {
+      "shape": 1,
+      "body": 1,
+      "witnesses_per_state": 3,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    },
+    {
+      "shape": 2,
+      "body": 2,
+      "witnesses_per_state": 3,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    },
+    {
+      "shape": 3,
+      "body": 3,
+      "witnesses_per_state": 3,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    },
+    {
+      "shape": 4,
+      "body": 4,
+      "witnesses_per_state": 9,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    },
+    {
+      "shape": 5,
+      "body": 5,
+      "witnesses_per_state": 9,
+      "initial_strict_interior_witnesses": 0,
+      "maximum_strict_interior_witnesses": 0,
+      "recorded_steps_with_strict_interior_witnesses": 0
+    }
+  ],
+  "deformable_vertices_inside_nonincident_tets": {
+    "initial_strict_interior_vertices": 0,
+    "maximum_strict_interior_vertices": 0,
+    "recorded_steps_with_strict_interior_vertices": 0
+  },
+  "degenerate_tet_state_rows_omitted_from_containment": 0,
+  "pair_filter_policy": "All different-body primitives checked. Direct joint neighbors labeled separately, not silently removed. Native collision filter tables are not reconstructed.",
+  "geometry_convention": "Rendered zero-thickness triangles and closed physical primitive surfaces. Particle radii reported separately; contact margin/gap is never added to physical dimensions.",
+  "gap_semantics": "Negative gaps witness overlap. Positive SAT gaps are lower bounds on Euclidean separation. Capsule-box negative gaps witness overlap but are not full penetration depths when the centerline is inside the box.",
+  "unchecked_geometry": [
+    "Continuous paths between recorded states",
+    "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+    "Finite cloth thickness away from vertices",
+    "Coplanar deformable/deformable overlap",
+    "Nonprimitive rigid meshes"
+  ],
+  "quality_accepted": false,
+  "soft_volume_profile": {
+    "minimum_cell_volume_ratio": 0.6213834484498069,
+    "minimum_cell": 2,
+    "minimum_cell_step": 384,
+    "minimum_cell_physical_time_s": 0.64,
+    "minimum_total_signed_volume_ratio": 0.9195492034637629,
+    "minimum_total_volume_step": 376,
+    "final_total_signed_volume_ratio": 0.9770328555704627,
+    "scope": "Total over all captured tets, and a separately identified worst local cell. A local near-collapse is not the global object volume ratio."
+  },
+  "run_report_sha256": "b7c109f0e12a07ef1a54f9594564772bbcea6de208942f888eddba767936b60a",
+  "trajectory_sha256": "c5bf5914f7d1ba6dc3937d5b15fe5ea4a11c985fca5ddf8e9821889cc22cf79d",
+  "descriptor_sha256": "a86636113e4009ddeb4170bfb24bd8fc23f9a80d4ecb80cf1cd10c6877a476e4",
+  "script_sha256": "3c7be5e3bd4f20b0f1f9699bfd16e43131d70a01a0ed073e52bdd3b31e19aa65",
+  "module_sha256": "479881f7b42a586af5a5e3c59ea8f2cbe62a840c26598881c36b2b0023e746fe",
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "offline_vbd_reference_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "offline_reference_trajectory_reads": 0,
+  "teacher_trajectory_reads_during_prediction": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Offline observer of previously recorded physical states. No inference, dynamics modification, geometry projection, candidate-row reuse or tolerance based on contact margins. Sampled pair checks do not certify continuous collision avoidance, all containment or physical plausibility."
+}

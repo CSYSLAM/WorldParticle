@@ -1,0 +1,153 @@
+{
+  "status": "PAIRED_NATIVE_ASSET_LAME_RESPONSE_MEASURED",
+  "results": {
+    "neural": {
+      "baseline_metrics": {
+        "minimum_local_volume_ratio": 0.03122906107216021,
+        "minimum_total_signed_volume_ratio": 0.41859744213086214,
+        "final_total_signed_volume_ratio": 0.6331589633479779,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.03202941953926357,
+        "maximum_principal_stretch": 2.0934223312759808,
+        "rms_log_principal_stretch": 0.5173948881777067
+      },
+      "stiff_metrics": {
+        "minimum_local_volume_ratio": 0.6751240265869797,
+        "minimum_total_signed_volume_ratio": 0.92006809484469,
+        "final_total_signed_volume_ratio": 0.9803943396322906,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.6529639419022826,
+        "maximum_principal_stretch": 1.1945457260584758,
+        "rms_log_principal_stretch": 0.0589272858627673
+      },
+      "direction_observations": {
+        "minimum_local_volume_ratio_increases": true,
+        "minimum_total_volume_ratio_increases": true,
+        "rms_log_strain_decreases": true
+      },
+      "only_native_numeric_field_changed": [
+        "tet_materials"
+      ],
+      "soft_particle_trajectory_rms_change_m": 0.028017326472765784,
+      "unchanged_checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "recordings": [
+        {
+          "run_report": "reports/native_asset_rollout_v251/neural_60frames_cpu.json",
+          "run_report_sha256": "829849fe9423b496f5d39be6ae1a78ee35fe2147a8fdfc018ae5db7506ee45c8",
+          "trajectory_sha256": "f422df70f86c07c272a0ef81ee2335c393286ba825364895402c6486d9608deb",
+          "descriptor_sha256": "55e18cd98627c2228808ea3d1a4eaaebb73bded0a79ae18f6596bd56531acf1e"
+        },
+        {
+          "run_report": "reports/native_asset_material_v253/stiff_neural_cpu.json",
+          "run_report_sha256": "2495dbe3283509444b3f3b11b5985ce34ba5aae68d31f15a272993889f8ebadd",
+          "trajectory_sha256": "b1cd8fe22bb85b354cbf131a1e6429ff859a82ed59a697839e1223595c65ca70",
+          "descriptor_sha256": "a86636113e4009ddeb4170bfb24bd8fc23f9a80d4ecb80cf1cd10c6877a476e4"
+        }
+      ]
+    },
+    "physical": {
+      "baseline_metrics": {
+        "minimum_local_volume_ratio": 0.07664676116678935,
+        "minimum_total_signed_volume_ratio": 0.3129218879686225,
+        "final_total_signed_volume_ratio": 0.8250021704589043,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.09608928479441309,
+        "maximum_principal_stretch": 2.0452855896897244,
+        "rms_log_principal_stretch": 0.3731066268948862
+      },
+      "stiff_metrics": {
+        "minimum_local_volume_ratio": 0.6213834484498069,
+        "minimum_total_signed_volume_ratio": 0.9195492034637629,
+        "final_total_signed_volume_ratio": 0.9770328555704627,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.6050196771829142,
+        "maximum_principal_stretch": 1.1719840168586733,
+        "rms_log_principal_stretch": 0.05717934224827102
+      },
+      "direction_observations": {
+        "minimum_local_volume_ratio_increases": true,
+        "minimum_total_volume_ratio_increases": true,
+        "rms_log_strain_decreases": true
+      },
+      "only_native_numeric_field_changed": [
+        "tet_materials"
+      ],
+      "soft_particle_trajectory_rms_change_m": 0.037351431136102564,
+      "unchanged_checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "recordings": [
+        {
+          "run_report": "reports/native_asset_rollout_v251/physical_60frames_cpu.json",
+          "run_report_sha256": "05968ec41161f9089be1ff2ad1d3020641e5ea1cba758909f34ef7ee748aa478",
+          "trajectory_sha256": "b07f8c20d013b74163e95a0f11f473d42eb2740a783d28ee279eab8639b59262",
+          "descriptor_sha256": "55e18cd98627c2228808ea3d1a4eaaebb73bded0a79ae18f6596bd56531acf1e"
+        },
+        {
+          "run_report": "reports/native_asset_material_v253/stiff_physical_cpu.json",
+          "run_report_sha256": "b7c109f0e12a07ef1a54f9594564772bbcea6de208942f888eddba767936b60a",
+          "trajectory_sha256": "c5bf5914f7d1ba6dc3937d5b15fe5ea4a11c985fca5ddf8e9821889cc22cf79d",
+          "descriptor_sha256": "a86636113e4009ddeb4170bfb24bd8fc23f9a80d4ecb80cf1cd10c6877a476e4"
+        }
+      ]
+    },
+    "reference": {
+      "baseline_metrics": {
+        "minimum_local_volume_ratio": 0.08903635954780137,
+        "minimum_total_signed_volume_ratio": 0.330721327202428,
+        "final_total_signed_volume_ratio": 0.7192038276107806,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.11100388502948408,
+        "maximum_principal_stretch": 2.047846409800343,
+        "rms_log_principal_stretch": 0.3768422629552149
+      },
+      "stiff_metrics": {
+        "minimum_local_volume_ratio": 0.6798371244241332,
+        "minimum_total_signed_volume_ratio": 0.9332418153732648,
+        "final_total_signed_volume_ratio": 0.9754742405693905,
+        "inverted_tet_state_rows": 0,
+        "minimum_principal_stretch": 0.6592083896036437,
+        "maximum_principal_stretch": 1.1735095088001521,
+        "rms_log_principal_stretch": 0.05467868894796251
+      },
+      "direction_observations": {
+        "minimum_local_volume_ratio_increases": true,
+        "minimum_total_volume_ratio_increases": true,
+        "rms_log_strain_decreases": true
+      },
+      "only_native_numeric_field_changed": [
+        "tet_materials"
+      ],
+      "soft_particle_trajectory_rms_change_m": 0.035690388019765824,
+      "unchanged_checkpoint_sha256": null,
+      "recordings": [
+        {
+          "run_report": "reports/native_asset_rollout_v251/reference_60frames_cpu.json",
+          "run_report_sha256": "301f91e6788277f747528a6312b4632b12fdd4ab2d51837c5b61cfabb24cd405",
+          "trajectory_sha256": "b35ec390f3070361e6a358d589aaec1f8b841d78e52c86771dd38aba42b96e54",
+          "descriptor_sha256": "25a8fd910425dbfd941d96ac7e7f2cd5deb4d8bb44836e135c62524b7d149381"
+        },
+        {
+          "run_report": "reports/native_asset_material_v253/stiff_reference_cpu.json",
+          "run_report_sha256": "65e18f06ffbe3098af6c2349ffaac762096380be42b63eec36040b8713915b21",
+          "trajectory_sha256": "5dd4644e263dcb7758143986704f71511011b834d903095e1e4aa7ea3aef9c11",
+          "descriptor_sha256": "32fcc24bf6a868ec38ab1e88b778cf9f8d766676abeabf52744cac19181cc6d5"
+        }
+      ]
+    }
+  },
+  "parameter_changes": {
+    "mu_Pa": [
+      100,
+      1000
+    ],
+    "lambda_Pa": [
+      100,
+      1000
+    ]
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "quality_accepted": false,
+  "parameter_generalization_accepted": false,
+  "script_sha256": "75781311e82c18f6ce34fa77b33bc4c8f881eaa853ef0c4294d555de850d5fe5",
+  "scope": "Actual same-asset, same-horizon paired CPU trajectories with one fixed shared checkpoint and matched physical/reference controls. Direction observations concern this one pair; no new training, global convergence, all parameters/assets, complete nonpenetration or realtime acceptance."
+}
