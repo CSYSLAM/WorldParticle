@@ -19,7 +19,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run-report',type=Path,required=True);parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     run=json.loads(args.run_report.read_text())
-    if run['status']!='NATIVE_ASSET_INFERENCE_EXECUTED' or run['failure'] is not None:raise ValueError('Complete actual native asset inference required')
+    reference=run['status']=='OFFLINE_NATIVE_ASSET_REFERENCE_GENERATED' and run.get('reference_only') is True
+    if (run['status']!='NATIVE_ASSET_INFERENCE_EXECUTED' and not reference) or run['failure'] is not None:raise ValueError('Complete explicitly labeled native recording required')
     descriptor=Path(run['static_asset_descriptor'])
     if digest(descriptor)!=run['static_asset_descriptor_sha256']:raise ValueError('Captured static asset changed')
     with np.load(descriptor,allow_pickle=False) as archive:
@@ -32,12 +33,16 @@ def main():
     from wp_vbd.native_geometry_review import measure
     measured=measure(source,points,pose,run['physical_dt'])
     result={'status':'NATIVE_ASSET_GEOMETRY_AND_DEFORMATION_MEASURED','physical_seconds':run['physical_seconds'],
+        'recording_kind':'offline_native_VBD_reference' if reference else 'independent_native_model_prediction',
         'physical_substeps':run['physical_substeps'],'asset_name':run['asset']['name'],**measured,
-        'full_vbd_prediction_calls':run['full_vbd_prediction_calls'],'teacher_trajectory_reads':0,
+        'full_vbd_prediction_calls':run['full_vbd_prediction_calls'],'teacher_trajectory_reads':1 if reference else 0,
+        'offline_vbd_reference_calls':run.get('offline_vbd_reference_calls',{'construct':0,'step':0}),
         'new_optimizer_updates':0,'new_training_admissions':0,'quality_accepted':False,
         'run_report_sha256':digest(args.run_report),'trajectory_sha256':digest(trajectory),'descriptor_sha256':digest(descriptor),
         'script_sha256':digest(Path(__file__)),'measurement_sha256':digest(ROOT/'src/wp_vbd/native_geometry_review.py'),
-        'scope':'Offline physical gap and deformation measurements of actual independent native inference from captured static assets. No teacher trajectory is used. Partial sampled geometry checks and finite states do not certify complete nonpenetration, visual plausibility, material/asset generalization or realtime.'}
+        'scope':('Offline geometry/deformation measurement of explicitly labeled native VBD reference. ' if reference else
+                 'Offline geometry/deformation measurement of actual independent inference; no teacher trajectory is used. ')+
+                'Partial sampled checks and finite states do not certify complete nonpenetration, visual plausibility, material/asset generalization or realtime.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
     print(json.dumps({k:result[k] for k in ('status','physical_substeps','tet_deformation','cloth_deformation','strict_transverse_triangle_crossings')},indent=2))
 

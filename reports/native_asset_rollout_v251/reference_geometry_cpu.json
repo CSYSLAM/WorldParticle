@@ -1,0 +1,106 @@
+{
+  "status": "NATIVE_ASSET_GEOMETRY_AND_DEFORMATION_MEASURED",
+  "physical_seconds": 1.0,
+  "recording_kind": "offline_native_VBD_reference",
+  "physical_substeps": 600,
+  "asset_name": "five_families_ground",
+  "body_surface_ground_gaps": [
+    {
+      "shape": 0,
+      "body": 0,
+      "initial_surface_ground_separation_m": 0.06799999810755253,
+      "minimum_recorded_surface_ground_separation_m": 0.054981447406424994,
+      "minimum_after_first_step_surface_ground_separation_m": 0.054981447406424994,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 1,
+      "body": 1,
+      "initial_surface_ground_separation_m": 0.06799999810755253,
+      "minimum_recorded_surface_ground_separation_m": 0.034413322092859785,
+      "minimum_after_first_step_surface_ground_separation_m": 0.034413322092859785,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 2,
+      "body": 2,
+      "initial_surface_ground_separation_m": 0.06799999810755253,
+      "minimum_recorded_surface_ground_separation_m": 0.03423774801194668,
+      "minimum_after_first_step_surface_ground_separation_m": 0.03423774801194668,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 3,
+      "body": 3,
+      "initial_surface_ground_separation_m": 0.06799999810755253,
+      "minimum_recorded_surface_ground_separation_m": 0.04115906544029713,
+      "minimum_after_first_step_surface_ground_separation_m": 0.04115906544029713,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 4,
+      "body": 4,
+      "initial_surface_ground_separation_m": 0.0059999991208314896,
+      "minimum_recorded_surface_ground_separation_m": 0.005258849012361472,
+      "minimum_after_first_step_surface_ground_separation_m": 0.005258849012361472,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 5,
+      "body": 5,
+      "initial_surface_ground_separation_m": 0.12800000049173832,
+      "minimum_recorded_surface_ground_separation_m": 0.09610442081024942,
+      "minimum_after_first_step_surface_ground_separation_m": 0.09610442081024942,
+      "maximum_recorded_ground_penetration_m": 0.0
+    }
+  ],
+  "particle_radius_surface_ground_gap": {
+    "initial_minimum_m": 0.0549999987706542,
+    "all_recorded_minimum_m": 0.0028584329411387444,
+    "after_first_step_minimum_m": 0.0028584329411387444,
+    "convention": "Authored particle radius subtracted from vertex height; rendered triangle surface heights differ by that radius."
+  },
+  "tet_deformation": {
+    "minimum_determinant": 0.08903635954780137,
+    "maximum_determinant": 1.5196484634316099,
+    "inverted_recorded_tets": 0,
+    "minimum_principal_stretch": 0.11100388502948408,
+    "maximum_principal_stretch": 2.047846409800343
+  },
+  "cloth_deformation": {
+    "minimum_principal_stretch": 0.9967534146612624,
+    "maximum_principal_stretch": 1.0039497650670892,
+    "minimum_area_ratio": 0.9976802875319948,
+    "maximum_area_ratio": 1.0027219943149435
+  },
+  "strict_transverse_triangle_crossings": {
+    "checked_nonadjacent_face_pairs": 115,
+    "recorded_steps_with_crossings": 0,
+    "maximum_pairs_crossing_in_one_recorded_state": 0,
+    "initial_pairs_crossing": 0
+  },
+  "maximum_particle_finite_difference_speed_m_s": 1.4843346840723046,
+  "unchecked_geometry": [
+    "Continuous paths between recorded states",
+    "Coplanar/edge-only intersections and containment",
+    "Deformable/rigid and rigid/rigid pair intersections beyond ground"
+  ],
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "teacher_trajectory_reads": 1,
+  "offline_vbd_reference_calls": {
+    "construct": 1,
+    "step": 600
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "quality_accepted": false,
+  "run_report_sha256": "301f91e6788277f747528a6312b4632b12fdd4ab2d51837c5b61cfabb24cd405",
+  "trajectory_sha256": "b35ec390f3070361e6a358d589aaec1f8b841d78e52c86771dd38aba42b96e54",
+  "descriptor_sha256": "25a8fd910425dbfd941d96ac7e7f2cd5deb4d8bb44836e135c62524b7d149381",
+  "script_sha256": "d9d603fd6796fd1a200b1523c86ce267f4f5fdc0f246887463c89e85b6f133f6",
+  "measurement_sha256": "e544eb3869ef68a1673330f9db8d022d001f0d60917b375dfdfed72514ea47b0",
+  "scope": "Offline geometry/deformation measurement of explicitly labeled native VBD reference. Partial sampled checks and finite states do not certify complete nonpenetration, visual plausibility, material/asset generalization or realtime."
+}
