@@ -39,3 +39,12 @@ loss为原两步位置/旋转监督加修复触发时的额外监督：1000倍�
 648维共享逆响应网络和4轮物理迭代，不把接触修订称作已经完成直接动力学
 网络或实时推理。CUDA重建的BVH节点索引按当前设备树核验，不把CPU节点
 编号写入GPU树；所有物理来源字段仍逐一精确核验。
+
+本轮状态可在仓库根目录读取，不创建CUDA上下文：
+
+```bash
+.venv/bin/python -B scripts/joint_training_status.py --plan reports/contact_course_v294/plan_reviewed.json
+```
+
+该输出分别显示GPU检查窗口、实际新增优化步、固定验证loss及是否已导出。
+三份新增数据共19个两步窗口；检查完成后自动合并69份数据开始训练。

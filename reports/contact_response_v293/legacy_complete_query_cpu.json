@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "device": "cpu",
+  "fixture": "two_Newton_cloth_grids_18_particles",
+  "random_position_queries": 7,
+  "exhaustively_checked_near_pairs": 1884,
+  "initial_broad_candidates_VF_EE": [
+    100,
+    202
+  ],
+  "source_independent_BVH_unique_pairs_VF_EE": [
+    80,
+    180
+  ],
+  "source_vertex_and_raw_edge_topological_filter_sets_identical": true,
+  "source_directed_topology_asymmetric_pairs": 40,
+  "reciprocal_EE_rule": "Exclude unordered pair if either source topology direction excludes it; asymmetric external EE maps rejected.",
+  "canonical_EE_unique_and_shared_endpoints_excluded": true,
+  "explicit_external_filter_world_global_and_rest_exclusion_checks": "PASS",
+  "overflow_asymmetry_invalid_filter_and_intersecting_initial_state_rejected": true,
+  "loaded_four_owner_rows_by_kind": {
+    "9": 56,
+    "10": 122
+  },
+  "maximum_total_internal_force_error": 1.4210854715202004e-14,
+  "net_lower_layer_force_N": [
+    48.54160101882613,
+    -27.503132930232475,
+    -158.84768486955784
+  ],
+  "net_upper_layer_force_N": [
+    -48.54160101882613,
+    27.503132930232475,
+    158.8476848695578
+  ],
+  "lagged_merit_derivative_max_error": 1.7763568394002505e-15,
+  "official_bending_initial_candidates_VF_EE": [
+    1,
+    19
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_vbd_prediction_calls": 0,
+  "implementation_sha256": "48b91e56284a48216d4ff487ce7cf23e4cc0002560cd5d9182bea3f3d4a8bbc8",
+  "script_sha256": "a91f0398c4bdd9c26406ec2609994929ab2242b06ea37e86bb7f9e5382e0e25c",
+  "scope": "Complete bounded-motion candidates on tested material geometries, supplied-pair path certificates, reciprocal loaded VF/EE rows and analytic gradients. Quadratic chunked broad-phase work is not scalable realtime evidence. No shared-network/solver/training admission yet."
+}

@@ -1,0 +1,18 @@
+{
+  "pid": 3605128,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/contact_course_v294_reviewed/scripts/run_joint_native_course.py",
+    "--plan",
+    "/home/oem/code/worldparticle/reports/contact_course_v294/plan_reviewed.json",
+    "--resume-admissions"
+  ],
+  "cwd": "/home/oem/code/worldparticle/.local/contact_course_v294_reviewed",
+  "plan_sha256": "15fdf4b52e8ad3c8265f975de9c39c58e5099e201a878f78a7cb445ff75e1515",
+  "new_optimizer_updates_at_launch": 0,
+  "predecessor_pid": 3599079,
+  "reason": "Correct the loss plateau rule to exclude rebound after a good historical minimum, and require physical eligibility before early stopping. No dynamics/probe modules changed; retain the running complete CUDA admission without repeating it.",
+  "observed_utc": "2026-11-03T09:08:47.854124+00:00"
+}
