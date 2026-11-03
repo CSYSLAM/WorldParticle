@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "actual_asset": {
+    "resolution": 12,
+    "particles": 144,
+    "triangles": 242,
+    "driven_vertices": 24,
+    "original_particles": 2500,
+    "density": 0.20000001589457572,
+    "original_density_inferred_from_total_mass_and_area": true,
+    "angular_velocity": 1.0471975511965976,
+    "rotation_end_seconds": 10,
+    "scope": "Explicit lower resolution preview; same extent, material coefficients, density, 60Hz frame clock and native rotation controller. Checkerboard triangle grid; not the original2500-particle asset."
+  },
+  "area": 1.499999761581421,
+  "original_extent_preserved_to_m": 1e-05,
+  "original_timing_preserved": true,
+  "new_optimizer_updates": 0
+}

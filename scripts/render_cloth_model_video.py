@@ -34,6 +34,10 @@ def main():
     width,height=936,810
     viewer=newton.viewer.ViewerGL(width=width,height=height,vsync=False,headless=True,enable_cuda_interop=newton.viewer.ViewerGL.CudaInterop.NONE)
     example,_,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
+    if run.get('preview_asset'):
+        from wp_vbd.cloth_twist_preview import resize_example
+        resized=resize_example(example,run['preview_asset']['resolution'],wp,newton)
+        if resized!=run['preview_asset']:raise ValueError('Recorded preview asset changed')
     def forbidden(*unused,**kwargs):raise AssertionError('No dynamics during offline video rendering')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
     example.step=forbidden;example.solver.step=forbidden
@@ -81,7 +85,8 @@ def main():
         draw.text((30,20),f'Cloth Twist · 共享模型 / 第 {run["checkpoint_step"]} 步权重',font=large,fill=(240,245,252))
         preview='大时间步预览' if run.get('explicit_numerical_preview') else '原始时间步'
         precision=run.get('neural_precision',{}).get('policy','fp32').upper()
-        draw.text((32,77),f'离线模型推理回放  |  2500 粒子  |  h = {run["physical_dt"]:.6g}s（{preview}） | {precision}神经计算',font=small,fill=(167,188,212))
+        geometry=f'低分辨率 {run["preview_asset"]["resolution"]}×{run["preview_asset"]["resolution"]} 预览' if run.get('preview_asset') else f'{len(rest)} 粒子'
+        draw.text((32,77),f'离线模型推理回放  |  {geometry}  |  h = {run["physical_dt"]:.6g}s（{preview}） | {precision}神经计算',font=small,fill=(167,188,212))
         for camera,x,label in zip(cameras,[24,960],['斜正面 · 看整体形态','侧视角 · 看扭转与褶皱']):
             draw.text((x+12,122),label,font=medium,fill=(196,219,243))
             example.state_0.particle_q.assign(positions[index]);example.sim_time=index*run['frame_dt']
@@ -134,6 +139,7 @@ def main():
         'grid_annotation_view_facing_offset_m':.0002,'rendered_cloth_vertices_unmodified':True,
         'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'model_execution_during_render':False,
         'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],
+        'preview_asset':run.get('preview_asset'),'explicit_geometry_preview':run.get('explicit_geometry_preview',False),
         'script_sha256':digest(Path(__file__)),'scope':'Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed.'}
     args.output.with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
     args.output.with_suffix('.recording_snapshot.json').write_bytes(record_raw)

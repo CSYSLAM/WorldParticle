@@ -22,6 +22,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=360)
     parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--physics-device',choices=('cpu',),help='Optional CPU physical operators with CUDA neural blocks')
+    parser.add_argument('--resolution',type=int,help='Explicit lower resolution cloth grid preview')
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
@@ -64,6 +65,10 @@ def main():
     viewer=newton.viewer.ViewerNull(num_frames=args.frames)
     example,configurations,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
     assert len(configurations)==1
+    preview_asset=None
+    if args.resolution is not None:
+        from wp_vbd.cloth_twist_preview import resize_example
+        preview_asset=resize_example(example,args.resolution,wp,newton)
     original_dt=example.sim_dt
     if args.simulation_substeps is not None:
         example.sim_substeps=args.simulation_substeps;example.sim_dt=example.frame_dt/example.sim_substeps
@@ -105,6 +110,8 @@ def main():
         'frames':0,'physical_seconds':0.,'physical_dt':example.sim_dt,'physical_substeps_per_frame':example.sim_substeps,
         'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'physical_device':physical_device,'checkpoint_step':stored['step'],
         'original_physical_dt':original_dt,'explicit_numerical_preview':original_dt!=example.sim_dt,
+        'preview_asset':preview_asset,'explicit_geometry_preview':preview_asset is not None,
+        'rotation_angular_velocity_rad_s':example.rot_angular_velocity,'rotation_end_seconds':example.rot_end_time,
         'self_motion_budget_m':args.self_motion_budget,
         'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,

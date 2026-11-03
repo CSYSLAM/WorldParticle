@@ -1,0 +1,10 @@
+{
+  "status": "HYBRID_NOT_SELECTED_FOR_VIDEO",
+  "hybrid_first_frame_compute_seconds": 32.060183034001966,
+  "old_gpu_first_frame_compute_seconds": 12.488703765004175,
+  "comparison_is_not_an_isolated_benchmark": true,
+  "first_frame_max_position_delta_m": 0.0008725440129637718,
+  "first_frame_max_difference_is_on_prescribed_boundary": true,
+  "source_cpu_controller_shares_mutable_t_across_vertex_loop": true,
+  "scope": "CPU native source boundary phase differs from the GPU source. Do not claim this hybrid trajectory matches GPU. Full video will use native GPU controller and physical state."
+}
