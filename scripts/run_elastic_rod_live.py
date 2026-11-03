@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--substeps',type=int,default=10)
     parser.add_argument('--dt',type=float,default=1/600)
     parser.add_argument('--motion-budget',type=float,default=.01)
+    parser.add_argument('--refresh-self-geometry',action='store_true')
     parser.add_argument('--friction',type=float)
     parser.add_argument('--elastic-scale',type=float)
     parser.add_argument('--mass-scale',type=float)
@@ -99,7 +100,8 @@ def main():
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('Complete VBD step forbidden in mixed inference')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location=args.device)
-    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True}).to(args.device).eval()
+    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
+                         'self_contact_refresh_geometry':args.refresh_self_geometry}).to(args.device).eval()
     network.load_state_dict(stored['model'])
     asset,description=build_asset(newton,wp,device=args.device,**parameters)
     scene=export_model(asset,configuration,'research.native_five_families',newton,args.dt,args.device,
@@ -156,6 +158,7 @@ def main():
         'checkpoint_model_configuration':stored['config']['model'],'composition_enabled':True,
         'physical_dt':args.dt,'substeps_per_frame':args.substeps,'duty_cycle':args.duty_cycle,
         'motion_budget_m':args.motion_budget,
+        'self_contact_refresh_geometry':args.refresh_self_geometry,
         'collision_queries':solver.oracle.queries,'history_keys':sorted(solver.history),
         'last_loaded_rows':{k:v for k,v in (solver.last_diagnostic or {}).items() if k.startswith('active_') or k.endswith('nonzero_wrench')},
         'gpu_resource_budget':budget.report(),'full_vbd_calls':calls,'teacher_trajectory_reads':0,

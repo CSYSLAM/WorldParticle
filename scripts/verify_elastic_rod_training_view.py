@@ -14,6 +14,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--start',type=int,default=0);parser.add_argument('--allow-short-probe',action='store_true')
+    parser.add_argument('--refresh-self-geometry',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -35,7 +36,8 @@ def main():
     if not 0<=args.start<len(states['x'])-2:raise ValueError('Complete two-hop reference window required')
     checkpoint=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt'
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
-    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True}).eval()
+    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
+                         'self_contact_refresh_geometry':args.refresh_self_geometry}).eval()
     network.load_state_dict(stored['model'])
     def predict(scene,states,gradient=False,physical_start=None):
         start=args.start if physical_start is None else physical_start
@@ -77,6 +79,7 @@ def main():
     assert all(torch.equal(v,network.state_dict()[k]) for k,v in stored['model'].items())
     assert calls=={'construct':0,'step':0}
     result={'status':'ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS','start':args.start,
+        'self_contact_refresh_geometry':args.refresh_self_geometry,
         'teacher_substeps':scene.metadata['teacher_substeps'],'eligible_normal_course_length':scene.metadata['eligible_normal_course'],
         'two_hop_loss_scaled':float(objective.detach()),'hops':hops,
         'future_pose_velocity_and_history_canary_bitexact':True,'own_queries_per_two_hops':queries,

@@ -47,7 +47,13 @@ def rows(scene, state, start, context):
     proxy = SimpleNamespace(**{**vars(context), 'contacts': c.base,
                                'dual_t': context.dual_t[:, :c.surface_count]})
     result = base.rows(scene, state, start, proxy)
-    sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact)
+    if getattr(scene,'self_contact_refresh_geometry',False):
+        from .self_contact_refresh import contexts
+        live,frozen,live_context,merit_context=contexts(c.self_contacts,state,scene.body_com,
+                                                       context.self_contact,context.material_start)
+        sr=self_rows.rows(live,state,scene.body_com,live_context)
+        sr.update(evaluation_contacts=live,frozen_geometry=frozen,merit_context=merit_context)
+    else:sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact)
     result['residual'] = (result['residual']+sr['residual'])*scene.dof
     result['terms'] = [*result['terms'], sr['metric_term']]
     for key in ('active', 'raw_depth', 'tangent_force', 'valid'):
@@ -86,7 +92,10 @@ def system(scene, state, start, tx, tq, context):
 def merit(scene, state, start, tx, tq, context, frozen):
     energy = base.merit(scene, state, start, tx, tq, context, frozen)
     c = context.contacts.self_contacts
-    pair = self_rows.merit(c, state, scene.body_com, context.self_contact, frozen['self_rows'])
+    if getattr(scene,'self_contact_refresh_geometry',False):
+        from .self_contact_refresh import merit as refreshed_merit
+        pair=refreshed_merit(c,state,scene.body_com,context.self_contact,frozen['self_rows'])
+    else:pair = self_rows.merit(c, state, scene.body_com, context.self_contact, frozen['self_rows'])
     ids = c.ports.ids
     mobile = scene.movable[ids] & (c.ports.owners >= 0) & (c.ports.weights > 0).any(1)
     count = mobile.sum(-1).clamp_min(1)
@@ -97,7 +106,7 @@ def merit(scene, state, start, tx, tq, context, frozen):
 
 def self_relation_features(scene, state, context, result, feedback, *, selected=None):
     """Original continuous feature formula on all or selected immutable rows."""
-    c = context.contacts.self_contacts
+    c = result['self_rows'].get('evaluation_contacts',context.contacts.self_contacts)
     r, ctx = result['self_rows'], context.self_contact
     def row(value):return value if selected is None else value[selected]
     def batched(value):return value if selected is None else value[:,selected]

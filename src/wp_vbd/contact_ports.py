@@ -15,9 +15,13 @@ class PointPorts:
     owners: [rows, slots], -1 for padding; weights: [rows, 2, slots].
     A rigid endpoint is one real body-local point. A material endpoint is
     a nonnegative affine combination of particle positions. Geometry and
-    barycentric weights are frozen for one collision snapshot.
+    barycentric weights are frozen by default. Particle self-contact may
+    explicitly retain derivatives of the current closest-point weights;
+    its positive metric uses a separate frozen port set.
     """
-    def __init__(self, owners, weights, rigid, local_points, body_mask):
+    def __init__(self, owners, weights, rigid, local_points, body_mask, *, differentiable_weights=False):
+        if type(differentiable_weights) is not bool or differentiable_weights and bool(rigid.any()):
+            raise ValueError('Differentiable weights require explicit particle-only ports')
         if owners.dtype != torch.long or owners.ndim != 2 or not 1 <= owners.shape[1] <= 4:
             raise ValueError('One to four integer physical owner slots required')
         rows, slots = owners.shape
@@ -51,7 +55,8 @@ class PointPorts:
         # Native barycentric weights are FP32. Restore affine partition in
         # FP64 within their representation error, so common translation and
         # reciprocal forces do not inherit a sum-of-weights drift.
-        self.weights = (weights.double()/total).detach().clone()
+        affine=weights.double()/total
+        self.weights = affine.clone() if differentiable_weights else affine.detach().clone()
         self.rigid = rigid.detach().clone()
         self.has_rigid = bool(self.rigid.any())
         self.local_points = local_points.detach().clone()

@@ -125,7 +125,8 @@ def rows(snapshot,state,body_com,context):
         result=checkpoint(_row_values,*arguments,use_reentrant=False,preserve_rng_state=False)
     else:result=_row_values(*arguments)
     jacobian=result['jacobian']
-    result['metric_term']=snapshot.ports.metric_term(None if jacobian is None else jacobian.detach(),
+    metric_ports=getattr(snapshot,'metric_ports',snapshot.ports)
+    result['metric_term']=metric_ports.metric_term(None if jacobian is None else jacobian.detach(),
                                                     result.pop('_metric'),compact=compact)
     return result
 

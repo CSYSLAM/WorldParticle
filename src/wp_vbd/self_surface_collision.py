@@ -28,10 +28,16 @@ class SelfSurfaceContacts:
         self.soft_feature_size = torch.cat((base.soft_feature_size, torch.zeros_like(c.kind)))
 
     def depth(self, scene, state):
-        distance = self.self_contacts.geometry(state, scene.body_com,jacobian=False)[-1]
+        if getattr(scene,'self_contact_refresh_geometry',False):
+            from .self_contact_refresh import fields
+            distance=fields(self.self_contacts,state)[2]
+        else:distance = self.self_contacts.geometry(state, scene.body_com,jacobian=False)[-1]
         return torch.cat((self.base.depth(scene, state), self.self_contacts.margin[None]-distance), 1)
 
     def normal_jacobian(self, scene, state):
         c = self.self_contacts
+        if getattr(scene,'self_contact_refresh_geometry',False):
+            from .self_contact_refresh import snapshots
+            _,c=snapshots(c,state)
         row = c.ports.relative_normal_jacobian(state, scene.body_com, c.normal)
         return torch.cat((self.base.normal_jacobian(scene, state), row), 1)

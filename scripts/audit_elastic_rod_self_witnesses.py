@@ -59,6 +59,7 @@ def main():
     from wp_vbd.self_contact_query import SelfContactQuery
     from wp_vbd.self_contact_geometry import vertex_face,edge_edge
     from wp_vbd.self_contact_rows import SelfPointContacts,begin,rows
+    from wp_vbd.self_contact_refresh import contexts,merit as refreshed_merit
     from wp_vbd.contact_ports import PointPorts
     from wp_vbd.data import State
     torch.set_num_threads(1);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
@@ -85,6 +86,7 @@ def main():
     def evaluated(c,state):
         ctx=begin(c,start,scene.body_com,dt,*material,cfg['friction_epsilon'])
         return rows(c,state,scene.body_com,ctx)
+    original_context=begin(contacts,start,scene.body_com,dt,*material,cfg['friction_epsilon'])
     outcomes=[]
     positions=[(f'teacher_fraction_{a}',start.x+(target.x-start.x)*a) for a in (0.,.25,.5,.75,1.)]
     with np.load(ROOT/'reports/elastic_rod_v223/native_300frames_cpu.npz',allow_pickle=False) as data:
@@ -110,6 +112,23 @@ def main():
                 row['variants'][name]={'maximum_assembled_force_difference_N':float(difference.abs().max()),
                     'relative_assembled_force_error':float(difference.norm()/reference_sum.norm().clamp_min(1e-30)),
                     'maximum_row_distance_vs_refreshed_F64_m':float((result['distance']-refreshed.geometry(state,scene.body_com,jacobian=False)[-1]).abs().max())}
+            live,frozen,live_context,merit_context=contexts(contacts,state,scene.body_com,original_context,start)
+            actual_rows=rows(live,state,scene.body_com,live_context)
+            actual_rows.update(frozen_geometry=frozen,merit_context=merit_context)
+            difference=-actual_rows['residual'][0,:,:3]-reference_sum
+            relative=float(difference.norm()/reference_sum.norm().clamp_min(1e-30))
+            assert relative<1e-4,(label,relative)
+            with torch.enable_grad():
+                increment=torch.zeros_like(state.x,requires_grad=True)
+                trial=State(state.x+increment,state.q,state.v,state.omega)
+                energy=refreshed_merit(contacts,trial,scene.body_com,original_context,actual_rows).sum()
+                derivative,=torch.autograd.grad(energy,increment)
+            gradient_error=float((derivative-actual_rows['residual'][...,:3]).abs().max())
+            scale=max(1.,float(actual_rows['residual'].abs().max()))
+            assert gradient_error<1e-8*scale,(label,gradient_error,scale)
+            row['variants']['production_refresh']={'maximum_assembled_force_difference_N':float(difference.abs().max()),
+                'relative_assembled_force_error':relative,'merit_gradient_maximum_error_N':gradient_error,
+                'metric_ports_detached':not live.metric_ports.weights.requires_grad}
             outcomes.append(row)
     assert calls=={'construct':0,'step':0}
     result={'status':'SAME_COMPLETE_CANDIDATES_NATIVE_SELF_WITNESS_FORCE_DIFFERENCES_MEASURED',

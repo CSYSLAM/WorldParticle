@@ -1,0 +1,51 @@
+{
+  "status": "OPT_IN_SELF_GEOMETRY_CPU_VERIFICATION_PASS_WITH_SHORT_QUALITY_LIMITS",
+  "checks": [
+    {
+      "path": "reports/elastic_rod_geometry_v230/actual_start0_cpu.json",
+      "status": "ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS",
+      "sha256": "cbd25080cac937d32ebd0a1ea64addcbd46ff81ab7bfce1deb9fbf57dac97b3f"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/actual_start2800_cpu.json",
+      "status": "ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS",
+      "sha256": "2ee97f3708b876a782b8d7a802078673d5480f52fefea85ffe9cbdcce6510d0b"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/actual_start600_cpu.json",
+      "status": "ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS",
+      "sha256": "a4f9b0cf81a65aa8d94a5ffa6ec3e29b72699bf20ba7a73e96614edcb40c8d94"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/default_operator_cpu.json",
+      "status": "NATIVE_FIVE_FAMILY_OPERATOR_CPU_PASS",
+      "sha256": "797b48f88b91b2308d7a518b8baa8f194b60012f38acb2b000f19d186dc9f3bb"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/initial_impulse_comparison_cpu.json",
+      "status": "SHORT_SAME_ASSET_SELF_GEOMETRY_COMPARISON_MEASURED",
+      "sha256": "51ca112604bf719556c62f31c4ffd13fd2e20c4dba84a9f05953a98f4cd90660"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/native_first20_cpu.json",
+      "status": "NATIVE_MIXED_INFERENCE_EXECUTED",
+      "sha256": "12107f7b4a3f6c9d0c97c38ecefbc96e63226b6c78fd285d20cf81043804700b"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/operator_cpu.json",
+      "status": "NATIVE_FIVE_FAMILY_OPERATOR_CPU_PASS",
+      "sha256": "72f1de164c7b06afcc1d82ecdc255b0699ba05b881d279b781af79ada7901cdd"
+    },
+    {
+      "path": "reports/elastic_rod_geometry_v230/production_force_merit_cpu.json",
+      "status": "SAME_COMPLETE_CANDIDATES_NATIVE_SELF_WITNESS_FORCE_DIFFERENCES_MEASURED",
+      "sha256": "6a2efb83237677fc739932332ff222886117d190ab8baf070853844f5daebfc9"
+    }
+  ],
+  "default_enabled": false,
+  "full_new_mode_trajectory_completed": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_gpu_jobs": 0,
+  "scope": "Local force and merit oracle, complete mixed operator, actual causal two-hop full-backbone backward and default-path lifecycle. Short softbody improvement coexists with cloth regression. No full quality, GPU budget or realtime certification."
+}

@@ -65,6 +65,7 @@ def main():
     parser.add_argument('--contact-structural-support',action='store_true')
     parser.add_argument('--caller-pose-history',action='store_true')
     parser.add_argument('--elastic-rod-self-contact',action='store_true')
+    parser.add_argument('--refresh-self-geometry',action='store_true')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -136,6 +137,7 @@ def main():
     if args.compact_frozen_contact_metric:config['compact_frozen_contact_metric']=True
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.elastic_rod_self_contact:config['elastic_rod_self_contact']=True
+    if args.refresh_self_geometry:config['self_contact_refresh_geometry']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.contact_structural_support:config['contact_structural_support']=True
