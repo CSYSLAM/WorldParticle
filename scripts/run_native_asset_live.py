@@ -118,6 +118,8 @@ def main():
     except (ValueError,RuntimeError,AssertionError) as error:failure=str(error)
     finally:viewer.close()
     budget.observe(force=True);complete=frames==args.frames and failure is None
+    all_weights_unchanged=all(torch.equal(value,network.state_dict()[key]) for key,value in stored['model'].items())
+    if not all_weights_unchanged:raise AssertionError('Asset inference changed shared model weights')
     if not args.physics_only and solver.steps and neural_calls['count']==0:raise AssertionError('No shared neural response executed')
     result={'status':'NATIVE_ASSET_INFERENCE_EXECUTED' if complete else 'NATIVE_ASSET_INFERENCE_INCOMPLETE',
         'asset':provenance,'scene_contract':scene.metadata['contract'],'frames':frames,'requested_frames':args.frames,
@@ -125,6 +127,7 @@ def main():
         'seconds':time.perf_counter()-began,'device':args.device,'headless':args.headless,'renderer':renderer,
         'software_rendering':args.software_rendering,'failure':failure,'learned_corrections_enabled':not args.physics_only,
         'neural_response_calls':neural_calls['count'],'active_neural_parameters':sum(p.numel() for p in network.protected_response.parameters()),
+        'all_model_tensor_values_unchanged':all_weights_unchanged,
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'checkpoint_selected_step':stored.get('step'),
         'static_asset_descriptor':str(descriptor),'static_asset_descriptor_sha256':hashlib.sha256(descriptor.read_bytes()).hexdigest(),
         'effective_model_configuration':effective,'collision_queries':solver.oracle.queries,
