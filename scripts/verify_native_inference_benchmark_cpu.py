@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'scripts'))
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
-    from continue_native_inference_benchmark import check_source,selected_export,digest
+    from continue_native_inference_benchmark import check_source,selected_export,digest,benchmark_cases
     parent=ROOT/'reports/native_mixed_recovery_v262/continuation_plan.json'
     plan={'worker':str(ROOT),'root':str(ROOT),'worker_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
@@ -34,9 +34,17 @@ def main():
         bad=deepcopy(plan);bad[key]=value;reject('changed_'+key,lambda bad=bad:check_source(bad))
     bad=deepcopy(plan);bad['module_sha256']['neural_precision.py']='0'*64
     reject('changed_neural_precision_code',lambda:check_source(bad))
+    cases=benchmark_cases(plan);assert len(cases)==4 and not any(row[4] for row in cases)
+    protected=deepcopy(plan);protected.update(include_protected_response_cases=True,protected_max_query_motion_m=.08)
+    compared=benchmark_cases(protected);assert len(compared)==8 and compared[:4]==cases
+    assert all(after[1:4]==before[1:4] and after[4] for before,after in zip(cases,compared[4:]))
+    check_source(protected)
+    for key,value in [('include_protected_response_cases','true'),('protected_max_query_motion_m',.16),('cases',[row[0] for row in cases])]:
+        bad=deepcopy(protected);bad[key]=value;reject('changed_experimental_'+key,lambda bad=bad:check_source(bad))
     result={'status':'ACTUAL_UNREADY_SELECTED_PARENT_AND_CUDA_BUDGET_SOURCE_REFUSALS_CPU_VERIFIED','refusals':refused,
         'actual_waiting_parent_journal_sha256':digest(plan['parent_pipeline_journal']),
         'coordinator_sha256':digest(ROOT/'scripts/continue_native_inference_benchmark.py'),'script_sha256':digest(Path(__file__)),
+        'matched_old_and_experimental_case_definitions':compared,
         'new_optimizer_updates':0,'new_training_admissions':0,'new_GPU_jobs':0,'synthetic_positive_parent_created':False,
         'scope':'Actual waiting/failed parent states and negative source/resource canaries. Source check covers current working files; positive selected42+mixed export, GPU inference, memory, speed and quality remain unproven.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

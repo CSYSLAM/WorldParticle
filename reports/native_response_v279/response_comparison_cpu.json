@@ -1,0 +1,191 @@
+{
+  "status": "ISOLATED_NATIVE_PENDULUM_AND_FRICTION_RESPONSES_MEASURED_CPU",
+  "inputs": [
+    {
+      "run_report": "reports/native_response_v279/original/pendulum_neural_cpu.json",
+      "sha256": "e0de455be9691ad4ae1206296d9b10543dd51029d7cd2b0b0f03151fc9262559",
+      "trajectory_sha256": "92f4d811ca80232634d181305c89e8fd18101305f3d1bb41ff95a43cab28a045",
+      "descriptor_sha256": "eaeb7c8d48f147b9992d72d575af8bb76f9f81a73e35037242bfcbf0aa53334b",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 11.156290364000597
+    },
+    {
+      "run_report": "reports/native_response_v273/pendulum_physical_cpu.json",
+      "sha256": "395465e3917f09674d3ac9b3716b772a1df4bce6f2ff6bd097a62007884ba498",
+      "trajectory_sha256": "06f11e48d70bfdb3730d0282f5cb66234b38ef710c7eb7bc99506dc8a5f76ace",
+      "descriptor_sha256": "eaeb7c8d48f147b9992d72d575af8bb76f9f81a73e35037242bfcbf0aa53334b",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 4.31014734999917
+    },
+    {
+      "run_report": "reports/native_response_v279/bounded/pendulum_neural_cpu.json",
+      "sha256": "85cef156995fac61b051d7fcc0fee2d53b4eeb9ced6a3fa54f6a46d116ff2a5c",
+      "trajectory_sha256": "9f0de2bdd2f04c5383a0f91431e79366b12b838e96fee7d215725208bf4cb6b5",
+      "descriptor_sha256": "eaeb7c8d48f147b9992d72d575af8bb76f9f81a73e35037242bfcbf0aa53334b",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 10.480004853001446
+    },
+    {
+      "run_report": "reports/native_response_v273/pendulum_reference_fixed_cpu.json",
+      "sha256": "2192bb87c5d5883d30b3ddb223a4c5edb8e3541dc94a072c3466b2eeea0ec1a4",
+      "trajectory_sha256": "e5cc778f9b416460d1c78697e914e7f81ad91a8953ea84ddcacf3bb9953a08d0",
+      "descriptor_sha256": "a299e8190a11f31e93cd1b687674752bedd33e4f3d006518279990ef8348f117",
+      "reference_only": true,
+      "physical_substeps": 120,
+      "wall_seconds": 1.9596590850123903
+    },
+    {
+      "run_report": "reports/native_response_v273/pendulum_reference_160_cpu.json",
+      "sha256": "f962627c22c467e75653f0cb7c53b6f318853a0cf85d81787746df13cd49b1f2",
+      "trajectory_sha256": "e5cc778f9b416460d1c78697e914e7f81ad91a8953ea84ddcacf3bb9953a08d0",
+      "descriptor_sha256": "a299e8190a11f31e93cd1b687674752bedd33e4f3d006518279990ef8348f117",
+      "reference_only": true,
+      "physical_substeps": 120,
+      "wall_seconds": 3.78433653000684
+    },
+    {
+      "run_report": "reports/native_response_v279/original/slide_mu01_neural_cpu.json",
+      "sha256": "de1af9d94d0d9ba375a30210229094e79ba0201d4973af7d4a2fad5237b7c7e3",
+      "trajectory_sha256": "961e16b5c25389e010047c8dfeb34bc83ad66ada5a66256e2b38710d007ebf7d",
+      "descriptor_sha256": "26aca99a1aa6b89dd01f7136d9402f26b887fe6c64846298488db8d46d6ffaea",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 11.010768031002954
+    },
+    {
+      "run_report": "reports/native_response_v273/slide_mu01_physical_cpu.json",
+      "sha256": "5b75e4ae795eb5fc597afeefe475001e2bd464069c4e2e4a242f5f10e2d77a30",
+      "trajectory_sha256": "7aa935e19eb066a05eeae4641496c8ba935aa9211a7a3d5efde8149be7bbdc04",
+      "descriptor_sha256": "26aca99a1aa6b89dd01f7136d9402f26b887fe6c64846298488db8d46d6ffaea",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 4.595687904991792
+    },
+    {
+      "run_report": "reports/native_response_v279/bounded/slide_mu01_neural_cpu.json",
+      "sha256": "181abda096be5279a6802c4cfc28d59bcd6047c79ea10b049b253a65bc48f5f5",
+      "trajectory_sha256": "49eb9113ddcfb804dffa82dbac6a50598efe17d68e568757fbfaaf16c865d60b",
+      "descriptor_sha256": "26aca99a1aa6b89dd01f7136d9402f26b887fe6c64846298488db8d46d6ffaea",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 11.239649937997456
+    },
+    {
+      "run_report": "reports/native_response_v273/slide_mu01_reference_cpu.json",
+      "sha256": "5213107952e57053e57f25391414d9fc410fabc5ee63763b2c63adeaf4a057c2",
+      "trajectory_sha256": "fdcdc757bc7070b15e1e72083c4957b71319f1ca960da3a12e1447fd0086ca0c",
+      "descriptor_sha256": "501239f556b248a1c8f892e39c66b9fcfc1e8e197358fcd58b06e195d65496c1",
+      "reference_only": true,
+      "physical_substeps": 120,
+      "wall_seconds": 1.6272701599955326
+    },
+    {
+      "run_report": "reports/native_response_v279/original/slide_mu08_neural_cpu.json",
+      "sha256": "2acd5ba5f2d5af5d334ccb02dbe61a9ae75bfc14363d575951d3599542028f05",
+      "trajectory_sha256": "92cbaf763323cdb025aadde1b5e0854b7e4034ec27d0c52d10bfdaff1b62f97f",
+      "descriptor_sha256": "ff0c1e45dbf28c9524b030a92f56e0e2178846ec098e4a6710fcbace4000dff7",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 11.11956807000388
+    },
+    {
+      "run_report": "reports/native_response_v273/slide_mu08_physical_cpu.json",
+      "sha256": "d6499af9958bd3861e190641a0d7140062af5178d42ef7bbc4973959cf9e58e4",
+      "trajectory_sha256": "be3cd3bfb14d8a27471212528e28160d1a958dbe241321b38b555a5197dc5d98",
+      "descriptor_sha256": "ff0c1e45dbf28c9524b030a92f56e0e2178846ec098e4a6710fcbace4000dff7",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 4.5795486380084185
+    },
+    {
+      "run_report": "reports/native_response_v279/bounded/slide_mu08_neural_cpu.json",
+      "sha256": "25bd0351e4cbb493c038ffb62b4d997a00d6e56aa686c5eb04a44b55780648fb",
+      "trajectory_sha256": "c9aedbffda2e071fd57d520c7066e260e2b6cded3fbd1659c763df23550205d0",
+      "descriptor_sha256": "ff0c1e45dbf28c9524b030a92f56e0e2178846ec098e4a6710fcbace4000dff7",
+      "reference_only": false,
+      "physical_substeps": 120,
+      "wall_seconds": 11.596349639003165
+    },
+    {
+      "run_report": "reports/native_response_v273/slide_mu08_reference_cpu.json",
+      "sha256": "c73fe7a0db7801ec708ea9e503133001e02d1323793a97a89298ef6b9a787536",
+      "trajectory_sha256": "9136787c569b449726d7ed5ac42942efd2a12c156b522519d3a1a17d65e19258",
+      "descriptor_sha256": "089914e2a639e38d676d236dad25ad8c9929bd3d85d81595cf33a9b2f760039f",
+      "reference_only": true,
+      "physical_substeps": 120,
+      "wall_seconds": 1.640074099006597
+    }
+  ],
+  "pendulum": {
+    "Original NN": {
+      "maximum_anchor_drift_m": 6.33646779018604e-07,
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "final_angle_from_down_rad": -5.925846750565178e-05,
+      "first_negative_peak_rad": -0.008489665064389085,
+      "same_h_native160_angle_rms_rad": 0.048867905171129634
+    },
+    "Physical control": {
+      "maximum_anchor_drift_m": 5.950136832528313e-07,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "final_angle_from_down_rad": 0.04198775156579826,
+      "first_negative_peak_rad": -0.08367022190474205,
+      "same_h_native160_angle_rms_rad": 0.002099307829749795
+    },
+    "Bounded NN": {
+      "maximum_anchor_drift_m": 5.972373965781525e-07,
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "final_angle_from_down_rad": 0.04083605429351822,
+      "first_negative_peak_rad": -0.08312672517714148,
+      "same_h_native160_angle_rms_rad": 0.0027137184675537383
+    },
+    "Native VBD (80)": {
+      "maximum_anchor_drift_m": 5.867829440000347e-07,
+      "checkpoint_sha256": null,
+      "final_angle_from_down_rad": 0.04600261764163238,
+      "first_negative_peak_rad": -0.08548491346989451,
+      "same_h_native160_angle_rms_rad": 0.0
+    },
+    "Native VBD (160)": {
+      "maximum_anchor_drift_m": 5.867829440000347e-07,
+      "checkpoint_sha256": null,
+      "final_angle_from_down_rad": 0.04600261764163238,
+      "first_negative_peak_rad": -0.08548491346989451,
+      "same_h_native160_angle_rms_rad": 0.0
+    }
+  },
+  "native80_vs160_maximum_angle_difference_rad": 0.0,
+  "ideal_hinge_linear_frequency_rad_s": 12.03799186818723,
+  "friction_final_travel_m": {
+    "01": {
+      "Original NN": 0.049499593675136566,
+      "Physical control": 0.11257907003164291,
+      "Bounded NN": 0.11060783267021179,
+      "Native VBD (80)": 0.12548984587192535
+    },
+    "08": {
+      "Original NN": 0.007076863199472427,
+      "Physical control": 0.007331492379307747,
+      "Bounded NN": 0.006706351414322853,
+      "Native VBD (80)": 0.00916056614369154
+    }
+  },
+  "friction_changed_static_numeric_fields": [
+    "shape_material_mu",
+    "soft_contact_mu"
+  ],
+  "compared_shared_checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+  "compared_shared_checkpoint_selected_step": 963,
+  "original_and_bounded_effective_configurations_equal_except_response_policy": true,
+  "default_policy_all121_recorded_body_poses_bitwise_equal_to_earlier_control": true,
+  "historical_default_compatibility_report_sha256": "190d81e6f8334208a20f489620fc6be1c251d2d6933a8d3929d2c2232cc30e99",
+  "historical_default_compatibility_original_trajectory_sha256": "a73e4fae7c9d5fbb74a6cbc995ae75cb4520b70f331b5583437c450d317ad51e",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "quality_accepted": false,
+  "realtime_accepted": false,
+  "script_sha256": "0a9124c4edc04208e55db8529b79ac89c2db2ac5612b7221aa426ca93d726d32",
+  "scope": "Original/bounded neural pairs use the same recorded shared checkpoint and equal effective configurations except the response policy. Authored assets, source masses/inertias andh match the historical physical/native controls; those controls retain their separately recorded implementation/policies. Native80/160 convergence is checked for this pendulum only; reduced-coordinate implicit Euler is an ideal-hinge diagnostic. Historical832 default regression is separate. Better1s responses do not certify all42 demos, arbitrary materials or realtime."
+}

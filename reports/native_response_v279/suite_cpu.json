@@ -1,0 +1,49 @@
+{
+  "status": "SELECTED42_SAME_WEIGHTS_SIX_ACTUAL_CPU_RESPONSES_RECORDED",
+  "cases": [
+    {
+      "mode": "original",
+      "case": "pendulum",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/original/pendulum_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    },
+    {
+      "mode": "original",
+      "case": "slide_mu01",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/original/slide_mu01_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    },
+    {
+      "mode": "original",
+      "case": "slide_mu08",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/original/slide_mu08_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    },
+    {
+      "mode": "bounded",
+      "case": "pendulum",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/bounded/pendulum_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    },
+    {
+      "mode": "bounded",
+      "case": "slide_mu01",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/bounded/slide_mu01_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    },
+    {
+      "mode": "bounded",
+      "case": "slide_mu08",
+      "run_report": "/home/oem/code/worldparticle/reports/native_response_v279/bounded/slide_mu08_neural_cpu.json",
+      "checkpoint_sha256": "352e1b14f887233cf6bfbd73dbaa59be2356448ad858d5322714cd97a89d40d2",
+      "neural_calls": 480
+    }
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0
+}

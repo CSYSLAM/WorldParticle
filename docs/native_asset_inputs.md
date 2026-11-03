@@ -4,8 +4,8 @@
 质量/材料/摩擦、关节和初始状态；步进独立查询几何并调用网络，不构造或调用
 完整VBD，不读取教师轨迹。物理内容选择已有适配器，不按资产名称换权重。
 
-当前默认仍为冻结832/40项的稳定推理检查点。主训练已选897/41项，生产者及
-第42项交接继续；新资产没有因此增加训练覆盖。以下是接口与迁移预览，完整
+当前默认仍为冻结832/40项的稳定推理检查点。主训练已选963/42项并导出，
+后续训练继续；新资产没有因此增加训练覆盖。以下是接口与迁移预览，完整
 效果、不穿模及实时性能继续按`demo_plausibility_acceptance.md`验证。
 
 ## 开窗命令
@@ -21,6 +21,22 @@ CPU使用软件OpenGL，可与当前GPU训练并行，实际推理较慢。GPU�
 ```bash
 ./run-native-asset.sh --device cuda:0 --asset assets/live/native_five_families.json
 ```
+
+全42项963权重已有两组材料的完整5s记录及真实原生窗口检查；下面的明确研究
+配置已实测可运行。300步对应5s物理时间，CPU约两分钟；实际窗口约2.5FPS，
+尚非实时。该配置显式使用h=1/60及两个研究开关，不等同于默认h600课程验收：
+
+```bash
+./run-native-asset.sh --device cpu --software-rendering --frames 300 \
+  --checkpoint checkpoints/shared_normal_648_v220/shared_step_000963.pt \
+  --set objects.1.material.mu=1000 --set objects.1.material.lambda=1000 \
+  --set simulation.dt=0.016666666666666666 --set simulation.substeps=1 \
+  --protect-complete-response --max-query-motion 0.08
+```
+
+同一配置将mu改为100、lambda保持1000时变形更明显，完整记录仍无tet反转及
+已检查对的严格穿越；这是具体材料响应观察，不能推广成任意材料保证。
+实际截图为`reports/native_response_v278/selected42_window_cpu.png`。
 
 GPU默认12GiB进程预算、10GiB Torch分配预算和25%计算窗口占空比，并在导入
 设备库前取得公共所有权锁。CPU推理若使用硬件OpenGL，也必须取得这个锁。

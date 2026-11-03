@@ -20,7 +20,20 @@ def digest(path):
     with Path(path).open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 
 
+def benchmark_cases(plan):
+    protected=plan.get('include_protected_response_cases',False)
+    if type(protected) is not bool:raise ValueError('Explicit Boolean protected-response benchmark switch required')
+    cases=[('dt600_fp32',1/600,10,'fp32',False),('dt120_fp32',1/120,2,'fp32',False),
+           ('dt60_fp32',1/60,1,'fp32',False),('dt60_bf16',1/60,1,'bf16',False)]
+    if protected:
+        if plan.get('protected_max_query_motion_m')!=.08:raise ValueError('Preserve the CPU-tested80mm maximum complete envelope')
+        cases += [('protected_'+name,dt,substeps,precision,True) for name,dt,substeps,precision,_ in cases]
+    if 'cases' in plan and plan['cases']!=[case[0] for case in cases]:raise ValueError('Explicit benchmark case list differs from the fixed matched comparisons')
+    return cases
+
+
 def check_source(plan):
+    benchmark_cases(plan)
     worker=Path(plan['worker'])
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=worker,text=True).strip()!=plan['worker_commit']:raise ValueError('Frozen benchmark worker changed')
     if {p.name:digest(p) for p in (worker/'src/wp_vbd').glob('*.py')}!=plan['module_sha256']:raise ValueError('Frozen benchmark modules changed')
@@ -88,8 +101,7 @@ def main():
             if current is None or current['start_ticks']!=bound['identity']['start_ticks']:raise ValueError('Actual mixed parent exited before producing a selected export')
             time.sleep(5)
         check_source(plan);evidence,binding=selected_export(plan);state['selected_parent']=binding;results=[]
-        for name,dt,substeps,precision in [('dt600_fp32',1/600,10,'fp32'),('dt120_fp32',1/120,2,'fp32'),
-            ('dt60_fp32',1/60,1,'fp32'),('dt60_bf16',1/60,1,'bf16')]:
+        for name,dt,substeps,precision,protected in benchmark_cases(plan):
             from wp_vbd.gpu_ownership import claim_cuda
             persist('WAITING_FOR_CANONICAL_CUDA_SLOT_'+name)
             while True:
@@ -101,6 +113,7 @@ def main():
                 '--set','objects.1.material.mu=1000','--set','objects.1.material.lambda=1000',
                 '--set','simulation.dt='+repr(dt),'--set','simulation.substeps='+str(substeps),
                 '--neural-precision',precision,'--gpu-memory-gib','12','--duty-cycle','.25','--report',str(run)]
+            if protected:argv+=['--protect-complete-response','--max-query-motion',str(plan['protected_max_query_motion_m'])]
             profile=[sys.executable,'-u','-B','scripts/profile_command_host_memory.py','--report',str(out/(name+'_profile_cuda.json')),
                 '--host-rss-gib','12','--no-address-limit','--minimum-available-gib','8','--',*argv]
             persist('MEASURING_ACTUAL_SELECTED_MIXED_NATIVE_CUDA_'+name);command(profile,out/(name+'_driver.log'))
@@ -117,13 +130,26 @@ def main():
             policy=actual['neural_precision']
             if policy['policy']!=precision or policy['verified_physical_boundary_checks']!=2*actual['physical_substeps']:raise ValueError('Actual neural precision/boundary checks required')
             if precision=='bf16' and policy['observed_bf16_linear_outputs']<=0:raise ValueError('BF16 must actually execute')
+            if actual['effective_model_configuration'].get('protected_complete_response',False)!=protected:
+                raise ValueError('Actual complete-response policy differs from this case')
+            geometry_policy=actual['geometry_query_budget_policy']
+            if geometry_policy['enabled']!=protected:raise ValueError('Actual complete-query policy differs from this case')
+            if protected:
+                if geometry_policy['maximum_motion_budget_m']!=plan['protected_max_query_motion_m']:
+                    raise ValueError('Actual maximum complete query envelope differs')
+                attempts=geometry_policy['physical_step_attempts']
+                if len(attempts)!=actual['physical_substeps'] or not all(row['physical_step_accepted'] and row['snapshot_ready'] for row in attempts):
+                    raise ValueError('One accepted immutable query attempt per physical step required')
+                if geometry_policy['actual_native_geometry_queries']!=actual['physical_substeps'] or actual['collision_queries']!=actual['physical_substeps']:
+                    raise ValueError('Exactly one real complete query per physical step required')
             audits=[]
             for kind,script in [('geometry','review_native_asset.py'),('pairs','review_native_asset_pairs.py')]:
                 path=out/(name+'_'+kind+'_cpu.json');command([sys.executable,'-B','scripts/'+script,'--run-report',str(run),'--report',str(path)],out/(name+'_'+kind+'_driver.log'),cpu=True)
                 audits.append({'report':str(path),'sha256':digest(path)})
             results.append({'case':name,'run_report':str(run),'sha256':digest(run),'wall_seconds_including_25_percent_duty':actual['seconds'],
                 'solver_seconds_excluding_duty_sleep':actual['solver_step_seconds_total'],'physical_seconds':actual['physical_seconds'],
-                'observed_process_gpu_mib':budget['observed_process_max_mib'],'audits':audits})
+                'observed_process_gpu_mib':budget['observed_process_max_mib'],'protected_complete_response':protected,
+                'complete_query_envelopes_enabled':geometry_policy['enabled'],'audits':audits})
             state['actual_completed_cases']=results;persist('ACTUAL_CUDA_CASE_MEASURED_'+name)
         persist('SELECTED_MIXED_CUDA_INFERENCE_AND_PARTIAL_GEOMETRY_MEASURED_QUALITY_REQUIRES_REVIEW')
     except Exception as error:
