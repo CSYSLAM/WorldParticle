@@ -45,6 +45,10 @@ def main():
     assert stored['step']<=report['selected_step'] and stored['data_manifest_sha256']==digest(manifest_path)
     if not args.allow_running_selected:assert stored['step']==report['selected_step']
     assert any(row['update']==stored['step'] and row['eligible'] for row in report['validation_history'])
+    if any('development_windows' in row for row in manifest['scenes']):
+        from wp_vbd.development_cases import verify_case_metrics
+        selected=next(row for row in report['validation_history'] if row['update']==stored['step'] and row['eligible'])
+        verify_case_metrics(manifest['scenes'],selected['metrics'])
     samples=[s for s in report['optimization_samples'] if s['update']<=stored['step']]
     assert len(samples)==stored['step']
     for label,count in stored['sampled_updates'].items():assert sum(s['dataset']==label for s in samples)==count

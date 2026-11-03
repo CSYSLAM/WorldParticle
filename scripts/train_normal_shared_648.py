@@ -109,6 +109,8 @@ def main():
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
     pure_scope=load_scope(ROOT);training_scope=validate_rows(rows,pure_scope)
+    from wp_vbd.development_cases import validation_rows,case_key,comparison_metric,object_errors,equal_dataset_score
+    development_rows=validation_rows(rows)
     required_custom_datasets={r['dataset_id'] for r in rows if r.get('demo') in CUSTOM_PURE_VBD}
     import torch
     import warp as wp
@@ -240,9 +242,9 @@ def main():
         if recorded_sha:assert recorded_sha==sha(baseline_path)
         del recovered,prior,recovered_raw,prior_raw
     baseline_policies=manifest.get('development_baseline_policies',inherited_baseline_policies)
-    if baseline_policies is None:baseline_policies={r.get('demo') or 'coupled_replay':{} for r in rows}
+    if baseline_policies is None:baseline_policies={case_key(r):{} for r in development_rows}
     baseline_policies={key:validate_policy(value) for key,value in baseline_policies.items()}
-    assert set(baseline_policies)=={r.get('demo') or 'coupled_replay' for r in rows}
+    assert set(baseline_policies)=={case_key(r) for r in development_rows}
     if inherited_baseline_policies is not None:assert baseline_policies==inherited_baseline_policies
     if manifest.get('development_baseline_checkpoint_sha256'):assert manifest['development_baseline_checkpoint_sha256']==sha(baseline_path)
     comparison_models={():baseline}
@@ -363,12 +365,10 @@ def main():
         if hi<=lo:lo,hi=0,length-2
         return rng.randrange(lo,hi)
     def validate():
-        model.eval();metrics=[];seen=set()
+        model.eval();metrics=[]
         with torch.no_grad():
-            for row in rows:
-                key=row.get('demo') or 'coupled_replay'
-                if key in seen:continue
-                seen.add(key);case_begin=time.perf_counter();scene,states=load(row,True)
+            for row in development_rows:
+                key=case_key(row);case_begin=time.perf_counter();scene,states=load(row,True)
                 index=start_index(row,scene,states,True);physical_index=index;outputs=[]
                 if (row['loader']=='mixed' and args.host_mixed_trajectories) or (row['loader'] in ('self','elastic_rod') and args.host_self_trajectories) or (row['loader']=='rod' and args.host_rod_trajectories):
                     states=transfer_window(states,index,2,args.device);physical_index=0
@@ -382,18 +382,9 @@ def main():
                             network_label='shared648' if network is model else ('old32_matched_physics' if use_matched else 'old32_original_physics')
                             raise RuntimeError(f'Development prediction rejected {key} {index+offset} network={network_label}')
                     outputs.append(current)
-                from wp_vbd import math3d as so3
-                target=select(states,slice(physical_index+2,physical_index+3));by_object=[]
-                for obj in torch.unique(scene.object_id[scene.movable]).tolist():
-                    mask=(scene.object_id==obj)&scene.movable;values=[]
-                    for current in outputs:
-                        dx=(current.x[:,mask]-target.x[:,mask])/scene.length
-                        dq=so3.log(so3.multiply(current.q[:,mask],so3.conjugate(target.q[:,mask])))*scene.body[mask][None,:,None]
-                        values.append(float((1e4*dx.square()+100*dq.square()).mean()))
-                    by_object.append({'object':obj,'old32':values[0],'new648':values[1],'within_cap':values[1]<=values[0]+.2*max(values[0],.1)})
-                metrics.append({'demo':key,'index':index,'objects':by_object,
-                                'baseline_physical_overrides':policy,
-                                'comparison_baseline':'old32_matched_physical_policy' if use_matched else 'old32_original_physical_policy'})
+                target=select(states,slice(physical_index+2,physical_index+3))
+                by_object=object_errors(scene,outputs,target)
+                metrics.append(comparison_metric(row,index,by_object,policy))
                 if args.device.startswith('cuda'):metrics[-1]['observed_process_gpu_mib']=budget.observe(force=True)
                 print(json.dumps({'development':metrics[-1]}),flush=True)
                 del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
@@ -479,7 +470,7 @@ def main():
                 learned=set(coverage['official_demos'])
                 covered=(set(manifest['current_course_official_demos'])<=learned and
                          required_custom_datasets<=set(coverage['custom_pure_vbd_datasets']))
-                score=sum(sum(1+(o['new648']-o['old32'])/max(o['old32'],.1) for o in r['objects'])/len(r['objects']) for r in metrics)/len(metrics)
+                score=equal_dataset_score(metrics)
                 eligible=caps and covered
                 history.append({'update':update,'score':score,'eligible':eligible,'actually_learned_official_demos':sorted(learned),'metrics':metrics})
                 if required_custom_datasets:

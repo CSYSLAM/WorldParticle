@@ -94,10 +94,15 @@ def export_fields(fields, configuration, identifier, dt, *, additional_joint_typ
     return values, metadata
 
 
+def native_configuration(configuration,newton):
+    """Bind the two derived enum identities used by the rod descriptor."""
+    return {**configuration,'free_joint_type':int(newton.JointType.FREE),'rod_joint_type':int(newton.JointType.ROD)}
+
+
 def export_model(model, configuration, identifier, newton, dt, *, allow_general_joints=False, allow_elastic_particles=False):
     from .reference_tape import arrays
     fields = arrays(model)
-    configuration = {**configuration, 'free_joint_type': int(newton.JointType.FREE), 'rod_joint_type': int(newton.JointType.ROD)}
+    configuration = native_configuration(configuration,newton)
     additional = tuple(int(getattr(newton.JointType, name)) for name in
                        ('BALL', 'FIXED', 'REVOLUTE', 'PRISMATIC', 'D6')) if allow_general_joints else ()
     return export_fields(fields, configuration, identifier, dt, additional_joint_types=additional,

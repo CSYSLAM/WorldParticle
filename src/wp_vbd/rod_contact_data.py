@@ -19,6 +19,16 @@ FINITE_SOURCE_FIELDS=('joint_dof_dim','joint_target_q_start','joint_q','joint_li
                       'joint_limit_upper','joint_limit_ke','joint_limit_kd')
 
 
+def verify_caller_configuration(configuration,recorded,newton):
+    from .rod_adapter import native_configuration
+    from .official import solver_configuration_record
+    current=solver_configuration_record(native_configuration(configuration,newton))
+    if current!=recorded:
+        changed=sorted(key for key in current.keys()|recorded.keys() if key not in current or key not in recorded or current[key]!=recorded[key])
+        raise ValueError('Caller source physical configuration changed: '+','.join(changed))
+    return True
+
+
 def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     from .official import make_example
     from .reference_tape import arrays
@@ -68,7 +78,7 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None):
     if composed:source['joint_target_q_start']=example.model.joint_target_q_start.numpy()
     if caller:
         source['shape_collision_filter_pairs']=filter_pairs(example.model)
-        if solvers[0][1]!=metadata['solver_configuration']:raise ValueError('Caller source physical configuration changed')
+        verify_caller_configuration(solvers[0][1],metadata['solver_configuration'],newton)
         if example.sim_dt!=metadata['dt'] or example.sim_substeps*metadata['teacher_frames']!=metadata['teacher_substeps']:
             raise ValueError('Caller reference physical clock differs from the authored scene')
     contact_policy=None

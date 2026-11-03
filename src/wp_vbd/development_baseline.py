@@ -1,5 +1,6 @@
 """Keep each development comparator's physical policy across course extensions."""
 from copy import deepcopy
+from .development_cases import case_key,validation_rows
 
 PHYSICAL_KEYS=frozenset(('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step','elastic_prestress_metric','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support','rod_caller_pose_history','elastic_rod_self_contact','self_contact_refresh_geometry','elastic_rod_refresh_self_geometry'))
 RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric','contact_row_checkpointing',
@@ -27,7 +28,7 @@ def validate_policy(policy):
 def recorded_policies(metrics,metadata):
     policies={}
     for row in metrics:
-        demo=row['demo']
+        demo=case_key(row)
         if demo in policies:raise ValueError('Duplicate development comparator: '+demo)
         if 'baseline_physical_overrides' in row:
             policy=row['baseline_physical_overrides']
@@ -59,7 +60,7 @@ def selected_parent_record(producer):
 def extend_policies(producer,scene_rows,model_config):
     selected=selected_parent_record(producer)
     policies=recorded_policies(selected['metrics'],producer.get('development_comparison_policy',{}))
-    demos={row.get('demo') or 'coupled_replay' for row in scene_rows}
+    demos={case_key(row) for row in validation_rows(scene_rows)}
     if not set(policies)<=demos:raise ValueError('An inherited development comparator would be dropped')
     new_policy=validate_policy({key:True for key in PHYSICAL_KEYS if model_config.get(key,False)})
     for demo in demos-set(policies):policies[demo]=deepcopy(new_policy)

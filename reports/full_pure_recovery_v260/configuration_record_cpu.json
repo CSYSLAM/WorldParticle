@@ -1,0 +1,57 @@
+{
+  "status": "ACTUAL_RJ45_DERIVED_ENUM_CONFIGURATION_BINDING_CPU_VERIFIED",
+  "pre_fix_difference_keys": [
+    "free_joint_type",
+    "rod_joint_type"
+  ],
+  "all_actual_constructor_physical_fields_preserved": true,
+  "derived_ids": {
+    "free_joint_type": 4,
+    "rod_joint_type": 7
+  },
+  "seven_altered_physical_or_descriptor_cases_refused": [
+    {
+      "case": "friction_epsilon",
+      "failure": "Caller source physical configuration changed: friction_epsilon"
+    },
+    {
+      "case": "iterations",
+      "failure": "Caller source physical configuration changed: iterations"
+    },
+    {
+      "case": "rigid_joint_linear_ke",
+      "failure": "Caller source physical configuration changed: rigid_joint_linear_ke"
+    },
+    {
+      "case": "free_joint_type",
+      "failure": "Caller source physical configuration changed: free_joint_type"
+    },
+    {
+      "case": "rod_joint_type",
+      "failure": "Caller source physical configuration changed: rod_joint_type"
+    },
+    {
+      "case": "missing_field",
+      "failure": "Caller source physical configuration changed: rigid_body_contact_buffer_size"
+    },
+    {
+      "case": "unknown_field",
+      "failure": "Caller source physical configuration changed: unregistered_physical_override"
+    }
+  ],
+  "forbidden_operation_counts": {
+    "vbd_construct": 0,
+    "vbd_step": 0,
+    "shape_query": 0,
+    "suppressed_sdf_build": 3
+  },
+  "data_sha256": "1d55cb293f8165bf36c3eacca5970456862a5a18a38ca31aa48264ed419c527f",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "fa44daa99a4b2d2782d285cfefc8c256e4ff028d2f29d702af209eba9dccc22c",
+  "module_sha256": {
+    "rod_adapter.py": "7d987c21d65702f28c4ed3de64c770783554d26a67667ad5c0827d4265ab4488",
+    "rod_contact_data.py": "bdd03c29c546b6ef0d115e7c6b23f6b822ebb3ebdd51be027b5ac163a1d45ea7"
+  },
+  "scope": "Real authored constructor configuration with three explicitly suppressed SDF builds. Derived enum identities are restored before exact configuration comparison; no physical field is ignored. This static check is not a CUDA SDF loader, gradient/resource preflight, training admission or native quality result."
+}

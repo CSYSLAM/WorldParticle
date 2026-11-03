@@ -8,6 +8,22 @@ from .training_scope import changed_weight_coverage
 REQUIRED_WINDOWS=(0,1,600,1800,2800)
 MIXED_POLICY={'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True,
               'elastic_rod_differentiated_residual_backward':True}
+INTERACTION_FIELDS=('active_soft_cloth_self_rows','active_dynamic_particle_body_rows',
+                    'rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench')
+
+
+def verify_interaction_exposure(cases,*,episode=False):
+    if episode:
+        for field in INTERACTION_FIELDS:
+            if not any(hop.get(field,0)>0 for row in cases for hop in row.get('actual_evaluated_rows',[])):
+                raise ValueError('Authored episode lacks actual evaluated interaction: '+field)
+    else:
+        for row in cases:
+            if row['index'] in (0,1):
+                for hop in row['actual_evaluated_rows']:
+                    if not all(hop.get(k,0)>0 for k in INTERACTION_FIELDS):
+                        raise ValueError('Actual loaded mixed interactions required in the initial windows')
+    return True
 
 
 def selected_official_parent(producer,scope):
@@ -22,7 +38,8 @@ def selected_official_parent(producer,scope):
     return selected,coverage
 
 
-def verify_preflight(proof,*,configuration,checkpoint_sha256,data_sha256,implementation_sha256):
+def verify_preflight(proof,*,configuration,checkpoint_sha256,data_sha256,implementation_sha256,
+                     required_windows=REQUIRED_WINDOWS,episode_interactions=False):
     if proof.get('status')!='PASS' or proof.get('device')!='cuda:0':
         raise ValueError('Actual successful CUDA mixed training preflight required; CPU is not admission')
     if proof.get('checkpoint_sha256')!=checkpoint_sha256 or proof.get('data_sha256')!=data_sha256:
@@ -48,7 +65,7 @@ def verify_preflight(proof,*,configuration,checkpoint_sha256,data_sha256,impleme
     if not 0<gpu.get('observed_process_max_mib',0)<=12*1024 or gpu.get('process_observations',0)<=0:
         raise ValueError('Observed successful CUDA process memory required')
     cases=proof.get('cases',[])
-    if sorted(row.get('index',-1) for row in cases)!=list(REQUIRED_WINDOWS):
+    if sorted(row.get('index',-1) for row in cases)!=list(required_windows):
         raise ValueError('Every required actual mixed window must pass')
     for row in cases:
         norm=row.get('gradient_norm',0)
@@ -62,9 +79,5 @@ def verify_preflight(proof,*,configuration,checkpoint_sha256,data_sha256,impleme
             raise ValueError('Measured window budget and zero optimizer calls required')
         if len(row.get('actual_evaluated_rows',[]))!=2:
             raise ValueError('Both actual physical hops must be recorded')
-        if row['index'] in (0,1):
-            for hop in row['actual_evaluated_rows']:
-                if not all(hop.get(k,0)>0 for k in ('active_soft_cloth_self_rows','active_dynamic_particle_body_rows',
-                    'rod_rows_with_nonzero_wrench','finite_joint_rows_with_nonzero_wrench')):
-                    raise ValueError('Actual loaded mixed interactions required in the initial windows')
+    verify_interaction_exposure(cases,episode=episode_interactions)
     return True
