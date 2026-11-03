@@ -563,8 +563,11 @@ def main():
                     del latest,selection_snapshot
                 save('last.pt',update);persist()
             if stop_for_plateau:
-                report['early_stop']={'update':update,'planned_maximum_updates':args.updates,'reason':'Observed fixed-validation plateau after at least four complete courses; full development executed before selection.'}
-                break
+                if selected:
+                    report['early_stop']={'update':update,'planned_maximum_updates':args.updates,'reason':'Observed fixed-validation plateau after at least four complete courses; full development passed before selection.'}
+                    break
+                report['plateau_without_eligible_physics']={'update':update,'action':'Continue the declared course rather than stop on loss alone.'}
+                persist()
         persist('TRAINING_COMPLETED')
         if selected:
             chosen=torch.load(checkpoints/'shared_candidate.pt',weights_only=True,map_location='cpu')

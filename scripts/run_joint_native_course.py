@@ -17,15 +17,26 @@ def digest(path):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--plan',type=Path,required=True);args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--plan',type=Path,required=True)
+    parser.add_argument('--resume-admissions',action='store_true',help='Reuse exact completed CUDA admissions before any optimizer launch; retain the prior journal')
+    args=parser.parse_args()
     plan=json.loads(args.plan.read_text());worker=Path(plan['worker']);root=Path(plan['root']);out=Path(plan['report_directory']);journal=out/'pipeline_journal.json'
-    if journal.exists():raise FileExistsError(journal)
+    predecessor=None
+    if journal.exists():
+        if not args.resume_admissions:raise FileExistsError(journal)
+        predecessor=json.loads(journal.read_text())
+        if predecessor.get('status')!='SUPERSEDED_BEFORE_OPTIMIZER_FOR_SELECTION_REVIEW':raise ValueError('Explicit stopped admission-only predecessor required')
+        if predecessor.get('actual_completed_updates') or (worker/'reports'/plan['next_stage']/'training.json').exists():raise ValueError('Admission resume cannot resume optimizer work')
+        retained=journal.with_name('pipeline_journal_before_selection_review.json')
+        if retained.exists():raise FileExistsError(retained)
+        journal.rename(retained)
     def check():
         if subprocess.check_output(['git','rev-parse','HEAD'],cwd=worker,text=True).strip()!=plan['worker_commit']:raise ValueError('Frozen joint worker changed')
         if plan['module_sha256']!={p.name:digest(p) for p in (worker/'src/wp_vbd').glob('*.py')}:raise ValueError('Frozen joint modules changed')
         for path,sha in plan['file_sha256'].items():
             if digest(path)!=sha:raise ValueError('Joint source/input changed: '+path)
     state={'status':'PREPARING_COMBINED_THREE_AUTHORED_CUDA_ADMISSIONS','new_optimizer_updates_at_launch':0,'plan_sha256':digest(args.plan)}
+    if predecessor:state['admission_predecessor']=predecessor
     def persist(status):
         state['status']=status;state['observed_utc']=datetime.datetime.now(datetime.timezone.utc).isoformat()
         temporary=journal.with_suffix('.tmp');temporary.write_text(json.dumps(state,indent=2)+'\n');temporary.replace(journal)
@@ -62,8 +73,27 @@ def main():
                 '--contact-activation-ray-step','--contact-motion-ray-step','--contact-structural-support','--gpu-memory-gib','12','--duty-cycle','.25','--report',str(run)]
             if plan.get('learned_contact_repair'):argv.append('--learned-contact-repair')
             profile=[sys.executable,'-B','scripts/profile_command_host_memory.py','--report',str(out/(name+'_profile_cuda.json')),'--host-rss-gib','12','--no-address-limit','--minimum-available-gib','8','--',*argv]
-            ownership=acquire();ownership.close();persist('MEASURING_ACTUAL_JOINT_CUDA_'+name);command(profile,out/(name+'_probe_driver.log'))
-            measured=json.loads((out/(name+'_profile_cuda.json')).read_text())
+            ownership=acquire();ownership.close()
+            profile_path=out/(name+'_profile_cuda.json')
+            reused=args.resume_admissions and run.exists()
+            if reused:
+                # A predecessor's RSS wrapper may still be finalizing after
+                # its CUDA child releases the lock. Do not repeat its graph.
+                began_wait=time.monotonic()
+                while not profile_path.exists() and time.monotonic()-began_wait<10:time.sleep(.1)
+                from wp_vbd.native_mixed_course import verify_preflight,MIXED_POLICY
+                configuration={**producer['config'],**MIXED_POLICY}
+                if plan.get('learned_contact_repair'):configuration['learned_contact_repair']=True
+                proof=json.loads(run.read_text())
+                verify_preflight(proof,configuration=configuration,checkpoint_sha256=evidence['checkpoint_sha256'],
+                    data_sha256=digest(row['path']),implementation_sha256=plan['module_sha256'],
+                    required_windows=tuple(row['preflight_windows']),episode_interactions=name!='native_five_families_train_default')
+                if proof['script_sha256']!=digest(worker/'scripts/verify_elastic_rod_training_budget.py'):raise ValueError('Reused CUDA probe implementation changed')
+                state.setdefault('reused_actual_admissions',[]).append({'dataset':name,'proof_sha256':digest(run)})
+                persist('REUSING_VERIFIED_ACTUAL_JOINT_CUDA_'+name)
+            else:
+                persist('MEASURING_ACTUAL_JOINT_CUDA_'+name);command(profile,out/(name+'_probe_driver.log'))
+            measured=json.loads(profile_path.read_text())
             if measured['child_exit_code']!=0 or measured['child_argv']!=argv:raise ValueError('Actual unchanged successful CUDA probe required')
         manifest=worker/'reports'/plan['next_stage']/'data_manifest.json'
         builder=[sys.executable,'-B','scripts/prepare_joint_native_course.py','--parent-stage',plan['parent_stage'],
