@@ -72,6 +72,7 @@ def snapshot(plan):
     return {'observed_utc':utc(),'pipeline_status':journal.get('status'),'training_status':report.get('status'),
         'phase':phase,'completed_updates':completed,'inherited_updates':resumed,'new_optimizer_updates':new,
         'restored_checkpoint_update':report.get('resumed_valid_updates'),'optimizer':report.get('optimizer'),
+        'optimizer_schedule_source_step':report.get('optimizer_schedule',{}).get('source_step'),
         'datasets_per_course':len(rows),'completed_courses':new//len(rows) if rows else 0,
         'updates_into_current_course':new%len(rows) if rows else 0,'expected_next_dataset':next_dataset,
         'last_recorded_dataset':last['dataset'] if last else None,'last_recorded_sample_loss':last.get('two_hop_loss_scaled') if last else None,
@@ -113,6 +114,7 @@ def main():
     except BlockingIOError:raise SystemExit('An observer for this course is already running')
     prior_events=[json.loads(line) for line in events.read_text().splitlines()] if events.exists() else []
     sequence=prior_events[-1]['sequence'] if prior_events else 0
+    announced_schedules={item.get('optimizer_schedule_source_step') for item in prior_events if item['event']=='OPTIMIZER_SCHEDULE_CHANGED'}
     plan_sha=hashlib.sha256(args.plan.read_bytes()).hexdigest()
     atomic(out/'monitor_launch.json',{'pid':os.getpid(),'plan':str(args.plan.resolve()),'plan_sha256':plan_sha,
         'poll_seconds':args.poll_seconds,'review_after_seconds':args.review_after_seconds,'started_utc':utc(),
@@ -137,6 +139,8 @@ def main():
             if current['trainer'].get('cpu_seconds',0)>previous['trainer'].get('cpu_seconds',0)+.05 or current['report_updated_unix']!=previous['report_updated_unix']:
                 activity_at=now
             if current['phase']!=previous['phase']:activity_at=now
+        if current['optimizer_schedule_source_step'] and current['optimizer_schedule_source_step'] not in announced_schedules:
+            event('OPTIMIZER_SCHEDULE_CHANGED',current);announced_schedules.add(current['optimizer_schedule_source_step'])
         current.update(seconds_since_observed_optimizer_progress=round(now-progress_at,1),
             seconds_since_observed_process_activity=round(now-activity_at,1),
             active_compute_seconds_without_optimizer_progress=round(active_step_seconds,1),monitor_event_sequence=sequence)
