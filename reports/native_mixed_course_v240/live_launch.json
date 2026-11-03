@@ -1,0 +1,29 @@
+{
+  "status": "FROZEN_MIXED_PIPELINE_CPU_COORDINATOR_LAUNCHED",
+  "pid": 3094935,
+  "identity": {
+    "start_ticks": 8564849,
+    "argv": [
+      "/home/oem/code/worldparticle/.venv/bin/python",
+      "-u",
+      "-B",
+      "/home/oem/code/worldparticle/.local/native_mixed_course_v240/scripts/continue_native_five_family_course.py",
+      "--plan",
+      "/home/oem/code/worldparticle/reports/native_mixed_course_v240/continuation_plan.json"
+    ]
+  },
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/native_mixed_course_v240/scripts/continue_native_five_family_course.py",
+    "--plan",
+    "/home/oem/code/worldparticle/reports/native_mixed_course_v240/continuation_plan.json"
+  ],
+  "worker": "/home/oem/code/worldparticle/.local/native_mixed_course_v240",
+  "worker_commit": "784f8d59203e59224f7b01a01e4b24de65f8f487",
+  "plan_sha256": "7727cd9a84b2a6dac8380197e53b38f2f6519c8a38a5d49a54a12612a768fe5f",
+  "new_optimizer_updates_at_launch": 0,
+  "new_owned_cuda_jobs_at_launch": 0,
+  "scope": "CPU coordinator waits for the exact queued full42 producer. No extra GPU job started or mixed data admitted."
+}

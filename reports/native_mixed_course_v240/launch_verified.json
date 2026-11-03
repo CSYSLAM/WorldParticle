@@ -1,0 +1,35 @@
+{
+  "status": "FROZEN_MIXED_COORDINATOR_WAITING_NO_NEW_GPU_VERIFIED",
+  "pid": 3094935,
+  "worker_commit": "784f8d59203e59224f7b01a01e4b24de65f8f487",
+  "cwd_and_exact_process_identity_verified": true,
+  "all_frozen_module_and_input_hashes_verified": true,
+  "journal_snapshot": {
+    "status": "WAITING_FOR_BOUND_FULL_OFFICIAL_COURSE",
+    "plan_sha256": "7727cd9a84b2a6dac8380197e53b38f2f6519c8a38a5d49a54a12612a768fe5f",
+    "new_optimizer_updates_at_launch": 0,
+    "observed_utc": "2026-11-03T01:34:05.747898+00:00"
+  },
+  "plan_sha256": "7727cd9a84b2a6dac8380197e53b38f2f6519c8a38a5d49a54a12612a768fe5f",
+  "official_scope": 42,
+  "excluded_external_demos": 9,
+  "all_current65_parent_reference_paths_available": true,
+  "detached_worktree_reference_and_checkpoint_path_mapping_verified": true,
+  "actual_owned_cuda_processes": [
+    {
+      "pid": 2594584,
+      "current_process_gpu_mib": 1728,
+      "cwd": "/home/oem/code/worldparticle/.local/validation_neuralpaths_v209"
+    }
+  ],
+  "current_parent_report_snapshot": {
+    "status": "RUNNING",
+    "completed_updates": 971,
+    "selected_step": 897,
+    "sha256": "a65e003f246846c5aa0319557ec6053edeea52e99181317d8b71d34aa0850c0c"
+  },
+  "new_optimizer_updates_at_launch": 0,
+  "new_training_admissions_at_launch": 0,
+  "new_owned_cuda_jobs": 0,
+  "scope": "The exact CPU coordinator waits for bound full42 chain2651382. One existing owned GPU trainer remains; no mixed optimizer, CUDA admission, native quality or realtime claim."
+}
