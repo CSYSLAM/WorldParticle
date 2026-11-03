@@ -17,6 +17,7 @@ def main():
     parser.add_argument('--neural',action='store_true')
     parser.add_argument('--native',action='store_true')
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--elastic-rod-current-geometry',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -46,7 +47,8 @@ def main():
     checkpoint=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt'
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
     network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
-                         'self_contact_refresh_geometry':args.refresh_self_geometry}).eval()
+                         'self_contact_refresh_geometry':args.refresh_self_geometry,
+                         'elastic_rod_refresh_self_geometry':args.elastic_rod_current_geometry or args.refresh_self_geometry}).eval()
     network.load_state_dict(stored['model'])
     dt=.001;scene=export_model(asset,configuration,'research.native_five_families',newton,dt,
                                motion_budget=.01,full_surface=True)
@@ -67,7 +69,8 @@ def main():
     scene.use_exact_inertia=True;scene.component_batch=False;scene.fast_rigid_contact=False
     scene.rod_force_ports=True;scene.rod_gravity_ports=True;scene.contact_structural_support=True
     scene.predictive_contact_metric=True
-    scene.self_contact_refresh_geometry=args.refresh_self_geometry
+    from wp_vbd.self_contact_refresh import enabled as refresh_self_geometry
+    scene.self_contact_refresh_geometry=refresh_self_geometry(network.config,scene.metadata.get('contract'))
     assert scene.n==asset.particle_count+asset.body_count+1 and len(scene.joints)==0
     assert set(torch.unique(scene.kind).tolist())=={0,1,2,3}
     assert len(scene.joint_spec.owners)==1 and len(scene.rod.joints)>0
@@ -184,7 +187,7 @@ def main():
                    'native_poses_velocities_and_history_restart_bitexact':True,
                    'excessive_force_rejects_without_changing_input_output_history_or_steps':True}
     result={'status':'NATIVE_FIVE_FAMILY_OPERATOR_CPU_PASS','asset':description,
-        'self_contact_refresh_geometry':args.refresh_self_geometry,
+        'self_contact_refresh_geometry':scene.self_contact_refresh_geometry,
         'particle_count':asset.particle_count,'body_count':asset.body_count,'rod_rows':len(scene.rod.joints),
         'finite_joint_rows':len(scene.joint_spec.owners),'tet_count':len(scene.tets),
         'node_counts_by_kind':{str(k):int((scene.kind==k).sum()) for k in (0,1,2,3)},

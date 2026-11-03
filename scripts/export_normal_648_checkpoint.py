@@ -23,6 +23,7 @@ def main():
     args=parser.parse_args()
     import torch
     from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.training_scope import load_scope,changed_weight_coverage,CUSTOM_PURE_VBD,validate_rows
     directory=ROOT/'reports'/args.stage;checkpoints=ROOT/'checkpoints'/args.stage
     report_path=directory/'training.json';report_raw=report_path.read_bytes();report=json.loads(report_raw)
     permitted=('TRAINING_COMPLETED',)+(('RUNNING',) if args.allow_running_selected else ())+ (('FAILED_WITH_RETAINED_WEIGHTS',) if args.allow_failed_selected else ())
@@ -51,11 +52,15 @@ def main():
     for s in samples:
         if s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']:
             active[s['dataset']]=active.get(s['dataset'],0)+1
-    demos=sorted({s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']})
-    official_sampled=Counter(s['demo'] for s in samples if s.get('demo'))
-    official_active=Counter(s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed'])
+    scope=load_scope(ROOT);coverage=changed_weight_coverage(samples,scope)
+    demos=coverage['official_demos'];official=set(scope['target_demos'])
+    official_sampled=Counter(s['demo'] for s in samples if s.get('demo') in official)
+    official_active=Counter(s['demo'] for s in samples if s.get('demo') in official and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed'])
     assert sorted(official_active)==demos
+    validate_rows(manifest['scenes'],scope)
     assert demos==manifest['current_course_official_demos']
+    required_custom={r['dataset_id'] for r in manifest['scenes'] if r.get('demo') in CUSTOM_PURE_VBD}
+    assert required_custom<=set(coverage['custom_pure_vbd_datasets'])
     config={'name':args.stage,'model':stored['model_config'],'loss_reference_dt':1/120,
             'newton_sha':manifest['newton_sha'],'report_dir':str(directory),'checkpoint_dir':str(checkpoints)}
     model=MixedSolver(config['model']);model.load_state_dict(stored['model'])
@@ -78,7 +83,9 @@ def main():
                 'initial_checkpoint_sha256':stored['initial_checkpoint_sha256'],
                 'source_training_report':str(snapshot.relative_to(ROOT)),
                 'source_training_report_sha256':report_digest,'source_training_checkpoint_sha256':source_digest,
-                'data_manifest_sha256':digest(manifest_path),'trained_official_demos':demos},temporary)
+                'data_manifest_sha256':digest(manifest_path),'trained_official_demos':demos,
+                'trained_custom_pure_vbd_demos':coverage['custom_pure_vbd_demos'],
+                'trained_custom_pure_vbd_datasets':coverage['custom_pure_vbd_datasets']},temporary)
     temporary.replace(target)
     evidence={'status':'SELECTED_648_CHECKPOINT_EXPORTED_FOR_NATIVE_TASK_CHECKS','checkpoint':str(target.relative_to(ROOT)),
               'checkpoint_sha256':digest(target),'source_trial_checkpoint':str(source.relative_to(ROOT)),
@@ -87,6 +94,9 @@ def main():
               'source_producer_status':report['status'],'source_producer_failure':report.get('failure'),
               'selected_updates':stored['step'],'completed_updates':report['completed_updates'],
               'trained_official_demo_count':len(demos),'trained_official_demos':demos,
+              'trained_custom_pure_vbd_demos':coverage['custom_pure_vbd_demos'],
+              'trained_custom_pure_vbd_demo_count':len(coverage['custom_pure_vbd_demos']),
+              'trained_custom_pure_vbd_datasets':coverage['custom_pure_vbd_datasets'],
               'selected_positive_changed_weight_samples':sum(active.values()),'initial_nonofficial_probe_updates':manifest['initial_probe_updates'],
               'old32_demo_coverage_inherited':0,'active_neural_parameters':46882811,
               'source_producer_commit':report['source_git_commit'],'optimizer_state_in_inference_artifact':False,

@@ -66,6 +66,7 @@ def main():
     parser.add_argument('--caller-pose-history',action='store_true')
     parser.add_argument('--elastic-rod-self-contact',action='store_true')
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--elastic-rod-current-geometry',action='store_true',help='Refresh composed elastic/ROD self geometry while preserving legacy self-demo policies')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -79,9 +80,11 @@ def main():
     if args.resume_from and args.extend_from:parser.error('Choose last-call recovery or selected-prefix extension')
     directory=args.manifest.parent;directory.mkdir(parents=True,exist_ok=True)
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
-    from wp_vbd.training_scope import load_scope,validate_rows
+    from wp_vbd.training_scope import load_scope,validate_rows,changed_weight_coverage,CUSTOM_PURE_VBD
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
     resource_policy=manifest.get('resource_policy',{})
+    if resource_policy.get('self_contact_broad_phase') and args.self_broad_phase!=resource_policy['self_contact_broad_phase']:
+        parser.error('This qualified course requires its exact --self-broad-phase policy')
     if resource_policy.get('host_self_trajectories',False) and not args.host_self_trajectories:
         parser.error('This qualified course requires --host-self-trajectories to keep the original GPU budget')
     if 'checkpoint_relation_ffn_rows' in resource_policy:
@@ -104,7 +107,8 @@ def main():
         parser.error('This qualified course requires --trim-host-allocator to keep its host storage budget')
     if manifest.get('optimizer_learning_rate_migration') and not args.extend_from:
         parser.error('A declared rate migration requires the bound selected-prefix continuation')
-    training_scope=validate_rows(rows,load_scope(ROOT))
+    pure_scope=load_scope(ROOT);training_scope=validate_rows(rows,pure_scope)
+    required_custom_datasets={r['dataset_id'] for r in rows if r.get('demo') in CUSTOM_PURE_VBD}
     import torch
     import warp as wp
     import newton
@@ -138,6 +142,7 @@ def main():
     if args.checkpoint_contact_rows:config['contact_row_checkpointing']=True
     if args.elastic_rod_self_contact:config['elastic_rod_self_contact']=True
     if args.refresh_self_geometry:config['self_contact_refresh_geometry']=True
+    if args.elastic_rod_current_geometry:config['elastic_rod_refresh_self_geometry']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.contact_structural_support:config['contact_structural_support']=True
@@ -468,20 +473,31 @@ def main():
             idle(time.perf_counter()-work_begin)
             if (update-course_offset)%args.validation_interval==0 or update==args.updates:
                 metrics=validate();caps=all(o['within_cap'] for r in metrics for o in r['objects'])
-                learned={s['demo'] for s in samples if s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']}
-                covered=set(manifest['current_course_official_demos'])<=learned
+                coverage=changed_weight_coverage(samples,pure_scope)
+                learned=set(coverage['official_demos'])
+                covered=(set(manifest['current_course_official_demos'])<=learned and
+                         required_custom_datasets<=set(coverage['custom_pure_vbd_datasets']))
                 score=sum(sum(1+(o['new648']-o['old32'])/max(o['old32'],.1) for o in r['objects'])/len(r['objects']) for r in metrics)/len(metrics)
                 eligible=caps and covered
                 history.append({'update':update,'score':score,'eligible':eligible,'actually_learned_official_demos':sorted(learned),'metrics':metrics})
+                if required_custom_datasets:
+                    history[-1].update(actually_learned_custom_pure_vbd_demos=coverage['custom_pure_vbd_demos'],
+                                       actually_learned_custom_pure_vbd_datasets=coverage['custom_pure_vbd_datasets'])
                 if eligible and (best is None or score<best):best=score;selected=update;save('shared_candidate.pt',update)
                 save('last.pt',update);persist()
         persist('TRAINING_COMPLETED')
         if selected:
             chosen=torch.load(checkpoints/'shared_candidate.pt',weights_only=True,map_location='cpu')
-            demos=sorted({s['demo'] for s in samples if s['update']<=selected and s.get('demo') and s['gradient_norm_before_clip']>0 and s['actual_max_gradient_scalar_changed']})
-            write(directory/'checkpoint.json',{'status':'TRAINED_CANDIDATE_REQUIRES_NATIVE_TASK_CHECKS','checkpoint':str((checkpoints/'shared_candidate.pt').relative_to(ROOT)),
+            selected_coverage=changed_weight_coverage(samples,pure_scope,selected_step=selected)
+            demos=selected_coverage['official_demos']
+            checkpoint_report={'status':'TRAINED_CANDIDATE_REQUIRES_NATIVE_TASK_CHECKS','checkpoint':str((checkpoints/'shared_candidate.pt').relative_to(ROOT)),
                   'checkpoint_sha256':sha(checkpoints/'shared_candidate.pt'),'selected_updates':selected,'trained_official_demos':demos,'trained_official_demo_count':len(demos),
-                  'active_neural_parameters':46882811,'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'full_vbd_prediction_calls':0,'scope':'Actual changed-weight optimizer samples in the selected prefix; ordinary-demo development caps passed. Full native quality, remaining targets and realtime are not certified.'})
+                  'active_neural_parameters':46882811,'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'full_vbd_prediction_calls':0,'scope':'Actual changed-weight optimizer samples in the selected prefix; ordinary-demo development caps passed. Full native quality, remaining targets and realtime are not certified.'}
+            if required_custom_datasets:
+                checkpoint_report.update(trained_custom_pure_vbd_demos=selected_coverage['custom_pure_vbd_demos'],
+                    trained_custom_pure_vbd_demo_count=len(selected_coverage['custom_pure_vbd_demos']),
+                    trained_custom_pure_vbd_datasets=selected_coverage['custom_pure_vbd_datasets'])
+            write(directory/'checkpoint.json',checkpoint_report)
     except Exception as error:
         report['failure']=repr(error);save('interrupted_or_rejected.pt',len(samples));persist('FAILED_WITH_RETAINED_WEIGHTS');raise
 

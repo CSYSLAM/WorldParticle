@@ -1,0 +1,11 @@
+{
+  "status": "ACTUAL_UPSTREAM_AND_UNRELATED_GPU_REFUSALS_PASS_CPU",
+  "actual_upstream_pipeline_status": "WAITING_FOR_BOUND_PRODUCERS",
+  "actual_cli_exit_code": 1,
+  "no_child_or_gpu_job_started": true,
+  "unrelated_real_cuda_report": "reports/cloth_rollers_v209/full_backbone_five_phases_cuda.json",
+  "unrelated_real_cuda_report_sha256": "57b699da844b10c9aeb3c478cbfe40ce849d5ce778301ce0805ae26f0f6160fc",
+  "unrelated_proof_rejected": "Mixed preflight must bind this selected parent and exact reference data",
+  "new_optimizer_updates": 0,
+  "scope": "The actual pending42 pipeline and real successful rollers GPU proof cannot authorize this distinct mixed course. No simulated positive certificate or actual new admission."
+}

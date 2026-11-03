@@ -1,8 +1,31 @@
 """Current user scope: standalone VBD dynamics, excluding other solvers."""
 import json
+import math
 from pathlib import Path
 
 CUSTOM_PURE_VBD={'research.native_five_families':('elastic_rod','elastic_rod_surface_joint_self_contact_v222')}
+
+
+def changed_weight_coverage(samples,scope,*,selected_step=None):
+    """Separate actual changed-weight official and authored-data coverage."""
+    if selected_step is not None and (type(selected_step) is not int or selected_step<0):
+        raise ValueError('Nonnegative selected optimizer prefix required')
+    allowed=set(scope['target_demos']);official=set();custom=set();datasets=set()
+    for sample in samples:
+        if selected_step is not None and sample['update']>selected_step:continue
+        demo=sample.get('demo')
+        if demo is not None and demo not in allowed and demo not in CUSTOM_PURE_VBD:
+            raise ValueError('Unknown or excluded optimizer demo: '+str(demo))
+        norm=sample['gradient_norm_before_clip']
+        if type(norm) not in (int,float) or not math.isfinite(norm) or norm<0:
+            raise ValueError('Finite nonnegative actual gradient norm required')
+        if type(sample['actual_max_gradient_scalar_changed']) is not bool:
+            raise ValueError('Actual changed-weight boolean required')
+        if norm<=0 or not sample['actual_max_gradient_scalar_changed']:continue
+        if demo in allowed:official.add(demo)
+        elif demo in CUSTOM_PURE_VBD:custom.add(demo);datasets.add(sample['dataset'])
+    return {'official_demos':sorted(official),'custom_pure_vbd_demos':sorted(custom),
+            'custom_pure_vbd_datasets':sorted(datasets)}
 
 def load_scope(root):
     path=Path(root)/'configs/pure_vbd_demo_scope.json'

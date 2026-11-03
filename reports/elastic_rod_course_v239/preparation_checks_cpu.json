@@ -1,0 +1,58 @@
+{
+  "status": "ACTUAL_DATA_AND_MIXED_ADMISSION_REFUSALS_VERIFIED_CPU",
+  "checks": [
+    {
+      "actual_parent": "reports/shared_normal_648_v161/training.json",
+      "status": "TRAINING_COMPLETED",
+      "selected_step": 832,
+      "sha256": "e89948d86436d2ce1e02ea045d0d3dce4ab49e0f80491dfd68b8151e345fa1ba",
+      "rejected": true,
+      "reason": "The initial authored mixed extension requires a selected parent covering every pure VBD demo"
+    },
+    {
+      "actual_parent": "reports/shared_normal_648_v211/training.json",
+      "status": "RUNNING",
+      "selected_step": 897,
+      "sha256": "c4e9f2b80241f0d6f09a87af277cdbe8b41ff7c2f0f7c52a8b609fe9f5bd8b5b",
+      "rejected": true,
+      "reason": "A stopped producer with an eligible selected prefix is required"
+    },
+    {
+      "actual_proof": "reports/elastic_rod_course_v239/training_policy_kdtree_cpu.json",
+      "status": "PASS",
+      "sha256": "8e559d954901e0ef715b06606cbfc9618ee74a9cbf424dc9b3565cd04e7f5db5",
+      "rejected": true,
+      "reason": "Actual successful CUDA mixed training preflight required; CPU is not admission"
+    },
+    {
+      "actual_cli_parent": "shared_normal_648_v161",
+      "exit_code": 1,
+      "last_error": "ValueError: The initial authored mixed extension requires a selected parent covering every pure VBD demo",
+      "no_course_written": true
+    },
+    {
+      "actual_cli_parent": "shared_normal_648_v211",
+      "exit_code": 1,
+      "last_error": "ValueError: A stopped producer with an eligible selected prefix is required",
+      "no_course_written": true
+    }
+  ],
+  "live_policy_regressions": [
+    {
+      "report": "reports/elastic_rod_course_v239/live_inherited_policy_cpu.json",
+      "sha256": "e068d84f7d23b4fa419ec7b8c6aa6807a831fe97c372dee4030383ffb1196cf7",
+      "actual_first_two_steps_bitexact_to": "reports/elastic_rod_ablation_v236/neural_hook_first2_cpu.npz",
+      "fixture_only_no_new_model_training": true
+    },
+    {
+      "report": "reports/elastic_rod_course_v239/live_explicit_frozen_cpu.json",
+      "sha256": "5bff29a38a304c7744f0133de68baa3573133e9902c3e73d18bbd13fea388ca3",
+      "actual_first_two_steps_bitexact_to": "reports/elastic_rod_impulse_v227/native_first20_motion2cm_cpu.npz",
+      "fixture_only_no_new_model_training": true
+    }
+  ],
+  "qualified_data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Real existing stopped40/running41 parents and CPU proof are rejected. Real data qualification and CLI configuration inheritance pass. No fabricated positive GPU proof, all42 parent, normal admission or native quality claim."
+}

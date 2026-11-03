@@ -1,0 +1,21 @@
+{
+  "status": "REAL_SELECTED_PREFIX_AND_UNIT_COVERAGE_CLASSIFICATION_PASS",
+  "real_selected_update": 897,
+  "real_selected_official_demo_count": 41,
+  "real_selected_custom_pure_vbd_demo_count": 0,
+  "real_selected_coverage_unchanged": true,
+  "unit_only_custom_dataset_selection_requires_both_positive_changed_samples": true,
+  "unit_only_invalid_ledgers_refused": [
+    "excluded",
+    "unknown",
+    "nonfinite",
+    "negative",
+    "nonboolean_change"
+  ],
+  "real_prefix_snapshot_sha256": "825f5db565421f848a2eee5e192fa81cbbf23ab01714e58d66a16c9a992daa5f",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "actual_custom_training_added": false,
+  "script_sha256": "41caa11a08e06cafcf12bb438f8926ee6352be00a57afd54b1c1e9511a8abf4f",
+  "scope": "Immutable actual897 selected41 prefix is reclassified exactly; synthetic ledgers test accounting rules only. No synthetic fixture is training evidence or a CUDA/admission certificate."
+}

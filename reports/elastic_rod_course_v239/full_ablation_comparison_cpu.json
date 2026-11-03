@@ -1,0 +1,228 @@
+{
+  "status": "FULL_MIXED_SAME_ENVELOPE_CONTROLS_MEASURED_CPU",
+  "seconds": 5.0,
+  "physical_substeps": 3000,
+  "motion_budget_m": 0.02,
+  "corrector_rounds": 4,
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "cases_by_reference_policy": {
+    "original": {
+      "physical_refreshed": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.2668074694387354,
+            "maximum_position_error_m": 0.28226738512845223,
+            "final_rms_position_error_m": 0.27884886660210206
+          },
+          "cloth": {
+            "rms_position_error_m": 0.002335795512849517,
+            "maximum_position_error_m": 0.007184790197202035,
+            "final_rms_position_error_m": 0.002645434246134163
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.013299443902682903,
+            "maximum_origin_position_error_m": 0.017653081755259425,
+            "final_rms_origin_position_error_m": 0.017270252854682245,
+            "rms_orientation_error_degrees": 12.754068589873114
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.03849590373300971,
+            "maximum_origin_position_error_m": 0.04836494307308082,
+            "final_rms_origin_position_error_m": 0.03982767125193084,
+            "rms_orientation_error_degrees": 92.34746194482197
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 9.354220174111878e-07,
+            "maximum_origin_position_error_m": 4.1944383688247105e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 99.119474448518
+          }
+        },
+        "path": "reports/elastic_rod_ablation_v237/original_reference_comparison_cpu.json",
+        "sha256": "e53f5e5cc635747357d7c998bd78cb155592972dd526d616982bd8f8b34cb3fb"
+      },
+      "neural_refreshed": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.2617698022187553,
+            "maximum_position_error_m": 0.2773395115007244,
+            "final_rms_position_error_m": 0.2735892802856167
+          },
+          "cloth": {
+            "rms_position_error_m": 0.0016321801402417436,
+            "maximum_position_error_m": 0.006483059253245389,
+            "final_rms_position_error_m": 0.0018612667043056467
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.010130204164103094,
+            "maximum_origin_position_error_m": 0.01909323742220907,
+            "final_rms_origin_position_error_m": 0.013066883183414682,
+            "rms_orientation_error_degrees": 25.17610223726164
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.059134231968732964,
+            "maximum_origin_position_error_m": 0.06447370763171958,
+            "final_rms_origin_position_error_m": 0.0638742500911723,
+            "rms_orientation_error_degrees": 83.56814498286803
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 1.5066282586640816e-06,
+            "maximum_origin_position_error_m": 4.9287620369147794e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 99.92971538964817
+          }
+        },
+        "path": "reports/elastic_rod_geometry_v231/original_reference_comparison_cpu.json",
+        "sha256": "39f445792b4e2b2ec819281f435ec9e58b22fb4960ad915f95d1e1099ca3cd0f"
+      },
+      "neural_frozen": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.2826081546520186,
+            "maximum_position_error_m": 0.30279825219173945,
+            "final_rms_position_error_m": 0.29505533639508696
+          },
+          "cloth": {
+            "rms_position_error_m": 0.0013108642822309213,
+            "maximum_position_error_m": 0.006397558699963646,
+            "final_rms_position_error_m": 0.0015337934860484032
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.00819598749309138,
+            "maximum_origin_position_error_m": 0.019444879758134526,
+            "final_rms_origin_position_error_m": 0.00952825667609729,
+            "rms_orientation_error_degrees": 22.557477718554562
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.03544487561651829,
+            "maximum_origin_position_error_m": 0.04074428850888134,
+            "final_rms_origin_position_error_m": 0.03358300001265463,
+            "rms_orientation_error_degrees": 47.87116427121039
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 1.4448033814462098e-06,
+            "maximum_origin_position_error_m": 4.746179671948153e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 99.94288227833724
+          }
+        },
+        "path": "reports/elastic_rod_ablation_v238/original_reference_comparison_cpu.json",
+        "sha256": "834657fee416f0e79cd1ac08a04fafb0668bccd04bdd706c4ca76435a33e409f"
+      }
+    },
+    "reciprocal": {
+      "physical_refreshed": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.08603733220518812,
+            "maximum_position_error_m": 0.14060956309313397,
+            "final_rms_position_error_m": 0.08668550988857988
+          },
+          "cloth": {
+            "rms_position_error_m": 0.0023570779150115942,
+            "maximum_position_error_m": 0.005484650206545903,
+            "final_rms_position_error_m": 0.0026026907173087263
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.012405108230964428,
+            "maximum_origin_position_error_m": 0.016227161262298742,
+            "final_rms_origin_position_error_m": 0.015978579346922723,
+            "rms_orientation_error_degrees": 4.989922264015863
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.037960527989692544,
+            "maximum_origin_position_error_m": 0.048086294539206986,
+            "final_rms_origin_position_error_m": 0.03938562675477401,
+            "rms_orientation_error_degrees": 91.43981506229328
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 9.162128801697081e-07,
+            "maximum_origin_position_error_m": 4.075742551508725e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 75.94695514923846
+          }
+        },
+        "path": "reports/elastic_rod_ablation_v237/reciprocal_reference_comparison_cpu.json",
+        "sha256": "a8e08e8b7ee1e30771a1ed2f6f58a6fe6a6474d6a69d77b4e3b5b5d813330345"
+      },
+      "neural_refreshed": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.0906752382424429,
+            "maximum_position_error_m": 0.12409195014687742,
+            "final_rms_position_error_m": 0.09303637772752768
+          },
+          "cloth": {
+            "rms_position_error_m": 0.001614991727848469,
+            "maximum_position_error_m": 0.006337119768103772,
+            "final_rms_position_error_m": 0.0017192506342647053
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.00808161610652745,
+            "maximum_origin_position_error_m": 0.02122059338773415,
+            "final_rms_origin_position_error_m": 0.010059205989112262,
+            "rms_orientation_error_degrees": 9.187005515990707
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.06297233871760179,
+            "maximum_origin_position_error_m": 0.06862268321040459,
+            "final_rms_origin_position_error_m": 0.06801802950717067,
+            "rms_orientation_error_degrees": 83.4563544697279
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 1.5461332608977616e-06,
+            "maximum_origin_position_error_m": 4.760516463777052e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 70.11428984342074
+          }
+        },
+        "path": "reports/elastic_rod_geometry_v231/reciprocal_reference_comparison_cpu.json",
+        "sha256": "d793f74afb9440bf8566c1062b0d6dd4a38b4a5e14d551bc8afc7053098a3841"
+      },
+      "neural_frozen": {
+        "errors": {
+          "softbody": {
+            "rms_position_error_m": 0.16118132757475853,
+            "maximum_position_error_m": 0.17098922939076314,
+            "final_rms_position_error_m": 0.16818038607149663
+          },
+          "cloth": {
+            "rms_position_error_m": 0.0013663102300021167,
+            "maximum_position_error_m": 0.00648916657435238,
+            "final_rms_position_error_m": 0.0016184774118676547
+          },
+          "cable": {
+            "rms_origin_position_error_m": 0.005672732212415697,
+            "maximum_origin_position_error_m": 0.021572315371079776,
+            "final_rms_origin_position_error_m": 0.004590542337317428,
+            "rms_orientation_error_degrees": 6.64011413260824
+          },
+          "free_rigid": {
+            "rms_origin_position_error_m": 0.033946588478258044,
+            "maximum_origin_position_error_m": 0.039265783597608135,
+            "final_rms_origin_position_error_m": 0.03184876966664235,
+            "rms_orientation_error_degrees": 48.0334825803255
+          },
+          "hinge": {
+            "rms_origin_position_error_m": 1.4884126109472876e-06,
+            "maximum_origin_position_error_m": 4.715268150063988e-05,
+            "final_rms_origin_position_error_m": 0.0,
+            "rms_orientation_error_degrees": 70.57842094016029
+          }
+        },
+        "path": "reports/elastic_rod_ablation_v238/reciprocal_reference_comparison_cpu.json",
+        "sha256": "0f5e33c9c69740d9ac83681c85f4bbff91be03085876c10e5a7d96ece86011ae"
+      }
+    }
+  },
+  "static_input_bridge": "reports/elastic_rod_ablation_v237/static_inputs_bridge_cpu.json",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "findings": [
+    "Geometry refresh reduces softbody error at the same2cm envelope but increases free-body position error.",
+    "The untrained mixed composition has no uniform learned benefit over the fixed four-round physical branch.",
+    "Both native topology profiles remain explicit; changing reference is not improving the prediction.",
+    "CPU wall times were observed with concurrent work and are not a controlled speed benchmark."
+  ],
+  "scope": "Controlled same-asset full trajectories diagnose transfer failure. This asset has no new shared-model training, full quality acceptance or realtime proof."
+}

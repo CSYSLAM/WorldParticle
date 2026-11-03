@@ -38,6 +38,7 @@ def main():
     parser.add_argument('--contact-activation-ray-step',action='store_true')
     parser.add_argument('--contact-motion-ray-step',action='store_true')
     parser.add_argument('--contact-structural-support',action='store_true')
+    parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'))
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     if not 0<args.duty_cycle<=1 or args.checkpoint_relation_ffn_rows<0:
@@ -62,10 +63,14 @@ def main():
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No VBD step in training budget probe')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     scene,reference=load_reference(args.data,wp,newton,args.device,state_device='cpu')
+    if args.self_broad_phase is not None:
+        from wp_vbd.elastic_rod_runtime import ElasticRodCollisionOracle
+        scene.metadata['self_contact_broad_phase']=args.self_broad_phase
+        scene.geometry_oracle=ElasticRodCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
     if not scene.metadata['eligible_normal_course']:raise ValueError('Complete source-scope qualified reference required')
     if any(not 0<=i<len(reference['x'])-2 for i in args.indices):raise ValueError('Complete two-hop windows required')
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
-    configuration={**stored['config']['model'],'elastic_rod_self_contact':True,'self_contact_refresh_geometry':True}
+    configuration={**stored['config']['model'],'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True}
     for flag in ('checkpoint_attention_blocks','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support'):
         if getattr(args,flag):configuration[flag]=True
     if args.checkpoint_relation_ffn_rows:configuration['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows
@@ -139,6 +144,8 @@ def main():
         'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'host_step_saved_tensors':args.host_step_saved_tensors,
         'all_model_weights_and_adam_unchanged':unchanged,'gpu_resource_budget':budget.report(),'duty_cycle':args.duty_cycle,
         'source_contact_definition':scene.metadata['source_self_contact_definition'],
+        'self_contact_broad_phase':scene.geometry_oracle.self_query.broad_phase,
+        'self_contact_motion_budget':scene.metadata['self_contact_motion_budget'],
         'data_sha256':digest(args.data),'checkpoint_sha256':digest(args.checkpoint),'script_sha256':digest(Path(__file__)),
         'implementation_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':calls,

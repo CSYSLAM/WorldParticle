@@ -1,0 +1,22 @@
+{
+  "status": "COMPOSED_GEOMETRY_POLICY_LEGACY_AND_INTERLEAVED_BACKWARD_CPU_PASS",
+  "legacy_native_pose_velocity_history_bitexact": true,
+  "global_geometry_refresh_enabled": false,
+  "composed_policy_only_controls_composed_contract": true,
+  "actual_mixed_two_hop_parameter_gradients": 46882811,
+  "mixed_parameter_gradient_sha256": "5049acaf93f57cdc6cf9df908c07575dc63b0a578f9dfb51c7e321eef2ed081e",
+  "legacy_inference_between_mixed_forward_and_backward_preserves_gradients_bitexact": true,
+  "mixed_outputs_and_history_bitexact": true,
+  "wrong_policy_refused_before_query": true,
+  "all_model_weights_unchanged": true,
+  "full_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+  "script_sha256": "894eb153d022574d0c896e0c0e9d873a1300419b61c7ea75178d67cb31348d35",
+  "scope": "Actual legacy cloth and full mixed reference share one648-wide NN with separate physical contracts. Verifies unchanged legacy behavior and interleaved full backward; not CUDA, expanded course admission, new training or native quality."
+}

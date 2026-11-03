@@ -11,6 +11,16 @@ from .self_contact_geometry import vertex_face,edge_edge
 from .self_contact_rows import SelfPointContacts,begin,normal_potential,friction_potential
 
 
+def enabled(configuration,contract):
+    """Allow new composed material rows without migrating legacy self demos."""
+    key='elastic_rod_refresh_self_geometry'
+    if contract=='elastic_rod_surface_joint_self_contact_v222' and key in configuration:
+        value=configuration[key]
+    else:value=configuration.get('self_contact_refresh_geometry',False)
+    if type(value) is not bool:raise ValueError('Explicit Boolean self-contact geometry policy required')
+    return value
+
+
 def fields(snapshot,state):
     if len(state.x)!=1:raise ValueError('Refreshed self witnesses require the explicit batch1 contact contract')
     count=len(snapshot.kind)

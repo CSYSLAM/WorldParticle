@@ -27,7 +27,8 @@ def main():
     parser.add_argument('--substeps',type=int,default=10)
     parser.add_argument('--dt',type=float,default=1/600)
     parser.add_argument('--motion-budget',type=float,default=.01)
-    parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--refresh-self-geometry',action=argparse.BooleanOptionalAction,default=None,
+                        help='Explicit override; otherwise preserve the checkpoint geometry policy')
     parser.add_argument('--physics-only',action='store_true',help='Explicit fixed-budget ablation with learned corrections disabled')
     parser.add_argument('--friction',type=float)
     parser.add_argument('--elastic-scale',type=float)
@@ -87,8 +88,11 @@ def main():
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('Complete VBD step forbidden in mixed inference')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     stored=torch.load(args.checkpoint,weights_only=True,map_location=args.device)
-    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
-                         'self_contact_refresh_geometry':args.refresh_self_geometry}).to(args.device).eval()
+    model_configuration={**stored['config']['model'],'elastic_rod_self_contact':True}
+    if args.refresh_self_geometry is not None:
+        model_configuration.update(self_contact_refresh_geometry=args.refresh_self_geometry,
+                                   elastic_rod_refresh_self_geometry=args.refresh_self_geometry)
+    network=MixedSolver(model_configuration).to(args.device).eval()
     network.load_state_dict(stored['model'])
     neural_calls={'protected_response':0}
     def observe_neural(module,inputs,output):
@@ -98,6 +102,8 @@ def main():
     asset,description=build_asset(newton,wp,device=args.device,**parameters)
     scene=export_model(asset,configuration,'research.native_five_families',newton,args.dt,args.device,
                        motion_budget=args.motion_budget,full_surface=True)
+    from wp_vbd.self_contact_refresh import enabled as refresh_self_geometry
+    refreshed_geometry=refresh_self_geometry(network.config,scene.metadata.get('contract'))
     native=asset.state();output=asset.state();control=asset.control()
     solver=ElasticRodExampleSolver(network,scene,args.dt,wp,newton,asset,native,learned=not args.physics_only)
     options={'enable_cuda_interop':newton.viewer.ViewerGL.CudaInterop.NONE} if args.software_rendering else {}
@@ -150,7 +156,7 @@ def main():
         'checkpoint_model_configuration':stored['config']['model'],'composition_enabled':True,
         'physical_dt':args.dt,'substeps_per_frame':args.substeps,'duty_cycle':args.duty_cycle,
         'motion_budget_m':args.motion_budget,
-        'self_contact_refresh_geometry':args.refresh_self_geometry,
+        'self_contact_refresh_geometry':refreshed_geometry,
         'learned_corrections_enabled':not args.physics_only,
         'neural_response_calls':neural_calls['protected_response'],
         'collision_queries':solver.oracle.queries,'history_keys':sorted(solver.history),

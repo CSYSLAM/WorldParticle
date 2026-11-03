@@ -132,7 +132,8 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
 
 def step(network,scene,current,states,index,wp,*,before_model=None):
     """One own geometry query and prediction; labels and future history unread."""
-    if scene.metadata.get('source_self_contact_definition',{}).get('compatible') and not network.config.get('self_contact_refresh_geometry',False):
+    from .self_contact_refresh import enabled as refresh_self_geometry
+    if scene.metadata.get('source_self_contact_definition',{}).get('compatible') and not refresh_self_geometry(network.config,scene.metadata.get('contract')):
         raise ValueError('This source-consistent mixed reference requires current self-contact geometry')
     physics.validate_history(scene,current)
     device=scene.device
