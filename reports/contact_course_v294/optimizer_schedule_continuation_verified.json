@@ -1,0 +1,24 @@
+{
+  "status": "RECORDED_MAIN_COURSE_CONTINUATION_VERIFIED_AFTER_ACTUAL_GPU_UPDATE",
+  "restored_step": 1200,
+  "actual_updates_after_restore": 2,
+  "original_course_origin": 1029,
+  "learning_rate": 1e-06,
+  "recorded_optimizer_samples_preserved_bitexact": true,
+  "fixed_validation_history_preserved_bitexact": true,
+  "data_manifest_bytes_unchanged": true,
+  "model_physics_configuration_unchanged": true,
+  "critical_training_functions_AST_unchanged": {
+    "load": true,
+    "start_index": true,
+    "advance": true,
+    "validate": true,
+    "monitor_loss": true,
+    "save": true
+  },
+  "actual_next_dataset": "cable_bundle_hysteresis_train_default",
+  "actual_next_sample_changed_weight": true,
+  "full_vbd_prediction_calls": 0,
+  "observed_utc": "2026-11-03T13:10:24.542862+00:00",
+  "scope": "Actual controlled checkpoint handoff and subsequent GPU optimization. This proves preserved recorded state and real continuation, not improved validation or model convergence."
+}
