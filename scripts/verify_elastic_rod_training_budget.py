@@ -4,6 +4,7 @@ No optimizer step is executed. CUDA is claimed before device libraries load;
 CPU results cannot be used as a CUDA or course-admission certificate.
 """
 import argparse
+import functools
 import gc
 import hashlib
 import json
@@ -59,6 +60,8 @@ def main():
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
     if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     calls={'construct':0,'step':0}
+    original_constructor=newton.solvers.SolverVBD.__init__
+    @functools.wraps(original_constructor)
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No VBD construction in training budget probe')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No VBD step in training budget probe')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step

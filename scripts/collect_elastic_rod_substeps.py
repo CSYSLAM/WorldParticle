@@ -16,24 +16,41 @@ sys.path[:0]=[str(ROOT/'src'),str(NEWTON)]
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--parameters',type=Path,default=ROOT/'configs/native_five_families.json')
+    parser.add_argument('--parameters',type=Path)
+    parser.add_argument('--asset',type=Path,help='Static native JSON asset; mutually exclusive with legacy --parameters')
+    parser.add_argument('--set',action='append',default=[],dest='overrides',help='Existing asset.path=JSON physical parameter override')
     parser.add_argument('--device',default='cpu')
     parser.add_argument('--frames',type=int,default=300)
-    parser.add_argument('--substeps',type=int,default=10)
-    parser.add_argument('--dt',type=float,default=1/600)
+    parser.add_argument('--substeps',type=int)
+    parser.add_argument('--dt',type=float)
     parser.add_argument('--duty-cycle',type=float,default=.25)
-    parser.add_argument('--self-topology',choices=('original','reciprocal-union'),default='original',
+    parser.add_argument('--self-topology',choices=('original','reciprocal-union'),
                         help='Explicit source contact profile for this new authored asset')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
     import math
+    if args.asset and (args.parameters or args.self_topology):parser.error('JSON asset embeds its own physical and reciprocal topology definition')
+    if args.overrides and not args.asset:parser.error('--set requires a native JSON asset')
+    authored=None
+    if args.asset:
+        from wp_vbd.native_assets import read
+        authored=read(args.asset,args.overrides)
+        simulation=authored.get('simulation',{})
+        for key,default in (('dt',1/600),('substeps',10)):
+            value=simulation.get(key,default)
+            if getattr(args,key) is not None and getattr(args,key)!=value:parser.error('JSON asset defines '+key+'; use an explicit asset override')
+            setattr(args,key,value)
+    else:
+        args.dt=1/600 if args.dt is None else args.dt
+        args.substeps=10 if args.substeps is None else args.substeps
+        args.self_topology=args.self_topology or 'original'
     if args.frames<=0 or args.substeps<=0 or not math.isfinite(args.dt) or args.dt<=0:
         parser.error('Positive frame/substep counts and finite positive dt required')
     if not math.isfinite(args.duty_cycle) or not 0<args.duty_cycle<=1:parser.error('Duty cycle must lie in (0,1]')
     if args.output.exists() or args.report.exists():raise FileExistsError('Preserve teacher collection artifacts')
-    parameters=json.loads(args.parameters.read_text())
-    if set(parameters)!={'friction','elastic_scale','mass_scale'}:
+    parameters=None if authored is not None else json.loads((args.parameters or ROOT/'configs/native_five_families.json').read_text())
+    if parameters is not None and set(parameters)!={'friction','elastic_scale','mass_scale'}:
         parser.error('Complete five-family physical parameter file required')
     from wp_vbd.gpu_ownership import claim_cuda
     ownership=claim_cuda(args.device,ROOT)
@@ -67,12 +84,21 @@ def main():
         'collector_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'factory_sha256':hashlib.sha256((ROOT/'src/wp_vbd/elastic_rod_demo.py').read_bytes()).hexdigest(),
         'tape_module_sha256':hashlib.sha256((ROOT/'src/wp_vbd/reference_tape.py').read_bytes()).hexdigest(),
-        'self_topology_policy':args.self_topology,
+        'self_topology_policy':'asset_defined_reciprocal_union' if authored is not None else args.self_topology,
         'scope':'Native VBD offline teacher only, with default iterations and explicit authored asset/physical inputs/contact profile. No neural model loaded. Recorded trace is not training admission, source convergence or learned quality.'}
     begin=time.perf_counter()
     try:
-        asset,description=build_asset(newton,wp,device=args.device,**parameters)
-        if args.self_topology=='reciprocal-union':
+        if authored is not None:
+            from wp_vbd.native_assets import build
+            from wp_vbd.native_asset_training_definition import capture
+            asset,configuration,description=build(authored,newton,wp,device=args.device)
+            if not asset.particle_count or not description['has_native_rods']:
+                raise ValueError('This training trace requires elastic particles and native rods')
+            report['asset_definition']=capture(description,configuration)
+            report['factory_sha256']=report['asset_definition']['builder_sha256']
+            report['source_self_contact_definition']=description['source_topology']
+        else:asset,description=build_asset(newton,wp,device=args.device,**parameters)
+        if authored is None and args.self_topology=='reciprocal-union':
             configuration,evidence=reciprocal_configuration(asset,configuration)
             report['source_self_contact_definition']=evidence
         report['configuration']=record_configuration(configuration)

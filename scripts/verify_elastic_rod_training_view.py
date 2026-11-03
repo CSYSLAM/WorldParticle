@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--start',type=int,default=0);parser.add_argument('--allow-short-probe',action='store_true')
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--differentiated-residual',action='store_true')
     parser.add_argument('--allow-definition-mismatch-probe',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
@@ -39,8 +40,10 @@ def main():
     if not 0<=args.start<len(states['x'])-2:raise ValueError('Complete two-hop reference window required')
     checkpoint=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt'
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
-    network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
-                         'self_contact_refresh_geometry':args.refresh_self_geometry}).eval()
+    configuration={**stored['config']['model'],'elastic_rod_self_contact':True,
+                   'self_contact_refresh_geometry':args.refresh_self_geometry}
+    if args.differentiated_residual:configuration['elastic_rod_differentiated_residual_backward']=True
+    network=MixedSolver(configuration).eval()
     network.load_state_dict(stored['model'])
     def predict(scene,states,gradient=False,physical_start=None):
         start=args.start if physical_start is None else physical_start
@@ -78,10 +81,17 @@ def main():
     grads={name:p.grad for name,p in network.named_parameters() if p.requires_grad and p.grad is not None}
     assert grads and all(bool(torch.isfinite(v).all()) for v in grads.values())
     typed={str(k):float(grads[EMBEDDING][k].norm()) for k in (0,1,2,3,4,7,8,9,10,11,12)}
-    if args.start==0:assert all(typed[str(k)]>0 for k in (0,1,4,8,9,10)),typed
+    legacy_fixture=not bool(scene.metadata.get('asset_definition'))
+    if args.start==0 and legacy_fixture:assert all(typed[str(k)]>0 for k in (0,1,4,8,9,10)),typed
+    blocks={prefix:sum(float(p.grad.double().norm()) for name,p in network.named_parameters()
+        if name.startswith('protected_response.'+prefix) and p.grad is not None)
+        for prefix in ('hierarchy.encoder','hierarchy.decoder','hierarchy.material')}
+    assert all(value>0 for value in blocks.values()),blocks
+    assert sum(p.numel() for p in network.parameters() if p.grad is not None)==46882811
     assert all(torch.equal(v,network.state_dict()[k]) for k,v in stored['model'].items())
     assert calls=={'construct':0,'step':0}
     result={'status':'ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS','start':args.start,
+        'elastic_rod_differentiated_residual_backward':configuration.get('elastic_rod_differentiated_residual_backward',False),
         'self_contact_refresh_geometry':args.refresh_self_geometry,
         'definition_mismatch_probe':scene.metadata['definition_mismatch_probe'],
         'source_self_contact_definition':scene.metadata['source_self_contact_definition'],
@@ -95,6 +105,8 @@ def main():
         'backward_geometry_queries':0,'input_accepted_history_unchanged':True,
         'gradient_tensors':len(grads),'parameter_elements_with_grad':sum(p.numel() for p in network.parameters() if p.grad is not None),
         'relation_embedding_gradient_norms':typed,'all_model_weights_unchanged':True,
+        'legacy_fixture_gradient_assertion_applied':legacy_fixture and args.start==0,
+        'shared_backbone_gradient_norms':blocks,
         'checkpoint_sha256':hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         'data_sha256':hashlib.sha256(args.data.read_bytes()).hexdigest(),
         'full_vbd_calls':calls,'new_optimizer_updates':0,'new_training_admissions':0,

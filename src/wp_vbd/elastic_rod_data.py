@@ -65,13 +65,21 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
     newton_root=Path('/home/oem/code/engine/newton')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=newton_root,text=True).strip()!=metadata['newton_sha']:
         raise ValueError('Pinned Newton revision changed')
-    factory=Path(__file__).with_name('elastic_rod_demo.py')
+    factory=Path(__file__).with_name('native_assets.py' if metadata.get('asset_definition') else 'elastic_rod_demo.py')
     if hashlib.sha256(factory.read_bytes()).hexdigest()!=metadata['factory_sha256']:
         raise ValueError('Qualified native mixed asset factory changed')
     trace=Path(metadata['source_trace_path'])/'manifest.json'
     if hashlib.sha256(trace.read_bytes()).hexdigest()!=metadata['source_trace_manifest_sha256']:
         raise ValueError('Source teacher trace changed')
-    model,_=build_asset(newton,wp,device=device,**metadata['physical_parameters'])
+    if metadata.get('asset_definition'):
+        from .native_asset_training_definition import rebuild
+        from .elastic_rod_configuration import record_configuration,decode_configuration
+        model,built_configuration,provenance=rebuild(metadata['asset_definition'],newton,wp,device=device)
+        if provenance['dt']!=metadata['dt'] or provenance['motion_budget']!=metadata['self_contact_motion_budget']:
+            raise ValueError('Authored reference physical timestep or motion envelope changed')
+        if record_configuration(built_configuration)!=record_configuration(decode_configuration(metadata['solver_configuration'])):
+            raise ValueError('Authored reference physical solver configuration changed')
+    else:model,_=build_asset(newton,wp,device=device,**metadata['physical_parameters'])
     from .surface_joint_data import restore_joint_source
     roundoff=restore_joint_source(model,values)
     # Derived native input arrays have already been restored and all other

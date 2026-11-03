@@ -1,5 +1,6 @@
 """Isolated CPU learnability measurement; never a normal-course admission."""
 import argparse
+import functools
 import gc
 import hashlib
 import json
@@ -50,6 +51,8 @@ def main():
     torch.set_num_threads(1);torch.manual_seed(0);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     calls={'construct':0,'step':0}
+    original_constructor=newton.solvers.SolverVBD.__init__
+    @functools.wraps(original_constructor)
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('Complete VBD forbidden during CPU probe')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('Complete VBD step forbidden during CPU probe')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step

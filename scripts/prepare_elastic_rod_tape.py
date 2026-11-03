@@ -1,5 +1,6 @@
 """Qualify accepted mixed states/history from an offline native VBD trace."""
 import argparse
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -34,17 +35,26 @@ def qualify(args):
     expected=manifest['frames_requested']*manifest['substeps_per_frame']
     if manifest['frames_completed']!=manifest['frames_requested'] or manifest['physical_vbd_calls']!=expected or manifest['reference_step_calls']!=expected:
         raise ValueError('Missing or failed native reference calls')
-    factory=ROOT/'src/wp_vbd/elastic_rod_demo.py'
+    factory=ROOT/'src/wp_vbd'/('native_assets.py' if manifest.get('asset_definition') else 'elastic_rod_demo.py')
     if hashlib.sha256(factory.read_bytes()).hexdigest()!=manifest['factory_sha256']:
         raise ValueError('Native mixed asset factory changed')
     if not manifest['shape_full_surface']:raise ValueError('Full source shape-contact feature eligibility required')
     calls={'construct':0,'step':0,'shape_collision':0}
+    original_constructor=newton.solvers.SolverVBD.__init__
+    @functools.wraps(original_constructor)
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No VBD construction during qualification')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No VBD step during qualification')
     def forbidden_collision(*unused,**kwargs):calls['shape_collision']+=1;raise AssertionError('No shape collision oracle during qualification')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     newton.CollisionPipeline.__init__=forbidden_collision
-    asset,_=build_asset(newton,wp,**manifest['physical_parameters'])
+    if manifest.get('asset_definition'):
+        from wp_vbd.native_asset_training_definition import rebuild
+        asset,built_configuration,provenance=rebuild(manifest['asset_definition'],newton,wp)
+        if provenance['dt']!=manifest['dt'] or provenance['substeps']!=manifest['substeps_per_frame'] or provenance['motion_budget']!=args.motion_budget:
+            raise ValueError('Native authored time input changed')
+        if record_configuration(built_configuration)!=record_configuration(decode_configuration(manifest['configuration'])):
+            raise ValueError('Native authored physical configuration changed')
+    else:asset,_=build_asset(newton,wp,**manifest['physical_parameters'])
     static_path=args.tape/manifest['static']['path']
     if hashlib.sha256(static_path.read_bytes()).hexdigest()!=manifest['static']['sha256']:
         raise ValueError('Native teacher static archive changed')
@@ -165,6 +175,7 @@ def qualify(args):
         'original_example_final_check':'NOT_APPLICABLE_CUSTOM_ASSET',
         'history_provenance':'Numeric rod dual at t is from accepted source call t-1. COM/pin/winding/Dahl memory uses accepted poses through t only. No source future contacts or private old-pose buffer is an inference input.',
         'teacher_target':'Native default10-iteration VBD labels for this exact asset, physical parameters and explicit contact profile; not a converged-teacher claim.'}
+    if manifest.get('asset_definition'):metadata['asset_definition']=manifest['asset_definition']
     payload['metadata']=np.asarray(json.dumps(metadata))
     args.output.parent.mkdir(parents=True,exist_ok=True);np.savez_compressed(args.output,**payload)
     return {'status':'NATIVE_MIXED_CAUSAL_HISTORY_AND_ALL_REFERENCE_PATHS_QUALIFIED',
