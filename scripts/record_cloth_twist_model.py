@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v220/shared_strict.pt')
     parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=360)
     parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--physics-device',choices=('cpu',),help='Optional CPU physical operators with CUDA neural blocks')
     parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
@@ -46,14 +47,20 @@ def main():
     from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
-    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
-    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    physical_device=args.physics_device or args.device
+    if args.physics_device and not args.device.startswith('cuda'):parser.error('CPU physics routing requires a CUDA neural device')
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(physical_device)
+    if physical_device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     config={**stored['config']['model'],'particle_self_contact_v58':True}
-    network=MixedSolver(config).to(args.device).eval();network.load_state_dict(stored['model'])
+    network=MixedSolver(config).to(physical_device).eval();network.load_state_dict(stored['model'])
     if args.neural_graphs:enable_attention_replay(network)
     from wp_vbd.neural_precision import NeuralPrecision
     precision=NeuralPrecision(network.protected_response,args.neural_precision,args.device)
+    bridge=None
+    if args.physics_device:
+        from wp_vbd.neural_device_bridge import NeuralDeviceBridge
+        bridge=NeuralDeviceBridge(network.protected_response,args.device)
     viewer=newton.viewer.ViewerNull(num_frames=args.frames)
     example,configurations,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
     assert len(configurations)==1
@@ -65,7 +72,7 @@ def main():
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No full VBD during model recording')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No full VBD step during recording')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
-    scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,args.device,
+    scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,physical_device,
         motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
     solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
     original_step=solver.step
@@ -96,7 +103,7 @@ def main():
     began=time.perf_counter();frames=0;failure=None;timings=[]
     result={'status':'RECORDING_INDEPENDENT_MODEL_STATES','demo':'cloth.example_cloth_twist','requested_frames':args.frames,
         'frames':0,'physical_seconds':0.,'physical_dt':example.sim_dt,'physical_substeps_per_frame':example.sim_substeps,
-        'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'checkpoint_step':stored['step'],
+        'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'physical_device':physical_device,'checkpoint_step':stored['step'],
         'original_physical_dt':original_dt,'explicit_numerical_preview':original_dt!=example.sim_dt,
         'self_motion_budget_m':args.self_motion_budget,
         'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
@@ -109,6 +116,7 @@ def main():
             wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
             collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
             gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network),neural_precision=precision.report())
+        if bridge is not None:result['neural_device_bridge']=bridge.report()
         temporary=args.output/'recording.tmp';temporary.write_text(json.dumps(result,indent=2)+'\n');temporary.replace(args.output/'recording.json')
     persist()
     try:
@@ -120,7 +128,9 @@ def main():
                 remaining=(time.perf_counter()-start)*(1/args.duty_cycle-1)
                 while remaining>0:delay=min(.25,remaining);time.sleep(delay);remaining-=delay
     except (RuntimeError,ValueError,AssertionError) as error:failure=repr(error)
-    finally:viewer.close();precision.close()
+    finally:
+        viewer.close();precision.close()
+        if bridge is not None:bridge.close()
     unchanged=all(torch.equal(v,network.state_dict()[k].detach().cpu()) for k,v in stored['model'].items())
     assert unchanged and calls=={'construct':0,'step':0}
     result.update(status='MODEL_RECORDING_COMPLETE' if frames==args.frames and failure is None else 'MODEL_RECORDING_INCOMPLETE',
