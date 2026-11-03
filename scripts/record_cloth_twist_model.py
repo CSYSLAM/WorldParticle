@@ -1,0 +1,117 @@
+"""Record independent shared-model cloth_twist states without rendering each substep."""
+import argparse
+import functools
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
+
+
+def digest(path):
+    with Path(path).open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v220/shared_strict.pt')
+    parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=360)
+    parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
+    parser.add_argument('--neural-graphs',action='store_true');parser.add_argument('--profile',action='store_true')
+    parser.add_argument('--duty-cycle',type=float,default=.25);args=parser.parse_args()
+    if args.frames<1 or not 0<args.duty_cycle<=1:parser.error('Positive frames and duty in(0,1] required')
+    if args.output.exists():raise FileExistsError(args.output)
+    args.output.mkdir(parents=True)
+    if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
+    from wp_vbd.gpu_ownership import claim_cuda
+    ownership=claim_cuda(args.device,ROOT)
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    from wp_vbd.official import make_example
+    from wp_vbd.mixed_solver import MixedSolver
+    from wp_vbd.self_contact_scene import export_model,authored_full_surface
+    from wp_vbd.self_contact_runtime import SelfContactExampleSolver
+    from wp_vbd.gpu_budget import GpuBudget
+    from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
+    torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
+    budget=GpuBudget(args.device,args.gpu_memory_gib)
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
+    if args.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
+    stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
+    config={**stored['config']['model'],'particle_self_contact_v58':True}
+    network=MixedSolver(config).to(args.device).eval();network.load_state_dict(stored['model'])
+    if args.neural_graphs:enable_attention_replay(network)
+    viewer=newton.viewer.ViewerNull(num_frames=args.frames)
+    example,configurations,_=make_example('cloth.example_cloth_twist',reference=False,viewer=viewer,preserve_defaults=True)
+    assert len(configurations)==1
+    calls={'construct':0,'step':0};constructor=newton.solvers.SolverVBD.__init__
+    @functools.wraps(constructor)
+    def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No full VBD during model recording')
+    def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No full VBD step during recording')
+    newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
+    scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,args.device,
+        motion_budget=.005,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000)
+    solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
+    example.solver=solver;neural={'calls':0,'seconds':0.};query={'calls':0,'seconds':0.};neural_begin=[]
+    def sync():
+        if args.device.startswith('cuda'):torch.cuda.synchronize()
+    def before(*unused):
+        if args.profile:sync();neural_begin.append(time.perf_counter())
+    def after(*unused):
+        neural['calls']+=1
+        if args.profile:sync();neural['seconds']+=time.perf_counter()-neural_begin.pop()
+    network.protected_response.register_forward_pre_hook(before);network.protected_response.register_forward_hook(after)
+    original_query=solver.oracle.query
+    def measured_query(*a,**kw):
+        began_query=time.perf_counter();result=original_query(*a,**kw);query['calls']+=1
+        if args.profile:sync()
+        query['seconds']+=time.perf_counter()-began_query;return result
+    solver.oracle.query=measured_query
+    positions=np.lib.format.open_memmap(args.output/'particle_position.npy',mode='w+',dtype=np.float32,
+        shape=(args.frames+1,example.model.particle_count,3))
+    positions[0]=example.state_0.particle_q.numpy();positions.flush()
+    np.savez_compressed(args.output/'static.npz',rest=example.model.particle_q.numpy(),faces=example.faces,
+        pinned=scene.fixed_particle_ids.cpu().numpy())
+    began=time.perf_counter();frames=0;failure=None;timings=[]
+    result={'status':'RECORDING_INDEPENDENT_MODEL_STATES','demo':'cloth.example_cloth_twist','requested_frames':args.frames,
+        'frames':0,'physical_seconds':0.,'physical_dt':example.sim_dt,'physical_substeps_per_frame':example.sim_substeps,
+        'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'checkpoint_step':stored['step'],
+        'checkpoint_sha256':digest(args.checkpoint),'effective_model_configuration':config,'failure':None,
+        'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,
+        'source_git_commit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        'script_sha256':digest(Path(__file__)),'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
+        'scope':'Actual independent shared-model dynamics; original asset, controls, h and four-round physical budget. No rendering during simulation. Later recorded-state video is offline visualization, not realtime inference.'}
+    def persist():
+        result.update(frames=frames,physical_substeps=solver.steps,physical_seconds=solver.steps*example.sim_dt,
+            wall_seconds=time.perf_counter()-began,neural_response=neural,geometry_query=query,
+            collision_queries=solver.oracle.queries,full_vbd_prediction_calls=calls,
+            gpu_resource_budget=budget.report(),neural_graph_replay=attention_replay_report(network))
+        temporary=args.output/'recording.tmp';temporary.write_text(json.dumps(result,indent=2)+'\n');temporary.replace(args.output/'recording.json')
+    persist()
+    try:
+        while frames<args.frames:
+            start=time.perf_counter();example.step();sync();timings.append(time.perf_counter()-start)
+            frames+=1;positions[frames]=example.state_0.particle_q.numpy();positions.flush();budget.observe()
+            persist();print(json.dumps({'frames':frames,'physical_seconds':result['physical_seconds'],'frame_compute_seconds':timings[-1],'wall_seconds':result['wall_seconds']}),flush=True)
+            if args.device.startswith('cuda'):
+                remaining=(time.perf_counter()-start)*(1/args.duty_cycle-1)
+                while remaining>0:delay=min(.25,remaining);time.sleep(delay);remaining-=delay
+    except (RuntimeError,ValueError,AssertionError) as error:failure=repr(error)
+    finally:viewer.close()
+    unchanged=all(torch.equal(v,network.state_dict()[k].detach().cpu()) for k,v in stored['model'].items())
+    assert unchanged and calls=={'construct':0,'step':0}
+    result.update(status='MODEL_RECORDING_COMPLETE' if frames==args.frames and failure is None else 'MODEL_RECORDING_INCOMPLETE',
+        failure=failure,all_model_tensor_values_unchanged=unchanged,frame_compute_seconds=timings,
+        static_sha256=digest(args.output/'static.npz'))
+    persist();print(json.dumps({k:result[k] for k in ['status','frames','physical_seconds','failure','wall_seconds']},indent=2),flush=True)
+    if failure or frames!=args.frames:raise SystemExit(1)
+
+
+if __name__=='__main__':main()
