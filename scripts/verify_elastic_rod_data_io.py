@@ -14,6 +14,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--short-data',type=Path,required=True)
+    parser.add_argument('--allow-definition-mismatch-probe',action='store_true')
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -34,7 +35,7 @@ def main():
     folder=ROOT/'.local/elastic_rod_io_v226'/str(time.time_ns());folder.mkdir(parents=True)
     checks=[]
     def refuse(label,path):
-        try:load_reference(path,wp,newton)
+        try:load_reference(path,wp,newton,allow_definition_mismatch_probe=args.allow_definition_mismatch_probe)
         except ValueError as error:checks.append({'case':label,'failure':str(error)})
         else:raise AssertionError('Malformed actual reference accepted: '+label)
     refuse('actual_short_reference_is_not_normal_course',args.short_data)

@@ -47,13 +47,14 @@ def verify_source(model,source):
     return len(current)
 
 
-def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_probe=False):
+def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_probe=False,
+                   allow_definition_mismatch_probe=False):
     with np.load(path,allow_pickle=False) as archive:
         metadata=json.loads(str(archive['metadata']))
         values={key:archive[key].copy() for key in archive.files if key!='metadata'}
     if metadata.get('contract')!=CONTRACT or metadata.get('training_schema')!=SCHEMA or not metadata.get('reference_format_qualified'):
         raise ValueError('Qualified explicit elastic/rod reference required')
-    if not metadata.get('eligible_normal_course') and not allow_short_probe:
+    if not metadata.get('eligible_normal_course_length',metadata.get('eligible_normal_course')) and not allow_short_probe:
         raise ValueError('Short mixed reference probes cannot enter a normal training course')
     names=('x','q','v','omega',*('history__'+name for name in sorted(physics.HISTORY_KEYS)),*TIME_INPUTS)
     if set(names)-set(values):raise ValueError('Missing explicit mixed temporal fields')
@@ -76,7 +77,10 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
     # Derived native input arrays have already been restored and all other
     # numeric source fields must still match. No geometry is rescaled here.
     verify_source(model,values)
-    scene=export_model(model,metadata['solver_configuration'],metadata['official_demo'],newton,
+    from .elastic_rod_configuration import decode_configuration,topology_definition
+    from .self_contact_query import SelfContactQuery
+    configuration=decode_configuration(metadata['solver_configuration'])
+    scene=export_model(model,configuration,metadata['official_demo'],newton,
         metadata['dt'],device,motion_budget=metadata['self_contact_motion_budget'],
         full_surface=metadata['self_shape_full_surface'],max_rows=metadata['self_contact_max_rows'])
     for prefix,fields in [('scene__',scene.values),('joint__',vars(scene.joint_spec)),('rod__',vars(scene.rod))]:
@@ -89,7 +93,7 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
                 roundoff['tet_volume']=certify_tet_volume_roundoff(current,recorded,scene.tet_Dm)
                 scene.values['tet_volume']=recorded
                 scene.objective_scene.tet_volume=recorded;scene.elastic_scene.tet_volume=recorded
-    scene.metadata=metadata
+    scene.metadata={**metadata,'solver_configuration':configuration}
     scene.current_device_static_roundoff=roundoff
     states={name:torch.as_tensor(values[name],device=state_device or device) for name in names}
     t,n,j=metadata['teacher_substeps'],scene.n,len(scene.joint_spec.owners)
@@ -113,12 +117,23 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None,allow_short_p
     pin_ids=scene.fixed_particle_ids.to(states['x'].device)
     if not torch.equal(states['history__pin_x_prev'],states['x'][:,pin_ids]):
         raise ValueError('Fixed-pin history changed during the constant-input episode')
+    query=SelfContactQuery(model,configuration,device=device,motion_budget=metadata['self_contact_motion_budget'])
+    definition=topology_definition(query,configuration)
+    declared=metadata.get('source_self_contact_definition')
+    if declared is not None and declared!=definition:raise ValueError('Native self-contact force-scope evidence changed')
+    scene.metadata['source_self_contact_definition']=definition
+    scene.metadata['eligible_normal_course']=bool(metadata['eligible_normal_course'] and definition['compatible'])
+    if not definition['compatible'] and not allow_definition_mismatch_probe:
+        raise ValueError('Native directional self-contact force ownership differs from the reciprocal model; diagnostic-only data')
+    scene.metadata['definition_mismatch_probe']=not definition['compatible']
     scene.geometry_oracle=ElasticRodCollisionOracle(model,scene,wp,newton)
     return scene,states
 
 
 def step(network,scene,current,states,index,wp,*,before_model=None):
     """One own geometry query and prediction; labels and future history unread."""
+    if scene.metadata.get('source_self_contact_definition',{}).get('compatible') and not network.config.get('self_contact_refresh_geometry',False):
+        raise ValueError('This source-consistent mixed reference requires current self-contact geometry')
     physics.validate_history(scene,current)
     device=scene.device
     commands=[states[key][index:index+1].to(device) for key in TIME_INPUTS]

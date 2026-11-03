@@ -20,7 +20,7 @@ def qualify(args):
     from wp_vbd.elastic_rod_demo import build_asset
     from wp_vbd.elastic_rod_scene import export_model
     from wp_vbd.joint_history import begin_dahl,commit_dahl,DahlMemory
-    from wp_vbd.official import solver_configuration_record
+    from wp_vbd.elastic_rod_configuration import decode_configuration,record_configuration,topology_definition
     from wp_vbd.reference_tape import read_tape,arrays
     from wp_vbd.self_contact_query import SelfContactQuery
     from wp_vbd.data import State
@@ -53,11 +53,14 @@ def qualify(args):
                 for key in archive.files if key.startswith('solver0__model__')}
     source['source__joint_target_q_start']=source['source__joint_q_start'].copy()
     source_count=verify_source(asset,source)
-    configuration=manifest['configuration'];dt=manifest['dt']
+    configuration=decode_configuration(manifest['configuration']);dt=manifest['dt']
     scene=export_model(asset,configuration,manifest['id'],newton,dt,motion_budget=args.motion_budget,
                        full_surface=True)
     geometry=SelfContactQuery(asset,configuration,motion_budget=args.motion_budget,
                               device='cpu',max_rows=scene.metadata['self_contact_max_rows'])
+    definition=topology_definition(geometry,configuration)
+    if manifest.get('source_self_contact_definition',definition)!=definition:
+        raise ValueError('Source self-contact definition evidence changed')
     defaults=arrays(asset.control());pins=scene.fixed_particle_ids
     ids=scene.rod.source_joint_ids.numpy();spec=scene.joint_spec
     valid=spec.dof_index.numpy()>=0
@@ -148,23 +151,28 @@ def qualify(args):
     for prefix,fields in [('scene__',scene.values),('joint__',vars(scene.joint_spec)),('rod__',vars(scene.rod))]:
         payload.update({prefix+key:value.numpy() for key,value in fields.items()})
     payload.update(source)
-    metadata={**scene.metadata,'solver_configuration':solver_configuration_record(configuration),
+    metadata={**scene.metadata,'solver_configuration':record_configuration(configuration),
         'training_schema':SCHEMA,'reference_format_qualified':True,
         'teacher_frames':manifest['frames_completed'],'teacher_substeps':count,
         'teacher_iterations':manifest['native_solver_iterations'],'newton_sha':manifest['source_sha'],
-        'eligible_normal_course':manifest['frames_completed']>=300 and count*dt>=5.,
+        'eligible_normal_course_length':manifest['frames_completed']>=300 and count*dt>=5.,
+        'eligible_normal_course':manifest['frames_completed']>=300 and count*dt>=5. and definition['compatible'],
+        'source_self_contact_definition':definition,
+        'source_force_equivalence_certified':False,
+        'source_contact_geometry_limitation':'Scope compatibility checks pair exclusions only. Native directed EE can select different closest witnesses in the two directions for parallel ties; the model uses one reciprocal canonical witness.',
         'factory_sha256':manifest['factory_sha256'],'physical_parameters':manifest['physical_parameters'],
         'source_trace_path':str(args.tape.resolve()),'source_trace_manifest_sha256':hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
         'original_example_final_check':'NOT_APPLICABLE_CUSTOM_ASSET',
         'history_provenance':'Numeric rod dual at t is from accepted source call t-1. COM/pin/winding/Dahl memory uses accepted poses through t only. No source future contacts or private old-pose buffer is an inference input.',
-        'teacher_target':'Native default10-iteration VBD labels for this exact asset and physical parameters; not a converged-teacher claim.'}
+        'teacher_target':'Native default10-iteration VBD labels for this exact asset, physical parameters and explicit contact profile; not a converged-teacher claim.'}
     payload['metadata']=np.asarray(json.dumps(metadata))
     args.output.parent.mkdir(parents=True,exist_ok=True);np.savez_compressed(args.output,**payload)
     return {'status':'NATIVE_MIXED_CAUSAL_HISTORY_AND_ALL_REFERENCE_PATHS_QUALIFIED',
         'teacher_substeps':count,'source_numeric_fields_verified':source_count,
         'maximum_teacher_surface_travel_m':maximum_motion,'minimum_teacher_tet_determinant':minimum_tet_det,
         'complete_reference_material_and_VF_EE_paths_verified':True,
-        'eligible_normal_course_length':metadata['eligible_normal_course'],
+        'eligible_normal_course_length':metadata['eligible_normal_course_length'],
+        'source_self_contact_definition':definition,'eligible_normal_course':metadata['eligible_normal_course'],
         'output':str(args.output),'output_sha256':hashlib.sha256(args.output.read_bytes()).hexdigest(),
         'full_solver_or_shape_collision_calls':calls,'new_optimizer_updates':0,'new_training_admissions':0,
         'scope':'Data format, exact source continuity, causal accepted history and every local material/VF/EE path. No model, shape oracle, training admission, prediction quality or realtime claim.'}

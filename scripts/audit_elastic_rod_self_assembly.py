@@ -26,6 +26,9 @@ def main():
     import warp as wp
     import newton
     from newton._src.geometry.tri_mesh_collision import TriMeshCollisionDetector
+    from newton._src.solvers.vbd.particle_vbd_kernels import (
+        accumulate_self_contact_force_and_hessian,NUM_THREADS_PER_COLLISION_PRIMITIVE,
+    )
     from audit_elastic_rod_self_witnesses import source_rows
     from wp_vbd.elastic_rod_demo import build_asset
     from wp_vbd.elastic_rod_scene import export_model
@@ -99,7 +102,36 @@ def main():
             raw_force=torch.from_numpy(force.numpy().astype(float))
             directed=raw_force*mask[...,None]
             assemble=lambda f:x.new_zeros(scene.n,3).index_add(0,owner.flatten(),f.flatten(0,1))
-            native_force=assemble(directed)
+            canonical_reconstruction=assemble(directed)
+            # Native EE evaluates e1->e2 and e2->e1 independently. Parallel
+            # closest-point ties need not select the same material witnesses.
+            reverse_owner=torch.where((kind==10)[:,None],owner[:,[2,3,0,1]],owner)
+            reverse_edges=np.full((2*n,4),-1,np.int32)
+            reverse_edges[0::2,2:]=reverse_owner[:,:2].numpy();reverse_edges[1::2,2:]=reverse_owner[:,2:].numpy()
+            reverse_force=wp.zeros((n,4),dtype=wp.vec3,device='cpu')
+            wp.launch(source_rows,(n,4),inputs=[wp.array(kind.int().numpy(),dtype=int),wp.array(reverse_owner.int().numpy(),dtype=int),
+                native_x,wp.array(start.x[0,:asset.particle_count].numpy(),dtype=wp.vec3),
+                wp.array(triangles,dtype=int),wp.array(reverse_edges,dtype=int),query.margin,asset.soft_contact_ke,
+                asset.soft_contact_kd,asset.soft_contact_mu,cfg['friction_epsilon'],dt,cfg['particle_edge_parallel_epsilon']],
+                outputs=[reverse_force,weights,normal],device='cpu')
+            reverse_force=torch.from_numpy(reverse_force.numpy().astype(float))
+            directed[:,2:]=torch.where((kind==10)[:,None,None],reverse_force[:,:2]*mask[:,2:,None],directed[:,2:])
+            reconstructed_native=assemble(directed)
+            accumulated=wp.zeros(asset.particle_count,dtype=wp.vec3,device='cpu')
+            hessian=wp.zeros(asset.particle_count,dtype=wp.mat33,device='cpu')
+            previous=wp.array(start.x[0,:asset.particle_count].numpy(),dtype=wp.vec3,device='cpu')
+            colors=np.unique(asset.particle_colors.numpy());assert np.all(colors>=0)
+            for color in colors:
+                wp.launch(accumulate_self_contact_force_and_hessian,
+                    max(asset.particle_count,asset.edge_count)*NUM_THREADS_PER_COLLISION_PRIMITIVE,
+                    inputs=[dt,int(color),previous,native_x,asset.particle_colors,asset.tri_indices,
+                        asset.edge_indices,detector.collision_info,query.margin,asset.soft_contact_ke,
+                        asset.soft_contact_kd,asset.soft_contact_mu,cfg['friction_epsilon'],cfg['particle_edge_parallel_epsilon']],
+                    outputs=[accumulated,hessian],device='cpu')
+            native_force=x.new_zeros(scene.n,3)
+            native_force[:asset.particle_count]=torch.from_numpy(accumulated.numpy().astype(float))
+            assembly_error=float((native_force-reconstructed_native).norm()/native_force.norm().clamp_min(1e-30))
+            assert assembly_error<1e-5,(label,assembly_error)
             own_mask=torch.tensor([key in own_keys for key in union])
             same_native_law=assemble(raw_force*own_mask[:,None,None])
             state=State(x,start.q,start.v,start.omega)
@@ -117,6 +149,8 @@ def main():
                     'net_native_force_N':reference.sum(0).tolist(),'net_own_force_N':actual.sum(0).tolist(),
                     'maximum_force_difference_N':float(difference.abs().max())}
             observations.append({'pose':label,'native_VF_pairs':len(vf),'native_directed_EE_pairs':len(ee),
+                'actual_native_accumulator_vs_local_ownership_relative_error':assembly_error,
+                'independent_reverse_witness_effect_relative_force':float((native_force-canonical_reconstruction).norm()/native_force.norm().clamp_min(1e-30)),
                 'native_active_one_sided_EE_pairs':int((active&partial).sum()),
                 'source_active_pairs_excluded_by_reciprocal_scope':int(missing.sum()),
                 'excluded_active_pairs':[union[i] for i in torch.where(missing)[0].tolist()],

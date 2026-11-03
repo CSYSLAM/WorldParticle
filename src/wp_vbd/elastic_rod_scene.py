@@ -10,12 +10,14 @@ from .rod_adapter import export_model as export_rod_material
 from .rod_contact_scene import RodContactScene
 from .self_contact_query import interaction_geometry
 from .surface_joint_scene import SurfaceJointScene
+from .elastic_rod_configuration import decode_configuration,record_configuration
 
 CONTRACT='elastic_rod_surface_joint_self_contact_v222'
 
 
 def export_model(model,configuration,identifier,newton,dt,device='cpu',*,motion_budget,
                  full_surface=False,broad_phase='chunked',max_rows=200000):
+    configuration=decode_configuration(configuration)
     if not configuration['particle_enable_self_contact']:
         raise ValueError('The composed path requires explicit particle self-contact')
     if not model.particle_count:
@@ -60,6 +62,7 @@ def export_model(model,configuration,identifier,newton,dt,device='cpu',*,motion_
             groups.append({'name':f'object_{canonical[key]}','family':family})
         values['object_id'][node]=canonical[key]
     metadata={**base.metadata,'contract':CONTRACT,'groups':groups,'mixed_finite_joints':True,
+        'solver_configuration':record_configuration(configuration),
         'joint_history_contract':'single_axis_winding_v26','joint_alpha':rod_metadata['joint_alpha'],
         'joint_gamma':rod_metadata['joint_gamma'],
         'self_contact_EE_topology_rule':'union_of_source_directional_exclusions',

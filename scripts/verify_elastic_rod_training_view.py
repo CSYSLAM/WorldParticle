@@ -15,6 +15,7 @@ def main():
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--start',type=int,default=0);parser.add_argument('--allow-short-probe',action='store_true')
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--allow-definition-mismatch-probe',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
@@ -32,7 +33,9 @@ def main():
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No complete VBD in training view')
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No complete VBD step in training view')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
-    scene,states=load_reference(args.data,wp,newton,allow_short_probe=args.allow_short_probe)
+    load=functools.partial(load_reference,args.data,wp,newton,allow_short_probe=args.allow_short_probe,
+                           allow_definition_mismatch_probe=args.allow_definition_mismatch_probe)
+    scene,states=load()
     if not 0<=args.start<len(states['x'])-2:raise ValueError('Complete two-hop reference window required')
     checkpoint=ROOT/'checkpoints/shared_normal_648_v161/shared_step_000832.pt'
     stored=torch.load(checkpoint,weights_only=True,map_location='cpu')
@@ -57,16 +60,16 @@ def main():
         if name in ('x','q','v','omega') or name.startswith('history__'):
             if value.dtype==torch.bool:value[args.start+1:]=~value[args.start+1:]
             else:value[args.start+1:]+=123.
-    other,_=load_reference(args.data,wp,newton,allow_short_probe=args.allow_short_probe)
+    other,_=load()
     with torch.no_grad():canary,_,_=predict(other,poisoned)
     assert all(torch.equal(getattr(baseline,k),getattr(canary,k)) for k in ('x','q','v','omega'))
     assert all(torch.equal(v,canary.history[k]) for k,v in baseline.history.items())
-    backward_scene,_=load_reference(args.data,wp,newton,allow_short_probe=args.allow_short_probe)
+    backward_scene,_=load()
     window=transfer_window(states,args.start,2,'cpu')
     with torch.no_grad():transferred,_,_=predict(backward_scene,window,physical_start=0)
     assert all(torch.equal(getattr(baseline,k),getattr(transferred,k)) for k in ('x','q','v','omega'))
     assert all(torch.equal(v,transferred.history[k]) for k,v in baseline.history.items())
-    backward_scene,_=load_reference(args.data,wp,newton,allow_short_probe=args.allow_short_probe)
+    backward_scene,_=load()
     predicted,_,objective=predict(backward_scene,window,True,physical_start=0)
     queries=backward_scene.geometry_oracle.queries
     assert torch.isfinite(objective) and float(objective.detach())>0
@@ -80,7 +83,12 @@ def main():
     assert calls=={'construct':0,'step':0}
     result={'status':'ACTUAL_ELASTIC_ROD_REFERENCE_FULL_BACKBONE_CPU_PASS','start':args.start,
         'self_contact_refresh_geometry':args.refresh_self_geometry,
-        'teacher_substeps':scene.metadata['teacher_substeps'],'eligible_normal_course_length':scene.metadata['eligible_normal_course'],
+        'definition_mismatch_probe':scene.metadata['definition_mismatch_probe'],
+        'source_self_contact_definition':scene.metadata['source_self_contact_definition'],
+        'teacher_substeps':scene.metadata['teacher_substeps'],
+        'eligible_normal_course_length':scene.metadata.get('eligible_normal_course_length',
+            scene.metadata['teacher_frames']>=300 and scene.metadata['teacher_substeps']*scene.metadata['dt']>=5.),
+        'eligible_normal_course':scene.metadata['eligible_normal_course'],
         'two_hop_loss_scaled':float(objective.detach()),'hops':hops,
         'future_pose_velocity_and_history_canary_bitexact':True,'own_queries_per_two_hops':queries,
         'complete_host_window_transfer_prediction_and_history_bitexact':True,

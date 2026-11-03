@@ -24,6 +24,8 @@ def main():
     parser.add_argument('--substeps',type=int,default=10)
     parser.add_argument('--dt',type=float,default=1/600)
     parser.add_argument('--duty-cycle',type=float,default=.25)
+    parser.add_argument('--self-topology',choices=('original','reciprocal-union'),default='original',
+                        help='Explicit source contact profile for this new authored asset')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
@@ -53,6 +55,7 @@ def main():
     import newton
     from wp_vbd.elastic_rod_demo import build_asset
     from wp_vbd.official import solver_configuration_record
+    from wp_vbd.elastic_rod_configuration import reciprocal_configuration,record_configuration
     from wp_vbd.reference_tape import (TapeWriter,arrays,auxiliary,contact_arrays,self_contact_arrays,
                                        MUTABLE_MODEL_FIELDS,TRACE_FEATURE_SET)
     from wp_vbd.gpu_budget import GpuBudget
@@ -77,10 +80,15 @@ def main():
         'collector_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'factory_sha256':hashlib.sha256((ROOT/'src/wp_vbd/elastic_rod_demo.py').read_bytes()).hexdigest(),
         'tape_module_sha256':hashlib.sha256((ROOT/'src/wp_vbd/reference_tape.py').read_bytes()).hexdigest(),
-        'scope':'Original VBD offline teacher only, with default native iterations and explicit mixed asset/physical inputs. No neural model loaded. Recorded trace is not training admission, source convergence or learned quality.'}
+        'self_topology_policy':args.self_topology,
+        'scope':'Native VBD offline teacher only, with default iterations and explicit authored asset/physical inputs/contact profile. No neural model loaded. Recorded trace is not training admission, source convergence or learned quality.'}
     begin=time.perf_counter()
     try:
         asset,description=build_asset(newton,wp,device=args.device,**parameters)
+        if args.self_topology=='reciprocal-union':
+            configuration,evidence=reciprocal_configuration(asset,configuration)
+            report['source_self_contact_definition']=evidence
+        report['configuration']=record_configuration(configuration)
         pipeline=newton.CollisionPipeline(asset,deterministic=True,rigid_contact_max=4096,
             soft_contact_max=8192,enable_rigid_soft_full_surface_contact=True,publish_capacity=False)
         # Explicit external geometry buffers: the native API forbids passing

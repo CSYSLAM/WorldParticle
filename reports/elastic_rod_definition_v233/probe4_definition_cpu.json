@@ -1,0 +1,60 @@
+{
+  "status": "ACTUAL_MIXED_SELF_CONTACT_DEFINITION_CPU_PASS",
+  "checks": [
+    {
+      "case": "original_directional_teacher_refused_by_normal_loader",
+      "failure": "Native directional self-contact force ownership differs from the reciprocal model; diagnostic-only data"
+    },
+    {
+      "case": "old_frozen_geometry_model_refused_before_query",
+      "failure": "This source-consistent mixed reference requires current self-contact geometry"
+    },
+    {
+      "case": "string_filter",
+      "failure": "Explicit typed particle filter map required"
+    },
+    {
+      "case": "noncanonical_key",
+      "failure": "Unique nonnegative particle filter keys required"
+    },
+    {
+      "case": "boolean_target",
+      "failure": "Nonnegative integer particle filter targets required"
+    },
+    {
+      "case": "duplicate_target",
+      "failure": "Duplicate particle filter targets"
+    },
+    {
+      "case": "missing_source_filter",
+      "failure": "Native self-contact force-scope evidence changed"
+    },
+    {
+      "case": "false_definition_claim",
+      "failure": "Native self-contact force-scope evidence changed"
+    }
+  ],
+  "old_mismatched_data_remains_available_only_as_explicit_diagnostic": true,
+  "consistent_source_definition": {
+    "schema": "native_source_EE_force_scope_v233",
+    "compatible": true,
+    "source_asymmetric_EE_exclusion_count": 0,
+    "native_directional_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+    "reciprocal_union_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+    "policy": "source_EE_ownership_matches_reciprocal_rows"
+  },
+  "typed_filter_JSON_roundtrip_exact": true,
+  "consistent_data_normal_course_length": false,
+  "geometry_queries": 0,
+  "full_solver_and_shape_calls": {
+    "construct": 0,
+    "step": 0,
+    "shape_query": 0
+  },
+  "old_data_sha256": "d41bf21291128421731b36c4c43ec25afc9e7bd93654b25cd2fc6620b6f57d2a",
+  "consistent_data_sha256": "a4c0ebacb7d0026787903d8cc377003b9f98fa5b3a64651f8a04d3841795a486",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "2538ff8d9568553e6b074ae058882ac0c56f29e6229c03ec9ff64917fbd05a5c",
+  "scope": "Actual old and explicitly matched new native reference files, static source ownership checks and wrong-runtime refusal before prediction. No neural backward, GPU, Adam, new training or quality claim."
+}

@@ -26,6 +26,8 @@ def main():
     parser.add_argument('--iterations',type=int,nargs='+',default=[5,10,20,40,80,160])
     parser.add_argument('--rounds',type=int,nargs='+',default=[1,2,4,8,16])
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--reciprocal-reference-topology',action='store_true',
+                        help='Explicit offline source-profile counterfactual; the learned physics stays unchanged')
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
     if args.steps<=0 or not args.iterations or not args.rounds or min(args.iterations+args.rounds)<=0:
@@ -44,6 +46,7 @@ def main():
     from wp_vbd.elastic_rod_runtime import ElasticRodExampleSolver
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.reference_tape import arrays,read_tape
+    from wp_vbd.elastic_rod_configuration import reciprocal_configuration
     torch.set_num_threads(1);torch.use_deterministic_algorithms(True)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     source_sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=NEWTON,text=True).strip()
@@ -72,11 +75,15 @@ def main():
     def append(record,native):
         for name,value in read(native).items():record[name].append(value)
     def stack(record):return {name:np.stack(values) for name,values in record.items()}
+    topology_evidence=None
     for iterations in args.iterations:
         asset,_=asset_and_check()
+        reference_configuration=configuration
+        if args.reciprocal_reference_topology:
+            reference_configuration,topology_evidence=reciprocal_configuration(asset,configuration)
         pipeline=newton.CollisionPipeline(asset,deterministic=True,rigid_contact_max=4096,
             soft_contact_max=8192,enable_rigid_soft_full_surface_contact=True,publish_capacity=False)
-        solver=newton.solvers.SolverVBD(asset,**{**configuration,'iterations':iterations})
+        solver=newton.solvers.SolverVBD(asset,**{**reference_configuration,'iterations':iterations})
         assert solver.iterations==iterations
         native=asset.state();output=asset.state();control=asset.control();contacts=pipeline.contacts()
         record={name:[] for name in names};append(record,native);began=time.perf_counter()
@@ -97,7 +104,9 @@ def main():
             for name in names:expected[name].append(fields['input__'+name])
         for name in names:expected[name].append(fields['output__'+name])
     expected=stack(expected)
-    assert all(np.array_equal(v,references[10][name]) for name,v in expected.items()),'Native10 differs from the original offline teacher'
+    reproduces_original=all(np.array_equal(v,references[10][name]) for name,v in expected.items())
+    if not args.reciprocal_reference_topology:
+        assert reproduces_original,'Native10 differs from the original offline teacher'
     forbidden_calls={'construct':0,'step':0};original=newton.solvers.SolverVBD.__init__
     @functools.wraps(original)
     def forbidden(*unused,**kwargs):
@@ -143,6 +152,7 @@ def main():
     cloth=np.setdiff1d(np.arange(len(mobile)),soft);mass=initial_static['particle_mass'].astype(float)
     groups={'softbody':soft[mobile[soft]],'cloth_mobile':cloth[mobile[cloth]]}
     variants={**{f'native_{k}':v for k,v in references.items()},**{f'model_K{k}':v for k,v in predictions.items()}}
+    if args.reciprocal_reference_topology:variants['original_source_native10']=expected
     errors={}
     for label,data in variants.items():
         count=len(data['particle_q']);q=data['particle_q'].astype(float);errors[label]={}
@@ -159,7 +169,10 @@ def main():
     np.savez_compressed(args.report.with_suffix('.npz'),**archive)
     result={'status':'OFFLINE_MIXED_INITIAL_NUMERICAL_BUDGETS_MEASURED','steps_requested':args.steps,'dt':dt,
         'records':records,'errors':errors,'self_contact_refresh_geometry':args.refresh_self_geometry,
-        'native10_reproduces_original_teacher_bitexact':True,'production_K4_reproduces_prior_short_run_bitexact':args.steps==20,
+        'native10_reproduces_original_teacher_bitexact':reproduces_original,
+        'reference_topology_policy':'explicit_reciprocal_union_counterfactual' if args.reciprocal_reference_topology else 'original_source_directional_filters',
+        'reference_topology_evidence':topology_evidence,
+        'production_K4_reproduces_prior_short_run_bitexact':args.steps==20,
         'all_source_asset_numeric_fields_bitexact':True,'source_asset_fields':len(initial_static),
         'reference_step_calls':reference_calls,'independent_model_predictions':prediction_calls,
         'model_phase_full_vbd_calls':forbidden_calls,'new_optimizer_updates':0,'new_training_admissions':0,
