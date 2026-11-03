@@ -1,0 +1,137 @@
+{
+  "status": "FOUR_COURSE_VALIDATION_AND_COUPLING_EXPOSURE_REVIEWED",
+  "through_fixed_validation_update": 1305,
+  "relative_balanced_scores": [
+    1.0,
+    1.0001592639688703,
+    1.0005678307557555,
+    1.0017624124033713,
+    1.0042645490612727
+  ],
+  "raw_fixed_state_loss_initial": 0.020520473729738385,
+  "raw_fixed_state_loss_latest": 0.020512550359070143,
+  "raw_fixed_state_loss_change_percent": -0.03861202607988723,
+  "authored_cuda_exposure": [
+    {
+      "dataset": "native_five_families_train_default",
+      "fixed_development_windows": [
+        2800
+      ],
+      "cases": [
+        {
+          "index": 0,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            49,
+            27
+          ]
+        },
+        {
+          "index": 1,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            24,
+            14
+          ]
+        },
+        {
+          "index": 2800,
+          "is_fixed_development_window": true,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        }
+      ],
+      "actual_cuda_proof_sha256": "4347ff600078d8b4e438fb4ecc37423dfd7e4999955902a051b8f84f8c8fb50a"
+    },
+    {
+      "dataset": "native_json_ground_stiff_train",
+      "fixed_development_windows": [
+        900,
+        2800
+      ],
+      "cases": [
+        {
+          "index": 0,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        },
+        {
+          "index": 1,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        },
+        {
+          "index": 900,
+          "is_fixed_development_window": true,
+          "active_soft_cloth_rows_by_hop": [
+            7,
+            7
+          ]
+        },
+        {
+          "index": 2800,
+          "is_fixed_development_window": true,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        }
+      ],
+      "actual_cuda_proof_sha256": "1a3cfe12dd16ac1481d93dea907f06f082d525770a22fc9c2d13c2431a2b667e"
+    },
+    {
+      "dataset": "native_json_ground_soft_bulk_train",
+      "fixed_development_windows": [
+        900,
+        2800
+      ],
+      "cases": [
+        {
+          "index": 0,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        },
+        {
+          "index": 1,
+          "is_fixed_development_window": false,
+          "active_soft_cloth_rows_by_hop": [
+            0,
+            0
+          ]
+        },
+        {
+          "index": 900,
+          "is_fixed_development_window": true,
+          "active_soft_cloth_rows_by_hop": [
+            7,
+            7
+          ]
+        },
+        {
+          "index": 2800,
+          "is_fixed_development_window": true,
+          "active_soft_cloth_rows_by_hop": [
+            1,
+            1
+          ]
+        }
+      ],
+      "actual_cuda_proof_sha256": "aa2af5f3bde29133a9af599696aa7ee6b2e47dd15a0e671b35f2d98f9a2e3df3"
+    }
+  ],
+  "next_diagnostic": "Measure actual trained raw-prefix performance on disjoint early authored windows4 and16, retaining existing fixed validation metrics. These checks must be reported separately and cannot retroactively establish convergence.",
+  "converged": false,
+  "scope": "The fixed-score change and raw state-loss change use different dataset weighting. Current late authored windows miss the early soft-cloth coupling measured in the real admissions. This review is not native-rollout, per-object penetration or model-quality certification.",
+  "observed_utc": "2026-11-03T14:47:32.167657+00:00"
+}
