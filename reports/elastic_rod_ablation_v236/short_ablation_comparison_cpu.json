@@ -1,0 +1,57 @@
+{
+  "status": "SAME_CODE_FIXED_FOUR_ROUND_NEURAL_PHYSICAL_SHORT_ABLATION_MEASURED",
+  "steps": 20,
+  "same_code_checkpoint_asset_inputs_and_numerical_policy": true,
+  "physical_neural_response_calls": 0,
+  "learned_neural_response_calls": 80,
+  "comparisons": {
+    "original": {
+      "physical": {
+        "rms_position_errors_m": {
+          "softbody": 0.007848277046498682,
+          "cloth_mobile": 0.003015538426645512,
+          "cable_origin": 0.0008608319237953701,
+          "free_rigid_origin": 0.0006089660422804304,
+          "hinge_origin": 1.0782001246478948e-05
+        }
+      },
+      "neural": {
+        "rms_position_errors_m": {
+          "softbody": 0.00801875008776824,
+          "cloth_mobile": 0.0031896835102677985,
+          "cable_origin": 0.0015907971846284346,
+          "free_rigid_origin": 0.0017261619190121857,
+          "hinge_origin": 1.656802721972393e-05
+        }
+      }
+    },
+    "reciprocal-union": {
+      "physical": {
+        "rms_position_errors_m": {
+          "softbody": 0.00493139559032292,
+          "cloth_mobile": 0.002451415191203622,
+          "cable_origin": 0.0005329428918791705,
+          "free_rigid_origin": 0.0005871097562956157,
+          "hinge_origin": 9.966819102126594e-06
+        }
+      },
+      "neural": {
+        "rms_position_errors_m": {
+          "softbody": 0.004582331525656857,
+          "cloth_mobile": 0.0028191379305945157,
+          "cable_origin": 0.0017953943364553808,
+          "free_rigid_origin": 0.001696973427462195,
+          "hinge_origin": 1.602510603139857e-05
+        }
+      }
+    }
+  },
+  "cpu_seconds": {
+    "physical": 7.348453514990979,
+    "neural": 11.398360664999927
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "full_original_reference_reviewer_errors_unchanged": true,
+  "scope": "Only20 independent physical substeps under identical code/checkpoint/inputs and four-round budget; both source profiles are explicitly separate. Disabling learned corrections preserves the physical/candidate/history rules. No optimizer, full-trajectory ablation, general learned benefit, CUDA or realtime claim."
+}

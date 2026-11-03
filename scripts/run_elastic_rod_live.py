@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--dt',type=float,default=1/600)
     parser.add_argument('--motion-budget',type=float,default=.01)
     parser.add_argument('--refresh-self-geometry',action='store_true')
+    parser.add_argument('--physics-only',action='store_true',help='Explicit fixed-budget ablation with learned corrections disabled')
     parser.add_argument('--friction',type=float)
     parser.add_argument('--elastic-scale',type=float)
     parser.add_argument('--mass-scale',type=float)
@@ -89,11 +90,16 @@ def main():
     network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
                          'self_contact_refresh_geometry':args.refresh_self_geometry}).to(args.device).eval()
     network.load_state_dict(stored['model'])
+    neural_calls={'protected_response':0}
+    def observe_neural(module,inputs,output):
+        neural_calls['protected_response']+=1
+        if args.physics_only:raise AssertionError('Neural response executed in the physical ablation')
+    neural_hook=network.protected_response.register_forward_hook(observe_neural)
     asset,description=build_asset(newton,wp,device=args.device,**parameters)
     scene=export_model(asset,configuration,'research.native_five_families',newton,args.dt,args.device,
                        motion_budget=args.motion_budget,full_surface=True)
     native=asset.state();output=asset.state();control=asset.control()
-    solver=ElasticRodExampleSolver(network,scene,args.dt,wp,newton,asset,native)
+    solver=ElasticRodExampleSolver(network,scene,args.dt,wp,newton,asset,native,learned=not args.physics_only)
     options={'enable_cuda_interop':newton.viewer.ViewerGL.CudaInterop.NONE} if args.software_rendering else {}
     viewer=newton.viewer.ViewerNull(num_frames=args.frames) if args.headless else newton.viewer.ViewerGL(width=1600,height=900,vsync=False,**options)
     viewer.set_model(asset)
@@ -145,13 +151,17 @@ def main():
         'physical_dt':args.dt,'substeps_per_frame':args.substeps,'duty_cycle':args.duty_cycle,
         'motion_budget_m':args.motion_budget,
         'self_contact_refresh_geometry':args.refresh_self_geometry,
+        'learned_corrections_enabled':not args.physics_only,
+        'neural_response_calls':neural_calls['protected_response'],
         'collision_queries':solver.oracle.queries,'history_keys':sorted(solver.history),
         'last_loaded_rows':{k:v for k,v in (solver.last_diagnostic or {}).items() if k.startswith('active_') or k.endswith('nonzero_wrench')},
         'gpu_resource_budget':budget.report(),'full_vbd_calls':calls,'teacher_trajectory_reads':0,
         'new_optimizer_updates':0,'new_training_admissions':0,
         'module_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        'scope':'Independent shared-model transfer on a fixed small native five-family asset with supplied physical parameters. Executed frames do not establish quality, arbitrary-asset support or realtime.'}
+        'scope':('Independent fixed-budget physical ablation with neural response hooks forbidden. ' if args.physics_only else
+                 'Independent shared-model transfer on a fixed small native five-family asset with supplied physical parameters. ')+
+                'Executed frames do not establish quality, arbitrary-asset support or realtime.'}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     np.savez_compressed(args.report.with_suffix('.npz'),particle_q=np.stack([r[0] for r in trajectory]),
                         body_q=np.stack([r[1] for r in trajectory]),physical_substep=np.arange(len(trajectory)))

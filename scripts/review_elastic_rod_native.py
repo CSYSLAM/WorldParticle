@@ -17,6 +17,10 @@ def main():
     import numpy as np
     from wp_vbd.reference_tape import read_tape
     native=json.loads(args.run_report.read_text());teacher=json.loads((args.tape/'manifest.json').read_text())
+    topology=teacher.get('self_topology_policy','original')
+    if topology not in ('original','reciprocal-union'):raise ValueError('Unknown mixed reference topology profile')
+    learned=native.get('learned_corrections_enabled',True)
+    if not learned and native.get('neural_response_calls')!=0:raise ValueError('Physical ablation must prove zero neural response calls')
     if native['status']!='NATIVE_MIXED_INFERENCE_EXECUTED' or native['failure'] is not None:
         raise ValueError('A complete independent native inference run is required')
     if teacher['status']!='PHYSICAL_SUBSTEP_TRACE_READY':raise ValueError('Complete offline teacher required')
@@ -72,16 +76,22 @@ def main():
     args.report.parent.mkdir(parents=True,exist_ok=True);plot=args.report.with_suffix('.png')
     fig,ax=plt.subplots(figsize=(10,5))
     for label,curve in curves.items():ax.plot(steps*dt,curve*1000,label=label)
-    ax.set(xlabel='Physical time [s]',ylabel='RMS position error [mm]',title='Independent shared648 inference versus native VBD offline teacher')
+    label='Shared648 inference' if learned else 'Fixed-budget physical baseline'
+    ax.set(xlabel='Physical time [s]',ylabel='RMS position error [mm]',
+           title=f'{label} versus native VBD (reference topology: {topology})')
     ax.grid(alpha=.25);ax.legend();fig.tight_layout();fig.savefig(plot,dpi=150);plt.close(fig)
     result={'status':'COMPLETE_NATIVE_MIXED_REFERENCE_ERRORS_MEASURED','frames':native['frames'],
         'physical_substeps':count,'physical_seconds':count*dt,'same_initial_poses_and_physical_parameters':True,
+        'learned_corrections_enabled':learned,'reference_topology_policy':topology,
+        'reference_topology_changed_from_original':topology!='original',
+        'reference_native_iterations':teacher['native_solver_iterations'],
+        'reference_self_contact_scope':teacher.get('source_self_contact_definition'),
         'errors_by_family':errors,'minimum_recorded_native_tet_determinant':float(determinant.min()),
         'finite_recorded_native_poses':bool(np.isfinite(particles).all() and np.isfinite(bodies).all()),
         'native_cpu_seconds':native['seconds'],'physical_to_wall_ratio':count*dt/native['seconds'],
         'new_optimizer_updates':0,'new_training_admissions':0,'plot':str(plot),
         'sha256':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in (args.run_report,archive,args.tape/'manifest.json',plot,Path(__file__))},
-        'scope':'Complete same-asset independent native trajectory errors against default10-iteration VBD labels. Different declared numerical detection envelopes may affect the NN response. No invented quality threshold, converged-teacher, GPU, realtime or new training claim.'}
+        'scope':'Complete same-asset independent native trajectory errors against the explicitly identified production-budget VBD profile. Different topology profiles or declared numerical detection envelopes are not original-default quality improvements. No invented quality threshold, converged-teacher, GPU, realtime or new training claim.'}
     args.report.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='sha256'},indent=2))
 
 

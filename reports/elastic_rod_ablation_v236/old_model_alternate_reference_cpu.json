@@ -1,0 +1,64 @@
+{
+  "status": "COMPLETE_NATIVE_MIXED_REFERENCE_ERRORS_MEASURED",
+  "frames": 300,
+  "physical_substeps": 3000,
+  "physical_seconds": 5.0,
+  "same_initial_poses_and_physical_parameters": true,
+  "learned_corrections_enabled": true,
+  "reference_topology_policy": "reciprocal-union",
+  "reference_topology_changed_from_original": true,
+  "reference_native_iterations": 10,
+  "reference_self_contact_scope": {
+    "schema": "native_source_EE_force_scope_v233",
+    "compatible": true,
+    "source_asymmetric_EE_exclusion_count": 0,
+    "native_directional_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+    "reciprocal_union_exclusions_sha256": "3d6aa99d03b9664bdd8784d68942e251504e8c605a944fe8a5c717eeb22ddba2",
+    "policy": "source_EE_ownership_matches_reciprocal_rows"
+  },
+  "errors_by_family": {
+    "softbody": {
+      "rms_position_error_m": 0.16096647422365923,
+      "maximum_position_error_m": 0.17092651533913175,
+      "final_rms_position_error_m": 0.1679620799151097
+    },
+    "cloth": {
+      "rms_position_error_m": 0.0013516648158601624,
+      "maximum_position_error_m": 0.006482966685511262,
+      "final_rms_position_error_m": 0.0016093395067999104
+    },
+    "cable": {
+      "rms_origin_position_error_m": 0.005653743165027634,
+      "maximum_origin_position_error_m": 0.021572720128350046,
+      "final_rms_origin_position_error_m": 0.004589239332300618,
+      "rms_orientation_error_degrees": 6.605497630636895
+    },
+    "free_rigid": {
+      "rms_origin_position_error_m": 0.03396992674997996,
+      "maximum_origin_position_error_m": 0.039267221827543664,
+      "final_rms_origin_position_error_m": 0.031846390364048766,
+      "rms_orientation_error_degrees": 47.9730676730311
+    },
+    "hinge": {
+      "rms_origin_position_error_m": 1.4884126109472876e-06,
+      "maximum_origin_position_error_m": 4.715268150063988e-05,
+      "final_rms_origin_position_error_m": 0.0,
+      "rms_orientation_error_degrees": 70.57842094016029
+    }
+  },
+  "minimum_recorded_native_tet_determinant": 0.9773336676005806,
+  "finite_recorded_native_poses": true,
+  "native_cpu_seconds": 1462.7250881890068,
+  "physical_to_wall_ratio": 0.0034182773238616406,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "plot": "reports/elastic_rod_ablation_v236/old_model_alternate_reference_cpu.png",
+  "sha256": {
+    "reports/elastic_rod_v223/native_300frames_cpu.json": "c86786e65b296cf42fc6d7aefae10bdab757d1220ae09dfceb0aa6564015df44",
+    "reports/elastic_rod_v223/native_300frames_cpu.npz": "0d6756bef67bc64600f20ee58205e08cd3e0224648ee9737b40de07e01c8d1c1",
+    ".local/elastic_rod_definition_v234/default300_reciprocal/manifest.json": "16dfccc06adae0b2309d44b900ab786cdaacf9fd21af256c89becaca26c75d7d",
+    "reports/elastic_rod_ablation_v236/old_model_alternate_reference_cpu.png": "f7eea5a4c0d53f2219da04084c2d5eab2e3e56748c9734b91bf10e7053aec63f",
+    "/home/oem/code/worldparticle/scripts/review_elastic_rod_native.py": "751400ab66a86cecd02ec9ecbb9935b30b4bfc6fdae84956d12c3ad366a013d2"
+  },
+  "scope": "Complete same-asset independent native trajectory errors against the explicitly identified production-budget VBD profile. Different topology profiles or declared numerical detection envelopes are not original-default quality improvements. No invented quality threshold, converged-teacher, GPU, realtime or new training claim."
+}

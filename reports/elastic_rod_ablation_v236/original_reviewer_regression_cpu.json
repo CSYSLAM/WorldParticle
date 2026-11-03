@@ -1,0 +1,57 @@
+{
+  "status": "COMPLETE_NATIVE_MIXED_REFERENCE_ERRORS_MEASURED",
+  "frames": 300,
+  "physical_substeps": 3000,
+  "physical_seconds": 5.0,
+  "same_initial_poses_and_physical_parameters": true,
+  "learned_corrections_enabled": true,
+  "reference_topology_policy": "original",
+  "reference_topology_changed_from_original": false,
+  "reference_native_iterations": 10,
+  "reference_self_contact_scope": null,
+  "errors_by_family": {
+    "softbody": {
+      "rms_position_error_m": 0.2830072640569909,
+      "maximum_position_error_m": 0.3030974997613788,
+      "final_rms_position_error_m": 0.2955205433343431
+    },
+    "cloth": {
+      "rms_position_error_m": 0.0012967675136905344,
+      "maximum_position_error_m": 0.0063909360014278846,
+      "final_rms_position_error_m": 0.0015263953897175057
+    },
+    "cable": {
+      "rms_origin_position_error_m": 0.008180006221231266,
+      "maximum_origin_position_error_m": 0.019445286195739868,
+      "final_rms_origin_position_error_m": 0.009529921716089454,
+      "rms_orientation_error_degrees": 22.521423922732343
+    },
+    "free_rigid": {
+      "rms_origin_position_error_m": 0.03544943796552883,
+      "maximum_origin_position_error_m": 0.04080166822391765,
+      "final_rms_origin_position_error_m": 0.03355924123785822,
+      "rms_orientation_error_degrees": 47.81007301561484
+    },
+    "hinge": {
+      "rms_origin_position_error_m": 1.4448033814462098e-06,
+      "maximum_origin_position_error_m": 4.746179671948153e-05,
+      "final_rms_origin_position_error_m": 0.0,
+      "rms_orientation_error_degrees": 99.94288227833724
+    }
+  },
+  "minimum_recorded_native_tet_determinant": 0.9773336676005806,
+  "finite_recorded_native_poses": true,
+  "native_cpu_seconds": 1462.7250881890068,
+  "physical_to_wall_ratio": 0.0034182773238616406,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "plot": "reports/elastic_rod_ablation_v236/original_reviewer_regression_cpu.png",
+  "sha256": {
+    "reports/elastic_rod_v223/native_300frames_cpu.json": "c86786e65b296cf42fc6d7aefae10bdab757d1220ae09dfceb0aa6564015df44",
+    "reports/elastic_rod_v223/native_300frames_cpu.npz": "0d6756bef67bc64600f20ee58205e08cd3e0224648ee9737b40de07e01c8d1c1",
+    ".local/elastic_rod_teacher_v225/default300/manifest.json": "deb7b0ef8727df91ebd39479793673f57304e861ddb56d3e07f4ec2755bcba87",
+    "reports/elastic_rod_ablation_v236/original_reviewer_regression_cpu.png": "beda7773d074e19ddc220d4c57e54d4952cfd2e3ca20a2f866f0b29db5ffa6a4",
+    "/home/oem/code/worldparticle/scripts/review_elastic_rod_native.py": "751400ab66a86cecd02ec9ecbb9935b30b4bfc6fdae84956d12c3ad366a013d2"
+  },
+  "scope": "Complete same-asset independent native trajectory errors against the explicitly identified production-budget VBD profile. Different topology profiles or declared numerical detection envelopes are not original-default quality improvements. No invented quality threshold, converged-teacher, GPU, realtime or new training claim."
+}
