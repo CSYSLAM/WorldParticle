@@ -1,0 +1,38 @@
+{
+  "status": "ACTUAL_FROZEN_GPU_BENCHMARK_COORDINATOR_VERIFIED_CPU_ONLY_WAITING",
+  "observed_utc": "2026-11-03T04:37:13.740967+00:00",
+  "pid": 3287314,
+  "identity": {
+    "start_ticks": 9657355,
+    "argv": [
+      "/home/oem/code/worldparticle/.venv/bin/python",
+      "-u",
+      "-B",
+      "/home/oem/code/worldparticle/.local/native_inference_benchmark_v271/scripts/continue_native_inference_benchmark.py",
+      "--plan",
+      "/home/oem/code/worldparticle/reports/native_inference_benchmark_v271/continuation_plan.json"
+    ]
+  },
+  "worker_commit": "ccf1c7ae748a320ead1d25b39ddeab44bdb2f2a2",
+  "plan_sha256": "13baac9a65f75d3e5b8ec4e24f5c52c37cd2ad16caeea098cf97dd697b61a226",
+  "parent_actual_live_identity": {
+    "pid": 3238588,
+    "identity": {
+      "start_ticks": 9422552,
+      "argv": [
+        "/home/oem/code/worldparticle/.venv/bin/python",
+        "-u",
+        "-B",
+        "/home/oem/code/worldparticle/.local/native_mixed_recovery_v262/scripts/continue_native_five_family_course.py",
+        "--plan",
+        "/home/oem/code/worldparticle/reports/native_mixed_recovery_v262/continuation_plan.json"
+      ]
+    }
+  },
+  "journal_sha256": "54d79d3ec2a7b21fd7fd19ec6a5e531bae1cc04d75e9528205ca14c8664d8315",
+  "observed_compute_processes": "3275223, 1686 MiB",
+  "new_owned_GPU_jobs": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Actual /proc identity/cwd, frozen source, exact parent and canonical waiting state checked. GPU child is deferred until actual selected42+mixed export and idle CUDA. No CUDA inference/performance/quality result exists yet."
+}
