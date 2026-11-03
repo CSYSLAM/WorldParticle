@@ -1,0 +1,28 @@
+{
+  "status": "EXACT_FROZEN_CPU_ROLLOUT_PROCESS_LAUNCHED",
+  "pid": 2885475,
+  "start_ticks": 8178685,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/validation_elastic_geometry_v231/scripts/run_elastic_rod_live.py",
+    "--headless",
+    "--device",
+    "cpu",
+    "--frames",
+    "300",
+    "--motion-budget",
+    ".02",
+    "--refresh-self-geometry",
+    "--checkpoint",
+    "/home/oem/code/worldparticle/checkpoints/shared_normal_648_v161/shared_step_000832.pt",
+    "--parameters",
+    "/home/oem/code/worldparticle/configs/native_five_families.json",
+    "--report",
+    "/home/oem/code/worldparticle/reports/elastic_rod_geometry_v231/native_300frames_cpu.json"
+  ],
+  "worker": "/home/oem/code/worldparticle/.local/validation_elastic_geometry_v231",
+  "worker_commit": "50f3bf4cb44ac2b8789aa2f72b83b6296e646da1",
+  "plan_sha256": "a117a6175a6140024982e4ef706675a8e1f605fd31519264dd5f445c0dc016b7"
+}
