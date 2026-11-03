@@ -1,5 +1,14 @@
 # 研究进度
 
+2026-11-03 v280 GPU测量队列已实际接替原v271：冻结8eac300，协调PID3358980，
+八项固定对照为h600/h120/h60 FP32及h60 BF16，各有旧策略和新完整响应/分级
+检测策略。原PID3287314已核对/proc身份、无子进程及纯CPU等待状态后终止，
+原等待日志与接替证明保留；没有打断任何训练或启动第二个GPU计算任务。
+当前仍等待同一v262真实选中42项+旧混合权重并进入CPU长控制，随后申请
+canonical锁，12GiB/25%预算保持。源/材料/实际CPU证明全部SHA绑定在
+`reports/native_inference_benchmark_v280/continuation_plan.json`；这仍是待执行
+测量队列，不是GPU性能、BF16质量或新训练准入结果。主训练已到969，选中963。
+
 2026-11-03 v278：首份全42项选中检查点已真实导出，963号验证43项/1649对象
 通过现有开发上限，CPU导出SHA352e1b14…、约188MB、无Adam状态。
 `reports/shared_normal_648_v220/inference_checkpoint_step_000963.json`绑定不可变
