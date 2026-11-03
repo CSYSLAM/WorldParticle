@@ -70,7 +70,8 @@ def main():
     if not scene.metadata['eligible_normal_course']:raise ValueError('Complete source-scope qualified reference required')
     if any(not 0<=i<len(reference['x'])-2 for i in args.indices):raise ValueError('Complete two-hop windows required')
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
-    configuration={**stored['config']['model'],'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True}
+    configuration={**stored['config']['model'],'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True,
+                   'elastic_rod_differentiated_residual_backward':True}
     for flag in ('checkpoint_attention_blocks','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support'):
         if getattr(args,flag):configuration[flag]=True
     if args.checkpoint_relation_ffn_rows:configuration['checkpoint_relation_ffn_rows']=args.checkpoint_relation_ffn_rows

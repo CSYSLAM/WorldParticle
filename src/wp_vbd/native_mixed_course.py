@@ -6,7 +6,8 @@ from .training_scope import changed_weight_coverage
 
 
 REQUIRED_WINDOWS=(0,1,600,1800,2800)
-MIXED_POLICY={'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True}
+MIXED_POLICY={'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True,
+              'elastic_rod_differentiated_residual_backward':True}
 
 
 def selected_official_parent(producer,scope):

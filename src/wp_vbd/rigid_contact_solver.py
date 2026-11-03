@@ -144,7 +144,8 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         physical=-(w@baseline@w@residual[...,None])[...,0];last_physical=physical
         if tangent is not None:physical=tangent.primal(physical);last_physical=physical
         relation=encode_relations(scene,current,start,context,contact,feedback)
-        response_residual=residual.detach() if model.config.get('frozen_residual_backward') and torch.is_grad_enabled() else residual
+        from .residual_backward import freeze as freeze_residual
+        response_residual=residual.detach() if freeze_residual(model.config,scene.metadata.get('contract')) and torch.is_grad_enabled() else residual
         update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
         if model.config.get('contact_metric_ray_step',False):
             from .metric_ray_step import scale_proposal

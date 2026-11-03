@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--learning-rate',type=float,default=1e-7)
     parser.add_argument('--train-indices',type=int,nargs='+',default=[0,1])
     parser.add_argument('--holdout-indices',type=int,nargs='+',default=[4,16,2800])
+    parser.add_argument('--residual-backward',choices=('detached','differentiated'),default='detached')
     args=parser.parse_args()
     if args.report.exists() or args.report.with_suffix('.pt').exists():raise FileExistsError(args.report)
     if args.updates<1 or not math.isfinite(args.learning_rate) or args.learning_rate<=0:parser.error('Finite positive budgets required')
@@ -63,6 +64,7 @@ def main():
     config={**stored['model_config'],'elastic_rod_self_contact':True,'elastic_rod_refresh_self_geometry':True,
         'contact_activation_ray_step':True,'contact_motion_ray_step':True,'contact_structural_support':True,
         'contact_row_checkpointing':True,'checkpoint_relation_ffn_rows':8192,'checkpoint_attention_blocks':True}
+    config['elastic_rod_differentiated_residual_backward']=args.residual_backward=='differentiated'
     network=MixedSolver(config).train();network.load_state_dict(stored['model'])
     network.protected_response.checkpoint_inputs_on_cpu=True;network.step_saved_tensors_on_cpu=True
     for name,p in network.named_parameters():p.requires_grad_(name.startswith('protected_response.'))

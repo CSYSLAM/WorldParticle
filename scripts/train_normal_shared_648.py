@@ -67,6 +67,7 @@ def main():
     parser.add_argument('--elastic-rod-self-contact',action='store_true')
     parser.add_argument('--refresh-self-geometry',action='store_true')
     parser.add_argument('--elastic-rod-current-geometry',action='store_true',help='Refresh composed elastic/ROD self geometry while preserving legacy self-demo policies')
+    parser.add_argument('--elastic-rod-differentiated-residual',action='store_true',help='Differentiate composed material/contact residuals while preserving legacy backward policies')
     parser.add_argument('--host-step-saved-tensors',action='store_true')
     parser.add_argument('--development-only',action='store_true',help='Verify the effective runtime on all course development demos without optimizer calls; save a separate pretraining report')
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'),help='Complete self-contact candidate query; default kdtree on CPU and chunked on CUDA')
@@ -143,6 +144,7 @@ def main():
     if args.elastic_rod_self_contact:config['elastic_rod_self_contact']=True
     if args.refresh_self_geometry:config['self_contact_refresh_geometry']=True
     if args.elastic_rod_current_geometry:config['elastic_rod_refresh_self_geometry']=True
+    if args.elastic_rod_differentiated_residual:config['elastic_rod_differentiated_residual_backward']=True
     if args.contact_activation_ray_step:config['contact_activation_ray_step']=True
     if args.contact_motion_ray_step:config['contact_motion_ray_step']=True
     if args.contact_structural_support:config['contact_structural_support']=True

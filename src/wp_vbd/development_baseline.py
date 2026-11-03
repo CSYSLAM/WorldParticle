@@ -3,7 +3,8 @@ from copy import deepcopy
 
 PHYSICAL_KEYS=frozenset(('self_retain_accepted_primal_iterate','self_geometric_step_cap','contact_metric_ray_step','elastic_prestress_metric','contact_activation_ray_step','contact_motion_ray_step','contact_structural_support','rod_caller_pose_history','elastic_rod_self_contact','self_contact_refresh_geometry','elastic_rod_refresh_self_geometry'))
 RUNTIME_MIGRATION_KEYS=PHYSICAL_KEYS|{'compact_frozen_contact_metric','contact_row_checkpointing',
-                                    'checkpoint_relation_ffn_rows','checkpoint_attention_blocks'}
+                                    'checkpoint_relation_ffn_rows','checkpoint_attention_blocks',
+                                    'elastic_rod_differentiated_residual_backward'}
 
 
 def validate_runtime_overrides(overrides):

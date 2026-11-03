@@ -46,7 +46,8 @@ def main():
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     checkpoint_sha=digest(args.checkpoint);stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
     configuration=json.loads(args.configuration_report.read_text())['configuration']
-    configuration={**configuration,'frozen_residual_backward':args.residual_backward=='detached'}
+    configuration={**configuration,'frozen_residual_backward':True,
+                   'elastic_rod_differentiated_residual_backward':args.residual_backward=='differentiated'}
     model=MixedSolver(configuration).train();model.load_state_dict(stored['model'])
     model.protected_response.checkpoint_inputs_on_cpu=True;model.step_saved_tensors_on_cpu=True
     named=[]

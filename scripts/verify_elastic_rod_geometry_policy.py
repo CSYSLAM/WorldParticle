@@ -13,6 +13,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data',type=Path,required=True);parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--differentiated-residual',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import numpy as np
@@ -46,6 +47,7 @@ def main():
     network=MixedSolver({**stored['config']['model'],'elastic_rod_self_contact':True,
                          'self_contact_refresh_geometry':False,'elastic_rod_refresh_self_geometry':True}).train()
     network.load_state_dict(stored['model']);dt=1/600
+    network.config['elastic_rod_differentiated_residual_backward']=args.differentiated_residual
     def legacy():
         scene=export_model(asset,configuration,None,newton,dt,motion_budget=.02)
         incoming=asset.state();outgoing=asset.state()
@@ -59,6 +61,27 @@ def main():
     network.config['elastic_rod_refresh_self_geometry']=True;with_policy=legacy()
     assert np.array_equal(without[0],with_policy[0]) and np.array_equal(without[1],with_policy[1])
     assert all(torch.equal(v,with_policy[2][k]) for k,v in without[2].items())
+    def legacy_gradient():
+        network.zero_grad(set_to_none=True)
+        scene=export_model(asset,configuration,None,newton,dt,motion_budget=.02)
+        runtime=SelfContactExampleSolver(network,scene,dt,wp,newton,asset,asset.state())
+        scene.geometry_oracle=runtime.oracle
+        runtime.refresh_control(asset.control());current=runtime.read(asset.state())
+        for _ in range(2):
+            scene.candidates=runtime.oracle.query(current)
+            scene.candidate_kind=scene.candidates.relation_kind
+            current,d=network(scene,current,dt)
+            assert bool(d['accepted'].all())
+        objective=(current.x[:,scene.movable].square().mean()+current.q[:,scene.movable].square().mean())
+        objective.backward();fingerprint=hashlib.sha256()
+        for name,p in network.named_parameters():
+            if p.grad is not None:
+                assert bool(torch.isfinite(p.grad).all());fingerprint.update(name.encode());fingerprint.update(p.grad.detach().contiguous().numpy().tobytes())
+        return fingerprint.hexdigest()
+    network.config['elastic_rod_differentiated_residual_backward']=False;legacy_plain_gradient=legacy_gradient()
+    network.config['elastic_rod_differentiated_residual_backward']=True;legacy_flag_gradient=legacy_gradient()
+    assert legacy_plain_gradient==legacy_flag_gradient
+    network.config['elastic_rod_differentiated_residual_backward']=args.differentiated_residual
     def mixed(interleave):
         network.zero_grad(set_to_none=True);scene,states=load_reference(args.data,wp,newton)
         window=transfer_window(states,0,2,'cpu');current=select(window,slice(0,1));objective=0.
@@ -88,6 +111,9 @@ def main():
     assert calls=={'construct':0,'step':0}
     assert all(torch.equal(v,network.state_dict()[k]) for k,v in stored['model'].items())
     result={'status':'COMPOSED_GEOMETRY_POLICY_LEGACY_AND_INTERLEAVED_BACKWARD_CPU_PASS',
+        'composed_differentiated_residual_enabled':args.differentiated_residual,
+        'legacy_two_hop_gradients_bitexact_with_composed_backward_flag':True,
+        'legacy_two_hop_gradient_sha256':legacy_plain_gradient,
         'legacy_native_pose_velocity_history_bitexact':True,
         'global_geometry_refresh_enabled':False,'composed_policy_only_controls_composed_contract':True,
         'actual_mixed_two_hop_parameter_gradients':parameters,'mixed_parameter_gradient_sha256':plain,

@@ -120,7 +120,7 @@ def main():
             '--checkpoint-relation-ffn-rows','8192','--checkpoint-attention-blocks','--contact-metric-ray-step',
             '--elastic-prestress-metric','--compact-frozen-contact-metric','--checkpoint-contact-rows',
             '--contact-activation-ray-step','--contact-motion-ray-step','--contact-structural-support','--caller-pose-history',
-            '--elastic-rod-self-contact','--elastic-rod-current-geometry','--self-broad-phase','kdtree']
+            '--elastic-rod-self-contact','--elastic-rod-current-geometry','--elastic-rod-differentiated-residual','--self-broad-phase','kdtree']
         updates=producer['selected_step']+4*len(built['scenes'])
         training=[sys.executable,'-B','scripts/train_normal_shared_648.py','--manifest',str(Path('reports')/stage/'data_manifest.json'),
             '--device','cuda:0','--updates',str(updates),'--validation-interval',str(len(built['scenes'])),
