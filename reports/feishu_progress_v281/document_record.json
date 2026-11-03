@@ -1,0 +1,91 @@
+{
+  "status": "FEISHU_RESEARCH_PROGRESS_DOCUMENT_CREATED_AND_FETCH_VERIFIED",
+  "document": {
+    "document_id": "YCRcdyWd0oEimOxdbv1cOPcpn4g",
+    "new_blocks": [
+      {
+        "block_id": "doxcn0StwLrABpCkRP5K8c8NrVd",
+        "block_token": "OylYwNyGxh59QGb7gHDcxAQunQb",
+        "block_type": "whiteboard"
+      },
+      {
+        "block_id": "doxcnAHmVCofXZ8a6QxUmgvOswb",
+        "block_token": "Rkg3bhmgIoFlgjxZ1pbc00sOnqn",
+        "block_type": "image"
+      },
+      {
+        "block_id": "doxcnMKIEDthyXmLGGqFxAKSjCb",
+        "block_token": "K371bJ6rwoq73sxAVuTcvLeyn2b",
+        "block_type": "image"
+      },
+      {
+        "block_id": "doxcnH6SVyTKsCv9bC5Cd2Ropxe",
+        "block_token": "GBCVbFjyboRxH3xWF00c3xiwnib",
+        "block_type": "image"
+      },
+      {
+        "block_id": "doxcneKXsvVTFPZSOfMTLBinxMg",
+        "block_token": "PuRdbZg3moMPkvxf2jcc1tsCnUf",
+        "block_type": "image"
+      },
+      {
+        "block_id": "doxcnkKkWfqnZMON082qO4o2ejf",
+        "block_token": "BdajbZx5uopxaOxP4pQcheI3nHf",
+        "block_type": "file"
+      }
+    ],
+    "revision_id": 5,
+    "url": "https://dexforce.feishu.cn/docx/YCRcdyWd0oEimOxdbv1cOPcpn4g"
+  },
+  "identity": "user",
+  "verified_at_utc": "2026-11-03T06:21:50.813215+00:00",
+  "snapshot_at_utc": "2026-11-03T06:18:58.439651+00:00",
+  "snapshot_los_angeles": "2026-11-02T22:18:58.439651-08:00",
+  "training_snapshot": {
+    "status": "RUNNING",
+    "completed_updates": 1029,
+    "selected_step": 963,
+    "live_snapshot_sha256": "1685d8ba5d5583f2972267e2c04f7463927b85ec9bb6bcb03764d0661dd7334b"
+  },
+  "research_source_git_commit": "af506f424c28ddb6740d186c92b928d5a3df5c7b",
+  "newton_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "trained_official_demo_count": 42,
+  "selected_inference_step": 963,
+  "draft_workspace": "draft_393227f0_folder",
+  "resource_verification": {
+    "ok": true,
+    "document_id": "YCRcdyWd0oEimOxdbv1cOPcpn4g",
+    "revision_id": 5,
+    "resource_counts": {
+      "whiteboard": 1,
+      "img": 4,
+      "source": 1,
+      "table": 8,
+      "h1": 7,
+      "h2": 4
+    },
+    "key_text_checks": {
+      "42": true,
+      "963": true,
+      "648": true,
+      "1649": true,
+      "尚非实时": true,
+      "cloth.example_cloth_twist": true,
+      "6.48": true,
+      "0.002714": true
+    },
+    "content_chars": 23106,
+    "reference_map_keys": []
+  },
+  "architecture_server_preview_visually_inspected": true,
+  "local_authoring_files_sha256": {
+    "draft_393227f0_folder/draft.xml": "15db3a76ffdbc4e64ad69d6866cb708fab5f8900551ea9ca48573ae1f20f45dd",
+    "draft_393227f0_folder/architecture.svg": "55eb901fbb1dc86fa58455d8ab69759eedd78ca2dc2ceaacb040801b413e373b",
+    "draft_393227f0_folder/evidence_summary.json": "bf8e6cf66d2bdc727f2762d65059aa1a658b7da9b3443b15e80558c7f1d50729",
+    "draft_393227f0_folder/draft_profile.json": "50c4e89854e04d6b4a1ae52e836255d5e6dd5c91692576ec330ad05c2fbd3318",
+    "draft_393227f0_folder/create_result.json": "c8f0ad45106a1ecbb1c0d9f6a30358ecb5e150eb31a03e31ef468b73651d25d7",
+    "draft_393227f0_folder/fetch_verified.json": "41cf2c4a7ebda8094e78dafbf6eae1f3ac31e145c9c80b104b8fb3454672801d",
+    "draft_393227f0_folder/architecture_feishu_preview.jpg": "325f8cb2a765a70077d77e36d3c4d2ba89f87c456df5f93d86335dd38894923e"
+  },
+  "scope": "User-requested research introduction,1 architecture board,4 actual experiment images,8 tables and a machine-readable evidence attachment. Formal selected963 training and CPU-only experimental policies are distinguished; no full42 long-rollout/nonpenetration/realtime completion claim. No training/GPU jobs, model weights or Newton sources changed."
+}
