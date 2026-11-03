@@ -3,6 +3,7 @@ import argparse
 import functools
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import traceback
@@ -12,6 +13,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 
 
 def qualify(args):
+    os.environ['CUDA_VISIBLE_DEVICES']=''
     import numpy as np
     import torch
     import warp as wp

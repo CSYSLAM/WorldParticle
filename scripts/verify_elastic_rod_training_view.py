@@ -3,6 +3,7 @@ import argparse
 import functools
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -19,6 +20,7 @@ def main():
     parser.add_argument('--allow-definition-mismatch-probe',action='store_true')
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
+    os.environ['CUDA_VISIBLE_DEVICES']=''
     import torch
     import warp as wp
     import newton

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import inspect
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,6 +30,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
+    if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
     import math
     if args.asset and (args.parameters or args.self_topology):parser.error('JSON asset embeds its own physical and reciprocal topology definition')
     if args.overrides and not args.asset:parser.error('--set requires a native JSON asset')

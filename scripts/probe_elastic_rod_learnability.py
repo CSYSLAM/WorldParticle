@@ -13,6 +13,7 @@ import traceback
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+os.environ['CUDA_VISIBLE_DEVICES']=''
 
 
 def digest(path):

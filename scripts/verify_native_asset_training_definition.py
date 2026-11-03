@@ -4,6 +4,7 @@ from copy import deepcopy
 import functools
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -21,6 +22,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--data',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
+    os.environ['CUDA_VISIBLE_DEVICES']=''
     import torch
     import warp as wp
     import newton

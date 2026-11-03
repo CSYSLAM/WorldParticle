@@ -42,6 +42,7 @@ def main():
     parser.add_argument('--self-broad-phase',choices=('chunked','kdtree'))
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
+    if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
     if not 0<args.duty_cycle<=1 or args.checkpoint_relation_ffn_rows<0:
         parser.error('Finite positive duty cycle and nonnegative checkpoint bound required')
     if len(set(args.indices))!=len(args.indices):parser.error('Distinct physical windows required')
