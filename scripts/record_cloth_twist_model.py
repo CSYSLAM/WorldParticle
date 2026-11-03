@@ -79,6 +79,10 @@ def main():
     original_dt=example.sim_dt
     if args.simulation_substeps is not None:
         example.sim_substeps=args.simulation_substeps;example.sim_dt=example.frame_dt/example.sim_substeps
+    controller_clock={'kind':'native_source_gpu_clock'}
+    if physical_device=='cpu':
+        from wp_vbd.cloth_twist_cpu_clock import install
+        controller_clock=install(example)
     calls={'construct':0,'step':0};constructor=newton.solvers.SolverVBD.__init__
     @functools.wraps(constructor)
     def forbidden(*unused,**kwargs):calls['construct']+=1;raise AssertionError('No full VBD during model recording')
@@ -120,6 +124,7 @@ def main():
         'original_physical_dt':original_dt,'explicit_numerical_preview':original_dt!=example.sim_dt,
         'preview_asset':preview_asset,'explicit_geometry_preview':preview_asset is not None,
         'rotation_angular_velocity_rad_s':example.rot_angular_velocity,'rotation_end_seconds':example.rot_end_time,
+        'controller_clock':controller_clock,
         'self_motion_budget_m':args.self_motion_budget,
         'self_path_subdivision_depth':args.path_subdivision_depth,
         'time_step_schedule':[{'first_frame':0,'physical_dt':example.sim_dt,'substeps_per_frame':example.sim_substeps}],
