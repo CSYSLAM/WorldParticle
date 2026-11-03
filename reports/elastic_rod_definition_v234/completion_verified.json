@@ -1,0 +1,27 @@
+{
+  "status": "FULL_MIXED_RECIPROCAL_SCOPE_REFERENCE_AND_CPU_TRAINING_VIEW_VERIFIED",
+  "producer_pid": 2977365,
+  "producer_terminal": true,
+  "worker_commit": "f3ff2f2aea67c4e5d89348f5b325c5e017705cf6",
+  "frames": 300,
+  "physical_substeps": 3000,
+  "physical_seconds": 5.0,
+  "teacher_cpu_seconds": 41.48650182499841,
+  "source_numeric_fields": 200,
+  "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+  "raw_trace_manifest_sha256": "16dfccc06adae0b2309d44b900ab786cdaacf9fd21af256c89becaca26c75d7d",
+  "checks": {
+    "default300_teacher_cpu.json": "16dfccc06adae0b2309d44b900ab786cdaacf9fd21af256c89becaca26c75d7d",
+    "default300_qualification_cpu.json": "1be544874e0fbde1fb26c315b242be378d3ed727f2b4397064efbc4a4d05702b",
+    "full_definition_cpu.json": "8422a81de047205ecf2c3af84667f9b70ee9151b50c90c42a589e2d34c926de3",
+    "actual_start0_cpu.json": "be93ddf117bbaa5f917549c7f1967550510dc87318d0b500e901601db5c64937",
+    "actual_start600_cpu.json": "517c29f6e3deb1876a7e03eb42a87e9618522dbd6b5bb00dbd9a4b28efbac3a8",
+    "actual_start2800_cpu.json": "53472f5955f831b1bd7905c17873378d9e7e285a5156bcaab5a3e3d714d81c84"
+  },
+  "full_neural_parameter_gradients": 46882811,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_force_equivalence_certified": false,
+  "gpu_adam_preflight_completed": false,
+  "scope": "Actual complete offline source trace, all physical paths/causal history and three CPU full-backbone windows. Explicit source topology profile applies only to the authored asset. Production10 iterations and parallel-witness differences remain; no convergence, native quality, GPU or training admission claim."
+}

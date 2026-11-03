@@ -1,10 +1,8 @@
 """Offline native VBD teacher for the actual five-family research asset."""
 import argparse
-import fcntl
 import hashlib
 import inspect
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -37,19 +35,8 @@ def main():
     parameters=json.loads(args.parameters.read_text())
     if set(parameters)!={'friction','elastic_scale','mass_scale'}:
         parser.error('Complete five-family physical parameter file required')
-    ownership=None
-    if args.device.startswith('cuda'):
-        path=ROOT/'.local/owned_gpu_compute.lock';path.parent.mkdir(parents=True,exist_ok=True)
-        ownership=path.open('a+')
-        try:fcntl.flock(ownership,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        except BlockingIOError:raise RuntimeError('Another WorldParticle GPU job owns the device')
-        pids=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader,nounits'],text=True)
-        for value in pids.splitlines():
-            pid=int(value.strip())
-            if pid==os.getpid():continue
-            try:cwd=Path(f'/proc/{pid}/cwd').resolve(strict=True)
-            except FileNotFoundError:continue
-            if cwd==ROOT or ROOT in cwd.parents:raise RuntimeError(f'WorldParticle CUDA process {pid} is running')
+    from wp_vbd.gpu_ownership import claim_cuda
+    ownership=claim_cuda(args.device,ROOT)
     import numpy as np
     import warp as wp
     import newton

@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE_MIXED_CPU_TRAINING_BUDGET_PATH_PASS_NOT_CUDA",
+  "reference_data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "resident_adam_moment_elements": 93765622,
+  "CPU_full_backbone_windows": [
+    0,
+    600,
+    2800
+  ],
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_cuda_contexts": 0,
+  "GPU_memory_budget_certified": false,
+  "proof_sha256": "f58243e57f1e82924c6de21ee1c90dcefe24bd7ddb7075423d368ff9666dba9e",
+  "scope": "Actual CPU train-mode two-hop graphs and resident Adam plus canonical CUDA refusal checks. Does not prove CUDA memory, new course admission, selected training or complete native quality."
+}

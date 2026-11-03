@@ -1,7 +1,6 @@
 """Native five-family window driven by one shared checkpoint, without VBD."""
 import argparse
 import datetime
-import fcntl
 import functools
 import hashlib
 import inspect
@@ -9,7 +8,6 @@ import json
 import math
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
 
@@ -63,20 +61,8 @@ def main():
         os.environ['LIBGL_ALWAYS_SOFTWARE']='1'
         os.environ['MESA_LOADER_DRIVER_OVERRIDE']='llvmpipe'
         os.environ['__GLX_VENDOR_LIBRARY_NAME']='mesa'
-    ownership=None
-    if args.device.startswith('cuda'):
-        lock=ROOT/'.local/owned_gpu_compute.lock';lock.parent.mkdir(parents=True,exist_ok=True)
-        ownership=lock.open('a+')
-        try:fcntl.flock(ownership,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        except BlockingIOError:raise RuntimeError('Another WorldParticle GPU job owns the device; use --device cpu or wait')
-        pids=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader,nounits'],text=True)
-        for line in pids.splitlines():
-            pid=int(line.strip())
-            if pid==os.getpid():continue
-            try:cwd=Path(f'/proc/{pid}/cwd').resolve(strict=True)
-            except FileNotFoundError:continue
-            if cwd==ROOT or ROOT in cwd.parents:
-                raise RuntimeError(f'WorldParticle CUDA process {pid} is running; use --device cpu or wait')
+    from wp_vbd.gpu_ownership import claim_cuda
+    ownership=claim_cuda(args.device,ROOT)
     import numpy as np
     import torch
     import warp as wp

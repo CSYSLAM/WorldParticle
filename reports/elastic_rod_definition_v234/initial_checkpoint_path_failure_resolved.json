@@ -1,0 +1,12 @@
+{
+  "status": "CPU_CHECK_SETUP_FAILURE_RESOLVED_BEFORE_NN",
+  "affected_starts": [
+    0,
+    600,
+    2800
+  ],
+  "failure": "Frozen CPU worker initially lacked its default checkpoint path; all three exited before NN construction.",
+  "resolution": "Linked the identical immutable832 checkpoint into the frozen worker, then repeated the terminated checks successfully.",
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "new_optimizer_updates": 0
+}
