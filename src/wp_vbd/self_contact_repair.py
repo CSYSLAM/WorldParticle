@@ -112,5 +112,3 @@ def candidate(scene,state,context):
     context.contact_repairs=getattr(context,'contact_repairs',[])+[detail]
     x=torch.cat((repaired[None],state.x[:,n:]),1)
     return State(x,state.q,state.v,state.omega,state.history)
-
-
