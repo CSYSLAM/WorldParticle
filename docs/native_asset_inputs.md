@@ -146,5 +146,28 @@ CPU入口在导入设备库前隐藏CUDA，CUDA训练仍需独立占用受控时
 检查均已通过，模型与Adam没有更新。低刚度μ=λ100的80迭代对照仍越过
 模型下限并出现一次记录的tet翻转，不能把“多迭代”当成已收敛相容教师。
 完整来源、数据SHA和未完成项见`reports/native_asset_training_v254/full_data_readiness.json`。
-另两组完整5s独立NN推理已启动，尚需实际结束后检查，不能用参考轨迹或
-CPU窗口反向代替完整预测的观感、非穿透和实时验收。
+另两组完整5s独立NN推理已结束并完成采样几何审计，见
+`reports/native_asset_quality_v256/completion_verified.json`。两组仍是832/40项
+权重，不代表新材料已训练；连续路径、完整包含和实时仍未验收。
+
+## 显式时间步和推理精度实验
+
+已有单组五类场景在h=1/60下完成5s神经推理及采样几何检查，h=1/120的神经
+和物理控制也完成5s。h=1/60物理控制在3.4s拒绝，故大步长不是通用稳定性
+结论，也不修改默认训练/推理h。可按实际测过的参数观察原生窗口：
+
+```bash
+./run-native-asset.sh --device cpu --software-rendering --frames 60 \
+  --set objects.1.material.mu=1000 --set objects.1.material.lambda=1000 \
+  --set simulation.dt=0.016666666666666666 --set simulation.substeps=1
+```
+
+窗口逐步运行模型并渲染1s物理时间，CPU约需24s墙钟、约2.5FPS，**尚未达到
+实时速度**。改变h会改变离散阻尼和轨迹；同h独立VBD和失败记录保留在
+`reports/native_timestep_v268/`，不能把小h轨迹直接作为同一大h离散方程的真值。
+
+默认`--neural-precision fp32`。可选`bf16`只用于独立推理实验，存储权重和神经
+投影输出接口保留FP32，物理步外不得残留autocast；不用于训练。当前CPU实测
+BF16比FP32慢约11%，GPU速度仍待独立计时。`solver_step_seconds_total`包含
+实际求解及CUDA同步，排除主动限速等待；`seconds`包含整个运行循环及限速，
+两者均不含加载启动。无窗口CPU入口在导入设备库前隐藏CUDA，可与训练并行。

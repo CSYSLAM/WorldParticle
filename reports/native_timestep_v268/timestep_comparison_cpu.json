@@ -1,0 +1,385 @@
+{
+  "status": "SAME_PHYSICS_TIMESTEP_CONTROLS_AND_FAILED_PREFIX_BOUND_CPU",
+  "records": [
+    {
+      "case": "micro_neural",
+      "run_report": "reports/native_asset_quality_v256/stiff300_neural_cpu.json",
+      "run_report_sha256": "cb4e59afbe8650a4ae6c3f499787fdc9101f1d27bec8408b07665b1828e5cd13",
+      "trajectory_sha256": "617af65b9e05fffdaca069c3eaf1515a30c02b6e908cda647e034f23311c50ef",
+      "descriptor_sha256": "a86636113e4009ddeb4170bfb24bd8fc23f9a80d4ecb80cf1cd10c6877a476e4",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.0016666666666666668,
+      "physical_substeps": 3000,
+      "physical_seconds": 5.0,
+      "wall_seconds": 1617.2077251209994,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "neural_response_calls": 12000,
+      "tet_deformation": {
+        "minimum_determinant": 0.6751240265869797,
+        "maximum_determinant": 1.0447268006516892,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.6529639419022826,
+        "maximum_principal_stretch": 1.1945457260584758
+      },
+      "minimum_total_soft_volume_ratio": 0.92006809484469,
+      "final_total_soft_volume_ratio": 0.9776705369733932,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9957728168265548,
+        "maximum_principal_stretch": 1.0050084549029041,
+        "minimum_area_ratio": 0.9978664547526138,
+        "maximum_area_ratio": 1.0035195817358822
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.0051538649864479,
+      "minimum_particle_radius_ground_gap_m": 0.0028895391151309013,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt60_neural",
+      "run_report": "reports/native_timestep_v268/full5s/neural_dt60_300frames_cpu.json",
+      "run_report_sha256": "00b4025632e225f93c8f91092fb9e80af80480a3027507d290c1dc97f9648e40",
+      "trajectory_sha256": "7a8ce232866251cd3d7322baa231baf54f430281ad0efab2814ee612fa79c810",
+      "descriptor_sha256": "63c056b74be2ef0ded39cdea26474879b77f803b09d3048d44092b804d6166cf",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.016666666666666666,
+      "physical_substeps": 300,
+      "physical_seconds": 5.0,
+      "wall_seconds": 136.73169281501032,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "neural_response_calls": 1200,
+      "tet_deformation": {
+        "minimum_determinant": 0.934391325067745,
+        "maximum_determinant": 1.0047063557887874,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.9116925399559058,
+        "maximum_principal_stretch": 1.065664168162195
+      },
+      "minimum_total_soft_volume_ratio": 0.97540627004801,
+      "final_total_soft_volume_ratio": 0.9786897846283342,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9976047855207125,
+        "maximum_principal_stretch": 1.0041544156677986,
+        "minimum_area_ratio": 0.9977650008430414,
+        "maximum_area_ratio": 1.0031091028961558
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.005608763518922904,
+      "minimum_particle_radius_ground_gap_m": 0.0028573907911777496,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt60_physical_failed",
+      "run_report": "reports/native_timestep_v268/full5s/physical_dt60_300frames_cpu.json",
+      "run_report_sha256": "95b797915c2535703b954aad6f1e111f5c0e24402a34319abb0c70bfd8ab17b6",
+      "trajectory_sha256": "6d6d7c9bac2186299cc86674f36d4f3b72aeb001add11ebca3d8509578ab7297",
+      "descriptor_sha256": "63c056b74be2ef0ded39cdea26474879b77f803b09d3048d44092b804d6166cf",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": "Mixed contact proposal rejected at substep 204: [{'inverse_valid': True, 'response_valid': True, 'contact_valid': True, 'maximum_physical': 0.19493891319952644, 'maximum_update': 0.0791485968342479, 'rejected_mobile_entities': 0}, {'inverse_valid': True, 'response_valid': True, 'contact_valid': True, 'maximum_physical': 0.1117992331005396, 'maximum_update': 0.07914518336133851, 'rejected_mobile_entities': 0}, {'inverse_valid': True, 'response_valid': True, 'contact_valid': True, 'maximum_physical': 0.02811744906118492, 'maximum_update': 0.022493981922397006, 'rejected_mobile_entities': 0}, {'inverse_valid': True, 'response_valid': True, 'contact_valid': True, 'maximum_physical': 0.004289310383992436, 'maximum_update': 0.0034314517891599785, 'rejected_mobile_entities': 0}]",
+      "prefix_only": true,
+      "physical_dt": 0.016666666666666666,
+      "physical_substeps": 204,
+      "physical_seconds": 3.4,
+      "wall_seconds": 61.25731251499383,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "neural_response_calls": 0,
+      "tet_deformation": {
+        "minimum_determinant": 0.9380325782693677,
+        "maximum_determinant": 1.0018647091665789,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.9152200366736567,
+        "maximum_principal_stretch": 1.0468767121983826
+      },
+      "minimum_total_soft_volume_ratio": 0.976307383528126,
+      "final_total_soft_volume_ratio": 0.9780213386549172,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9978503424492756,
+        "maximum_principal_stretch": 1.0040432253185874,
+        "minimum_area_ratio": 0.9980418447403219,
+        "maximum_area_ratio": 1.0030086984294069
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.005618821805944779,
+      "minimum_particle_radius_ground_gap_m": 0.002838375046849251,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt60_native_reference",
+      "run_report": "reports/native_timestep_v268/full5s/reference_dt60_300frames_cpu.json",
+      "run_report_sha256": "cbdbaaf092b0775932b9f480cf90e113f583e578c1198f88172f576900b42f2c",
+      "trajectory_sha256": "ecefe409311810085bf66314f476a5f9fcf748f44ef987bb8ef275a9272292d2",
+      "descriptor_sha256": "0bd3ac559d934e30a945358b851ef7817937dbfdb9037ab260d6fbfb70f30c85",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.016666666666666666,
+      "physical_substeps": 300,
+      "physical_seconds": 5.0,
+      "wall_seconds": 3.2114838649868034,
+      "checkpoint_sha256": null,
+      "neural_response_calls": null,
+      "tet_deformation": {
+        "minimum_determinant": 0.8439323414240639,
+        "maximum_determinant": 1.0199374121563671,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.8179402096737838,
+        "maximum_principal_stretch": 1.0841748827492383
+      },
+      "minimum_total_soft_volume_ratio": 0.9444827471715405,
+      "final_total_soft_volume_ratio": 0.9792270876459611,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.994577570307679,
+        "maximum_principal_stretch": 1.0131420986147577,
+        "minimum_area_ratio": 0.9968553725201513,
+        "maximum_area_ratio": 1.0108502222205689
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.005486646472673235,
+      "minimum_particle_radius_ground_gap_m": 0.002588242292404175,
+      "triangle_primitive_overlap_recorded_states": 4,
+      "non_direct_joint_rigid_overlap_recorded_states": 3,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt120_neural",
+      "run_report": "reports/native_timestep_v268/dt120_full5s/neural_dt120_300frames_cpu.json",
+      "run_report_sha256": "9b202a539506b97df27ae49eaf26bdc273a1e2c92a79b1f1e88637c07f10d225",
+      "trajectory_sha256": "1fccdf4faaabea310c1b64d5a1b5577c993c1894731ea8226c60c9d001827722",
+      "descriptor_sha256": "da9e4e5300af5b8bb3b59cee76b372941b4dffb58bee582c30eb4dac024ed119",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.008333333333333333,
+      "physical_substeps": 600,
+      "physical_seconds": 5.0,
+      "wall_seconds": 265.34430393100774,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "neural_response_calls": 2400,
+      "tet_deformation": {
+        "minimum_determinant": 0.9069432002150047,
+        "maximum_determinant": 1.006599066234353,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.8529589232046177,
+        "maximum_principal_stretch": 1.0763610485920825
+      },
+      "minimum_total_soft_volume_ratio": 0.9706331967587825,
+      "final_total_soft_volume_ratio": 0.9764028804380653,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9981402682236274,
+        "maximum_principal_stretch": 1.0042893404360045,
+        "minimum_area_ratio": 0.9982937656547262,
+        "maximum_area_ratio": 1.0030724442771342
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.005599267245690712,
+      "minimum_particle_radius_ground_gap_m": 0.0027377763763070107,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt120_physical",
+      "run_report": "reports/native_timestep_v268/dt120_full5s/physical_dt120_300frames_cpu.json",
+      "run_report_sha256": "5877e073ceda3a9fbf02b9e64934967f4bd9a753782e5b5aaff082e999f080b1",
+      "trajectory_sha256": "10822c56f2cb53982de2a9ae28074179b096be4777085749357d5361c9b5f9ed",
+      "descriptor_sha256": "da9e4e5300af5b8bb3b59cee76b372941b4dffb58bee582c30eb4dac024ed119",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.008333333333333333,
+      "physical_substeps": 600,
+      "physical_seconds": 5.0,
+      "wall_seconds": 174.85255924100056,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "neural_response_calls": 0,
+      "tet_deformation": {
+        "minimum_determinant": 0.9120985623800942,
+        "maximum_determinant": 1.007183064800325,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.8610950326417521,
+        "maximum_principal_stretch": 1.0790448100547483
+      },
+      "minimum_total_soft_volume_ratio": 0.9706043019248846,
+      "final_total_soft_volume_ratio": 0.9753723427449877,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9980537796970584,
+        "maximum_principal_stretch": 1.004160457756595,
+        "minimum_area_ratio": 0.9980917155431207,
+        "maximum_area_ratio": 1.0029602651690048
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.00539603013189764,
+      "minimum_particle_radius_ground_gap_m": 0.002767492551356554,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    },
+    {
+      "case": "dt120_native_reference",
+      "run_report": "reports/native_timestep_v268/dt120_full5s/reference_dt120_300frames_cpu.json",
+      "run_report_sha256": "ed6553b70626dd832216fc1f0ff8f7846c3802708ce9176ae14ad153ce12db78",
+      "trajectory_sha256": "2eb316d74e5de90a53f9cad222ff011aa97c5c217ae5b83b964a327d9ed5d18d",
+      "descriptor_sha256": "2eaa59c87cd8bc1d013d049787abd76202ad77c2e231b1550409f2f7befec6a6",
+      "all200_static_fields_bitwise_equal": true,
+      "failure": null,
+      "prefix_only": false,
+      "physical_dt": 0.008333333333333333,
+      "physical_substeps": 600,
+      "physical_seconds": 5.0,
+      "wall_seconds": 6.199744322002516,
+      "checkpoint_sha256": null,
+      "neural_response_calls": null,
+      "tet_deformation": {
+        "minimum_determinant": 0.7362526131387398,
+        "maximum_determinant": 1.01335645368311,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.7018222170181108,
+        "maximum_principal_stretch": 1.130476780247058
+      },
+      "minimum_total_soft_volume_ratio": 0.9498660619185989,
+      "final_total_soft_volume_ratio": 0.9840858262522582,
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9964783429049303,
+        "maximum_principal_stretch": 1.0036521464962531,
+        "minimum_area_ratio": 0.9965701260657184,
+        "maximum_area_ratio": 1.0032198916925286
+      },
+      "strict_crossing_recorded_states": 0,
+      "minimum_rigid_ground_gap_m": 0.0054119302447210756,
+      "minimum_particle_radius_ground_gap_m": 0.0028525060042738914,
+      "triangle_primitive_overlap_recorded_states": 2,
+      "non_direct_joint_rigid_overlap_recorded_states": 5,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "unchecked_geometry": [
+        "Continuous paths between recorded states",
+        "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+        "Finite cloth thickness away from vertices",
+        "Coplanar deformable/deformable overlap",
+        "Nonprimitive rigid meshes"
+      ]
+    }
+  ],
+  "all200_static_numeric_fields_and_initial_native_states_bitwise_equal": true,
+  "all_neural_weights_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "dt60_full_and_failed_prefix_first_second_bitwise_equal_to_initial_controls": true,
+  "failed_dt60_physical_replay_all_recorded_states_bitwise_equal": true,
+  "failure_replay_report_sha256": "9004f6a8b2bbda7a2853c93182035d580dfa212cd45f24fddf578c96aabd8cef",
+  "failure_acceptance_diagnostic": {
+    "accepted": [
+      false
+    ],
+    "finite": true,
+    "min_alpha": [
+      1.0
+    ],
+    "geometric_step_domain_valid": true,
+    "geometric_step_caps": [
+      {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      },
+      {
+        "scale": 1.0,
+        "limited_feature_pairs": 0,
+        "fraction": 0.9,
+        "all_start_planes_valid": true,
+        "scope": "One common proposal scale; existing candidate path checks still run"
+      }
+    ]
+  },
+  "actual_native_window_report_sha256": "ac7820dc8783e1a3a5d02ffa88fb3cbbcc0fbb931ba312a477aaaad7d0063e9d",
+  "native_window_seconds": 24.615660893992754,
+  "native_window_physical_seconds": 1.0,
+  "quality_accepted": false,
+  "realtime_accepted": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "fd4d1485058be419145a6d598897a4291b03271c93e483795952639427779133",
+  "measurement_sha256": {
+    "native_geometry_review.py": "e544eb3869ef68a1673330f9db8d022d001f0d60917b375dfdfed72514ea47b0",
+    "native_pair_geometry.py": "479881f7b42a586af5a5e3c59ea8f2cbe62a840c26598881c36b2b0023e746fe"
+  },
+  "scope": "Explicit same-material numerical-step study on old832/40 weights. Every full run and failed physical3.4s prefix retained separately; no teacher inference/fallback. Same-h native references are offline production10-iteration controls, not converged truth. Micro and coarse NN use different already-audited source revisions, so wall differences are not an isolated dt-only speedup. Sampled geometry omits continuous paths/complete containment; no macrostep training, all-asset quality or realtime acceptance."
+}

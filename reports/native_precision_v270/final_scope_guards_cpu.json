@@ -1,0 +1,37 @@
+{
+  "status": "NEURAL_BF16_SCOPE_EXCEPTION_AND_FP32_RESTORATION_CPU_VERIFIED",
+  "policy": {
+    "policy": "bf16",
+    "device_type": "cpu",
+    "autocast_neural_calls": 3,
+    "linear_calls": 5,
+    "observed_bf16_linear_outputs": 5,
+    "stored_weight_dtype": "float32",
+    "projection_output_dtype": "float32",
+    "physical_operator_autocast_outside_neural_response": false,
+    "verified_physical_boundary_checks": 2,
+    "scope": "Optional inference arithmetic; no weight conversion or training policy change. BF16 outputs require separate trajectory/physics validation and timing on each device."
+  },
+  "refusals": [
+    {
+      "case": "gradient_enabled",
+      "failure": "Neural BF16 policy is inference only"
+    },
+    {
+      "case": "training_mode",
+      "failure": "Neural BF16 policy is inference only"
+    },
+    {
+      "case": "autocast_at_physical_boundary",
+      "failure": "Neural autocast may not escape into the physical step"
+    }
+  ],
+  "all_original_weights_unchanged": true,
+  "default_fp32_and_post_cleanup_outputs_bitwise_equal": true,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_GPU_jobs": 0,
+  "script_sha256": "9182f5751aae0ccaded8f28e7dab66e89b4d15ee4b7b9b0a4c254ddbef02a303",
+  "implementation_sha256": "e2b8a13a4aede397cfbb568822bb613582ad131177cd75c4e060f2dcbc8ac4bd",
+  "scope": "Small explicit ABI/exception canaries only. Actual complete shared-network arithmetic, trajectory quality, device performance and CUDA budgets require independent native runs."
+}

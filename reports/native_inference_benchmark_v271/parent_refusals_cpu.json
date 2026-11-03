@@ -1,0 +1,45 @@
+{
+  "status": "ACTUAL_UNREADY_SELECTED_PARENT_AND_CUDA_BUDGET_SOURCE_REFUSALS_CPU_VERIFIED",
+  "refusals": [
+    {
+      "case": "actual_waiting_mixed_parent",
+      "failure": "Actual selected mixed training/export has not reached CPU native controls"
+    },
+    {
+      "case": "actual_failed_old_parent",
+      "failure": "Actual selected mixed training/export has not reached CPU native controls"
+    },
+    {
+      "case": "changed_gpu_process_budget_gib",
+      "failure": "Preserve12GiB/25 percent budget"
+    },
+    {
+      "case": "changed_duty_cycle",
+      "failure": "Preserve12GiB/25 percent budget"
+    },
+    {
+      "case": "changed_worker_commit",
+      "failure": "Frozen benchmark worker changed"
+    },
+    {
+      "case": "changed_newton_commit",
+      "failure": "Pinned clean tracked Newton source required"
+    },
+    {
+      "case": "changed_parent_pipeline_plan_sha256",
+      "failure": "Actual parent plan changed"
+    },
+    {
+      "case": "changed_neural_precision_code",
+      "failure": "Frozen benchmark modules changed"
+    }
+  ],
+  "actual_waiting_parent_journal_sha256": "dc72406d0dd2d3b707f971157ebbab320da61a58d5fa100f7139c3d9b7de06fc",
+  "coordinator_sha256": "608b5bea7fb918cdf88bef278d91980e514c63b82fb9dfc663bf9963cb859386",
+  "script_sha256": "32b252cb24d9256b572372b04be900ff7abf43caf1670942d3d5de94a1045e01",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "new_GPU_jobs": 0,
+  "synthetic_positive_parent_created": false,
+  "scope": "Actual waiting/failed parent states and negative source/resource canaries. Source check covers current working files; positive selected42+mixed export, GPU inference, memory, speed and quality remain unproven."
+}

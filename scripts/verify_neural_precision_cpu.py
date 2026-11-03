@@ -22,12 +22,13 @@ def main():
         def forward(self,value):
             result=self.first(value)
             if self.fail:raise ValueError('Deliberate exception between projections')
-            return self.second(result.silu()) if hasattr(result,'silu') else self.second(torch.nn.functional.silu(result))
+            return self.second(torch.nn.functional.silu(result))
     network=Example().eval();original={k:v.detach().clone() for k,v in network.state_dict().items()};value=torch.randn(4,8)
     with torch.no_grad():expected=network(value)
     normal=NeuralPrecision(network,'fp32','cpu')
     with torch.no_grad():assert torch.equal(expected,network(value))
     normal.close();policy=NeuralPrecision(network,'bf16','cpu')
+    policy.verify_physical_boundary()
     with torch.no_grad():
         assert not torch.is_autocast_enabled('cpu');actual=network(value)
         assert actual.dtype==torch.float32 and not torch.is_autocast_enabled('cpu')
@@ -47,7 +48,11 @@ def main():
         except RuntimeError as error:refusals.append({'case':mode,'failure':str(error)})
         else:raise AssertionError('Inference policy accepted training')
         assert not torch.is_autocast_enabled('cpu') and not policy.stack
-    policy.close();network.eval()
+    with torch.autocast('cpu',dtype=torch.bfloat16):
+        try:policy.verify_physical_boundary()
+        except RuntimeError as error:refusals.append({'case':'autocast_at_physical_boundary','failure':str(error)})
+        else:raise AssertionError('Physical boundary accepted autocast')
+    policy.verify_physical_boundary();policy.close();network.eval()
     with torch.no_grad():assert torch.equal(expected,network(value))
     assert all(torch.equal(original[k],v) for k,v in network.state_dict().items())
     stats=policy.report();assert stats['observed_bf16_linear_outputs']>0

@@ -7,6 +7,7 @@ class NeuralPrecision:
         if policy not in ('fp32','bf16'):raise ValueError('Explicit fp32 or bf16 neural precision required')
         self.policy=policy;self.device_type=str(device).split(':')[0];self.stack=[];self.handles=[]
         self.calls=0;self.linear_calls=0;self.bf16_outputs=0
+        self.physical_checks=0
         if policy=='fp32':return
         if self.device_type not in ('cpu','cuda'):raise ValueError('CPU or CUDA inference required')
         if self.device_type=='cuda' and not torch.cuda.is_bf16_supported():raise ValueError('This device does not support BF16 inference')
@@ -36,9 +37,15 @@ class NeuralPrecision:
             while self.stack:self.stack.pop().__exit__(None,None,None)
             raise RuntimeError('Neural precision context escaped its forward call')
 
+    def verify_physical_boundary(self):
+        if self.stack or torch.is_autocast_enabled(self.device_type):
+            raise RuntimeError('Neural autocast may not escape into the physical step')
+        self.physical_checks+=1
+
     def report(self):
         return {'policy':self.policy,'device_type':self.device_type,'autocast_neural_calls':self.calls,
             'linear_calls':self.linear_calls,'observed_bf16_linear_outputs':self.bf16_outputs,
             'stored_weight_dtype':'float32','projection_output_dtype':'float32',
             'physical_operator_autocast_outside_neural_response':False,
+            'verified_physical_boundary_checks':self.physical_checks,
             'scope':'Optional inference arithmetic; no weight conversion or training policy change. BF16 outputs require separate trajectory/physics validation and timing on each device.'}

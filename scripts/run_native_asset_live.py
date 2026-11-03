@@ -107,7 +107,9 @@ def main():
             if viewer.should_step():
                 for _ in range(substeps):
                     start=time.perf_counter();native.clear_forces();viewer.apply_forces(native)
+                    precision.verify_physical_boundary()
                     solver.step(native,outgoing,control,None,dt);native,outgoing=outgoing,native
+                    precision.verify_physical_boundary()
                     if args.device.startswith('cuda'):torch.cuda.synchronize()
                     timings.append(time.perf_counter()-start);budget.observe();record()
                     if args.device.startswith('cuda'):
@@ -125,12 +127,23 @@ def main():
     all_weights_unchanged=all(torch.equal(value,network.state_dict()[key]) for key,value in stored['model'].items())
     if not all_weights_unchanged:raise AssertionError('Asset inference changed shared model weights')
     if not args.physics_only and solver.steps and neural_calls['count']==0:raise AssertionError('No shared neural response executed')
+    def portable(value):
+        if isinstance(value,torch.Tensor):return value.detach().cpu().tolist()
+        if isinstance(value,dict):return {k:portable(v) for k,v in value.items()}
+        if isinstance(value,(list,tuple)):return [portable(v) for v in value]
+        return value
+    failure_gates={}
+    if failure is not None:
+        keys=('accepted','finite','min_alpha','contact_motion_domain_valid','contact_motion_ray_scales',
+            'geometric_step_domain_valid','geometric_step_caps','contact_activation_ray_scales')
+        failure_gates={key:portable(solver.last_diagnostic[key]) for key in keys if key in (solver.last_diagnostic or {})}
     result={'status':'NATIVE_ASSET_INFERENCE_EXECUTED' if complete else 'NATIVE_ASSET_INFERENCE_INCOMPLETE',
         'asset':provenance,'scene_contract':scene.metadata['contract'],'frames':frames,'requested_frames':args.frames,
         'physical_substeps':solver.steps,'physical_dt':dt,'substeps_per_frame':substeps,'physical_seconds':solver.steps*dt,
         'seconds':time.perf_counter()-began,'device':args.device,'headless':args.headless,'renderer':renderer,
         'software_rendering':args.software_rendering,'failure':failure,'learned_corrections_enabled':not args.physics_only,
         'neural_precision':precision.report(),
+        'failure_acceptance_diagnostic':failure_gates,
         'neural_response_calls':neural_calls['count'],'active_neural_parameters':sum(p.numel() for p in network.protected_response.parameters()),
         'all_model_tensor_values_unchanged':all_weights_unchanged,
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'checkpoint_selected_step':stored.get('step'),
@@ -139,6 +152,8 @@ def main():
         'last_diagnostic':{k:v for k,v in (solver.last_diagnostic or {}).items() if k.startswith('active_') or k.endswith('nonzero_wrench') or k=='minimum_contact_normal_physical_separation'},
         'solver_step_seconds_p50':float(np.median(timings)) if timings else None,
         'solver_step_seconds_p95':float(np.percentile(timings,95)) if timings else None,
+        'solver_step_seconds_total':float(sum(timings)),
+        'physical_seconds_per_solver_second':solver.steps*dt/sum(timings) if timings and sum(timings)>0 else None,
         'duty_cycle':args.duty_cycle,'gpu_resource_budget':budget.report(),'full_vbd_prediction_calls':calls,
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'new_training_admissions':0,
         'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
