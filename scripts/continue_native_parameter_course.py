@@ -104,9 +104,9 @@ def main():
         state.update(parent_selected_step=producer['selected_step'],parent_report_sha256=digest(worker/'reports'/plan['parent_stage']/'training.json'),
             parent_official_demo_count=evidence['trained_official_demo_count'],parent_custom_datasets=evidence['trained_custom_pure_vbd_datasets'])
         from wp_vbd.native_parameter_course import PARAMETER_WINDOWS,qualified_candidate
-        candidates=json.loads(Path(plan['candidates']).read_text())['candidate_rows'];proofs=[]
+        candidates=json.loads(Path(plan['candidates']).read_text())['candidate_rows'];proofs=[];definitions={}
         for row in candidates:
-            qualified_candidate(row,worker,plan['newton_commit'])
+            metadata=qualified_candidate(row,worker,plan['newton_commit']);definitions[row['dataset_id']]=metadata['asset_definition']
             probe=[sys.executable,'-u','-B','scripts/verify_elastic_rod_training_budget.py','--data',row['path'],
                 '--checkpoint',evidence['checkpoint'],'--device','cuda:0','--indices',*[str(i) for i in PARAMETER_WINDOWS],
                 '--self-broad-phase','kdtree','--host-encoder-inputs','--host-step-saved-tensors','--checkpoint-relation-ffn-rows','8192',
@@ -173,7 +173,41 @@ def main():
         required={r['dataset_id'] for r in built['scenes'] if r.get('demo') in CUSTOM_PURE_VBD}
         if result['trained_official_demo_count']!=42 or not required<=set(result['trained_custom_pure_vbd_datasets']):raise ValueError('Actual changed weights required on every added/inherited authored dataset')
         copy_exact(exported,public/'inference_checkpoint.json');copy_exact(worker/result['source_training_report'],root/result['source_training_report'])
-        persist('PARAMETER_TRAINING_AND_SELECTED_EXPORT_COMPLETE_NATIVE_QUALITY_STILL_REQUIRED')
+        native=[]
+        for row in candidates:
+            definition=definitions[row['dataset_id']]
+            # The current two qualified grid/primitive assets are completely
+            # embedded; do not silently reinterpret relative external meshes.
+            if definition['mesh_sha256']:raise ValueError('External training meshes require explicit resolved native preview paths')
+            asset=out/(row['dataset_id']+'_resolved_asset.json');write_new(asset,definition['resolved_spec'])
+            run=out/(row['dataset_id']+'_neural_300frames_cpu.json')
+            argv=[sys.executable,'-u','-B','scripts/run_native_asset_live.py','--asset',str(asset),
+                '--checkpoint',str(worker/result['checkpoint']),'--headless','--device','cpu','--frames','300','--report',str(run)]
+            profiled=[sys.executable,'-u','-B','scripts/profile_command_host_memory.py',
+                '--report',str(out/(row['dataset_id']+'_native_profile_cpu.json')),'--host-rss-gib','8',
+                '--no-address-limit','--minimum-available-gib','8','--',*argv]
+            persist('MEASURING_TRAINED_PARAMETER_NATIVE_'+row['dataset_id']);command(profiled,out/(row['dataset_id']+'_native_driver_cpu.log'),cpu=True)
+            measured=json.loads(run.read_text())
+            if measured['failure'] is not None or measured['physical_substeps']!=3000 or measured['neural_response_calls']!=12000:
+                raise ValueError('Complete actual5s neural recording required')
+            if measured['checkpoint_sha256']!=result['checkpoint_sha256'] or not measured['all_model_tensor_values_unchanged']:
+                raise ValueError('Native recording must use the unchanged selected all-parameter weights')
+            if measured['full_vbd_prediction_calls']!={'construct':0,'step':0} or measured['teacher_trajectory_reads']!=0:
+                raise ValueError('No native solver or future reference during prediction')
+            import numpy as np
+            with np.load(measured['static_asset_descriptor'],allow_pickle=False) as captured,np.load(worker/row['path'],allow_pickle=False) as qualified:
+                fields={key for key in captured.files if key.startswith('source__')}
+                if len(fields)!=200 or fields!={key for key in qualified.files if key.startswith('source__')}-{'source__joint_target_q_start'}:
+                    raise ValueError('All actual authored native preview fields required')
+                if not all(np.array_equal(captured[key],qualified[key]) for key in fields):raise ValueError('Native preview physics differs from its qualified dataset')
+            audits=[]
+            for name,script in (('geometry','review_native_asset.py'),('pairs','review_native_asset_pairs.py')):
+                review=out/(row['dataset_id']+'_'+name+'_cpu.json')
+                command([sys.executable,'-B','scripts/'+script,'--run-report',str(run),'--report',str(review)],out/(row['dataset_id']+'_'+name+'_driver_cpu.log'),cpu=True)
+                audits.append({'report':str(review),'sha256':digest(review)})
+            native.append({'dataset_id':row['dataset_id'],'run_report':str(run),'sha256':digest(run),'static_numeric_fields_bitwise_equal':200,'audits':audits})
+        state['actual_native_measurements']=native
+        persist('PARAMETER_TRAINING_SELECTED_EXPORT_AND_NATIVE_RECORDINGS_MEASURED_QUALITY_REQUIRES_REVIEW')
     except Exception as error:
         state['failure']=repr(error);persist('PARAMETER_COURSE_GATE_FAILED_NO_UNCHECKED_ADVANCE');raise
 

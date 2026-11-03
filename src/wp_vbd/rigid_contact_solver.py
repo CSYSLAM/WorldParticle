@@ -89,6 +89,12 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         if remaining_motion_scale:
             feedback_scale=alpha*motion_cap[:,None] if scaled is None else (alpha*cap*motion_cap[:,None] if geometry_prepared else trial_scale)
         selected|=take;used=torch.where(take,feedback_scale,used)
+        # This contract's retraction, energy and path queries are pure. Once
+        # every movable group has accepted a ray, later rays cannot replace
+        # any chosen state or feedback. Keep their full budget for groups
+        # which still need a smaller admissible step.
+        if scene.metadata.get('contract')=='elastic_rod_surface_joint_self_contact_v222' and bool((selected|~scene.movable[None]).all()):
+            break
     selected=selected|~scene.movable[None]
     return chosen,selected,used
 

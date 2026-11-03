@@ -1,0 +1,17 @@
+{
+  "pid": 3238588,
+  "start_ticks": 9422552,
+  "argv": [
+    "/home/oem/code/worldparticle/.venv/bin/python",
+    "-u",
+    "-B",
+    "/home/oem/code/worldparticle/.local/native_mixed_recovery_v262/scripts/continue_native_five_family_course.py",
+    "--plan",
+    "/home/oem/code/worldparticle/reports/native_mixed_recovery_v262/continuation_plan.json"
+  ],
+  "worker_commit": "c549348bf71bb280d308d5ea9c045af9068a40b4",
+  "plan_sha256": "29a1d27a8609dd519078f0c418ab075b4132ec538731f2a5db58e901ea6e66b7",
+  "new_training_admissions_at_launch": 0,
+  "new_optimizer_updates_at_launch": 0,
+  "scope": "Actual CPU waiter bound to the new full42 recovery. No duplicate GPU task or unchecked reuse of either failed prior queue."
+}
