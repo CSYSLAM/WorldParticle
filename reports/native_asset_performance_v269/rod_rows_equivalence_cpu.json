@@ -1,0 +1,180 @@
+{
+  "status": "ACTUAL_ROD_F64_OUTPUTS_AND_TRAINING_DERIVATIVES_BITWISE_EQUAL_CPU",
+  "cases": [
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "index": 0,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "index": 1,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "index": 180,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "index": 900,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "index": 2800,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "index": 0,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "index": 1,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "index": 180,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "index": 900,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "index": 2800,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+      "index": 0,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+      "index": 1,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+      "index": 180,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+      "index": 900,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "data_sha256": "98347d9275be0bd192f3efcc3d8c5a0ae8ab8db93cb29ac7af9ce67c6f8d739b",
+      "index": 2800,
+      "rod_rows": 3,
+      "all_F64_row_outputs_bitwise_equal": true,
+      "seven_leading_batches_bitwise_equal": true,
+      "training_row_derivatives_bitwise_equal": true
+    }
+  ],
+  "isolated_timing": [
+    {
+      "data": ".local/native_asset_training_v254/stiff300_authored.npz",
+      "calls_per_variant": 40,
+      "wall_seconds": {
+        "six_pass": 0.21519853999780025,
+        "batched": 0.0809001980087487
+      },
+      "observed_speedup": 2.6600496079691704
+    },
+    {
+      "data": ".local/native_asset_training_v254/soft_bulk300_authored.npz",
+      "calls_per_variant": 40,
+      "wall_seconds": {
+        "six_pass": 0.21550252499582712,
+        "batched": 0.07929379701090511
+      },
+      "observed_speedup": 2.7177728034160036
+    },
+    {
+      "data": ".local/elastic_rod_definition_v234/default300_authored.npz",
+      "calls_per_variant": 40,
+      "wall_seconds": {
+        "six_pass": 0.213986967006349,
+        "batched": 0.08245128700218629
+      },
+      "observed_speedup": 2.5953138487780656
+    }
+  ],
+  "legacy_commit": "dcadecc",
+  "legacy_source_sha256": "3b2eca7dac90baac5f457a16170c7008d0de428500678ab9f0d4a576557bb6cc",
+  "implementation_sha256": "e6c91c4b34bf95098f695db16336a391857a6d8b51873482fdc377a403a9adab",
+  "script_sha256": "2b1f8e2ee3b1f61cc03ed755bc6396297e246a96cf15bac261f8f315d05845bb",
+  "full_vbd_prediction_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Fifteen real initial/early/late native data windows, leading-batch placement, every row output and training higher derivatives. Isolated shared-host CPU timing; full rollout, CUDA memory/speed, complete physics and realtime require separate evidence."
+}

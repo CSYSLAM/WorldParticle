@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--headless',action='store_true');parser.add_argument('--software-rendering',action='store_true')
     parser.add_argument('--frames',type=int,default=300);parser.add_argument('--substeps',type=int)
     parser.add_argument('--physics-only',action='store_true');parser.add_argument('--screenshot',type=Path)
+    parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32',help='Optional neural inference precision; physical operators keep their original dtype')
     parser.add_argument('--gpu-memory-gib',type=float,default=12.);parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--report',type=Path);args=parser.parse_args()
     if args.frames<1 or args.substeps is not None and args.substeps<1:parser.error('Positive frame/substep budgets required')
@@ -40,6 +41,7 @@ def main():
     spec=read(args.asset,args.overrides)
     if args.software_rendering:
         os.environ.update(CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',__GLX_VENDOR_LIBRARY_NAME='mesa')
+    elif args.headless and args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
     from wp_vbd.gpu_ownership import claim_cuda
     # Hardware rendering also owns a GPU slot when simulation runs on CPU.
     owned_device='cuda:0' if not args.headless and not args.software_rendering else args.device
@@ -67,6 +69,8 @@ def main():
     stored=torch.load(args.checkpoint,weights_only=True,map_location=args.device)
     effective=model_configuration(stored['config']['model'],model,provenance['motion_budget'],newton)
     network=MixedSolver(effective).to(args.device).eval();network.load_state_dict(stored['model'])
+    from wp_vbd.neural_precision import NeuralPrecision
+    precision=NeuralPrecision(network.protected_response,args.neural_precision,args.device)
     neural_calls={'count':0}
     def observe(module,inputs,output):
         neural_calls['count']+=1
@@ -116,7 +120,7 @@ def main():
             from PIL import Image
             args.screenshot.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(viewer.get_frame(render_ui=True).numpy()).save(args.screenshot)
     except (ValueError,RuntimeError,AssertionError) as error:failure=str(error)
-    finally:viewer.close()
+    finally:viewer.close();precision.close()
     budget.observe(force=True);complete=frames==args.frames and failure is None
     all_weights_unchanged=all(torch.equal(value,network.state_dict()[key]) for key,value in stored['model'].items())
     if not all_weights_unchanged:raise AssertionError('Asset inference changed shared model weights')
@@ -126,6 +130,7 @@ def main():
         'physical_substeps':solver.steps,'physical_dt':dt,'substeps_per_frame':substeps,'physical_seconds':solver.steps*dt,
         'seconds':time.perf_counter()-began,'device':args.device,'headless':args.headless,'renderer':renderer,
         'software_rendering':args.software_rendering,'failure':failure,'learned_corrections_enabled':not args.physics_only,
+        'neural_precision':precision.report(),
         'neural_response_calls':neural_calls['count'],'active_neural_parameters':sum(p.numel() for p in network.protected_response.parameters()),
         'all_model_tensor_values_unchanged':all_weights_unchanged,
         'checkpoint_sha256':hashlib.sha256(args.checkpoint.read_bytes()).hexdigest(),'checkpoint_selected_step':stored.get('step'),

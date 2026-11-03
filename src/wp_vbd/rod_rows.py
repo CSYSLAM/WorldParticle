@@ -114,7 +114,13 @@ def evaluate(position, rotation, body_com, anchor_p, anchor_c, anchor_qp, anchor
         q = so3.multiply(so3.exp(delta[..., 3:]), rotation)
         x = position + delta[..., :3] + (rotate_pinned(rotation, body_com) - rotate_pinned(q, body_com))
         strain = coordinates(x, q, anchor_p, anchor_c, anchor_qp, anchor_qc, rest_bend, rest_twist, pinned=context.geometry_fp64)
-        jacobian = torch.stack([torch.autograd.grad(strain[..., column].sum(), delta, retain_graph=True, create_graph=enabled)[0] for column in range(6)], -3)
+        if enabled:
+            jacobian = torch.stack([torch.autograd.grad(strain[..., column].sum(), delta, retain_graph=True, create_graph=True)[0] for column in range(6)], -3)
+        else:
+            # Independent strain channels share one reverse traversal during
+            # inference. Higher-order training keeps its original graph.
+            basis=torch.eye(6,device=strain.device,dtype=strain.dtype).reshape(6,*([1]*(strain.ndim-1)),6).expand(6,*strain.shape)
+            jacobian=torch.autograd.grad(strain,delta,basis,is_grads_batched=True)[0].movedim(0,-3)
     if not enabled:
         strain, jacobian = strain.detach(), jacobian.detach()
     stress, weights, energy = context.terms(strain)

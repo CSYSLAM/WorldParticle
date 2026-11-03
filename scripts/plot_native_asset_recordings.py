@@ -33,11 +33,13 @@ def primitive_mesh(shape,k):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run-report',action='append',type=Path,required=True)
+    parser.add_argument('--label',action='append',default=[],help='Optional short explicit label for each run-report, in the same order')
     parser.add_argument('--times',default='0,0.32,0.94');parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     if args.output.exists():raise FileExistsError(args.output)
+    if args.label and len(args.label)!=len(args.run_report):parser.error('Exactly one label per run-report required')
     times=[float(x) for x in args.times.split(',')];records=[]
     from wp_vbd.native_pair_geometry import world_shapes
-    for path in args.run_report:
+    for run_index,path in enumerate(args.run_report):
         run=json.loads(path.read_text());descriptor=Path(run['static_asset_descriptor'])
         if run['failure'] is not None or digest(descriptor)!=run['static_asset_descriptor_sha256']:raise ValueError('Unchanged complete native recording required')
         reference=run.get('reference_only') is True
@@ -49,6 +51,7 @@ def main():
         soft_objects=[o for o in run.get('asset',{}).get('resolved_spec',{}).get('objects',[]) if o.get('family')=='softbody']
         if len(soft_objects)==1:
             material=soft_objects[0]['material'];label+=f' (mu={material["mu"]:g}, lambda={material["lambda"]:g} Pa)'
+        if args.label:label=args.label[run_index]
         shapes=world_shapes(source,pose);tets=source.get('tet_indices',np.empty((0,4),int));profile=None
         if len(tets):
             rest=source['particle_q'].astype(float);dm=(rest[tets[:,1:]]-rest[tets[:,:1]]).transpose(0,2,1)
@@ -88,6 +91,7 @@ def main():
     result={'status':'RECORDED_NATIVE_ASSET_SCIENTIFIC_PLOTS_WRITTEN','recording_replay_only':True,
         'inputs':[{'run_report':str(p),'run_sha256':digest(p),'trajectory_sha256':digest(p.with_suffix('.npz'))} for p in args.run_report],
         'requested_physical_times_s':times,'live_inference_frames':0,'new_optimizer_updates':0,'new_training_admissions':0,
+        'explicit_labels':args.label,
         'script_sha256':digest(Path(__file__)),'scope':'Plots of existing native recordings only. Primitive tessellation is visualization, not the analytic intersection test; no visual quality or live performance acceptance.'}
     (args.output/'plots.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
 
