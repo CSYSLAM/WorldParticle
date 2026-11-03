@@ -46,6 +46,9 @@ def main():
         with np.load(path.with_suffix('.npz'),allow_pickle=False) as a:points=a['particle_q'].astype(float);pose=a['body_q'].astype(float)
         if len(points)!=run['physical_substeps']+1 or any(t<0 or t>run['physical_seconds'] for t in times):raise ValueError('Requested time outside recording')
         label='Native VBD reference (offline)' if reference else ('Shared NN + physical operators' if run['learned_corrections_enabled'] else 'Physical operators only')
+        soft_objects=[o for o in run.get('asset',{}).get('resolved_spec',{}).get('objects',[]) if o.get('family')=='softbody']
+        if len(soft_objects)==1:
+            material=soft_objects[0]['material'];label+=f' (mu={material["mu"]:g}, lambda={material["lambda"]:g} Pa)'
         shapes=world_shapes(source,pose);tets=source.get('tet_indices',np.empty((0,4),int));profile=None
         if len(tets):
             rest=source['particle_q'].astype(float);dm=(rest[tets[:,1:]]-rest[tets[:,:1]]).transpose(0,2,1)

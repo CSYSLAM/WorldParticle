@@ -58,7 +58,13 @@ def certificate(points,axes,kind):
     return axis,(best-slack).clamp_min(0.)
 
 
-def vertex_face(points):
+def checked_distance(distance):
+    if not bool(torch.isfinite(distance).all()):
+        raise ValueError('Self-contact distance exceeded its finite arithmetic domain')
+    return distance
+
+
+def vertex_face(points,*,distance_only=False):
     validate(points);triangle=points[...,:3,:];p=points[...,3,:]
     ab=triangle[...,1,:]-triangle[...,0,:];ac=triangle[...,2,:]-triangle[...,0,:];ap=p-triangle[...,0,:]
     dot=lambda x,y:(x*y).sum(-1)
@@ -83,7 +89,9 @@ def vertex_face(points):
     delta=p[...,None,:]-closest;square=delta.square().sum(-1)
     square=torch.cat((torch.where(inside,square[...,0],torch.inf)[...,None],square[...,1:]),-1)
     index=square.argmin(-1);bary=choose(candidates,index);difference=choose(delta,index)
-    distance=safe_norm(difference);normal=difference/distance.clamp_min(1e-300)[...,None]
+    distance=safe_norm(difference)
+    if distance_only:return checked_distance(distance)
+    normal=difference/distance.clamp_min(1e-300)[...,None]
     zero=torch.zeros_like(bary[...,:1]);first=torch.cat((bary,zero),-1)
     second=torch.cat((torch.zeros_like(bary),torch.ones_like(zero)),-1)
     axes=torch.cat((delta,torch.linalg.cross(ab,ac,dim=-1)[...,None,:]),-2)
@@ -91,7 +99,7 @@ def vertex_face(points):
     return checked_result(9,points,torch.stack((first,second),-2),distance,normal,axis,lower)
 
 
-def edge_edge(points):
+def edge_edge(points,*,distance_only=False):
     validate(points);a=points[...,0,:];b=points[...,2,:]
     u=points[...,1,:]-a;v=points[...,3,:]-b;offset=a-b
     dot=lambda x,y:(x*y).sum(-1)
@@ -108,8 +116,11 @@ def edge_edge(points):
     first=a[...,None,:]+sc[...,None]*u[...,None,:];second=b[...,None,:]+tc[...,None]*v[...,None,:]
     delta=second-first;square=delta.square().sum(-1)
     square=torch.cat((torch.where(inside,square[...,0],torch.inf)[...,None],square[...,1:]),-1)
-    index=square.argmin(-1);s=torch.gather(sc,-1,index[...,None])[...,0];t=torch.gather(tc,-1,index[...,None])[...,0]
-    difference=choose(delta,index);distance=safe_norm(difference);normal=difference/distance.clamp_min(1e-300)[...,None]
+    index=square.argmin(-1)
+    difference=choose(delta,index);distance=safe_norm(difference)
+    if distance_only:return checked_distance(distance)
+    s=torch.gather(sc,-1,index[...,None])[...,0];t=torch.gather(tc,-1,index[...,None])[...,0]
+    normal=difference/distance.clamp_min(1e-300)[...,None]
     first=torch.stack((1-s,s,zero,zero),-1);second=torch.stack((zero,zero,1-t,t),-1)
     axes=torch.cat((delta,torch.linalg.cross(u,v,dim=-1)[...,None,:]),-2)
     axis,lower=certificate(points,axes,10)

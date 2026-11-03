@@ -34,6 +34,17 @@ def fields(snapshot,state):
     return weights,normal,distance[None]
 
 
+def distances(snapshot,state):
+    """Closest distances for merit; force ports and path certificates stay full."""
+    if len(state.x)!=1:raise ValueError('Refreshed self witnesses require the explicit batch1 contact contract')
+    distance=state.x.new_zeros(len(snapshot.kind))
+    for kind,compute in ((9,vertex_face),(10,edge_edge)):
+        ids=torch.where(snapshot.kind==kind)[0]
+        values=compute(state.x[0,snapshot.ports.ids[ids]],distance_only=True)
+        distance=distance.index_copy(0,ids,values)
+    return distance[None]
+
+
 def snapshots(snapshot,state):
     weights,normal,_=fields(snapshot,state)
     old=snapshot.ports
@@ -63,7 +74,7 @@ def merit(snapshot,state,body_com,context,frozen):
     displacement=point[:,:,1]-lagged.start_point[:,:,1]-point[:,:,0]+lagged.start_point[:,:,0]
     normal=contacts.normal;dn=(displacement*normal).sum(-1)
     tangent=displacement-dn[...,None]*normal
-    normal_energy=normal_potential(fields(snapshot,state)[2],snapshot.margin,context.stiffness)[0]
+    normal_energy=normal_potential(distances(snapshot,state),snapshot.margin,context.stiffness)[0]
     damping=.5*frozen['damping_active']/context.dt*dn.clamp_max(0).square()
     friction=context.friction*frozen['normal_load']*friction_potential(tangent,state.x.new_tensor(context.epsilon))
     return normal_energy+damping+friction

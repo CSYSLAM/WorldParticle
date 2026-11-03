@@ -1,0 +1,162 @@
+{
+  "status": "BOTH_FROZEN_FIVE_SECOND_NATIVE_RECORDINGS_COMPLETED_AND_PARTIAL_GEOMETRY_BOUND",
+  "observed_utc": "2026-11-03T04:02:13.776845+00:00",
+  "worker_commit": "a463b732c428a2fd32710f09cb07dff11b3918ba",
+  "results": [
+    {
+      "case": "stiff",
+      "physical_substeps": 3000,
+      "physical_seconds": 5.0,
+      "wall_seconds": 1617.2077251209994,
+      "neural_response_calls": 12000,
+      "checkpoint_selected_step": 832,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "run_report": "reports/native_asset_quality_v256/stiff300_neural_cpu.json",
+      "run_report_sha256": "cb4e59afbe8650a4ae6c3f499787fdc9101f1d27bec8408b07665b1828e5cd13",
+      "trajectory_sha256": "617af65b9e05fffdaca069c3eaf1515a30c02b6e908cda647e034f23311c50ef",
+      "descriptor_sha256": "a86636113e4009ddeb4170bfb24bd8fc23f9a80d4ecb80cf1cd10c6877a476e4",
+      "qualified_data_sha256": "7ac4eb8f91d59e4ae89dcd38e4ed77567c2ac8aa79fc8f73e545da1e0624f767",
+      "static_numeric_fields_bitwise_equal": 200,
+      "profile_sha256": "165f1a80fbc3136c9f0a5d8c92db35bce7608fff950cca076cc5d4ecc5f6afa8",
+      "sampled_peak_rss_bytes": 1461760000,
+      "tet_deformation": {
+        "minimum_determinant": 0.6751240265869797,
+        "maximum_determinant": 1.0447268006516892,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.6529639419022826,
+        "maximum_principal_stretch": 1.1945457260584758
+      },
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9957728168265548,
+        "maximum_principal_stretch": 1.0050084549029041,
+        "minimum_area_ratio": 0.9978664547526138,
+        "maximum_area_ratio": 1.0035195817358822
+      },
+      "soft_volume_profile": {
+        "minimum_cell_volume_ratio": 0.6751240265869797,
+        "minimum_cell": 3,
+        "minimum_cell_step": 144,
+        "minimum_cell_physical_time_s": 0.24000000000000002,
+        "minimum_total_signed_volume_ratio": 0.92006809484469,
+        "minimum_total_volume_step": 360,
+        "final_total_signed_volume_ratio": 0.9776705369733932,
+        "scope": "Total over all captured tets, and a separately identified worst local cell. A local near-collapse is not the global object volume ratio."
+      },
+      "strict_transverse_triangle_crossings": {
+        "checked_nonadjacent_face_pairs": 115,
+        "recorded_steps_with_crossings": 0,
+        "maximum_pairs_crossing_in_one_recorded_state": 0,
+        "initial_pairs_crossing": 0
+      },
+      "minimum_rigid_ground_surface_gap_m": 0.0051538649864479,
+      "minimum_particle_radius_ground_gap_m": 0.0028895391151309013,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "audits": {
+        "geometry_cpu": {
+          "path": "reports/native_asset_quality_v256/stiff300_geometry_cpu.json",
+          "sha256": "ae68457810cdbf53f8b1568a915d849caf25045be3aac0a6503abcea02f1a33a",
+          "unchecked_geometry": [
+            "Continuous paths between recorded states",
+            "Coplanar/edge-only intersections and containment",
+            "Deformable/rigid and rigid/rigid pair intersections beyond ground"
+          ]
+        },
+        "pairs_cpu": {
+          "path": "reports/native_asset_quality_v256/stiff300_pairs_cpu.json",
+          "sha256": "6d0d8bfa73c8935d19b895a980ae02274834128902f9e9f572a931db2524c556",
+          "unchecked_geometry": [
+            "Continuous paths between recorded states",
+            "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+            "Finite cloth thickness away from vertices",
+            "Coplanar deformable/deformable overlap",
+            "Nonprimitive rigid meshes"
+          ]
+        }
+      }
+    },
+    {
+      "case": "soft_bulk",
+      "physical_substeps": 3000,
+      "physical_seconds": 5.0,
+      "wall_seconds": 1599.7881112160103,
+      "neural_response_calls": 12000,
+      "checkpoint_selected_step": 832,
+      "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+      "run_report": "reports/native_asset_quality_v256/soft_bulk300_neural_cpu.json",
+      "run_report_sha256": "3d045057eeef865cff97b0fbed6a89ee94abb80b4d613cf80d63aa33a5e310fb",
+      "trajectory_sha256": "f53af17594cc1d697dc85b67140819dc51c796820568daf9bf6e6cbc7914387c",
+      "descriptor_sha256": "18ca9718451be1d647552ca0e4d848187e7a38b21d8918f5f13fc150ff4e598a",
+      "qualified_data_sha256": "60aecda037bc2bccd69ae603f14ae44adaa17969c92058d1d29724708a7f03c2",
+      "static_numeric_fields_bitwise_equal": 200,
+      "profile_sha256": "1826a583aa79f1e213ebfdf0075bfbcf3daf87da049ef1dc475cd7667efdd4ae",
+      "sampled_peak_rss_bytes": 1462243328,
+      "tet_deformation": {
+        "minimum_determinant": 0.543484649906387,
+        "maximum_determinant": 1.1502454466053806,
+        "inverted_recorded_tets": 0,
+        "minimum_principal_stretch": 0.3875203991730416,
+        "maximum_principal_stretch": 2.0298253171052476
+      },
+      "cloth_deformation": {
+        "minimum_principal_stretch": 0.9965433646832024,
+        "maximum_principal_stretch": 1.0040556151490732,
+        "minimum_area_ratio": 0.998494600089759,
+        "maximum_area_ratio": 1.002980809533645
+      },
+      "soft_volume_profile": {
+        "minimum_cell_volume_ratio": 0.543484649906387,
+        "minimum_cell": 3,
+        "minimum_cell_step": 182,
+        "minimum_cell_physical_time_s": 0.30333333333333334,
+        "minimum_total_signed_volume_ratio": 0.897190656180723,
+        "minimum_total_volume_step": 189,
+        "final_total_signed_volume_ratio": 0.9692036453518881,
+        "scope": "Total over all captured tets, and a separately identified worst local cell. A local near-collapse is not the global object volume ratio."
+      },
+      "strict_transverse_triangle_crossings": {
+        "checked_nonadjacent_face_pairs": 115,
+        "recorded_steps_with_crossings": 0,
+        "maximum_pairs_crossing_in_one_recorded_state": 0,
+        "initial_pairs_crossing": 0
+      },
+      "minimum_rigid_ground_surface_gap_m": 0.0051538649864479,
+      "minimum_particle_radius_ground_gap_m": 0.002877769060432911,
+      "triangle_primitive_overlap_recorded_states": 0,
+      "non_direct_joint_rigid_overlap_recorded_states": 0,
+      "rigid_containment_witness_recorded_states": 0,
+      "deformable_containment_witness_recorded_states": 0,
+      "audits": {
+        "geometry_cpu": {
+          "path": "reports/native_asset_quality_v256/soft_bulk300_geometry_cpu.json",
+          "sha256": "51374c32bcfe73caab7b774a39626a172ae6f70ba5c91c8cef24d9009c1c30d0",
+          "unchecked_geometry": [
+            "Continuous paths between recorded states",
+            "Coplanar/edge-only intersections and containment",
+            "Deformable/rigid and rigid/rigid pair intersections beyond ground"
+          ]
+        },
+        "pairs_cpu": {
+          "path": "reports/native_asset_quality_v256/soft_bulk300_pairs_cpu.json",
+          "sha256": "921aa45de0d73717a2466d5ddf0e2476106c5036cbb83a0ad1384a36ac5b93be",
+          "unchecked_geometry": [
+            "Continuous paths between recorded states",
+            "Volume overlap without a sampled vertex/rigid witness or surface intersection",
+            "Finite cloth thickness away from vertices",
+            "Coplanar deformable/deformable overlap",
+            "Nonprimitive rigid meshes"
+          ]
+        }
+      }
+    }
+  ],
+  "stiff_first_600_substeps_bitwise_equal_to_previous_one_second_recording": true,
+  "quality_accepted": false,
+  "realtime_accepted": false,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "4fd664f5b6a6834fd02bd98ae9851bd5191769c856c1f858e55225d7d6549f44",
+  "scope": "Actual stopped producers, successful exit, source/checkpoint/profile/audit hashes and all200 static fields bound. Both are old832/40-official weights on new untrained material assets. Sampled geometry and5s stability do not certify continuous nonpenetration, generalization, final visual quality or realtime."
+}

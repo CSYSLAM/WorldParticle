@@ -1,0 +1,26 @@
+{
+  "status": "RECORDED_NATIVE_ASSET_SCIENTIFIC_PLOTS_WRITTEN",
+  "recording_replay_only": true,
+  "inputs": [
+    {
+      "run_report": "reports/native_asset_quality_v256/stiff300_neural_cpu.json",
+      "run_sha256": "cb4e59afbe8650a4ae6c3f499787fdc9101f1d27bec8408b07665b1828e5cd13",
+      "trajectory_sha256": "617af65b9e05fffdaca069c3eaf1515a30c02b6e908cda647e034f23311c50ef"
+    },
+    {
+      "run_report": "reports/native_asset_quality_v256/soft_bulk300_neural_cpu.json",
+      "run_sha256": "3d045057eeef865cff97b0fbed6a89ee94abb80b4d613cf80d63aa33a5e310fb",
+      "trajectory_sha256": "f53af17594cc1d697dc85b67140819dc51c796820568daf9bf6e6cbc7914387c"
+    }
+  ],
+  "requested_physical_times_s": [
+    0.0,
+    1.0,
+    5.0
+  ],
+  "live_inference_frames": 0,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "script_sha256": "cdd71a5be0e8085397cd0a9842d541c2f64849af09424f65899ef16f22dfa9ee",
+  "scope": "Plots of existing native recordings only. Primitive tessellation is visualization, not the analytic intersection test; no visual quality or live performance acceptance."
+}
