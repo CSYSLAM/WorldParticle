@@ -46,10 +46,10 @@ def snapshot(plan):
     out=Path(plan['report_directory']);worker=Path(plan['worker'])
     journal=read(out/'pipeline_journal.json') or {}
     report_path=worker/'reports'/plan['next_stage']/'training.json';report=read(report_path) or {}
-    launch=read(out/'launch_reviewed.json') or read(out/'launch.json') or {}
+    launch=read(out/'launch_active.json') or read(out/'launch_reviewed.json') or read(out/'launch.json') or {}
     child=process(journal.get('current_child_pid'),worker,'train_normal_shared_648.py')
-    parent=process(launch.get('pid'),worker,'run_joint_native_course.py')
-    resumed=report.get('resumed_valid_updates',0);completed=report.get('completed_updates',0)
+    parent=process(launch.get('pid'),worker,plan.get('coordinator_script','run_joint_native_course.py'))
+    resumed=report.get('joint_course_origin_updates',report.get('resumed_valid_updates',0));completed=report.get('completed_updates',0)
     samples=[s for s in report.get('optimization_samples',[]) if s['update']>resumed]
     last=samples[-1] if samples else None;monitors=report.get('loss_monitor_history',[])
     manifest=read(worker/'reports'/plan['next_stage']/'data_manifest.json') or {}
@@ -71,6 +71,7 @@ def snapshot(plan):
             if key in sample and not math.isfinite(sample[key]):nonfinite.append({'update':sample['update'],'field':key})
     return {'observed_utc':utc(),'pipeline_status':journal.get('status'),'training_status':report.get('status'),
         'phase':phase,'completed_updates':completed,'inherited_updates':resumed,'new_optimizer_updates':new,
+        'restored_checkpoint_update':report.get('resumed_valid_updates'),'optimizer':report.get('optimizer'),
         'datasets_per_course':len(rows),'completed_courses':new//len(rows) if rows else 0,
         'updates_into_current_course':new%len(rows) if rows else 0,'expected_next_dataset':next_dataset,
         'last_recorded_dataset':last['dataset'] if last else None,'last_recorded_sample_loss':last.get('two_hop_loss_scaled') if last else None,
@@ -96,7 +97,7 @@ def main():
     if args.wait_event_after is not None:
         began=time.monotonic()
         important={'FIXED_VALIDATION_RECORDED','COURSE_FINISHED','TRAINING_FAILURE','PROCESS_EXITED_UNEXPECTEDLY',
-            'GPU_BUDGET_EXCEEDED','NONFINITE_LOGGED_VALUES','LONG_STEP_REVIEW','NO_OBSERVED_ACTIVITY_REVIEW','PROCESS_IDENTITY_CHANGED'}
+            'GPU_BUDGET_EXCEEDED','NONFINITE_LOGGED_VALUES','LONG_STEP_REVIEW','NO_OBSERVED_ACTIVITY_REVIEW','PROCESS_IDENTITY_CHANGED','OPTIMIZER_SCHEDULE_CHANGED'}
         while True:
             if events.exists():
                 for line in events.read_text().splitlines():

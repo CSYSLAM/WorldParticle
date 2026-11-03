@@ -1,0 +1,23 @@
+{
+  "status": "ACTUAL_RECORDED_PREFIX_AND_ADAM_SCHEDULE_CPU_AUDIT_PASS",
+  "source_step": 1190,
+  "source_producer_status": "RUNNING",
+  "source_completed_updates": 1193,
+  "original_course_origin": 1029,
+  "restored_sample_count": 1190,
+  "actual_complete_course_monitor_updates": [
+    1029,
+    1098,
+    1167
+  ],
+  "next_dataset_from_original_sampling_offset": "basic_joints_train_default",
+  "next_actual_recorded_dataset_when_available": "basic_joints_train_default",
+  "all_adam_moment_and_step_bytes_unchanged_by_rate_migration": true,
+  "learning_rate_after_migration": 1e-06,
+  "live_source_refused_for_real_resume": "Stop and record the complete source checkpoint without losing recorded updates",
+  "new_optimizer_updates": 0,
+  "main_training_modified": false,
+  "gpu_context_created": false,
+  "scope": "Read-only actual checkpoint prefix validation and CPU optimizer restoration. This does not fabricate a stopped producer, CUDA admission or a new selected model.",
+  "observed_utc": "2026-11-03T13:04:56.453705+00:00"
+}

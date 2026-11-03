@@ -45,6 +45,8 @@ def main():
     parser.add_argument('--duty-cycle',type=float,default=.25)
     parser.add_argument('--resume-from',type=Path)
     parser.add_argument('--resume-report',type=Path)
+    parser.add_argument('--resume-recorded-joint',action='store_true',help='Continue a stopped recorded joint-course checkpoint, preserving its full sampling and validation history')
+    parser.add_argument('--optimizer-schedule',type=Path,help='Hash-bound declaration for an isolated learning-rate change during recorded continuation')
     parser.add_argument('--extend-from',type=Path,help='Continue an eligible selected648 prefix from a stopped course with the same model/Adam')
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
@@ -79,7 +81,9 @@ def main():
     if args.gpu_memory_gib<=2:parser.error('Reserve two GiB for native geometry and device libraries')
     if args.checkpoint_relation_ffn_rows<0:parser.error('Nonnegative relation FFN chunk size required')
     if args.loss_monitor_interval<0:parser.error('Nonnegative loss monitor interval required')
-    if args.joint_course and (not args.extend_from or not args.loss_monitor_interval):parser.error('A joint course requires a bound selected parent and fixed-window loss monitoring')
+    if args.joint_course and (not (args.extend_from or args.resume_recorded_joint) or not args.loss_monitor_interval):parser.error('A joint course requires a bound original parent or recorded continuation, and fixed-window loss monitoring')
+    if args.resume_recorded_joint and (not args.joint_course or not args.resume_from or not args.optimizer_schedule):parser.error('Recorded joint continuation requires its checkpoint/report and declared optimizer schedule')
+    if args.optimizer_schedule and not args.resume_recorded_joint:parser.error('Optimizer scheduling requires recorded joint continuation')
     if args.compact_host_reference_constants and not args.host_self_trajectories:parser.error('Constant reference sharing requires --host-self-trajectories')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
@@ -180,17 +184,27 @@ def main():
     checkpoints=ROOT/'checkpoints'/directory.name;checkpoints.mkdir(parents=True,exist_ok=True)
     counts={r['dataset_id']:0 for r in rows};samples=[];history=[];selected=0;best=None
     begin=time.perf_counter();rng=random.Random(20261102)
-    resumed_steps=0;resume_evidence=None;inherited_baseline_policies=None
+    resumed_steps=0;resume_evidence=None;inherited_baseline_policies=None;course_offset=0;carried_joint=None
     if args.resume_from:
         prior=json.loads(args.resume_report.read_text())
         recovered=torch.load(args.resume_from,weights_only=True,map_location='cpu')
-        assert prior['selected_step']==0 and 'OutOfMemoryError' in prior.get('failure','')
+        assert prior['selected_step']==0
+        if not args.resume_recorded_joint:assert 'OutOfMemoryError' in prior.get('failure','')
         assert recovered['initial_checkpoint_sha256']==manifest['initial_checkpoint_sha256']
         assert recovered['data_manifest_sha256']==sha(args.manifest)
         resumed_steps=recovered['step'];assert 0<resumed_steps<=prior['completed_updates']<args.updates
         changed=[k for k in config.keys()|recovered['model_config'].keys() if config.get(k)!=recovered['model_config'].get(k)]
-        assert changed==['neural_encoder_checkpointing'],changed
+        assert changed==([] if args.resume_recorded_joint else ['neural_encoder_checkpointing']),changed
         model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
+        if args.resume_recorded_joint:
+            from joint_resume import recorded_prefix
+            schedule=json.loads(args.optimizer_schedule.read_text())
+            carried_joint=recorded_prefix(recovered,prior,manifest,schedule,checkpoint_sha=sha(args.resume_from),
+                report_sha=sha(args.resume_report),manifest_sha=sha(args.manifest))
+            from wp_vbd.training_schedule import apply_learning_rate_migration
+            migration=apply_learning_rate_migration(optimizer,args.learning_rate,schedule['migration'])
+            course_offset=carried_joint['origin'];history=carried_joint['validation_history']
+            inherited_baseline_policies=carried_joint['baseline_policies']
         assert all(g['lr']==args.learning_rate and g['eps']==1e-12 for g in optimizer.param_groups)
         counts=recovered['sampled_updates'];assert set(counts)=={r['dataset_id'] for r in rows}
         samples=copy.deepcopy([s for s in prior['optimization_samples'] if s['update']<=resumed_steps])
@@ -201,8 +215,13 @@ def main():
                          'producer_commit':prior['source_git_commit'],'valid_updates_recovered':resumed_steps,
                          'model_and_optimizer_loaded_strictly':True,'allowed_config_changes':changed,
                          'failed_next_sample_will_be_retried_without_skipping':True}
+        if args.resume_recorded_joint:
+            resume_evidence.update(mode='recorded_joint_optimizer_schedule_continuation',producer_status=prior['status'],
+                original_selected_course_origin=course_offset,optimizer_learning_rate_migration=migration,
+                optimizer_schedule_sha256=sha(args.optimizer_schedule),all_recorded_optimizer_calls_preserved=True,
+                original_sampling_and_fixed_validation_history_preserved=True,
+                failed_next_sample_will_be_retried_without_skipping=False,next_unprocessed_sample_continued_without_skipping=True)
         del recovered,prior
-    course_offset=0
     if args.extend_from:
         prior_raw=args.extend_report.read_bytes();prior=json.loads(prior_raw)
         recovered_raw=args.extend_from.read_bytes()
@@ -251,7 +270,10 @@ def main():
         del recovered,prior,recovered_raw,prior_raw
     if args.joint_course:
         from wp_vbd.joint_course import verify_joint_training_policy
-        verify_joint_training_policy(manifest,ROOT,config,resume_evidence,args.updates,args.validation_interval,args.loss_monitor_interval)
+        # The unchanged total course budget is anchored to the original
+        # selected parent. The actual restored checkpoint is recorded above.
+        budget_origin=resume_evidence if not args.resume_recorded_joint else {'valid_updates_recovered':course_offset}
+        verify_joint_training_policy(manifest,ROOT,config,budget_origin,args.updates,args.validation_interval,args.loss_monitor_interval)
     baseline_policies=manifest.get('development_baseline_policies',inherited_baseline_policies)
     if baseline_policies is None:baseline_policies={case_key(r):{} for r in development_rows}
     baseline_policies={key:validate_policy(value) for key,value in baseline_policies.items()}
@@ -289,8 +311,15 @@ def main():
     report['resource_budget']['checkpoint_attention_blocks']=config.get('checkpoint_attention_blocks',False)
     if args.joint_course:
         report['joint_course_policy']=manifest['joint_course_policy']
+        report['joint_course_origin_updates']=course_offset
         report['selection_policy']='Select the lowest balanced fixed-window validation checkpoint after observed plateau, provided every scheduled dataset learned with changed weights and all final per-object development caps pass. Native long rollouts and realtime remain separate.'
-        report['loss_monitor_history']=[]
+        report['loss_monitor_history']=carried_joint['monitors'] if carried_joint else []
+        if carried_joint:
+            report['optimizer_schedule']=carried_joint['schedule']
+            from analyze_joint_training_loss import analyze
+            report['loss_convergence']=analyze(report['loss_monitor_history'])
+            if carried_joint['lowest']:
+                report['lowest_fixed_validation']={**carried_joint['lowest'],'checkpoint':str(checkpoints/'lowest_fixed_loss.pt')}
         report['loss_specification']={'state':'1e4 normalized position MSE +100 SO3 rotation MSE',
             'contact':'1000 normalized raw-proposal / detached local-repair target MSE, mean over repair calls',
             'two_hop_scaling':'Average both hops; multiply by ((1/120)/h)^4',
@@ -489,7 +518,7 @@ def main():
         report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')
     persist()
     try:
-        if args.joint_course:monitor_loss(resumed_steps)
+        if args.joint_course and not args.resume_recorded_joint:monitor_loss(resumed_steps)
         for update in range(resumed_steps+1,args.updates+1):
             work_begin=time.perf_counter();row=rows[(update-course_offset-1)%len(rows)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()

@@ -31,13 +31,15 @@ def main():
             'failure':proof.get('failure') if proof else None})
     path=root/'reports'/plan['next_stage']/'training.json';training=read(path)
     samples=training.get('optimization_samples',[]) if training else []
-    resumed=training.get('resumed_valid_updates',0) if training else None
+    resumed=training.get('joint_course_origin_updates',training.get('resumed_valid_updates',0)) if training else None
     new_samples=[sample for sample in samples if sample['update']>resumed] if training else []
     manifest=read(root/'reports'/plan['next_stage']/'data_manifest.json')
     result={'pipeline_status':journal.get('status'),'planned_official_pure_vbd_demos':42,
         'planned_total_datasets':69,'dataset_count_admitted_for_combined_training':len(manifest['scenes']) if manifest else 0,
         'training_status':training.get('status') if training else 'NOT_STARTED',
         'inherited_optimizer_updates':resumed,'actual_new_optimizer_updates':len(new_samples),
+        'restored_checkpoint_update':training.get('resumed_valid_updates') if training else None,
+        'optimizer':training.get('optimizer') if training else None,
         'actual_newly_updated_datasets':sorted({sample['dataset'] for sample in new_samples}),
         'fixed_validation_monitor_count':len(training.get('loss_monitor_history',[])) if training else 0,
         'loss_convergence':training.get('loss_convergence') if training else None,
