@@ -75,6 +75,7 @@ def main():
     large=ImageFont.truetype(font_path,37);medium=ImageFont.truetype(font_path,25);small=ImageFont.truetype(font_path,22)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     source_fps=1/run['frame_dt'];playback=args.fps/source_fps
+    complete_recording=run['status']=='MODEL_RECORDING_COMPLETE'
     def compose(index):
         frame=Image.new('RGB',(1920,1080),(15,23,42));draw=ImageDraw.Draw(frame)
         draw.text((30,20),f'Cloth Twist · 共享模型 / 第 {run["checkpoint_step"]} 步权重',font=large,fill=(240,245,252))
@@ -99,7 +100,13 @@ def main():
             frame.paste(Image.fromarray(panel),(x,164))
         physical=index*run['frame_dt']
         draw.text((32,995),f'物理时间 {physical:5.2f} / {run["physical_seconds"]:.2f} s   ·   {playback:.2f}×播放',font=medium,fill=(235,241,250))
-        draw.text((32,1037),'蓝点：驱动边界。无完整 VBD 推理 / 无教师轨迹输入；播放速度不代表实时求解速度。',font=small,fill=(151,174,203))
+        footer='蓝点：驱动边界。无完整 VBD 推理 / 无教师轨迹输入；播放速度不代表实时求解速度。'
+        if not complete_recording:
+            footer=f'有效片段：{run["physical_seconds"]:.2f}s 后录制中止。'
+            if 'self-contact path or detection envelope' in str(run.get('failure')):
+                footer=f'有效片段：{run["physical_seconds"]:.2f}s 后驱动输入触发自接触保护。'
+            footer+=' 蓝点：驱动边界；非完整场景结果，播放速度不代表实时求解速度。'
+        draw.text((32,1037),footer,font=small,fill=(151,174,203) if complete_recording else (248,198,130))
         return np.asarray(frame)
     first=compose(0);Image.fromarray(first).save(args.output.with_suffix('.poster.png'))
     snapshots=[0,run['frames']//2,run['frames']]
@@ -123,6 +130,7 @@ def main():
         'playback_physical_speed':playback,'start_hold_seconds':1,'end_hold_seconds':2,
         'source_recording':str(record),'source_recording_sha256':hashlib.sha256(record_raw).hexdigest(),'checkpoint_sha256':run['checkpoint_sha256'],
         'recorded_frames':run['frames'],'camera_views':cameras,'bounds':bounds.tolist(),'renderer':renderer,
+        'complete_recording':complete_recording,'source_recording_status':run['status'],'source_recording_failure':run.get('failure'),
         'grid_annotation_view_facing_offset_m':.0002,'rendered_cloth_vertices_unmodified':True,
         'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'model_execution_during_render':False,
         'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],

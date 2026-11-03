@@ -1,0 +1,37 @@
+{
+  "status": "ORIGINAL_SHORT_PREFIX_EQUIVALENCE_AND_EXPLICIT_PREVIEW_CUDA_PRECISION_EXECUTION_VERIFIED",
+  "original_h600_FP32_first_frame_bitwise_equal_to_previous_manual_GPU_run": true,
+  "manual_recording_sha256": "a41b1c85284bcccc00db4433e954c79ce8b1c042edbbd0e49c1ab85126a023f4",
+  "original_run_report_sha256": "ab069121fbe4acf456c96e9911ac96c42455b57e6e94962fbfbed5ccdb2a0696",
+  "explicit_preview_run_report_sha256": "e517ce84fdf245e755ea3f6cf14ea2cc0d2eecf12012c0a06f5ad0e02b346af1",
+  "original_h": 0.0016666666666666666,
+  "preview_h": 0.016666666666666666,
+  "preview_precision": {
+    "policy": "bf16",
+    "device_type": "cuda",
+    "autocast_neural_calls": 12,
+    "linear_calls": 732,
+    "observed_bf16_linear_outputs": 732,
+    "stored_weight_dtype": "float32",
+    "projection_output_dtype": "float32",
+    "physical_operator_autocast_outside_neural_response": false,
+    "verified_physical_boundary_checks": 6,
+    "scope": "Optional inference arithmetic; no weight conversion or training policy change. BF16 outputs require separate trajectory/physics validation and timing on each device."
+  },
+  "preview_frames": 3,
+  "preview_steps": 3,
+  "gpu_budget": {
+    "enabled": true,
+    "process_budget_gib": 12.0,
+    "torch_allocator_cap_gib": 10.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 2754.0,
+    "process_observations": 3,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 1150608384,
+    "peak_torch_reserved_bytes": 1931476992
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scope": "Exact first-frame original-h regression is separate from the h60/BF16 numerical-preview test. Short finite accepted preview, unchanged stored weights, actual BF16 and physical precision boundary execution do not certify full default-h dynamics or realtime."
+}

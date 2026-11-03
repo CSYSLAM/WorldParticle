@@ -1,0 +1,71 @@
+{
+  "status": "RECORDED_CLOTH_MODEL_VIDEO_RENDERED",
+  "video": "reports/cloth_twist_video_v286/cloth_twist_step1029_preview.mp4",
+  "video_frames": 243,
+  "video_fps": 30,
+  "physical_seconds": 2.533333333333333,
+  "playback_physical_speed": 0.5,
+  "start_hold_seconds": 1,
+  "end_hold_seconds": 2,
+  "source_recording": "reports/cloth_twist_video_v286/clip_fast/recording.json",
+  "source_recording_sha256": "400e1719094d880adc507b463141d0dbf5d1072d633a7f0f5e526c4897f90623",
+  "checkpoint_sha256": "252b3709dc7ce4266d214454e6fc569bb3198652c532aba28abf59e5ae2126ec",
+  "recorded_frames": 152,
+  "camera_views": [
+    {
+      "eye": [
+        2.203662592689697,
+        0.9255382889296727,
+        0.6170255259531152
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "maximum_normalized_horizontal_extent": 0.8056786912757572,
+      "maximum_normalized_vertical_extent": 0.6405014153838218,
+      "fov": 45.0
+    },
+    {
+      "eye": [
+        1.056959844136449,
+        -2.2019996752842688,
+        0.5284799220682245
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "maximum_normalized_horizontal_extent": 0.7924742692462748,
+      "maximum_normalized_vertical_extent": 0.8026316686984867,
+      "fov": 45.0
+    }
+  ],
+  "bounds": [
+    [
+      -0.4999999403953552,
+      -0.7499999403953552,
+      -0.5000053644180298
+    ],
+    [
+      0.4999999403953552,
+      0.7499999403953552,
+      0.5000053644180298
+    ]
+  ],
+  "renderer": "llvmpipe (LLVM 15.0.7, 256 bits)",
+  "complete_recording": false,
+  "source_recording_status": "MODEL_RECORDING_INCOMPLETE",
+  "source_recording_failure": "ValueError('Imposed particle input violates self-contact path or detection envelope')",
+  "grid_annotation_view_facing_offset_m": 0.0002,
+  "rendered_cloth_vertices_unmodified": true,
+  "full_vbd_prediction_calls": 0,
+  "teacher_trajectory_reads": 0,
+  "model_execution_during_render": false,
+  "explicit_numerical_preview": true,
+  "physical_dt": 0.016666666666666666,
+  "script_sha256": "b889ba68e7156a7ff2e2f31d75105cb47f12628abc539293ef4d4c6e7a989652",
+  "scope": "Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed."
+}
