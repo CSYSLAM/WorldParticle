@@ -1,0 +1,96 @@
+{
+  "status": "RECORDED_NATIVE_GEOMETRY_AND_DEFORMATION_MEASURED",
+  "recording_kind": "offline_native_VBD_reference_trace",
+  "physical_substeps": 3000,
+  "physical_seconds": 5.0,
+  "body_surface_ground_gaps": [
+    {
+      "shape": 0,
+      "body": 0,
+      "initial_surface_ground_separation_m": 0.06300000287592411,
+      "minimum_recorded_surface_ground_separation_m": 0.039833242528787775,
+      "minimum_after_first_step_surface_ground_separation_m": 0.039833242528787775,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 1,
+      "body": 1,
+      "initial_surface_ground_separation_m": 0.06300000287592411,
+      "minimum_recorded_surface_ground_separation_m": 0.017838375370504755,
+      "minimum_after_first_step_surface_ground_separation_m": 0.017838375370504755,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 2,
+      "body": 2,
+      "initial_surface_ground_separation_m": 0.06300000287592411,
+      "minimum_recorded_surface_ground_separation_m": 0.011801987253507853,
+      "minimum_after_first_step_surface_ground_separation_m": 0.011801987253507853,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 3,
+      "body": 3,
+      "initial_surface_ground_separation_m": 0.06300000287592411,
+      "minimum_recorded_surface_ground_separation_m": 0.002709951369120542,
+      "minimum_after_first_step_surface_ground_separation_m": 0.002709951369120542,
+      "maximum_recorded_ground_penetration_m": 0.0
+    },
+    {
+      "shape": 4,
+      "body": 4,
+      "initial_surface_ground_separation_m": -0.004999998956918716,
+      "minimum_recorded_surface_ground_separation_m": -0.004999998956918716,
+      "minimum_after_first_step_surface_ground_separation_m": -0.0036043543368577957,
+      "maximum_recorded_ground_penetration_m": 0.004999998956918716
+    },
+    {
+      "shape": 5,
+      "body": 5,
+      "initial_surface_ground_separation_m": 0.060000003315508366,
+      "minimum_recorded_surface_ground_separation_m": 0.05999223981052637,
+      "minimum_after_first_step_surface_ground_separation_m": 0.05999223981052637,
+      "maximum_recorded_ground_penetration_m": 0.0
+    }
+  ],
+  "particle_radius_surface_ground_gap": {
+    "initial_minimum_m": 0.0549999987706542,
+    "all_recorded_minimum_m": 0.0015525142662227154,
+    "after_first_step_minimum_m": 0.0015525142662227154,
+    "convention": "Authored particle radius is subtracted from each vertex height; visual triangle surface heights differ by that radius."
+  },
+  "tet_deformation": {
+    "minimum_determinant": 0.9999999999999996,
+    "maximum_determinant": 5.57369534057018,
+    "inverted_recorded_tets": 0,
+    "minimum_principal_stretch": 0.9327230282905087,
+    "maximum_principal_stretch": 3.559212122894784
+  },
+  "cloth_deformation": {
+    "minimum_principal_stretch": 0.9915857371853478,
+    "maximum_principal_stretch": 1.0281587565776236,
+    "minimum_area_ratio": 0.9924285338858662,
+    "maximum_area_ratio": 1.0224228727720748
+  },
+  "strict_transverse_triangle_crossings": {
+    "checked_nonadjacent_face_pairs": 115,
+    "recorded_steps_with_crossings": 0,
+    "maximum_pairs_crossing_in_one_recorded_state": 0,
+    "initial_pairs_crossing": 0
+  },
+  "maximum_particle_finite_difference_speed_m_s": 7.283766650639015,
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "source_recording_authority": ".local/elastic_rod_teacher_v225/default300/manifest.json",
+  "source_recording_authority_sha256": "deb7b0ef8727df91ebd39479793673f57304e861ddb56d3e07f4ec2755bcba87",
+  "source_trajectory_sha256": null,
+  "measurement_descriptor_sha256": "d41bf21291128421731b36c4c43ec25afc9e7bd93654b25cd2fc6620b6f57d2a",
+  "script_sha256": "3be0622287e8b8e315e75b7542a198d7385c3c346436ab385eb11515c12e04b8",
+  "quality_accepted": false,
+  "unchecked_geometry": [
+    "Between-recorded-state continuous motion",
+    "Coplanar/edge-only self intersections and surface containment",
+    "All deformable/rigid and rigid/rigid pair intersections beyond ground"
+  ],
+  "scope": "Independent geometry/deformation measurements, with no VBD trajectory matching requirement. Initial penetration is explicit. These sampled, partial geometry checks do not certify nonpenetration, physical plausibility, quality or realtime; native visual and complete pair/path checks remain required."
+}

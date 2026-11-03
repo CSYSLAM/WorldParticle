@@ -175,6 +175,12 @@ def main():
             assert measured['failure'] is None and measured['physical_substeps']==3000
             assert measured['full_vbd_calls']=={'construct':0,'step':0} and measured['teacher_trajectory_reads']==0
             assert measured['neural_response_calls']==(12000 if mode=='neural' else 0)
+            geometry=out/f'{mode}_geometry_cpu.json'
+            audit=[sys.executable,'-B','scripts/review_elastic_rod_plausibility.py','--data',plan['data'],
+                '--run-report',str(run),'--report',str(geometry)]
+            assert command(audit,out/f'{mode}_geometry_driver_cpu.log',cpu=True)==0
+            native_results.append({'mode':mode,'measurement':'actual geometry and deformation',
+                                   'review':str(geometry),'sha256':digest(geometry)})
             for reference,tape in plan['reference_tapes'].items():
                 review=out/f'{mode}_{reference}_comparison_cpu.json'
                 argv=[sys.executable,'-B','scripts/review_elastic_rod_native.py','--run-report',str(run),

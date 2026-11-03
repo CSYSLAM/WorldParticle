@@ -1,0 +1,8 @@
+{
+  "status": "ANALYTIC_CROSSING_AND_FIXED_ASSET_MEASUREMENTS_CHECKED",
+  "strict_transverse_intersection_detected": true,
+  "separated_triangles_not_flagged": true,
+  "adjacent_triangles_excluded_explicitly": true,
+  "literal_initial_free_box_ground_gap_m": -0.0049999999999999975,
+  "scope": "Analytic sanity cases for the new offline measurement, not a simulation, positive GPU proof, or full nonpenetration certificate."
+}
