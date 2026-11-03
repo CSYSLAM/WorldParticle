@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--thumbnail-only',action='store_true');parser.add_argument('--fps',type=int,default=30)
     args=parser.parse_args()
     if args.output.exists() or args.output.with_suffix('.json').exists():raise FileExistsError(args.output)
-    record=args.recording/'recording.json';run=json.loads(record.read_text())
+    record=args.recording/'recording.json';record_raw=record.read_bytes();run=json.loads(record_raw)
     if run['status']!='MODEL_RECORDING_COMPLETE' and not args.allow_partial:raise ValueError('Complete model recording required')
     if run['frames']<1 or run['teacher_trajectory_reads'] or run['full_vbd_prediction_calls']!={'construct':0,'step':0}:raise ValueError('Actual non-teacher model states required')
     os.environ.update(CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',__GLX_VENDOR_LIBRARY_NAME='mesa')
@@ -41,12 +41,22 @@ def main():
     renderer=gl.gl_info.get_renderer()
     if 'llvmpipe' not in renderer.lower() and 'softpipe' not in renderer.lower():raise RuntimeError('Software rendering required')
     viewer.show_ui=False;viewer.show_particles=False;viewer.show_joints=False;viewer.show_contacts=False
-    viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=True
+    viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=False
+    viewer.renderer.sky_upper=(.90,.93,.97);viewer.renderer.sky_lower=(.90,.93,.97)
     viewer.renderer.background_color=(.90,.93,.97);viewer.renderer.spotlight_enabled=False
     positions=np.load(args.recording/'particle_position.npy',mmap_mode='r')[:run['frames']+1]
     with np.load(args.recording/'static.npz') as static:
         assert np.array_equal(static['rest'],example.model.particle_q.numpy()) and np.array_equal(static['faces'],example.faces)
-        faces=static['faces'];rest=static['rest'].astype(float)
+        faces=static['faces'];rest=static['rest'].astype(float);pinned=static['pinned']
+    edges=np.unique(np.sort(np.concatenate((faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]])),axis=1),axis=0)
+    grid_mask=np.zeros(len(edges),dtype=bool)
+    for dimension in (1,2):
+        levels=np.unique(rest[:,dimension]);chosen=np.unique(np.r_[levels[::5],levels[-1]])
+        aligned=np.isclose(rest[edges[:,0],dimension],rest[edges[:,1],dimension],rtol=0,atol=1e-7)
+        grid_mask |= aligned & np.isclose(rest[edges[:,0],dimension,None],chosen[None],rtol=0,atol=1e-7).any(-1)
+    grid_edges=edges[grid_mask]
+    pin_colors=wp.array(np.tile(np.array([.08,.42,.91],np.float32),(len(pinned),1)),dtype=wp.vec3,device='cpu')
+    pin_radii=wp.full(len(pinned),.005,dtype=wp.float32,device='cpu')
     if not np.isfinite(positions).all():raise ValueError('Finite recorded vertices required')
     bounds=np.stack((positions.min((0,1)),positions.max((0,1)))).astype(float);center=bounds.mean(0)
     points=np.asarray(positions).reshape(-1,3).astype(float)-center
@@ -74,13 +84,22 @@ def main():
         for camera,x,label in zip(cameras,[24,960],['斜正面 · 看整体形态','侧视角 · 看扭转与褶皱']):
             draw.text((x+12,122),label,font=medium,fill=(196,219,243))
             example.state_0.particle_q.assign(positions[index]);example.sim_time=index*run['frame_dt']
-            viewer.set_camera(wp.vec3(*camera['eye']));viewer.camera.look_at(tuple(center));example.render()
+            viewer.set_camera(wp.vec3(*camera['eye']));viewer.camera.look_at(tuple(center))
+            viewer.begin_frame(example.sim_time);viewer.log_state(example.state_0)
+            # Annotation only: a submillimetre view-facing offset avoids
+            # z-fighting. The rendered cloth and all recorded states stay exact.
+            view_axis=np.array(camera['eye'])-center;view_axis/=np.linalg.norm(view_axis)
+            line_points=positions[index]+view_axis*.0002
+            viewer.log_lines('cloth_reading_grid',wp.array(line_points[grid_edges[:,0]],dtype=wp.vec3,device='cpu'),
+                wp.array(line_points[grid_edges[:,1]],dtype=wp.vec3,device='cpu'),(.45,.32,.10))
+            viewer.log_points('driven_boundary',wp.array(positions[index,pinned],dtype=wp.vec3,device='cpu'),radii=pin_radii,colors=pin_colors)
+            viewer.end_frame()
             panel=viewer.get_frame(render_ui=False).numpy()[...,:3]
             if panel.shape!=(height,width,3):raise ValueError('Exact renderer dimensions required')
             frame.paste(Image.fromarray(panel),(x,164))
         physical=index*run['frame_dt']
         draw.text((32,995),f'物理时间 {physical:5.2f} / {run["physical_seconds"]:.2f} s   ·   {playback:.2f}×播放',font=medium,fill=(235,241,250))
-        draw.text((32,1037),'同一份模型权重；无完整 VBD 推理 / 无教师轨迹输入；视频播放速度不代表实时求解速度。',font=small,fill=(151,174,203))
+        draw.text((32,1037),'蓝点：驱动边界。无完整 VBD 推理 / 无教师轨迹输入；播放速度不代表实时求解速度。',font=small,fill=(151,174,203))
         return np.asarray(frame)
     first=compose(0);Image.fromarray(first).save(args.output.with_suffix('.poster.png'))
     snapshots=[0,run['frames']//2,run['frames']]
@@ -102,12 +121,14 @@ def main():
     result={'status':'RECORDED_CLOTH_MODEL_VIDEO_RENDERED' if not args.thumbnail_only else 'CAMERA_PREVIEW_RENDERED',
         'video':str(args.output),'video_frames':written,'video_fps':args.fps,'physical_seconds':run['physical_seconds'],
         'playback_physical_speed':playback,'start_hold_seconds':1,'end_hold_seconds':2,
-        'source_recording':str(record),'source_recording_sha256':digest(record),'checkpoint_sha256':run['checkpoint_sha256'],
+        'source_recording':str(record),'source_recording_sha256':hashlib.sha256(record_raw).hexdigest(),'checkpoint_sha256':run['checkpoint_sha256'],
         'recorded_frames':run['frames'],'camera_views':cameras,'bounds':bounds.tolist(),'renderer':renderer,
+        'grid_annotation_view_facing_offset_m':.0002,'rendered_cloth_vertices_unmodified':True,
         'full_vbd_prediction_calls':0,'teacher_trajectory_reads':0,'model_execution_during_render':False,
         'explicit_numerical_preview':run.get('explicit_numerical_preview',False),'physical_dt':run['physical_dt'],
         'script_sha256':digest(Path(__file__)),'scope':'Native rendering of actual model states with two fixed cameras fitted to the entire recorded motion. No teacher, dynamics substitution, physical interpolation or realtime performance claim. Numerical preview h is explicitly labeled when changed.'}
     args.output.with_suffix('.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))
+    args.output.with_suffix('.recording_snapshot.json').write_bytes(record_raw)
 
 
 if __name__=='__main__':main()
