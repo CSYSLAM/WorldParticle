@@ -1,0 +1,20 @@
+{
+  "status": "FULL_ORIGINAL_SLIDE960_SOURCE_BOUND_TRACKING_PASS",
+  "worker_commit": "9febc68a23938df1dc96d6eadcc1880b890104a5",
+  "frames": 960,
+  "physical_substeps": 9600,
+  "maximum_error_m": 0.0014931921614333987,
+  "rms_error_m": 0.0006087157004489799,
+  "unchanged_original_maximum_tolerance_m": 0.005,
+  "unchanged_original_rms_tolerance_m": 0.0025,
+  "checkpoint_sha256": "905024559ed019b80fa403e3b5f6c249c6f39fe4d26a90a96f5c5f9243767eb8",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "sha256": {
+    "reports/contact_structural_v214/native_full960_cpu.json": "a851cda0dbf07554b0441fa4d23dfd9fdbc6995db676af78b4440ecc0a68f1d9",
+    "reports/contact_structural_v214/native_full960_cpu.npz": "ea3d9fe9b929c714b9cb3f7f874c631aed26ddc05b4c2da57bbe197b98f58a7a",
+    "reports/contact_structural_v214/tracking_audit_cpu.json": "1364dd357e7dfe1454f97bf4ae7a72009673775b25c00e10b1386e92a51d85da",
+    "reports/contact_structural_v214/tracking_audit_cpu.png": "2614d7d11d65136f40500c46262d8a1380c76ef7f2bfd36c33c3422e69c799a8"
+  },
+  "scope": "Actual same832 weights, complete original controller/asset and thresholds, independent NN inference and source-final replay. No VBD/teacher predictions, GPU timing, realtime or all-demo claim."
+}

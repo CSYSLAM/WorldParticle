@@ -1,0 +1,55 @@
+{
+  "status": "FULL_NATIVE_TRACKING_PASS_REPRODUCED_FROM_SOURCE_COMMAND_KERNEL",
+  "frames": 960,
+  "table_body": 1,
+  "prescribed_pulley_bodies": [
+    3,
+    7
+  ],
+  "complete_command_period": true,
+  "required_frames_for_one_command_period": 960,
+  "source_test_final": "PASS",
+  "recorded_test_final": "PASS",
+  "recorded_final_verdict_reproduced": true,
+  "original_tracking_tolerances_met": true,
+  "full_native_quality_pass": true,
+  "maximum_tracking_error_m": 0.0014931921614333987,
+  "rms_tracking_error_m": 0.0006087157004489799,
+  "worst_frame": 485,
+  "worst_time_seconds": 8.083333333333334,
+  "worst_expected_xy_m": [
+    0.04796166345477104,
+    0.05999999865889549
+  ],
+  "worst_actual_xy_m": [
+    0.04945314675569534,
+    0.060071416199207306
+  ],
+  "maximum_prescribed_pulley_raw_pose_difference": 0.0,
+  "actual_xy_peak_to_peak_m": [
+    0.10098469257354736,
+    0.1207166463136673
+  ],
+  "commanded_xy_peak_to_peak_m": [
+    0.10000000149011612,
+    0.11999999731779099
+  ],
+  "original_maximum_tolerance_m": 0.005,
+  "original_rms_tolerance_m": 0.0025,
+  "full_vbd_calls": {
+    "construct": 0,
+    "step": 0
+  },
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "plot": "reports/contact_structural_v214/tracking_audit_cpu.png",
+  "source_command_clock": "Exact float32 increment each physical substep; compare the last command of each source frame.",
+  "sha256": {
+    "reports/contact_structural_v214/native_full960_cpu.json": "a851cda0dbf07554b0441fa4d23dfd9fdbc6995db676af78b4440ecc0a68f1d9",
+    "reports/contact_structural_v214/native_full960_cpu.npz": "ea3d9fe9b929c714b9cb3f7f874c631aed26ddc05b4c2da57bbe197b98f58a7a",
+    "/home/oem/code/engine/newton/newton/examples/cable/example_cable_cross_slide_table.py": "be3f2286a438746f4ad921ef5ea31bdb3c42db8ad151decef04275f4254301e7",
+    "/home/oem/code/worldparticle/scripts/audit_slide_tracking.py": "fbe54c7b464a535f9bd48a30e24416ff2b170894a5e270892fdd79da97b744da",
+    "reports/contact_structural_v214/tracking_audit_cpu.png": "2614d7d11d65136f40500c46262d8a1380c76ef7f2bfd36c33c3422e69c799a8"
+  },
+  "scope": "Actual accepted native rollout, original command/diagnostic code and original final check only; no teacher trajectory or solver replay. Partial periods are identified explicitly. A native final PASS does not certify realtime or all-demo quality."
+}
