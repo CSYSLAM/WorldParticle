@@ -76,9 +76,10 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
                 gradient=torch.cat([(p.grad.detach().cpu() if p.grad is not None else torch.zeros_like(p,device='cpu')).reshape(-1) for p in parameters])
                 if mode=='clip':gradients.append(gradient.clone())
                 factor=normalize_unit_gradient(parameters,norm) if mode=='unit' else 1.
+                active=[p.grad is not None for p in parameters]
                 optimizer.step();result['isolated_optimizer_calls']+=1
-                if any(float(optimizer.state[p]['step'])!=old+1 for p,old in zip(parameters,initial_steps)):
-                    raise RuntimeError('Isolated Adam clocks did not advance exactly once')
+                if any(float(optimizer.state[p]['step'])!=old+int(used) for p,old,used in zip(parameters,initial_steps,active)):
+                    raise RuntimeError('Adam must advance active parameters once and retain inactive clocks')
                 if source_adam_steps!={key:float(value['step']) for key,value in source['optimizer']['state'].items()}:
                     raise RuntimeError('An isolated trial mutated its in-memory source Adam clocks')
                 delta=torch.cat([p.detach().cpu().reshape(-1) for p in parameters])-before
@@ -88,7 +89,8 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
                 with torch.no_grad():after,_=forward(case)
                 item={**case,'gradient_mode':mode,'gradient_norm_before_clip':float(norm),
                     'gradient_extra_scale':factor,'loss_before':value,'loss_after':float(after),
-                    'in_memory_source_adam_unchanged':True,'all_adam_clocks_advanced_once':True,
+                    'in_memory_source_adam_unchanged':True,'active_adam_clocks_advanced_once':True,
+                    'inactive_adam_clocks_unchanged':True,'parameter_elements_with_grad':sum(p.numel() for p,used in zip(parameters,active) if used),
                     'loss_change_percent':100*(float(after)/max(value,1e-30)-1),
                     'clipped_gradient_dot_actual_parameter_delta':directional_derivative,
                     'parameter_delta_l2':float(delta.double().norm()),'physical_rows':physical_rows}
