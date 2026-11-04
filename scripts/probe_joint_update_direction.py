@@ -1,4 +1,5 @@
 """Isolate real Adam updates using the normal trainer's exact window functions."""
+import copy
 import gc
 import hashlib
 import json
@@ -31,6 +32,7 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
     if path.exists():raise FileExistsError(path)
     if plan.get('modes')!=['clip','unit']:raise ValueError('Explicit isolated clip/unit comparison required')
     source=torch.load(args.resume_from,weights_only=True,map_location='cpu',mmap=True)
+    source_adam_steps={key:float(value['step']) for key,value in source['optimizer']['state'].items()}
     original_shas={str(p):digest(p) for p in [args.resume_from,args.resume_report,args.manifest,args.diagnostic_plan]}
     named=[(name,p) for name,p in model.named_parameters() if p.requires_grad]
     before=torch.cat([source['model'][name].reshape(-1) for name,p in named])
@@ -65,7 +67,8 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
     try:
         for case in plan['cases']:
             for mode in plan['modes']:
-                model.load_state_dict(source['model']);optimizer.load_state_dict(source['optimizer'])
+                model.load_state_dict(source['model']);optimizer.load_state_dict(copy.deepcopy(source['optimizer']))
+                initial_steps=[float(optimizer.state[p]['step']) for p in parameters]
                 for group in optimizer.param_groups:group['lr']=args.learning_rate
                 model.train();optimizer.zero_grad(set_to_none=True)
                 objective,physical_rows=forward(case);value=float(objective.detach());objective.backward()
@@ -74,6 +77,10 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
                 if mode=='clip':gradients.append(gradient.clone())
                 factor=normalize_unit_gradient(parameters,norm) if mode=='unit' else 1.
                 optimizer.step();result['isolated_optimizer_calls']+=1
+                if any(float(optimizer.state[p]['step'])!=old+1 for p,old in zip(parameters,initial_steps)):
+                    raise RuntimeError('Isolated Adam clocks did not advance exactly once')
+                if source_adam_steps!={key:float(value['step']) for key,value in source['optimizer']['state'].items()}:
+                    raise RuntimeError('An isolated trial mutated its in-memory source Adam clocks')
                 delta=torch.cat([p.detach().cpu().reshape(-1) for p in parameters])-before
                 directional_derivative=float(torch.dot(gradient.double(),delta.double()))
                 optimizer.zero_grad(set_to_none=True);del objective;gc.collect()
@@ -81,6 +88,7 @@ def run_diagnostic(*,args,report,model,optimizer,parameters,rows,load,advance,re
                 with torch.no_grad():after,_=forward(case)
                 item={**case,'gradient_mode':mode,'gradient_norm_before_clip':float(norm),
                     'gradient_extra_scale':factor,'loss_before':value,'loss_after':float(after),
+                    'in_memory_source_adam_unchanged':True,'all_adam_clocks_advanced_once':True,
                     'loss_change_percent':100*(float(after)/max(value,1e-30)-1),
                     'clipped_gradient_dot_actual_parameter_delta':directional_derivative,
                     'parameter_delta_l2':float(delta.double().norm()),'physical_rows':physical_rows}
