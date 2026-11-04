@@ -38,6 +38,7 @@ def main():
         'planned_total_datasets':69,'dataset_count_admitted_for_combined_training':len(manifest['scenes']) if manifest else 0,
         'training_status':training.get('status') if training else 'NOT_STARTED',
         'inherited_optimizer_updates':resumed,'actual_new_optimizer_updates':len(new_samples),
+        'current_trial_optimizer_updates':training.get('current_trial_optimizer_updates',0) if training else 0,
         'restored_checkpoint_update':training.get('resumed_valid_updates') if training else None,
         'optimizer':training.get('optimizer') if training else None,
         'resource_budget':training.get('resource_budget') if training else None,

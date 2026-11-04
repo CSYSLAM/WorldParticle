@@ -71,6 +71,7 @@ def snapshot(plan):
             if key in sample and not math.isfinite(sample[key]):nonfinite.append({'update':sample['update'],'field':key})
     return {'observed_utc':utc(),'pipeline_status':journal.get('status'),'training_status':report.get('status'),
         'phase':phase,'completed_updates':completed,'inherited_updates':resumed,'new_optimizer_updates':new,
+        'current_trial_optimizer_updates':report.get('current_trial_optimizer_updates',0),
         'restored_checkpoint_update':report.get('resumed_valid_updates'),'optimizer':report.get('optimizer'),
         'resource_budget':report.get('resource_budget'),'gradient_normalization':report.get('gradient_normalization','clip'),
         'early_contact_cpu_monitor':read(out/'early_contact_cpu_monitor.json'),
