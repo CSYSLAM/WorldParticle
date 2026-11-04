@@ -86,6 +86,7 @@ def main():
     if args.joint_course and (not (args.extend_from or args.resume_recorded_joint) or not args.loss_monitor_interval):parser.error('A joint course requires a bound original parent or recorded continuation, and fixed-window loss monitoring')
     if args.resume_recorded_joint and (not args.joint_course or not args.resume_from or not args.optimizer_schedule):parser.error('Recorded joint continuation requires its checkpoint/report and declared optimizer schedule')
     if args.optimizer_schedule and not args.resume_recorded_joint:parser.error('Optimizer scheduling requires recorded joint continuation')
+    if args.gradient_normalization!='clip' and not args.resume_recorded_joint:parser.error('Sample gradient balancing requires a declared recorded continuation')
     if args.compact_host_reference_constants and not args.host_self_trajectories:parser.error('Constant reference sharing requires --host-self-trajectories')
     if bool(args.resume_from)!=bool(args.resume_report):parser.error('Resume checkpoint and producer report are required together')
     if bool(args.extend_from)!=bool(args.extend_report):parser.error('Selected extension checkpoint and stopped producer report are required together')
@@ -273,8 +274,8 @@ def main():
         del recovered,prior,recovered_raw,prior_raw
     if args.joint_course:
         from wp_vbd.joint_course import verify_joint_training_policy
-        # The unchanged total course budget is anchored to the original
-        # selected parent. The actual restored checkpoint is recorded above.
+        # Keep the original admission/course audit anchored to its parent;
+        # completed extensions have a separately bound additional budget.
         budget_origin=resume_evidence if not args.resume_recorded_joint else {'valid_updates_recovered':course_offset}
         extension=carried_joint['schedule'].get('completed_course_extension') if carried_joint else None
         policy_limit=extension['source_completed_updates'] if extension else args.updates
@@ -297,6 +298,7 @@ def main():
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
             'gradient_normalization':args.gradient_normalization,
+            'planned_maximum_updates':args.updates,
             'training_scope':training_scope,
             'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'host_rod_trajectories':args.host_rod_trajectories,'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'contact_row_checkpointing':bool(config.get('contact_row_checkpointing',False)),'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -555,7 +557,8 @@ def main():
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
             if args.gradient_normalization=='unit':
                 from probe_joint_update_direction import normalize_unit_gradient
-                normalize_unit_gradient(parameters,norm)
+                gradient_extra_scale=normalize_unit_gradient(parameters,norm)
+            else:gradient_extra_scale=1.
             available=[p for p in parameters if p.grad is not None]
             norms=torch.stack([p.grad.abs().amax() for p in available]);chosen=available[int(norms.argmax())]
             scalar_index=int(chosen.grad.abs().reshape(-1).argmax());before=float(chosen.reshape(-1)[scalar_index])
@@ -567,6 +570,7 @@ def main():
             sample={'update':update,'dataset':label,'demo':row.get('demo'),'index':index,'two_hop_loss_scaled':float(objective.detach()),
                     'state_loss_scaled':float(state_objective.detach()),'repair_loss_scaled':float(repair_objective.detach()),
                     'gradient_norm_before_clip':float(norm),'actual_max_gradient_scalar_changed':changed,'physical_rows':diagnostic,
+                    'gradient_normalization':args.gradient_normalization,'gradient_extra_scale':gradient_extra_scale,
                     'relation_embedding_gradient_norm_after_clip':relation_gradient,'relation_embedding_rows_changed':relation_changed}
             if args.device.startswith('cuda'):
                 torch.cuda.synchronize();sample.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())

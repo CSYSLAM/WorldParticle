@@ -72,6 +72,7 @@ def snapshot(plan):
     return {'observed_utc':utc(),'pipeline_status':journal.get('status'),'training_status':report.get('status'),
         'phase':phase,'completed_updates':completed,'inherited_updates':resumed,'new_optimizer_updates':new,
         'restored_checkpoint_update':report.get('resumed_valid_updates'),'optimizer':report.get('optimizer'),
+        'resource_budget':report.get('resource_budget'),'gradient_normalization':report.get('gradient_normalization','clip'),
         'optimizer_schedule_source_step':report.get('optimizer_schedule',{}).get('source_step'),
         'datasets_per_course':len(rows),'completed_courses':new//len(rows) if rows else 0,
         'updates_into_current_course':new%len(rows) if rows else 0,'expected_next_dataset':next_dataset,
