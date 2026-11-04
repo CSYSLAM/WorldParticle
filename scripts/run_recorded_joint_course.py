@@ -36,7 +36,11 @@ def main():
         try:ownership=claim_cuda('cuda:0',worker)
         except RuntimeError:time.sleep(1)
     observer=None
+    early_monitor=None
     try:
+        if plan.get('early_contact_cpu_monitor'):
+            from joint_early_contact_monitor import EarlyContactMonitor
+            early_monitor=EarlyContactMonitor(plan,env)
         with (out/'training_after_schedule_driver.log').open('xb') as stream:
             child=subprocess.Popen(plan['training_argv'],cwd=worker,env=env,stdin=subprocess.DEVNULL,stdout=stream,stderr=subprocess.STDOUT)
             state.update(current_child_pid=child.pid,current_child_argv=plan['training_argv'],
@@ -46,6 +50,7 @@ def main():
                 observer=subprocess.Popen([sys.executable,'-u','-B',str(root/'scripts/watch_joint_training.py'),'--plan',str(args.plan),'--poll-seconds','15'],cwd=root,env={**env,'CUDA_VISIBLE_DEVICES':''},stdin=subprocess.DEVNULL,stdout=logs,stderr=subprocess.STDOUT)
             linked=False;last_update=-1;last_monitors=-1
             while child.poll() is None:
+                if early_monitor:early_monitor.poll()
                 path=directory/'training.json'
                 if path.exists():
                     current=json.loads(path.read_text())
@@ -58,8 +63,12 @@ def main():
                     if count!=last_monitors:
                         subprocess.run([sys.executable,'-B','scripts/plot_joint_training_loss.py','--training-report',str(path),'--output',str(out/'fixed_window_loss.png')],cwd=worker,env={**env,'CUDA_VISIBLE_DEVICES':''},check=True)
                         last_monitors=count
+                        if early_monitor and current['loss_monitor_history'][-1]['after_update']>plan['source_step']:
+                            early_monitor.submit(current['loss_monitor_history'][-1]['after_update'],path,
+                                root/'checkpoints'/stage/'last.pt',directory/'data_manifest.json')
                 time.sleep(2)
             if child.returncode:raise RuntimeError('Recorded continuation failed; inspect training_after_schedule_driver.log')
+        if early_monitor:early_monitor.drain()
         final=json.loads((directory/'training.json').read_text());state.update(completed_updates=final['completed_updates'],selected_step=final['selected_step'],loss_convergence=final.get('loss_convergence'))
         if final['status']!='TRAINING_COMPLETED':raise ValueError('Continuation did not complete normally')
         if not final['selected_step'] or not final.get('loss_convergence',{}).get('converged'):

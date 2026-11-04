@@ -73,6 +73,7 @@ def snapshot(plan):
         'phase':phase,'completed_updates':completed,'inherited_updates':resumed,'new_optimizer_updates':new,
         'restored_checkpoint_update':report.get('resumed_valid_updates'),'optimizer':report.get('optimizer'),
         'resource_budget':report.get('resource_budget'),'gradient_normalization':report.get('gradient_normalization','clip'),
+        'early_contact_cpu_monitor':read(out/'early_contact_cpu_monitor.json'),
         'optimizer_schedule_source_step':report.get('optimizer_schedule',{}).get('source_step'),
         'datasets_per_course':len(rows),'completed_courses':new//len(rows) if rows else 0,
         'updates_into_current_course':new%len(rows) if rows else 0,'expected_next_dataset':next_dataset,
@@ -99,7 +100,8 @@ def main():
     if args.wait_event_after is not None:
         began=time.monotonic()
         important={'FIXED_VALIDATION_RECORDED','COURSE_FINISHED','TRAINING_FAILURE','PROCESS_EXITED_UNEXPECTEDLY',
-            'GPU_BUDGET_EXCEEDED','NONFINITE_LOGGED_VALUES','LONG_STEP_REVIEW','NO_OBSERVED_ACTIVITY_REVIEW','PROCESS_IDENTITY_CHANGED','OPTIMIZER_SCHEDULE_CHANGED'}
+            'GPU_BUDGET_EXCEEDED','NONFINITE_LOGGED_VALUES','LONG_STEP_REVIEW','NO_OBSERVED_ACTIVITY_REVIEW','PROCESS_IDENTITY_CHANGED','OPTIMIZER_SCHEDULE_CHANGED',
+            'EARLY_CONTACT_CPU_VALIDATION_RECORDED','EARLY_CONTACT_CPU_REVIEW_FAILED'}
         while True:
             if events.exists():
                 for line in events.read_text().splitlines():
@@ -137,6 +139,8 @@ def main():
                 active_step_seconds+=now-last_poll
             if current['fixed_validation_count']>previous['fixed_validation_count']:
                 progress_at=now;sent.clear();event('FIXED_VALIDATION_RECORDED',current)
+            if len((current.get('early_contact_cpu_monitor') or {}).get('completed',[]))>len((previous.get('early_contact_cpu_monitor') or {}).get('completed',[])):
+                event('EARLY_CONTACT_CPU_VALIDATION_RECORDED',current)
             if current['trainer'].get('cpu_seconds',0)>previous['trainer'].get('cpu_seconds',0)+.05 or current['report_updated_unix']!=previous['report_updated_unix']:
                 activity_at=now
             if current['phase']!=previous['phase']:activity_at=now
@@ -148,7 +152,9 @@ def main():
         alerts=[]
         if current['failure'] or current['training_status']=='FAILED_WITH_RETAINED_WEIGHTS':alerts.append(('TRAINING_FAILURE','error'))
         if current['nonfinite_logged_values']:alerts.append(('NONFINITE_LOGGED_VALUES','error'))
-        if current['process_gpu_mib'] is not None and current['process_gpu_mib']>12*1024:alerts.append(('GPU_BUDGET_EXCEEDED','error'))
+        if (current.get('early_contact_cpu_monitor') or {}).get('failures'):alerts.append(('EARLY_CONTACT_CPU_REVIEW_FAILED','review'))
+        process_limit=(current.get('resource_budget') or {}).get('process_gpu_gib',12)*1024
+        if current['process_gpu_mib'] is not None and current['process_gpu_mib']>process_limit:alerts.append(('GPU_BUDGET_EXCEEDED','error'))
         if current['training_status']=='RUNNING':
             if current['trainer'].get('alive') and not current['trainer'].get('identity_matches'):alerts.append(('PROCESS_IDENTITY_CHANGED','error'))
             if not current['trainer'].get('alive') and now-activity_at>30:alerts.append(('PROCESS_EXITED_UNEXPECTEDLY','error'))
