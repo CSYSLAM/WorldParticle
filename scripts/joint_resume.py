@@ -13,11 +13,21 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
         raise ValueError('Optimizer scheduling may not change the model/physics configuration')
     step=checkpoint['step']
     if schedule.get('source_step')!=step or not 0<step<=report['completed_updates']:raise ValueError('Actual recorded checkpoint prefix required')
-    if not audit_only and (report['status']!='INTERRUPTED_FOR_OPTIMIZER_SCHEDULE' or step!=report['completed_updates']):
+    extension=schedule.get('completed_course_extension')
+    allowed_status='TRAINING_COMPLETED' if extension else 'INTERRUPTED_FOR_OPTIMIZER_SCHEDULE'
+    if not audit_only and (report['status']!=allowed_status or step!=report['completed_updates']):
         raise ValueError('Stop and record the complete source checkpoint without losing recorded updates')
     if report['selected_step']!=0:raise ValueError('Already selected models need their existing export flow')
     origin=report.get('joint_course_origin_updates',report['resumed_valid_updates'])
     if origin!=manifest['selected_parent']['selected_updates'] or not origin<step:raise ValueError('Keep the original selected course origin')
+    if extension:
+        count=len(manifest['scenes']);source_limit=origin+manifest['joint_course_policy']['epochs']*count
+        additional=extension.get('additional_courses')
+        if (step!=source_limit or extension.get('source_completed_updates')!=step
+            or type(additional) is not int or not 1<=additional<=24
+            or extension.get('target_updates')!=step+additional*count
+            or not extension.get('user_requested_full_gpu') or not extension.get('reason')):
+            raise ValueError('Bind a real completed course and an explicit bounded full-GPU extension')
     samples=copy.deepcopy([row for row in report['optimization_samples'] if row['update']<=step])
     counts=copy.deepcopy(checkpoint['sampled_updates'])
     if set(counts)!={row['dataset_id'] for row in manifest['scenes']} or sum(counts.values())!=step:
@@ -35,3 +45,13 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
         'baseline_policies':copy.deepcopy(report['development_comparison_policy']['per_demo_physical_overrides']),
         'schedule':copy.deepcopy(schedule),'later_source_calls_not_inherited':report['completed_updates']-step,
         'audit_only':audit_only}
+
+
+def verify_extension_arguments(schedule,args):
+    extension=schedule.get('completed_course_extension')
+    if not extension:
+        if args.gradient_normalization!='clip':raise ValueError('Gradient normalization requires a declared new course')
+        return
+    for key,value in [('target_updates',args.updates),('gpu_memory_gib',args.gpu_memory_gib),
+                      ('duty_cycle',args.duty_cycle),('gradient_normalization',args.gradient_normalization)]:
+        if extension.get(key)!=value:raise ValueError('Declared completed-course extension differs: '+key)

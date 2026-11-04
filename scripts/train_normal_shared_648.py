@@ -47,6 +47,8 @@ def main():
     parser.add_argument('--resume-report',type=Path)
     parser.add_argument('--resume-recorded-joint',action='store_true',help='Continue a stopped recorded joint-course checkpoint, preserving its full sampling and validation history')
     parser.add_argument('--optimizer-schedule',type=Path,help='Hash-bound declaration for an isolated learning-rate change during recorded continuation')
+    parser.add_argument('--gradient-normalization',choices=('clip','unit'),default='clip')
+    parser.add_argument('--diagnostic-plan',type=Path,help='Isolated GPU gradient/update comparison using the identical training window runtime; never writes training weights or counts')
     parser.add_argument('--extend-from',type=Path,help='Continue an eligible selected648 prefix from a stopped course with the same model/Adam')
     parser.add_argument('--extend-report',type=Path)
     parser.add_argument('--checkpoint-neural-encoder',action='store_true')
@@ -197,10 +199,11 @@ def main():
         assert changed==([] if args.resume_recorded_joint else ['neural_encoder_checkpointing']),changed
         model.load_state_dict(recovered['model']);optimizer.load_state_dict(recovered['optimizer'])
         if args.resume_recorded_joint:
-            from joint_resume import recorded_prefix
+            from joint_resume import recorded_prefix,verify_extension_arguments
             schedule=json.loads(args.optimizer_schedule.read_text())
             carried_joint=recorded_prefix(recovered,prior,manifest,schedule,checkpoint_sha=sha(args.resume_from),
                 report_sha=sha(args.resume_report),manifest_sha=sha(args.manifest))
+            verify_extension_arguments(schedule,args)
             from wp_vbd.training_schedule import apply_learning_rate_migration
             migration=apply_learning_rate_migration(optimizer,args.learning_rate,schedule['migration'])
             course_offset=carried_joint['origin'];history=carried_joint['validation_history']
@@ -273,7 +276,9 @@ def main():
         # The unchanged total course budget is anchored to the original
         # selected parent. The actual restored checkpoint is recorded above.
         budget_origin=resume_evidence if not args.resume_recorded_joint else {'valid_updates_recovered':course_offset}
-        verify_joint_training_policy(manifest,ROOT,config,budget_origin,args.updates,args.validation_interval,args.loss_monitor_interval)
+        extension=carried_joint['schedule'].get('completed_course_extension') if carried_joint else None
+        policy_limit=extension['source_completed_updates'] if extension else args.updates
+        verify_joint_training_policy(manifest,ROOT,config,budget_origin,policy_limit,args.validation_interval,args.loss_monitor_interval)
     baseline_policies=manifest.get('development_baseline_policies',inherited_baseline_policies)
     if baseline_policies is None:baseline_policies={case_key(r):{} for r in development_rows}
     baseline_policies={key:validate_policy(value) for key,value in baseline_policies.items()}
@@ -291,6 +296,7 @@ def main():
             'active_neural_parameters':46882811,'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
             'inherited_selected_official_demos':manifest.get('inherited_selected_official_demos',0),'old32_demo_coverage_inherited':0,'newton_sha':manifest['newton_sha'],'full_vbd_prediction_calls':0,
             'config':config,'optimizer':{'learning_rate':args.learning_rate,'epsilon':1e-12,'weight_decay':0.,'foreach':False},
+            'gradient_normalization':args.gradient_normalization,
             'training_scope':training_scope,
             'resource_budget':{'process_gpu_gib':args.gpu_memory_gib,'torch_allocator_gib':args.gpu_memory_gib-2,'duty_cycle':args.duty_cycle,'batch_size':1,'horizon':2,'host_mixed_trajectories':args.host_mixed_trajectories,'host_self_trajectories':args.host_self_trajectories,'host_rod_trajectories':args.host_rod_trajectories,'host_encoder_checkpoint_inputs':args.host_encoder_inputs,'contact_row_checkpointing':bool(config.get('contact_row_checkpointing',False)),'self_contact_broad_phase':args.self_broad_phase or ('kdtree' if args.device=='cpu' else 'chunked')},
             'source_git_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
@@ -478,6 +484,12 @@ def main():
                 save('lowest_fixed_loss.pt',update)
                 report['lowest_fixed_validation']={'update':update,'score':score,'checkpoint':str(checkpoints/'lowest_fixed_loss.pt')}
         persist()
+    if args.diagnostic_plan:
+        if not args.resume_recorded_joint:raise ValueError('An isolated diagnostic requires a real recorded source')
+        from probe_joint_update_direction import run_diagnostic
+        run_diagnostic(args=args,report=report,model=model,optimizer=optimizer,parameters=parameters,
+            rows=rows,load=load,advance=advance,release=release,budget=budget)
+        return
     if args.development_only:
         path=directory/'pretraining_development.json'
         if path.exists():raise FileExistsError(path)
@@ -541,6 +553,9 @@ def main():
                         maximum_oriented_overlap_after_m=max((r['maximum_oriented_overlap_after_m'] for r in d['contact_repairs']),default=0.))
             if not bool(torch.isfinite(objective)):raise RuntimeError('Nonfinite training loss')
             objective.backward();norm=clip_gradient_norm_fp64(parameters,1.)
+            if args.gradient_normalization=='unit':
+                from probe_joint_update_direction import normalize_unit_gradient
+                normalize_unit_gradient(parameters,norm)
             available=[p for p in parameters if p.grad is not None]
             norms=torch.stack([p.grad.abs().amax() for p in available]);chosen=available[int(norms.argmax())]
             scalar_index=int(chosen.grad.abs().reshape(-1).argmax());before=float(chosen.reshape(-1)[scalar_index])
