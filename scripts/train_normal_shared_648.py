@@ -324,6 +324,7 @@ def main():
         report['loss_monitor_history']=carried_joint['monitors'] if carried_joint else []
         if carried_joint:
             report['optimizer_schedule']=carried_joint['schedule']
+            report['optimizer_schedule_history']=[*carried_joint['prior_schedules'],carried_joint['schedule']]
             from analyze_joint_training_loss import analyze
             report['loss_convergence']=analyze(report['loss_monitor_history'])
             if carried_joint['lowest']:

@@ -28,9 +28,11 @@ def main():
     axes[0].set(title='Fixed development-window loss',ylabel='Two-hop scaled state + contact-repair loss')
     axes[0].set_yscale('symlog',linthresh=1e-8)
     axes[1].set(title='Same fixed windows, relative to initial loss',ylabel='Loss / initial loss');axes[1].axhline(1,color='gray',linestyle='--',linewidth=1)
-    if report.get('optimizer_schedule'):
-        schedule=report['optimizer_schedule'];rate=schedule['migration']['learning_rate']
-        for axis in axes:axis.axvline(schedule['source_step'],color='gray',linestyle=':',label=f'lr -> {rate:g}')
+    schedules=report.get('optimizer_schedule_history',[report['optimizer_schedule']] if report.get('optimizer_schedule') else [])
+    for schedule in schedules:
+        rate=schedule['migration']['learning_rate'];extension=schedule.get('completed_course_extension')
+        label=f'lr -> {rate:g}' if not extension else f"{extension['gradient_normalization']} gradients; full GPU"
+        for axis in axes:axis.axvline(schedule['source_step'],color='gray',linestyle=':',label=label)
     for axis in axes:axis.set_xlabel('Cumulative optimizer updates');axis.grid(alpha=.25);axis.legend(fontsize=8)
     fig.suptitle('Shared648 model; fixed authored + official-family windows; full development at course end',fontsize=11)
     fig.tight_layout();args.output.parent.mkdir(parents=True,exist_ok=True)

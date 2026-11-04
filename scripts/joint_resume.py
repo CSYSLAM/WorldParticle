@@ -41,6 +41,8 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
     lowest=copy.deepcopy(report.get('lowest_fixed_validation'))
     if lowest and lowest['update']>step:raise ValueError('A later candidate may not be silently inherited by an earlier prefix')
     return {'origin':origin,'step':step,'samples':samples,'counts':counts,'monitors':monitors,'lowest':lowest,
+        'prior_schedules':copy.deepcopy(report.get('optimizer_schedule_history',
+            [report['optimizer_schedule']] if report.get('optimizer_schedule') else [])),
         'validation_history':copy.deepcopy([row for row in report['validation_history'] if row['update']<=step]),
         'baseline_policies':copy.deepcopy(report['development_comparison_policy']['per_demo_physical_overrides']),
         'schedule':copy.deepcopy(schedule),'later_source_calls_not_inherited':report['completed_updates']-step,
