@@ -1,0 +1,23 @@
+{
+  "schema": "recorded_joint_optimizer_schedule_v1",
+  "source_step": 1857,
+  "source_checkpoint_sha256": "62eadbb1e6adc84c0f716865f2845c926af0e08ed07c56b75375208c4a529c64",
+  "source_report_sha256": "88e7eac532c20f7d25520f726b73e3942062fa1b297d1b9db7f6af1185ed7ffb",
+  "data_manifest_sha256": "7a64cb1d79742c34aae0d1afa82b0609aca39eadd19f53fd5410955d5e093b05",
+  "migration": {
+    "parent_learning_rate": 1e-06,
+    "learning_rate": 1e-06,
+    "reason": "User assigned the full GPU; measured seven-dataset Adam trials support balancing sample gradients while preserving moments. Continue from actual completed1857 and inspect original GPU validation plus disjoint early-contact CPU windows."
+  },
+  "completed_course_extension": {
+    "source_completed_updates": 1857,
+    "additional_courses": 12,
+    "target_updates": 2685,
+    "gpu_memory_gib": 18.0,
+    "duty_cycle": 1.0,
+    "gradient_normalization": "unit",
+    "user_requested_full_gpu": true,
+    "reason": "2026-11-03 user: \u7ee7\u7eed\uff0c\u73b0\u5728\u6574\u4e2agpu\u90fd\u53ef\u4ee5\u7ed9\u4f60\u8bad\u7ec3. Preserve the completed course and all69 datasets; diagnose update directions before selecting the continuation optimizer policy."
+  },
+  "diagnostic_summary_sha256": "baf350f4f4ca75844d06077e9a9fbd2156cd53b338c81a5d43839731c289916a"
+}
