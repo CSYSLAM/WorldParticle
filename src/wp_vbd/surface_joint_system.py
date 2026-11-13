@@ -178,9 +178,9 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
     return pins.predictor_domain(scene, pin_state(start), forecast, config, dt=dt) & joints.predictor_domain(scene, start, forecast, config, dt=dt)
 
 
-def tangent(scene, state): return None
-def retract(scene, state): return state, torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
-def valid_state(scene, state): return pins.valid_state(scene, state)
+def tangent(scene, state): return joints.tangent(scene, state)
+def retract(scene, state): return joints.retract(scene, state)
+def valid_state(scene, state): return pins.valid_state(scene, state) & joints.valid_state(scene, state)
 
 
 def finish(scene, start, output, context, accepted):

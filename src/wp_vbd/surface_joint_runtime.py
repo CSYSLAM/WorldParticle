@@ -11,7 +11,8 @@ from .surface_joint_system import validate_history
 class SurfaceJointCollisionOracle(MixedCollisionOracle):
     def __init__(self, model, scene, wp, newton):
         self.newton = newton
-        super().__init__(model, scene, wp, newton, full_surface=True)
+        super().__init__(model, scene, wp, newton, full_surface=True,
+                         motion_budget=scene.metadata.get('detection_motion_budget'))
 
     def snapshot(self, state):
         return SurfaceJointContacts.snapshot(self.query_model, self.contacts, self.wp, self.newton)
@@ -30,7 +31,8 @@ class SurfaceJointExampleSolver(MixedContactExampleSolver):
         if prescribed.enabled(scene):self.history.update(prescribed.initialize(scene,initial))
         names = ('body_q', 'shape_margin', 'shape_collision_radius', 'shape_flags', 'edge_rest_angle',
                  'edge_rest_length', 'joint_type', 'joint_parent', 'joint_child', 'joint_X_p', 'joint_X_c',
-                 'joint_axis', 'joint_dof_dim', 'joint_q', 'joint_q_start', 'joint_qd_start', 'joint_target_q_start')
+                 'joint_axis', 'joint_dof_dim', 'joint_q', 'joint_q_start', 'joint_qd_start', 'joint_target_q_start',
+                 'joint_mimic_joint', 'joint_mimic_coeffs')
         for name in names:
             array = getattr(source_model, name, None)
             if array is not None: self.static_source[name] = wp.to_torch(array).clone()
@@ -40,7 +42,7 @@ class SurfaceJointExampleSolver(MixedContactExampleSolver):
 
     def refresh_control(self, control):
         model = self.source_model; scene = self.scene
-        spec = export_spec(model, scene.metadata['solver_configuration'], self.newton, str(scene.device))
+        spec = export_spec(model, scene.metadata['solver_configuration'], self.newton, str(scene.device), allow_mimic=True)
         spec.owners = spec.owners+scene.metadata['particle_count']
         for key in ('owners', 'source_joint_ids', 'frames', 'angular_mode', 'linear_axes', 'angular_axes',
                     'coordinate_offset', 'rest_parent', 'rest_child', 'dof_index', 'target_index'):

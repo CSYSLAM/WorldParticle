@@ -1,0 +1,13 @@
+{
+  "decode_status": "PASS",
+  "decoded_frames": 202,
+  "video_fps": 30,
+  "dimensions": [
+    1920,
+    900
+  ],
+  "video_seconds": 6.733333333333333,
+  "physical_seconds": 1.85,
+  "playback_speed": 0.5,
+  "holds_seconds": 3
+}

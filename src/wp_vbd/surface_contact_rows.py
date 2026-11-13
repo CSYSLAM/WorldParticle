@@ -1,7 +1,7 @@
 """Prototype finite contact rows pulled back through weighted point ports.
 
 No solver route, collision lifetime, path guard or mixed-joint admission is
-provided here. Only analytic shape rows are accepted by material export.
+provided here. Native mesh packets require an owned geometric force filter.
 """
 from dataclasses import dataclass
 import math
@@ -25,7 +25,10 @@ def export_material(model, snapshot, wp, newton):
     allowed = [int(getattr(newton.GeoType, name)) for name in
                ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')]
     kind = native_tensor(wp, model.shape_type)[snapshot.shape].long()
-    if not bool(torch.isin(kind, kind.new_tensor(allowed)).all()) or bool((snapshot.rigid_primitive >= 0).any()):
+    mesh = torch.isin(kind, kind.new_tensor([int(newton.GeoType.MESH), int(newton.GeoType.CONVEX_MESH)]))
+    analytic = torch.isin(kind, kind.new_tensor(allowed))
+    needs_filter = bool(mesh.any() | (snapshot.rigid_primitive >= 0).any())
+    if not bool((analytic | mesh).all()) or (needs_filter and snapshot.mesh_force_filter is None):
         raise ValueError('Mesh primitive force eligibility requires its separate filter')
     def shape(name): return native_tensor(wp, getattr(model, name))[snapshot.shape].double().clone()
     ke = .5*(shape('shape_material_ke')+model.soft_contact_ke)
@@ -85,30 +88,33 @@ def rows(snapshot, state, body_com, context):
                 'point': point, 'jacobian': jacobian, 'raw_depth': depth,
                 'normal_load': depth, 'damping_active': depth, 'active': depth.bool()}
     material = context.material
-    load = material.stiffness[None]*depth.clamp_min(0)
+    eligible = torch.ones_like(depth, dtype=torch.bool) if snapshot.mesh_force_filter is None else snapshot.mesh_force_filter(state, body_com)
+    stiffness = material.stiffness[None]*eligible
+    damping_material = material.damping[None]*eligible
+    load = stiffness*depth.clamp_min(0)
     normal = snapshot.normal
-    dual = context.dual_t+load[..., None]*normal
+    dual = (context.dual_t+load[..., None]*normal)*eligible[..., None]
     local = point.new_zeros(*point.shape[:-1], 4); local[..., 3] = 1.
     zero = torch.zeros_like(point)
     epsilon = depth.new_full(depth.shape, context.friction_epsilon)
-    constitutive = ContactContext(material.stiffness[None], context.rho_n, context.rho_t,
-                                  material.damping[None], material.friction[None], dual,
+    constitutive = ContactContext(stiffness, context.rho_n*eligible, context.rho_t*eligible,
+                                  damping_material, material.friction[None], dual,
                                   context.c0_t, epsilon, context.dt)
     result = evaluate(point, local, context.start_point, local, zero, zero, zero,
                       normal, depth, context.surface_velocity, constitutive)
     residual = -snapshot.ports.pullback(jacobian, result['force'])
     displacement = point[:, :, 1]-context.start_point[:, :, 1]-point[:, :, 0]+context.start_point[:, :, 0]
     normal_displacement = (displacement*normal).sum(-1)
-    active = (load > 0) & (material.stiffness[None] > 0) & (context.rho_n > 0)
-    damping = material.damping[None]*(normal_displacement < 0)*active
-    normal_metric = (material.stiffness[None]+damping/context.dt)*active
+    active = (load > 0) & (stiffness > 0) & (context.rho_n > 0)
+    damping = damping_material*(normal_displacement < 0)*active
+    normal_metric = (stiffness+damping/context.dt)*active
     metric = normal_metric[..., None, None]*(normal[:, :, None]*normal[:, None, :])+result['tangent_solve_metric']
     # This is a frozen positive solve metric, as in the existing elastic and
     # rigid paths. Differentiating its eigenvectors is undefined at repeated
     # tangent eigenvalues. The physical residual above remains differentiable.
     term = snapshot.ports.metric_term(jacobian.detach(), metric.detach())
     result.update(residual=residual, metric_term=term, point=point, jacobian=jacobian,
-                  raw_depth=depth, normal_load=load, damping_active=damping, active=active)
+                  raw_depth=depth, normal_load=load, damping_active=damping, active=active, force_eligible=eligible)
     return result
 
 
@@ -125,4 +131,5 @@ def merit(snapshot, state, body_com, context, frozen):
     def potential(value):
         norm = value.norm(dim=-1)
         return torch.where(norm <= limit, .5*norm.square(), limit*norm-.5*limit.square())
-    return energy+(potential(context.dual_t+context.rho_t[..., None]*tangent)-potential(context.dual_t))/context.rho_t.clamp_min(1e-30)
+    energy = energy+(potential(context.dual_t+context.rho_t[..., None]*tangent)-potential(context.dual_t))/context.rho_t.clamp_min(1e-30)
+    return energy*frozen.get('force_eligible', torch.ones_like(depth, dtype=torch.bool))

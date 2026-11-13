@@ -1,4 +1,4 @@
-"""Finite elastic material, analytic surface contacts and finite joints.
+"""Finite elastic material, filtered surface contacts and finite joints.
 
 One real particle/body COM index space and one final static world slot.
 Joint rows are exported separately, never as duplicate legacy rod energies.
@@ -14,11 +14,17 @@ CONTRACT = 'elastic_surface_joint_contact_v38'
 
 
 def export_model(model, configuration, identifier, newton, dt, device='cpu'):
-    allowed = {int(getattr(newton.GeoType, name)) for name in
-               ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')}
-    if any(int(value) not in allowed for value in model.shape_type.numpy()):
+    import warp as wp
+    allowed = [int(getattr(newton.GeoType, name)) for name in
+               ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID', 'MESH', 'CONVEX_MESH')]
+    collision = int(newton.ShapeFlags.COLLIDE_SHAPES) | int(newton.ShapeFlags.COLLIDE_PARTICLES)
+    active = (wp.to_torch(model.shape_flags).long() & collision) != 0
+    supported = torch.isin(wp.to_torch(model.shape_type).long(), torch.tensor(allowed, device=model.device.alias))
+    if bool((active & ~supported).any()):
         raise ValueError('Surface joint path needs mesh force eligibility before mesh shapes are admitted')
-    spec = export_spec(model, configuration, newton, device)
+    from .mimic_constraint import export_spec as export_mimic
+    spec = export_spec(model, configuration, newton, device, allow_mimic=True)
+    mimic = export_mimic(model, spec, newton, device)
     n = model.particle_count
     spec.owners = spec.owners+n
     base = export_elastic(model, configuration, identifier, newton, dt, device, finite_joint_export=True)
@@ -27,16 +33,21 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu'):
     metadata = {**base.metadata, 'contract': CONTRACT, 'mixed_finite_joints': True,
                 'contacts': 'analytic_rigid_and_weighted_soft_features',
                 'joint_history_contract': 'single_axis_winding_v26',
-                'scope': 'Experimental shared elastic/contact/finite-joint path; no self-contact, mesh filter, external ownership or full task claim.'}
-    return SurfaceJointScene(base.values, metadata, spec)
+                'scope': 'Experimental shared elastic/contact/finite-joint path. Ideal scalar mimic and native per-configuration mesh force filtering are explicit. No self-contact, external ownership or full task claim.'}
+    if len(mimic.pairs): metadata['ideal_mimic_contract'] = 'scalar_mass_tangent_v27'
+    if bool((active & (wp.to_torch(model.shape_type).long() == int(newton.GeoType.MESH))).any()):
+        metadata['contacts'] = 'analytic_and_native_filtered_mesh_rigid_and_weighted_soft_features'
+    return SurfaceJointScene(base.values, metadata, spec, mimic_spec=mimic if len(mimic.pairs) else None)
 
 
 class SurfaceJointScene(MixedContactScene):
     joint_potential = JointContactScene.joint_potential
     joint_coordinates = JointContactScene.joint_coordinates
 
-    def __init__(self, values, metadata, spec):
-        self.joint_spec = spec; self.mimic_spec = None
+    def __init__(self, values, metadata, spec, *, mimic_spec=None):
+        if metadata.get('ideal_mimic_contract') and mimic_spec is None:
+            raise ValueError('A serialized mimic scene must restore its explicit ideal constraint specification')
+        self.joint_spec = spec; self.mimic_spec = mimic_spec
         super().__init__(values, metadata)
         if metadata.get('prescribed_pose_history'):
             from . import prescribed_motion as prescribed
@@ -59,6 +70,12 @@ class SurfaceJointScene(MixedContactScene):
         incidence = torch.cat((self.structural_incidence, contact, joint))
         kinds = torch.cat((self.structural_kind, self.candidate_kind, kinds))
         enabled = torch.cat((torch.ones(len(self.structural_kind), device=self.device, dtype=torch.bool), active, self.joint_potential()))
+        if self.mimic_spec is not None:
+            from .mimic_constraint import relation
+            ids, mimic_active = relation(self)
+            incidence = torch.cat((incidence, ids))
+            kinds = torch.cat((kinds, torch.full((len(ids),), 13, device=self.device, dtype=torch.long)))
+            enabled = torch.cat((enabled, mimic_active))
         return incidence, kinds, enabled
 
     def update_graph(self, owners, active):
@@ -67,5 +84,5 @@ class SurfaceJointScene(MixedContactScene):
             self._graph_signature = None; self._joint_graph_signature = potential
         super().update_graph(owners, active)
         kinds = self.layout.relation_kind
-        self.layout.legacy_kind = torch.where((kinds == 11) | (kinds == 12), 3,
+        self.layout.legacy_kind = torch.where((kinds == 11) | (kinds == 12) | (kinds == 13), 3,
                                               torch.where(kinds >= 7, 6, kinds))

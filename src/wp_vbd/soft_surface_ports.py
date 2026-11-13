@@ -46,6 +46,7 @@ class SoftSurfacePorts:
     radius: torch.Tensor
     shape_margin: torch.Tensor
     body_local_velocity: torch.Tensor
+    mesh_force_filter: object = None
 
     @classmethod
     def snapshot(cls, model, contacts, wp):
@@ -94,8 +95,12 @@ class SoftSurfacePorts:
         velocity = take('soft_contact_body_vel').double()
         if not bool(torch.isfinite(radius).all() & torch.isfinite(margin).all() & torch.isfinite(velocity).all()) or bool((radius < 0).any() | (margin < 0).any()):
             raise ValueError('Invalid soft-feature radius, margin or velocity')
+        mesh_filter = None
+        if getattr(contacts, '_soft_contact_mesh_data', None) is not None:
+            from .surface_mesh_filter import MeshForceFilter
+            mesh_filter = MeshForceFilter(model, contacts, count)
         return cls(ports, torch.arange(count, device=bary.device), shape, corners, feature_size,
-                   take('soft_contact_rigid_indices').long(), normal, radius, margin, velocity)
+                   take('soft_contact_rigid_indices').long(), normal, radius, margin, velocity, mesh_filter)
 
     def geometry(self, state, body_com, *, jacobian=True):
         point, jacobian = self.ports.geometry(state, body_com,jacobian=jacobian)

@@ -122,7 +122,13 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     oracle=scene.geometry_oracle;forecast=State(tx,tq,start.v,start.omega)
     predictor_motion_valid,forecast_travel=oracle.motion(start,forecast)
     predictor_physics_valid=torch.ones_like(predictor_motion_valid)
-    valid=predictor_motion_valid
+    bounded_target=bool(scene.metadata.get('bounded_motion_forecast_target_only',False))
+    if bounded_target and (physics is None or not model.config.get('contact_motion_ray_step',False)):
+        raise ValueError('A target-only forecast requires physics and a bounded motion ray on every proposal')
+    # A free-flight target may cross the query envelope while its constrained
+    # physical solution stays inside it. Every actual proposal still passes
+    # the remaining-motion cap, retraction/path checks and the native oracle.
+    valid=(torch.isfinite(tx).all((1,2))&torch.isfinite(tq).all((1,2))) if bounded_target else predictor_motion_valid
     repair_enabled=bool(getattr(scene,'learned_contact_repair',False)) and hasattr(scene.candidates,'self_snapshot')
     if physics is not None and not repair_enabled:
         predictor_physics_valid=physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
@@ -172,11 +178,14 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         from .residual_backward import freeze as freeze_residual
         response_residual=residual.detach() if freeze_residual(model.config,scene.metadata.get('contract')) and torch.is_grad_enabled() else residual
         update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+        # The mass tangent can change the energy curvature of a proposal.
+        # Scale the actual constrained direction, rather than projecting a
+        # previously scaled unconstrained direction afterwards.
+        if tangent is not None:update=tangent.primal(update);coarse_r=tangent.primal(coarse_r)
         if model.config.get('contact_metric_ray_step',False):
             from .metric_ray_step import scale_proposal
             update,ray_valid,ray_detail=scale_proposal(scene,metric,response_residual,update)
             ok=ok&ray_valid;metric_ray_scales.append(ray_detail)
-        if tangent is not None:update=tangent.primal(update);coarse_r=tangent.primal(coarse_r)
         valid=valid&ok&(inverse.info==0).all(-1)&contact['valid'].all(-1)
         extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1)
         radius=model.config.get('trust_radius',.1)
@@ -245,6 +254,9 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if hasattr(context,'motion_step_valid'):valid=valid&context.motion_step_valid
     finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
     valid=valid&finite
+    if bounded_target:
+        final_motion_valid,final_travel=oracle.motion(start,result)
+        valid=valid&final_motion_valid
     final_physics_valid=torch.ones_like(valid)
     if physics is not None:
         final_physics_valid=physics.valid_state(scene,result)
@@ -258,6 +270,10 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         predictor_physics_domain_valid=predictor_physics_valid.detach(),
         predictor_maximum_surface_travel=forecast_travel.detach().amax(-1),
         final_physics_domain_valid=final_physics_valid.detach())
+    if bounded_target:
+        diagnostic.update(inertial_forecast_is_target_only=True,
+            final_motion_domain_valid=final_motion_valid.detach(),
+            final_maximum_surface_travel=final_travel[:,scene.movable].amax(-1).detach())
     if repair_enabled:
         repairs=getattr(context,'contact_repairs',[])
         auxiliary=getattr(context,'contact_repair_loss',start.x.new_zeros(()))

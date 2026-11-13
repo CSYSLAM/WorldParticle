@@ -1,0 +1,78 @@
+{
+  "status": "GRASP_NOT_ACHIEVED",
+  "visual_acceptance_passed": false,
+  "checkpoint_step": 2478,
+  "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+  "new_optimizer_updates": 0,
+  "new_training_admissions": 0,
+  "scene": "New dynamic Franka FR3 URDF plus 125-particle / 320-tet elastic block; not the unchanged official softbody_franka demo.",
+  "robot_rigid_bodies": 9,
+  "robot_joints": 9,
+  "ideal_finger_mimic_constraints": 1,
+  "neural_device": "cuda:0",
+  "physical_state_device": "cuda:0",
+  "rendering": "offline CPU software renderer; actual recorded native states; no dynamics during rendering",
+  "normal_time_step_contact_test": {
+    "dt": 0.0016666666666666668,
+    "accepted_steps": 20,
+    "physical_seconds": 0.03333333333333333,
+    "nn_backbone_calls": 80,
+    "active_dynamic_robot_soft_rows_at_end": 103,
+    "tet_volume_ratio_min": 0.7396508012433445,
+    "scope": "Contact and changing-target smoke only, not a full grasp."
+  },
+  "coarse_preview": {
+    "dt": 0.016666666666666666,
+    "physical_seconds": 1.8499999999999999,
+    "initial_controller_time": 1.95,
+    "end_controller_time": 3.8,
+    "accepted_steps": 111,
+    "nn_backbone_calls": 444,
+    "soft_center_lift_m": -0.002493553562089801,
+    "tool_position_error_m": 0.12192111179828805,
+    "tet_volume_ratio_min": 0.7470544475668126,
+    "observed_process_max_mib": 1444.0,
+    "wall_seconds": 75.7931332119042,
+    "video": "franka_step2478_preview.mp4",
+    "conclusion": "Object was not lifted. Window execution completed, but the grasp task failed. This is a larger-time-step preview."
+  },
+  "pure_vbd_baseline": {
+    "physical_dt": 0.0016666666666666668,
+    "physical_seconds": 4.0,
+    "soft_center_lift_m": -0.3200201988220215,
+    "tool_position_error_m": 0.18507143368640885,
+    "grasp_passed": false,
+    "scope": "Single SolverVBD advanced all robot and soft states without Featherstone. Finite execution does not qualify this authored grasp; object left the table. This is not an accepted training reference."
+  },
+  "solver_calls_during_model_inference": {
+    "vbd_construct": 0,
+    "vbd_step": 0,
+    "featherstone_construct": 0,
+    "featherstone_step": 0
+  },
+  "teacher_trajectory_reads_during_model_inference": 0,
+  "physics_changes": [
+    "Owned native mesh-feature force predicates re-evaluated at current geometry; raw candidates retained.",
+    "Ideal scalar mimic in shared elastic/finite-joint path; constrained direction projected before physical curvature scaling.",
+    "IK coordinate storage detached from immutable model rest coordinates; controller changes targets only.",
+    "Explicit target-only forecast mode requires bounded motion rays and checks actual final motion. Detection budget and actual material/joint guards stay in force."
+  ],
+  "limitations": [
+    "Franka scenario has not been admitted to training.",
+    "Full grasp and physical realism acceptance did not pass.",
+    "The authored pure-VBD baseline must be calibrated before isolating model quality or retraining.",
+    "No realtime, self-contact, arbitrary robot, or complete mesh CCD claim."
+  ],
+  "next_work": [
+    "Calibrate and qualify the pure-VBD dynamic grasp scene.",
+    "Investigate articulation drive tracking and reciprocal material/contact response under identical physical settings.",
+    "Run full normal-time-step model evaluation before training admission."
+  ],
+  "artifacts": [
+    "normal_step_contact.json",
+    "preview_model_run.json",
+    "validation.json",
+    "franka_step2478_preview.mp4",
+    "franka_step2478_preview.final.png"
+  ]
+}

@@ -1,0 +1,1001 @@
+{
+  "status": "COMPLETE",
+  "mode": "shared_network_inference",
+  "scene": "research.franka_vbd_block",
+  "source_robot": "fr3_franka_hand.urdf",
+  "official_unchanged_demo": false,
+  "robot_dynamics": "shared neural/physical response",
+  "checkpoint": "/home/oem/code/worldparticle/checkpoints/plateau_review_v303/shared_trial_2478.pt",
+  "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+  "checkpoint_step": 2478,
+  "device": "cuda:0",
+  "physics_device": "cuda:0",
+  "physical_dt": 0.0016666666666666668,
+  "frame_dt": 0.016666666666666666,
+  "initial_command_time": 1.95,
+  "independent_undeformed_soft_initialization": true,
+  "requested_window_completed": true,
+  "full_authored_timeline_recorded": false,
+  "detection_motion_budget": 0.003,
+  "frames_completed": 2,
+  "frames_requested": 2,
+  "physical_substeps": 20,
+  "physical_seconds": 0.03333333333333333,
+  "particle_count": 125,
+  "tet_count": 320,
+  "body_count": 9,
+  "joint_count": 9,
+  "ideal_mimic_count": 1,
+  "forbidden_solver_calls": {
+    "vbd_construct": 0,
+    "vbd_step": 0,
+    "featherstone_construct": 0,
+    "featherstone_step": 0
+  },
+  "teacher_trajectory_reads": 0,
+  "new_optimizer_updates": 0,
+  "reference_vbd_steps": 0,
+  "initial_joint_positions": [
+    -5.9360235837857545e-08,
+    -0.14627566933631897,
+    -5.5594298942196474e-08,
+    -2.259716510772705,
+    -7.754622544098311e-08,
+    2.11344051361084,
+    3.531915737653435e-08,
+    0.023749999701976776,
+    0.023749999701976776
+  ],
+  "physical_parameters": {
+    "tet_material": [
+      1000000.0,
+      1000000.0,
+      1.0
+    ],
+    "arm_drive_ke": 20000.0,
+    "soft_contact_ke": 10000.0,
+    "soft_contact_kd": 10.0,
+    "soft_contact_mu": 1.5,
+    "shape_friction": [
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5
+    ]
+  },
+  "implementation_sha256": {
+    "scripts/run_franka_vbd_shared.py": "2a94dbd4329d1ea8caeb9d4a076bb73bae0baee63920386f40e6c27b76cc75b5",
+    "src/wp_vbd/franka_vbd_scene.py": "9a3cf4e127dd5554e1d707d791c9f6c61593e9a726a82c01c4be24d0fe24298c",
+    "src/wp_vbd/surface_mesh_filter.py": "1c6b65155eebc35440ead5ff3fd65f231db7a9561abf5696dcc4c10b2794d549",
+    "src/wp_vbd/soft_surface_ports.py": "090e17947edd43e73a83dc2496030f650c79472bafb74f2de2904bcdeb389cb7",
+    "src/wp_vbd/surface_contact_rows.py": "e046c440e3f69bf2efa909f440c39b5165a7f6985744fa8182d4436ffd89b64f",
+    "src/wp_vbd/surface_joint_scene.py": "afb1df6595af45ce0db20aeb6c3d3f45e48a5136be15ab5c842e0d51b107146f",
+    "src/wp_vbd/surface_joint_system.py": "9a2287b74b74d89b738ecf579650eb55dac165df1efe3c54daaae0cf9ffb9f42",
+    "src/wp_vbd/surface_joint_runtime.py": "0c1c92af6244234c905f1a70c87bb91c54d146ae2331c9225bf85039e6688cbf",
+    "src/wp_vbd/rigid_contact_solver.py": "d426e560462615d7c0a8b00a104792df3ae42fee5033b7cd2ba894dca4d0da13",
+    "src/wp_vbd/mixed_contact_runtime.py": "cbff83f672fa210c3e6d11469484fda42739ccdbf39aeba18d42605688c437b8"
+  },
+  "max_contact_counts": {
+    "rigid": 70,
+    "soft": 1079
+  },
+  "nn_backbone_calls": 80,
+  "failure": null,
+  "wall_seconds": 16.066260152030736,
+  "gpu_budget": {
+    "enabled": true,
+    "process_budget_gib": 18.0,
+    "torch_allocator_cap_gib": 16.0,
+    "native_reserve_gib": 2,
+    "observed_process_max_mib": 1444.0,
+    "process_observations": 3,
+    "scope": "Torch allocator cap; native process memory sampled between frames at most every two seconds. Native allocations have no hard allocator cap; transient process peaks may be missed. Monitoring is included in inference wall time.",
+    "peak_torch_allocated_bytes": 451271680,
+    "peak_torch_reserved_bytes": 478150656
+  },
+  "scope": "New dynamic grasp test; original URDF/inertia/collision geometry, native per-configuration mesh force filtering, low-resolution elastic block or original duck. IK produces drive targets only. No trained-demo or realtime claim.",
+  "last_diagnostic": {
+    "accepted": [
+      true
+    ],
+    "finite": true,
+    "min_alpha": [
+      1.0
+    ],
+    "rejected_entities": [
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "numerical_root_entities": [
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    ],
+    "dual_only_iterations": [
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ]
+    ],
+    "minimum_contact_normal_physical_separation": -0.007845237318403954,
+    "contacts": 1102,
+    "collision_generation": 20,
+    "full_vbd_calls": 0,
+    "contact_safety": "BOUNDED_ENTITY_MOTION_AND_MATERIAL_ORIENTATION; FINITE_CONTACT_PENETRATION; NO_GENERAL_SURFACE_CCD_GUARANTEE",
+    "architecture": "shared_constitutive_v21",
+    "predictor_motion_valid": [
+      true
+    ],
+    "predictor_physics_domain_valid": [
+      true
+    ],
+    "predictor_maximum_surface_travel": [
+      0.00048445077493291925
+    ],
+    "final_physics_domain_valid": [
+      true
+    ],
+    "inertial_forecast_is_target_only": true,
+    "final_motion_domain_valid": [
+      true
+    ],
+    "final_maximum_surface_travel": [
+      6.376038808447426e-05
+    ],
+    "contact_metric_ray_scales": [
+      [
+        {
+          "owners": 134,
+          "linear_descent": [
+            1.4272574124097206
+          ],
+          "metric_curvature": [
+            502.2423047836103
+          ],
+          "scale": [
+            0.0028417705932291997
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ],
+      [
+        {
+          "owners": 134,
+          "linear_descent": [
+            1.2891429594905606
+          ],
+          "metric_curvature": [
+            391.3624468462179
+          ],
+          "scale": [
+            0.0032939873763542698
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ],
+      [
+        {
+          "owners": 134,
+          "linear_descent": [
+            1.4715943107452922
+          ],
+          "metric_curvature": [
+            545.4785254820665
+          ],
+          "scale": [
+            0.0026978042984272775
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ],
+      [
+        {
+          "owners": 134,
+          "linear_descent": [
+            1.2170350395326803
+          ],
+          "metric_curvature": [
+            338.0718982445062
+          ],
+          "scale": [
+            0.0035999296180851898
+          ],
+          "valid": [
+            true
+          ]
+        },
+        {
+          "owners": 1,
+          "linear_descent": [
+            -0.0
+          ],
+          "metric_curvature": [
+            0.0
+          ],
+          "scale": [
+            1.0
+          ],
+          "valid": [
+            true
+          ]
+        }
+      ]
+    ],
+    "contact_activation_ray_scales": [
+      [],
+      [],
+      [],
+      [
+        {
+          "component": 125,
+          "mobile_entities": 134,
+          "linear_descent": [
+            0.0035049923880489404
+          ],
+          "metric_curvature": [
+            0.002803993910439154
+          ],
+          "new_contact_curvature": [
+            2.7192097654372915e-07
+          ],
+          "scale": [
+            1.0
+          ]
+        }
+      ]
+    ],
+    "contact_motion_ray_scales": [
+      {
+        "scale": [
+          1.0
+        ],
+        "valid": [
+          true
+        ],
+        "motion_budget": 0.003,
+        "safety": 0.99,
+        "maximum_current_surface_travel": [
+          5.810232936206183e-18
+        ],
+        "maximum_bounded_surface_travel": [
+          0.00048445077493291925
+        ]
+      },
+      {
+        "scale": [
+          1.0
+        ],
+        "valid": [
+          true
+        ],
+        "motion_budget": 0.003,
+        "safety": 0.99,
+        "maximum_current_surface_travel": [
+          6.055634686664238e-05
+        ],
+        "maximum_bounded_surface_travel": [
+          6.207923619529742e-05
+        ]
+      },
+      {
+        "scale": [
+          1.0
+        ],
+        "valid": [
+          true
+        ],
+        "motion_budget": 0.003,
+        "safety": 0.99,
+        "maximum_current_surface_travel": [
+          6.143384133785865e-05
+        ],
+        "maximum_bounded_surface_travel": [
+          6.316586920960099e-05
+        ]
+      },
+      {
+        "scale": [
+          1.0
+        ],
+        "valid": [
+          true
+        ],
+        "motion_budget": 0.003,
+        "safety": 0.99,
+        "maximum_current_surface_travel": [
+          6.209693477551414e-05
+        ],
+        "maximum_bounded_surface_travel": [
+          6.352488552679985e-05
+        ]
+      },
+      {
+        "scale": [
+          1.0
+        ],
+        "valid": [
+          true
+        ],
+        "motion_budget": 0.003,
+        "safety": 0.99,
+        "maximum_current_surface_travel": [
+          6.297073738917865e-05
+        ],
+        "maximum_bounded_surface_travel": [
+          6.484035374848837e-05
+        ]
+      }
+    ],
+    "contact_motion_domain_valid": true,
+    "particle_shape_candidate_rows": 1033,
+    "active_particle_shape_rows": 279,
+    "active_dynamic_particle_body_rows": 103,
+    "anticipated_contact_metric_rows": 39,
+    "active_soft_feature_rows": {
+      "1": 36,
+      "2": 136,
+      "3": 107
+    },
+    "internal_stalls_allowed_with_final_selection_required": false,
+    "accepted_primal_iterate_required_for_each_entity": true,
+    "retained_accepted_iterate_entities": [
+      [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    ]
+  },
+  "soft_center_lift_m": -0.0005700407200492918,
+  "body_origin_max_motion_m": 0.004507506266236305,
+  "final_tet_volume_ratio_min": 0.7396508012433445,
+  "final_tet_volume_ratio_max": 1.667375275883404,
+  "actual_tool_position": [
+    -0.006115756026153385,
+    -0.4992532381150144,
+    0.20899348091820402
+  ],
+  "commanded_tool_position": [
+    -0.005,
+    -0.5,
+    0.21
+  ],
+  "tool_position_error_m": 0.001677988523436403
+}

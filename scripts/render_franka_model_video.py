@@ -1,0 +1,96 @@
+"""Render actual recorded Franka model states with overview and grasp cameras."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--recording',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--snapshot-only',action='store_true')
+    a=p.parse_args()
+    if a.output.exists():raise FileExistsError(a.output)
+    run=json.loads((a.recording/'run.json').read_text())
+    if run['mode']!='shared_network_inference' or any(run['forbidden_solver_calls'].values()) or run['teacher_trajectory_reads']:
+        raise ValueError('An independent model recording is required')
+    os.environ.update(CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',__GLX_VENDOR_LIBRARY_NAME='mesa')
+    import numpy as np
+    import torch
+    import warp as wp
+    import newton
+    import newton.viewer
+    sys.path.append('/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages')
+    from wp_vbd.franka_vbd_scene import build
+    from PIL import Image,ImageDraw,ImageFont
+    import imageio_ffmpeg
+    torch.set_num_threads(1)
+    wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
+    parameters=run.get('physical_parameters',{});material=parameters.get('tet_material',[None,None])
+    e=build(wp,newton,device='cpu',soft_asset=run['scene'].rsplit('_',1)[-1],initialize_controls=False,
+            material_mu=material[0],material_lambda=material[1],arm_drive_ke=parameters.get('arm_drive_ke',2000.))
+    def forbidden(*unused,**kwargs):raise AssertionError('Rendering must not execute dynamics')
+    for cls in (newton.solvers.SolverVBD,newton.solvers.SolverFeatherstone):
+        cls.__init__=forbidden;cls.step=forbidden
+    with np.load(a.recording/'trajectory.npz') as z:
+        particle=z['particle_position'];body=z['body_pose'];times=z['physical_time'];faces=z['faces']
+    assert np.array_equal(faces,e.model.tri_indices.numpy())
+    viewer=newton.viewer.ViewerGL(width=944,height=748,vsync=False,headless=True,enable_cuda_interop=newton.viewer.ViewerGL.CudaInterop.NONE)
+    viewer.set_model(e.model);viewer.show_ui=False;viewer.show_particles=False;viewer.show_joints=False;viewer.show_contacts=False
+    viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=False
+    viewer.renderer.background_color=(.90,.93,.97)
+    viewer.renderer.spotlight_enabled=False
+    camera=[((.70,-1.25,.86),(-.22,-.50,.30),'Franka / dynamic joints'),
+            ((.24,-.50,.31),(0.,-.50,.25),'Gripper / elastic contact')]
+    font_path='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+    font=ImageFont.truetype(font_path,27);small=ImageFont.truetype(font_path,21)
+    def compose(index):
+        e.state_0.particle_q.assign(particle[index]);e.state_0.body_q.assign(body[index])
+        frame=Image.new('RGB',(1920,900),(18,28,45));draw=ImageDraw.Draw(frame)
+        dt=run['physical_dt'];preview=' (coarse preview)' if dt>1/600+1e-12 else ''
+        draw.text((22,16),f'Shared model step {run["checkpoint_step"]} | Franka + elastic body | CUDA | h={dt:.5f}s'+preview,font=font,fill='white')
+        for j,(position,target,label) in enumerate(camera):
+            viewer.set_camera(wp.vec3(*position));viewer.camera.look_at(np.array(target))
+            viewer.begin_frame(float(times[index]));viewer.log_state(e.state_0);viewer.end_frame()
+            panel=viewer.get_frame(render_ui=False).numpy()[...,:3]
+            frame.paste(Image.fromarray(panel),(8+j*960,96))
+            draw.text((18+j*960,59),label,font=small,fill=(190,213,240))
+        complete=run['status']=='COMPLETE' and run.get('initial_command_time',0.)==0. and times[-1]>=4.-1e-9
+        lifting=run.get('initial_command_time',0.)>=1.3 and run.get('initial_command_time',0.)+times[-1]>=3.3
+        label='Full approach/pinch/lift/hold recording' if complete else 'From pinch pose / attempted lift' if lifting else 'Contact test / PARTIAL sequence'
+        if lifting and run.get('soft_center_lift_m',0.)<.02:
+            label='From pinch pose: object NOT lifted'
+        if run['status']=='FAILED':label=f'FAILED at {times[-1]:.3f}s / partial recording'
+        draw.text((22,855),f'Physical time {times[index]:.3f} s | '+label+' | 0.5x playback; not realtime',font=small,fill=(235,205,150))
+        return np.asarray(frame)
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    fps=30;writer=None;written=0
+    if not a.snapshot_only:
+        writer=imageio_ffmpeg.write_frames(str(a.output),(1920,900),fps=fps,codec='libx264',quality=8,macro_block_size=2,
+                                           output_params=['-movflags','+faststart','-preset','fast','-threads','2'])
+        writer.send(None)
+    try:
+        first=compose(0)
+        Image.fromarray(first).save(a.output.with_suffix('.poster.png'))
+        if writer:
+            for _ in range(fps):writer.send(first);written+=1
+            # The recording is 60 Hz, playing each sample at 30 Hz is exactly .5x.
+            for index in range(len(times)):
+                last=compose(index);writer.send(last);written+=1
+                if index%30==0:print(f'render {index}/{len(times)-1}',flush=True)
+            for _ in range(fps*2):writer.send(last);written+=1
+        else:last=compose(len(times)-1)
+        Image.fromarray(last).save(a.output.with_suffix('.final.png'))
+    finally:
+        if writer:writer.close()
+        viewer.close()
+    a.output.with_suffix('.json').write_text(json.dumps({'status':'RECORDED_MODEL_SNAPSHOT' if a.snapshot_only else 'RECORDED_MODEL_VIDEO','recording':str(a.recording),
+         'recording_status':run['status'],'physical_seconds':float(times[-1]),'video_frames':written,'fps':fps,
+         'full_vbd_calls_during_render':0,'model_execution_during_render':False,'camera_views':camera},indent=2)+'\n')
+
+
+if __name__=='__main__':main()
