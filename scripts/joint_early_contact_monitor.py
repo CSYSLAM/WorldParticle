@@ -24,6 +24,7 @@ class EarlyContactMonitor:
             'active_update':self.active['expected_step'] if self.active else None,
             'active_cpu_pid':self.active['process'].pid if self.active else None,
             'pending_updates':[job['expected_step'] for job in self.jobs],
+            'temporary_checkpoint_policy':'Remove snapshots after successful evaluation; retain failed or unfinished snapshots for diagnosis.',
             'scope':'Supplementary same-CPU two-hop checks on held-out early windows4/16 and diagnostic train/late windows. Existing GPU convergence metrics and main training counts remain unchanged.'}
         path=self.out/'early_contact_cpu_monitor.json';temporary=path.with_suffix('.tmp')
         temporary.write_text(json.dumps(value,indent=2,allow_nan=False)+'\n');temporary.replace(path)
@@ -52,6 +53,13 @@ class EarlyContactMonitor:
                 base={case['index']:case['two_hop_loss_scaled'] for case in self.baseline['cases']}
                 self.completed.append({'after_update':result['source_step'],'report':str(directory/'evaluation_cpu.json'),
                     'loss_change_percent_vs_extension_origin':{str(case['index']):100*(case['two_hop_loss_scaled']/max(base[case['index']],1e-30)-1) for case in result['cases']}})
+                # The completed JSON retains its source hash and measurements.
+                # This temporary copy is no longer used by the exited evaluator.
+                try:
+                    (directory/'prefix.pt').unlink(missing_ok=True)
+                    self.completed[-1]['temporary_checkpoint_disposition']='removed_after_successful_evaluation'
+                except OSError as error:
+                    self.completed[-1]['temporary_checkpoint_cleanup_error']=repr(error)
             except Exception as error:self.failures.append({'requested_update':job['expected_step'],'failure':repr(error),'directory':str(directory)})
             self.active=None
         if self.active is None and self.jobs:
