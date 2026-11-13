@@ -1,0 +1,35 @@
+{
+  "processed": 1,
+  "integrity_pass": 1,
+  "results": [
+    {
+      "id": "multiphysics.example_proxy_joint_gripper",
+      "status": "TRACE_INTEGRITY_PASS",
+      "frames": 120,
+      "vbd_calls": 720,
+      "calls_by_solver_slot": {
+        "0": 720
+      },
+      "dt_range": [
+        0.002777777777777778,
+        0.002777777777777778
+      ],
+      "maximum_external_wrench_component": {
+        "particle_f": 0.0,
+        "body_f": 25.475067138671875
+      },
+      "fields_per_record_range": [
+        168,
+        168
+      ],
+      "compressed_bytes": 4872632,
+      "training_admission": false,
+      "external_inertial_snapshot_records": 720,
+      "coupling_notifications": 2160,
+      "coupling_restart_notifications": 0,
+      "maximum_soft_contacts": 16
+    }
+  ],
+  "training_admission": false,
+  "scope": "Hashes, finite physical state, time indices, per-slot ownership and required observed fields. No complete restart, operator admission or new-model rollout claim."
+}
