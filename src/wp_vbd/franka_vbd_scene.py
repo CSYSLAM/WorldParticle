@@ -8,16 +8,17 @@ from types import SimpleNamespace
 import numpy as np
 
 
-def command(time):
+def command(time, *, grip_open=.04, grip_closed=.02):
     descent = float(np.clip((time-.3)/1., 0., 1.))
     closure = float(np.clip((time-1.3)/.8, 0., 1.))
     lift = float(np.clip((time-2.1)/1.2, 0., 1.))
     phase = 'approach' if time<.3 else 'descend' if time<1.3 else 'pinch' if time<2.1 else 'lift' if time<3.3 else 'hold'
-    return .30-.09*descent+.12*lift, .04-.02*closure, phase
+    return .30-.09*descent+.12*lift, grip_open+(grip_closed-grip_open)*closure, phase
 
 
 def build(wp, newton, *, device='cuda:0', soft_asset='block', substeps=10, initialize_controls=True, start_time=0.,
-          material_mu=None, material_lambda=None, arm_drive_ke=2000.):
+          material_mu=None, material_lambda=None, arm_drive_ke=2000.,
+          grasp_x=-.005, grasp_yaw=0., grip_open=.04, grip_closed=.02, friction=None):
     from newton.examples.softbody.example_softbody_franka import Example
     b = newton.ModelBuilder(gravity=(0., 0., -9.81))
     helper = Example.__new__(Example)
@@ -27,7 +28,7 @@ def build(wp, newton, *, device='cuda:0', soft_asset='block', substeps=10, initi
     b.joint_target_ke[:] = [arm_drive_ke]*7+[2000.]*2
     b.joint_target_kd[:] = [100.]*7+[20.]*2
     b.joint_target_mode[:] = [int(newton.JointTargetMode.POSITION)]*9
-    b.joint_q[-2:] = [.04, .04]
+    b.joint_q[-2:] = [grip_open, grip_open]
     b.default_shape_cfg.ke = 1e4; b.default_shape_cfg.kd = 10.; b.default_shape_cfg.mu = 1.5
     b.add_shape_box(-1, xform=wp.transform((0., -.5, .1), wp.quat_identity()), hx=.4, hy=.4, hz=.1,
                     color=(.35, .42, .50))
@@ -55,13 +56,17 @@ def build(wp, newton, *, device='cuda:0', soft_asset='block', substeps=10, initi
     model.shape_material_ke.fill_(model.soft_contact_ke)
     model.shape_material_kd.fill_(model.soft_contact_kd)
     model.shape_material_mu.fill_(1.5)
+    if friction is not None:
+        model.soft_contact_mu=friction;model.shape_material_mu.fill_(friction)
     helper.model = model
     if not initialize_controls:
         return SimpleNamespace(model=model, state_0=model.state(), state_1=model.state(), soft_asset=soft_asset)
     # Same tool convention as the official scene. Only target coordinates
     # from this scratch IK state enter controls after initialization.
-    z, opening, _ = command(start_time)
-    helper.targets = np.array([[-.005, -.5, z, 1., 0., 0., 0., 1.]], dtype=np.float32)
+    z, opening, _ = command(start_time,grip_open=grip_open,grip_closed=grip_closed)
+    # Rz(yaw) * Rx(pi), using Newton/Warp's XYZW convention.
+    rotation=wp.quat(float(np.cos(.5*grasp_yaw)),float(np.sin(.5*grasp_yaw)),0.,0.)
+    helper.targets = np.array([[grasp_x, -.5, z, *list(rotation), 1.]], dtype=np.float32)
     helper.set_up_ik()
     # wp.array(existing_array, shape=...) in the official IK helper is a
     # view. Dynamics requires model.joint_q to remain the immutable rest
@@ -79,15 +84,16 @@ def build(wp, newton, *, device='cuda:0', soft_asset='block', substeps=10, initi
     # physics solver; controller() never writes body_q or particle_q.
     return SimpleNamespace(model=model, state_0=state, state_1=model.state(), control=model.control(),
                            helper=helper, sim_substeps=substeps, sim_dt=1/(60*substeps), frame_dt=1/60,
+                           grasp_x=grasp_x,grip_open=grip_open,grip_closed=grip_closed,
                            sim_time=0., soft_asset=soft_asset)
 
 
 def controller(example, time, wp):
     # 0-.3 hold; .3-1.3 descend; 1.3-2.1 pinch;
     # 2.1-3.3 lift; 3.3-4 hold. Commands do not prescribe physical poses.
-    z, opening, phase = command(time)
+    z, opening, phase = command(time,grip_open=example.grip_open,grip_closed=example.grip_closed)
     e = example.helper
-    e.pos_obj.set_target_position(0, wp.vec3(-.005, -.5, z))
+    e.pos_obj.set_target_position(0, wp.vec3(example.grasp_x, -.5, z))
     e.ik_solver.step(e.ik_joint_q, e.ik_joint_q, iterations=24)
     q = wp.to_torch(e.ik_joint_q)[0]
     q[-2:] = opening

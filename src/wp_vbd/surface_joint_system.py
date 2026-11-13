@@ -59,7 +59,8 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
         material_start=material_start_override
     rc = rigid.begin(scene, start, candidates.rigid, dt); rc.material_start = material_start
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
-                       candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start)
+                       candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start,
+                       tangent_support_scale=scene.metadata.get('soft_tangent_support_scale',1.))
     context = SimpleNamespace(contacts=candidates, rigid=rc, soft=sc, material_start=material_start,
                               pin_velocity=(start.x[:, ids]-previous)/dt, dt=dt,
                               rho_t=torch.cat((rc.rho_t, sc.rho_t), 1),
@@ -102,7 +103,10 @@ def system(scene, state, start, tx, tq, context):
         joint_term = result['terms'][-1]
         base_metric = rigid.ContactMetric(elastic.local, [*elastic.terms, joint_term], scene.dof)
         joint_residual = state.x.new_zeros(*state.x.shape[:2], 6).index_add(1, scene.joint_spec.owners.flatten(), result['joint_rows']['pair_residual'].flatten(1, 2))*scene.dof
-        anticipated, topology, valid = prepare(scene, state, State(tx, tq, start.v, start.omega), base_metric, context.contacts, result, residual+joint_residual)
+        force_aware=bool(scene.metadata.get('force_aware_material_anticipation',False))
+        anticipation_residual=residual+result['residual'] if force_aware else residual+joint_residual
+        anticipated, topology, valid = prepare(scene, state, State(tx, tq, start.v, start.omega), base_metric, context.contacts, result, anticipation_residual,
+                                               force_aware_material=force_aware,dt=context.dt)
         result['topology_active'] = topology; result['valid'] = torch.cat((result['valid'], valid[:, None]), -1)
         context.anticipated_contacts = int((topology & ~result['active']).sum())
     metric = rigid.ContactMetric(elastic.local, [*elastic.terms, *result['terms'], *anticipated], scene.dof)
@@ -181,6 +185,20 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
 def tangent(scene, state): return joints.tangent(scene, state)
 def retract(scene, state): return joints.retract(scene, state)
 def valid_state(scene, state): return pins.valid_state(scene, state) & joints.valid_state(scene, state)
+
+
+def diagnostics(scene, result):
+    if not scene.metadata.get('record_grasp_forces'):return {}
+    contact=scene.candidates.soft;value=result['soft_rows']
+    dynamic=contact.ports.owners[:,0]<scene.world
+    tangent=value['tangent_force'][:,dynamic];load=value['normal_load'][:,dynamic]
+    limit=scene.candidates.soft_material.friction[dynamic]*load
+    ratio=tangent.norm(dim=-1)/limit.clamp_min(1e-30)
+    return {'dynamic_soft_tangent_force_world':tangent.sum(1).detach().cpu().tolist(),
+            'dynamic_soft_normal_load_sum':load.sum(-1).detach().cpu().tolist(),
+            'dynamic_soft_coulomb_capacity_sum':limit.sum(-1).detach().cpu().tolist(),
+            'maximum_dynamic_soft_coulomb_ratio':float(ratio.max()) if ratio.numel() else 0.,
+            'soft_tangent_support_scale':scene.metadata.get('soft_tangent_support_scale',1.)}
 
 
 def finish(scene, start, output, context, accepted):

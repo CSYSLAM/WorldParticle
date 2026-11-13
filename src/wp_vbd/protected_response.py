@@ -363,7 +363,7 @@ class InvariantPortResponse(nn.Module):
         return result * dof, valid
 
 
-def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned):
+def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned, *, return_parts=False):
     if getattr(scene,'component_batch',False):
         from .component_batch import BatchedRigidCoarse
         coarse=BatchedRigidCoarse(scene,metric,raw_coarse.blocks)
@@ -384,5 +384,8 @@ def protected_update(model, scene, state, metric, raw_coarse, residual, whitenin
     else:
         local = -(w @ baseline.double() @ (w @ complement[..., None]))[..., 0]
         valid = torch.ones(len(source), device=source.device, dtype=torch.bool)
-    update = -gain*coarse_r + local - coarse(metric_action(metric, local))
+    protected_part = -gain*coarse_r
+    update = protected_part + local - coarse(metric_action(metric, local))
+    if return_parts:
+        return update.to(residual.dtype), coarse_r.to(residual.dtype), coarse.valid & valid, protected_part.to(residual.dtype)
     return update.to(residual.dtype), coarse_r.to(residual.dtype), coarse.valid & valid

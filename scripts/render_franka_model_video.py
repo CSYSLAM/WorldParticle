@@ -32,7 +32,8 @@ def main():
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     parameters=run.get('physical_parameters',{});material=parameters.get('tet_material',[None,None])
     e=build(wp,newton,device='cpu',soft_asset=run['scene'].rsplit('_',1)[-1],initialize_controls=False,
-            material_mu=material[0],material_lambda=material[1],arm_drive_ke=parameters.get('arm_drive_ke',2000.))
+            material_mu=material[0],material_lambda=material[1],arm_drive_ke=parameters.get('arm_drive_ke',2000.),
+            friction=parameters.get('friction_override'))
     def forbidden(*unused,**kwargs):raise AssertionError('Rendering must not execute dynamics')
     for cls in (newton.solvers.SolverVBD,newton.solvers.SolverFeatherstone):
         cls.__init__=forbidden;cls.step=forbidden
@@ -44,7 +45,7 @@ def main():
     viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=False
     viewer.renderer.background_color=(.90,.93,.97)
     viewer.renderer.spotlight_enabled=False
-    camera=[((.70,-1.25,.86),(-.22,-.50,.30),'Franka / dynamic joints'),
+    camera=[((.70,-1.25,.86),(-.22,-.50,.30),'Franka / articulated response' if run.get('articulation_modes') else 'Franka / dynamic joints'),
             ((.24,-.50,.31),(0.,-.50,.25),'Gripper / elastic contact')]
     font_path='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     font=ImageFont.truetype(font_path,27);small=ImageFont.truetype(font_path,21)
@@ -62,6 +63,7 @@ def main():
         complete=run['status']=='COMPLETE' and run.get('initial_command_time',0.)==0. and times[-1]>=4.-1e-9
         lifting=run.get('initial_command_time',0.)>=1.3 and run.get('initial_command_time',0.)+times[-1]>=3.3
         label='Full approach/pinch/lift/hold recording' if complete else 'From pinch pose / attempted lift' if lifting else 'Contact test / PARTIAL sequence'
+        if lifting and run.get('initial_command_time',0.)<=1.3+1e-9:label='Open jaws / pinch / lift / hold'
         if lifting and run.get('soft_center_lift_m',0.)<.02:
             label='From pinch pose: object NOT lifted'
         if run['status']=='FAILED':label=f'FAILED at {times[-1]:.3f}s / partial recording'
@@ -90,7 +92,10 @@ def main():
         viewer.close()
     a.output.with_suffix('.json').write_text(json.dumps({'status':'RECORDED_MODEL_SNAPSHOT' if a.snapshot_only else 'RECORDED_MODEL_VIDEO','recording':str(a.recording),
          'recording_status':run['status'],'physical_seconds':float(times[-1]),'video_frames':written,'fps':fps,
-         'full_vbd_calls_during_render':0,'model_execution_during_render':False,'camera_views':camera},indent=2)+'\n')
+         'full_vbd_calls_during_render':0,'model_execution_during_render':False,'camera_views':camera,
+         'articulation_modes':run.get('articulation_modes',False),'separate_coarse_step':run.get('separate_coarse_step',False),
+         'material_motion_modes':run.get('material_motion_modes',False),'solver_parameters':run.get('solver_parameters',{}),
+         'physical_parameters':run.get('physical_parameters',{})},indent=2)+'\n')
 
 
 if __name__=='__main__':main()

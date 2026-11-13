@@ -11,6 +11,7 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--recording',type=Path,required=True);p.add_argument('--report',type=Path,required=True)
+    p.add_argument('--tangent-support-scale',type=float,default=1.)
     a=p.parse_args()
     if a.report.exists():raise FileExistsError(a.report)
     import numpy as np
@@ -58,21 +59,30 @@ def main():
     rotation=so3.matrix(state.q[:,n:n+b])
     inverse[:,n:n+b,3:,3:]=rotation@wp.to_torch(e.model.body_inv_inertia).double()@rotation.transpose(-1,-2)
     material=surface.export_material(e.model,snapshot,wp,newton)
-    context=surface.begin(snapshot,state,com,inverse,1/240,material,.01)
-    delta=torch.zeros(1,n+b+1,6,dtype=torch.float64,requires_grad=True)
-    trial=State(state.x+delta[...,:3],so3.multiply(so3.exp(delta[...,3:]),state.q),state.v,state.omega)
+    baseline=surface.begin(snapshot,state,com,inverse,1/240,material,.01)
+    context=surface.begin(snapshot,state,com,inverse,1/240,material,.01,tangent_support_scale=a.tangent_support_scale)
+    assert torch.equal(context.rho_n,baseline.rho_n)
+    assert torch.equal(context.rho_t,baseline.rho_t*a.tangent_support_scale)
+    displacement=torch.randn(1,n+b+1,6,dtype=torch.float64)*1e-6
+    current=State(state.x+displacement[...,:3],so3.multiply(so3.exp(displacement[...,3:]),state.q),state.v,state.omega)
+    delta=torch.zeros_like(displacement,requires_grad=True)
+    trial=State(current.x+delta[...,:3],so3.multiply(so3.exp(delta[...,3:]),current.q),state.v,state.omega)
     result=surface.rows(snapshot,trial,com,context)
     gradient,=torch.autograd.grad(surface.merit(snapshot,trial,com,context,result).sum(),delta)
     error=float((gradient-result['residual']).abs().max())
     assert error<1e-8*max(1.,float(result['residual'].abs().max())),error
     assert not bool(result['active'][~eligible].any())
     assert not bool(result['force'][~eligible].any())
+    friction_limit=material.friction[None]*result['normal_load']
+    assert bool((result['tangent_force'].norm(dim=-1)<=friction_limit+1e-10).all())
     a.report.parent.mkdir(parents=True,exist_ok=True)
     a.report.write_text(json.dumps({'status':'PASS','raw_soft_rows':len(snapshot.shape),
         'mesh_primitive_rows':int((snapshot.rigid_primitive>=0).any(-1).sum()),
         'force_eligible_rows':int(eligible.sum()),'geometry_changes_in_eligibility':changed,
         'raw_buffer_reuse_preserves_snapshot':True,'native_force_predicate_matches':True,
-        'contact_merit_residual_gradient_max_error':error,'full_vbd_calls':0,'featherstone_calls':0},indent=2)+'\n')
+        'contact_merit_residual_gradient_max_error':error,'tangent_support_scale':a.tangent_support_scale,
+        'normal_support_unchanged':True,'physical_coulomb_limit_respected':True,
+        'full_vbd_calls':0,'featherstone_calls':0},indent=2)+'\n')
     print(a.report.read_text())
 
 

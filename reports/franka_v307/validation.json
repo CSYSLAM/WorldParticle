@@ -1,0 +1,885 @@
+{
+  "status": "PASS",
+  "checks": {
+    "tree_material_verification": {
+      "status": "PASS",
+      "independent_tree_columns": 8,
+      "maximum_component_columns": 12,
+      "structural_coordinate_directional_error": 5.626174369587673e-07,
+      "mimic_directional_error": 1.2747516649913333e-16,
+      "rigid_gauge_covariance_error": 2.6489204731821355e-07,
+      "coarse_response_symmetry_error": 2.710505431213761e-20,
+      "old_projected_residual_work": 0.003715190922678399,
+      "new_projected_residual_work": 564.0609627853103,
+      "selection": {
+        "maximum_extra_columns": 6,
+        "maximum_total_columns": 12,
+        "maximum_candidate_columns": 24,
+        "maximum_scalar_tree_joints": 64,
+        "selected": [
+          {
+            "joint_ids": [
+              5,
+              3,
+              7,
+              1,
+              0,
+              2
+            ],
+            "estimated_physical_work": [
+              311.5338971520753,
+              39.303155581224075,
+              2.4942117452480668,
+              2.2404266033568248,
+              0.016080490294433213,
+              0.01388169435192176
+            ],
+            "base_space": "material_rigid",
+            "material_object_id": 0
+          }
+        ]
+      },
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "material_motion_selection": {
+        "maximum_extra_columns": 6,
+        "maximum_total_columns": 12,
+        "maximum_candidate_columns": 24,
+        "maximum_scalar_tree_joints": 64,
+        "selected": [
+          {
+            "joint_ids": [
+              5,
+              3,
+              7,
+              1,
+              0,
+              2
+            ],
+            "estimated_physical_work": [
+              311.5338971520753,
+              39.303155581224075,
+              2.4942117452480668,
+              2.2404266033568248,
+              0.016080490294433213,
+              0.01388169435192176
+            ],
+            "base_space": "material_rigid",
+            "material_object_id": 0
+          }
+        ]
+      },
+      "material_zero_residual_root_preserved": true,
+      "cyclic_joint_tree_rejected": true,
+      "new_optimizer_updates": 0,
+      "new_network_parameters": 0
+    },
+    "aligned_geometry": {
+      "status": "PASS",
+      "independent_initial_state_open_and_clear": true,
+      "samples": [
+        {
+          "command_time": 1.3,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {},
+          "max_robot_soft_penetration_m": 0.0
+        },
+        {
+          "command_time": 2.1,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {
+            "7": 27,
+            "8": 27
+          },
+          "max_robot_soft_penetration_m": 0.004020169537705826
+        },
+        {
+          "command_time": 3.3,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {},
+          "max_robot_soft_penetration_m": 0.0
+        }
+      ],
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "scope": "Offline geometry of initial, closed-command and lifted-command poses. Closing contacts are deliberate; this is not a dynamics/grasp success check."
+    },
+    "release_forecast_verification": {
+      "status": "PASS",
+      "old_free_flight_anticipated_ground_rows": 177,
+      "force_aware_opening_ground_rows": 0,
+      "force_aware_approaching_ground_rows": 177,
+      "preconditioner_weights_finite_nonnegative": true,
+      "physical_force_law_unchanged": true,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "new_optimizer_updates": 0
+    },
+    "friction_support_verification_v2": {
+      "status": "PASS",
+      "raw_soft_rows": 1367,
+      "mesh_primitive_rows": 596,
+      "force_eligible_rows": 902,
+      "geometry_changes_in_eligibility": [
+        189,
+        169,
+        134
+      ],
+      "raw_buffer_reuse_preserves_snapshot": true,
+      "native_force_predicate_matches": true,
+      "contact_merit_residual_gradient_max_error": 2.2737367544323206e-13,
+      "tangent_support_scale": 8.0,
+      "normal_support_unchanged": true,
+      "physical_coulomb_limit_respected": true,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0
+    },
+    "final_surface_joint": {
+      "status": "PASS",
+      "device": "cpu",
+      "results": [
+        {
+          "demo": "vbd.example_vbd_gripper_soft_triangle",
+          "index": 400,
+          "complete_merit_residual_gradient_max_error": 4.085620730620576e-14,
+          "residual_scale": 10.912251068541932,
+          "unallocated_soft_merit_gradient_max_error": 4.085620730620576e-14,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 1.1713303522888089e-17,
+          "positive_metric_energy_probe": 16855730.48877144,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 0,
+            "3": 2
+          }
+        },
+        {
+          "demo": "vbd.example_vbd_gripper_soft_triangle",
+          "index": 800,
+          "complete_merit_residual_gradient_max_error": 9.414691248821327e-14,
+          "residual_scale": 1392.3292961519676,
+          "unallocated_soft_merit_gradient_max_error": 9.414691248821327e-14,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 7.980077593223751e-17,
+          "positive_metric_energy_probe": 24010077.848118547,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 0,
+            "3": 2
+          }
+        },
+        {
+          "demo": "vbd.example_vbd_gripper_soft_triangle",
+          "index": 6000,
+          "complete_merit_residual_gradient_max_error": 5.88418203051333e-15,
+          "residual_scale": 14.047858340742367,
+          "unallocated_soft_merit_gradient_max_error": 4.440892098500626e-15,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 1.8413882081047967e-17,
+          "positive_metric_energy_probe": 11262287.744223455,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 0,
+            "3": 2
+          }
+        },
+        {
+          "demo": "vbd.example_vbd_gripper_soft_grid",
+          "index": 400,
+          "complete_merit_residual_gradient_max_error": 1.1368683772161603e-13,
+          "residual_scale": 110.44880479131172,
+          "unallocated_soft_merit_gradient_max_error": 1.1368683772161603e-13,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 0.0,
+          "positive_metric_energy_probe": 28025602.498564143,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 2,
+            "3": 2
+          }
+        },
+        {
+          "demo": "vbd.example_vbd_gripper_soft_grid",
+          "index": 800,
+          "complete_merit_residual_gradient_max_error": 3.836930773104541e-13,
+          "residual_scale": 2118.8253618086965,
+          "unallocated_soft_merit_gradient_max_error": 3.836930773104541e-13,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 1.3040638912280365e-16,
+          "positive_metric_energy_probe": 29252570.879732825,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 4,
+            "3": 2
+          }
+        },
+        {
+          "demo": "vbd.example_vbd_gripper_soft_grid",
+          "index": 6000,
+          "complete_merit_residual_gradient_max_error": 3.979039320256561e-13,
+          "residual_scale": 119.5007335326123,
+          "unallocated_soft_merit_gradient_max_error": 3.979039320256561e-13,
+          "legacy_fp32_energy_allocation_sums_diagnostic": [
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0000000298023224,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "matrix_free_metric_symmetry_relative_error": 5.7278687660776e-17,
+          "positive_metric_energy_probe": 51124860.218312345,
+          "active_soft_feature_rows": {
+            "1": 0,
+            "2": 4,
+            "3": 3
+          }
+        }
+      ],
+      "full_vbd_prediction_calls": 0,
+      "new_optimizer_updates": 0,
+      "new_training_admissions": 0,
+      "implementation_sha256": {
+        "model.py": "82ef96537fb1d07e8352c748b369dc882116e4c532ef0e923da1c372acf2f850",
+        "mixed_collision.py": "58b799caee2b7dc764084452da14b8090a03316f4537578b37fc52b90d60238c",
+        "heterogeneous_backbone.py": "ece5aa1b96393d0e0a34e71f62bceb820e986488ce3d44858a381afa4f4fb070",
+        "elastic_rod_scene.py": "edb4e3cd1b3fd7e6c470bd7eb17a71b8449224142fb2f7b943acd52a37d43e3c",
+        "unified_graph.py": "dc95434fac7203281c5f20408ed7e785b67defa0259b04dad6474fddaa2d636e",
+        "self_contact_repair.py": "f3cf844a8d0912c97400aef63dbb5678ed8de1208e38179916c7913dadf3b7c4",
+        "elastic_rod_system.py": "aeff16ce343f2f33e8d554836f078c5ea2511f30703717e789361079acd7d335",
+        "query_budget.py": "63883200831ddcf7c227b2c93cd696fbc1919fa8473f80e53a3876c5dc2aecdb",
+        "general_joint_rows.py": "7611552b1b1bb3a9ddabeda97b195866df92f1791e7bcad14008cfa4c06cde6c",
+        "coupled_proxy.py": "b36baeb11b834d080c1db5bbdf727a985afb04b1a5cf65f8c105af6921a11952",
+        "contact_motion_step.py": "93c691d6d34c9fdb55b4cb63ff176bdf79019fc6ddf66298edd75a1b171d9dbc",
+        "reference_tape.py": "e61a854f38e5b777e142bc39b6609991fc913bfcff82fe3dba13d02c8ff3396d",
+        "neural_cuda_graph.py": "1f5e25c9851812a7d6b8021d450ba64b3d2185d7cab098093082e159aea9fa72",
+        "mixed_coarse.py": "fe2919c34a8cc3ca5e0f988af19ef993e85b6c320d394f673e71527d669282f7",
+        "contact_activation_step.py": "a67ed591c92206b0f64e7d9a7455d4169417299ba49aa30f421f06b3a8433724",
+        "gpu_ownership.py": "e5de223a8d685bb950b56f517eb2daaa4488aa94c6470b7e51656efc3f1185b3",
+        "elastic_rod_demo.py": "a18cf0949f89ff52bd39dd207bb5a76d33ac58ee43a1087dc3e69127e866155e",
+        "self_contact_runtime.py": "a107ed1bbe4366312fbf56a5ff0357a6044f18582b2a7c9c1044f4ef524856c9",
+        "official.py": "2f5ea528e2cf3fa71f17c8ffe3013f3da54b4eac2a5e05c043c81315b452ca3e",
+        "hierarchical_response.py": "46200b024deba9d769352e41720a35458e1ae81c64168af3fcac975972ad8a0e",
+        "surface_joint_scene.py": "afb1df6595af45ce0db20aeb6c3d3f45e48a5136be15ab5c842e0d51b107146f",
+        "surface_contact_anticipation.py": "c99e38e551539ed072b19216c3b490fad9478f26fdd6113138cebf77898154b4",
+        "general_joint_system.py": "4887b1a65ddae09f0ce13aa5e22f542a6e20f5a6358f57bab77719f6db5c7426",
+        "joint_history.py": "64c33662951867d09f0124cc229bea63738a09bfeb60b597532ec92eb7bad61e",
+        "self_contact_learning.py": "cc4e1665a9337f0d8566ada2fb50384c5174731934fdf89cca827c36e70c6c61",
+        "elastic_rod_runtime.py": "fd42a031a2b0cf1643690e99c8fa4c5c79bd47aed048d4a8c7febf1a499f9629",
+        "mixed_demo.py": "b582c99e5147858f4ccf7eb55efc7fe21df563d0afd19bd3a3e101957ef91aea",
+        "self_contact_refresh.py": "a87940349cc37ab8b34c86a1096de3041cf45e3abfdbc1fbcb16d60bbc2c6b7f",
+        "gpu_budget.py": "a1528e75aedf7af04cb9caa3cebf93788092a0cce588b734d0b9e8f2c57c54d6",
+        "rod_material_ports.py": "e80e3664f6e06ca9fb7c4a3b9b7c35c60f449113359a88f12b38f97c86d4491d",
+        "self_contact_system.py": "b554fd5d1c17e562314d09ee2fbf1b7e4ec13b9008f347196da7e32534ca889c",
+        "official_inference.py": "1d507f33b44804edb3535f746ed3e471529a017b4cd072d554d04a3db6678fd2",
+        "self_surface_collision.py": "6daa032420c1d7289c21a9eb7636c324c3914ca0dc73f5f5c3dd0ad913b66756",
+        "__init__.py": "5d1d370a3dea6ab08b41989acd0e1743146b3d0982ce4a05568b3f16f3624c3b",
+        "vector_response.py": "7944e51c72ef76f67b62e26a6a8065e845a7bb784abb9a5d03055000b7ced1a4",
+        "component_batch.py": "fc1a79e9d0468f198fa2e0972d53af012badd89337b4a5e62f40f45c2d37e463",
+        "packed_world.py": "074b8ea116b7f567481a4608f34849d365e5e6d885460294f6275c5d82c66a57",
+        "caller_program_io.py": "2f42845b21550d6d9f9280f8ff3e9499cd83e9f6e4b1f2732fcee4db655eb0df",
+        "vector_transport.py": "066412534ff7090cbadab961a67116147b862f7c3c5be71d09328426557800fe",
+        "coarse_response.py": "32838a9ab581ae993ee83d9c22fd3a35529362990f2fbe8131c09053fb1be23d",
+        "residual_backward.py": "fa5ef4e48d466a9542ec8918cbeafdc034c43badbfb9e779f8bc938dffab214b",
+        "development_baseline.py": "c5826ff6f89bb773dba95c26da2fe5526e5d8cc23f864618a4f4e3916f9dc0d0",
+        "host_allocator.py": "6568256953666689f63ee81aec0c6c1bbf95566b0a3149b9e577c8fc41f51981",
+        "franka_vbd_scene.py": "c94134c2c86555c3ad469027efe29097576326893464ca85dfdfd7c418af9eea",
+        "mixed_metric.py": "ad8fa4eedaab57ca2a2fd9f25f57b7057a0a2eb276a9dd18e9d13583829ce4fa",
+        "evaluate.py": "9ca7817f1874aac9e0486b2651944a554bb46e8067c06c673c0ed657ddf07ad7",
+        "native_pair_geometry.py": "479881f7b42a586af5a5e3c59ea8f2cbe62a840c26598881c36b2b0023e746fe",
+        "official_adapter.py": "c46b753b4b926b50d5e99d0deeb15a735d564b71b8941ee0db9d09159b7311cf",
+        "contact_stationarity.py": "ab2a4589369e61439f185a62cf7be295137aedbfb916a14357ac1d2b6dddde54",
+        "native_mixed_course.py": "f912a46aecf4366a85f9b9b963618909eb5122b74a6be7b3af8d3c171108dce4",
+        "self_contact_step.py": "e8e78ffa5f27367935d8eb5f7fb7bcf90bae4d3206bb5cb061c6ac08d7a4d33c",
+        "surface_joint_data.py": "4be0ae12ad1e79593864adddb978039c04bde01097f64b12e61ad2fe04a091ed",
+        "cloth_twist_preview.py": "736469fabc7633a1e8eba69e2c5eb9efd8dcb725185f3c8bd6756d8b622cf0bf",
+        "rod_reference_memory.py": "45fa921f3b246b16a47f69f29e908c4794a4b4953e8bbaddd2f68e590e11550e",
+        "mixed_state.py": "3da32b14b751479e716cd76a7967284adbdb0aca1c1af4731e2c396e530c8af1",
+        "cloth_bending.py": "c4acd33f44e7bbe554135a3906035b57a82e16f736b898215d0b37e493172d07",
+        "rod_boundary_ports.py": "a302bd3e1b232794f7a43065800da46e9bf615beedaefcd1ae5394749df717f5",
+        "proxy_contact_data.py": "7fe21f3a6717ffd9a5a8c5c988cb0d78c0375e0e04545ab62b01ac0af87c2233",
+        "complete_response.py": "b3135fc28f9531cc17e39ab813d77f043e794e45c72a1fa34cf1deca34b51008",
+        "rigid_mesh_reference.py": "6f0b3139820e2da5423a46513c4d3ae04ced24ba67819f43349c3e567ec8f6d9",
+        "rigid_contact_runtime.py": "f079bd54a92baaa8247df6913bf7b932baed9ae629d8a9b80cbc5f43de865974",
+        "physical_loads.py": "99a65ddaf53a8320aa94c14719c45d789fb5d0c525994635460bdf58c454057c",
+        "prescribed_motion.py": "e07950049b816945d50d14ca432e20de3f9d417bca4cf9953a05f5746dbeca5c",
+        "rod_joint_runtime.py": "2d9c9666da5c25e0f82b69d977b20e3ccbf6e56fd5d3efc75ecdc8753aa9ab1f",
+        "feasibility.py": "81da48fbac78545f8a33b3709f259b88de8a10e86a4631de3aeaf9c2dda8a6dc",
+        "rigid_contact_data.py": "46f569f94647d0a83e09a25f893c322523c4024be0b50c29c0c1ad99a3ca2fc5",
+        "rod_input_policy.py": "6d39df22cb2fe1646a4d38ff40b244ab0c5cf844c1559b9792c0901e76573f6d",
+        "mixed_contact_scene.py": "f92139a5949dfea52d638cde30072d9edc41868b4bc63731d937e2da5ea73f51",
+        "contact_ports.py": "5f0a62aed7aaa82f299fdface1d70cd8575163701f4e37f365ba5c3805d08b80",
+        "joint_course.py": "af4c5e7d134c424fa534e2f173937b980b027ede9b0c2e7e21296d5fdb6214d0",
+        "rigid_contact_capacity.py": "b63659d655423d90be4ea495950676993841ebdfd5f655a26d38746eeb4732e0",
+        "native_assets.py": "ada06e17567576c4ceaeaed27a10768c53137a2c0e2cad151a22935ec55ba7aa",
+        "contact_order.py": "c58b559b3cc46709fb555fdb87416ffb0898b8f2dda3bb2b911c47ebdd4db358",
+        "neural_device_bridge.py": "3a929de625d8b4507a1514d09935d981e3e631fbd4528b449cfd91e9e2260ee0",
+        "asset_roundoff.py": "88e14b6e29ca7734f75ed2514bbaecc0df845bf058d98798efda67f9f87d973f",
+        "rod_adapter.py": "7d987c21d65702f28c4ed3de64c770783554d26a67667ad5c0827d4265ab4488",
+        "rigid_contact_system.py": "5ef9bc3619586cb7b1fd02d5029f92b2bf0d5c87ffd977aa4a104720dd9ad075",
+        "general_joint_runtime.py": "0c369d0ca593f6a77975daa0f9cbc6b688dc6c670c1f4ce058906029c3ed86fe",
+        "constitutive_coarse.py": "99892d06a61912491d43ffc6b7d391236a4a2c0afb4152867b5f4678c8b7e124",
+        "reference_storage.py": "612e8a4f056858a47fdb7e0f4aecf44be2dd2a219b036dd7d80a1dee99c49571",
+        "vector_ports.py": "2ac343363a05cca97acb71f0e15bf2fd6ee7b076d10f99fd17625dc1e5687ffe",
+        "mixed_solver.py": "5fd315accbc05510b7bde5b22b27cb7fb327fc0f6c194d1c829a7e18da6e609d",
+        "elastic_rod_data.py": "89ecae0d3cf1117cd2754ef25e2ec80e0b918ac73691262b76059b695b86980b",
+        "rigid_contact_memory.py": "86b2555edaa408fdf725876df0af4ff21c174afc632fce78e0f4a648b9a6ea36",
+        "response_operator.py": "4bc6e97da1a62fabed77dab46d3478d9b61aad80e7b2561446fea424daede71a",
+        "native_geometry_review.py": "e544eb3869ef68a1673330f9db8d022d001f0d60917b375dfdfed72514ea47b0",
+        "training_scope.py": "140b0d1a29af300f2a82a6657cbf2e3830a918462d77185b13d13725081f1ae3",
+        "rigid_contact_scene.py": "c870c488a98987d4bbee9cd281c6eecacefb11272cce681c58a3ab1e575ccef3",
+        "verify.py": "74f8dcfaaac373743f3fad18f3cd0a7d42bd667a887021a867d3d88ecc3b9db3",
+        "mixed_contact_data.py": "707568c90b3320ae4b4bce6d0efd0dd07e8802ab0b1169403e71fa6d5f8addcf",
+        "surface_joint_runtime.py": "0c1c92af6244234c905f1a70c87bb91c54d146ae2331c9225bf85039e6688cbf",
+        "validation_policy.py": "7110a98982b89ae8cd9336f33492383986be2ee8aa21c79756202cbb0d6f0da5",
+        "rigid_caller_program.py": "b66b0746c0235cef1314b697555a69e9a2e9aa860bec946bddf51ed08506ffc3",
+        "general_joint_data.py": "411691fbc4c97062da5208232fe7331841b0613c471eef18f236baaa2a895e90",
+        "rod_prescribed_events.py": "d9c341b43d142eb22f2c7c59fe6e3295ba8fca757565fdd17ab7e8e825c22d48",
+        "soft_surface_ports.py": "090e17947edd43e73a83dc2496030f650c79472bafb74f2de2904bcdeb389cb7",
+        "development_cases.py": "827de05c37139ff6833c64fef185053038e19f3e38e3ac3707e9d59eaae7a62d",
+        "self_contact_spatial.py": "1ba575f5d99258dba27970fbf2b4df8106652a90faf07e492d4cc7be212a768b",
+        "native_asset_runtime.py": "8ae704fb2c9f8ca015adb623dca7d45c222ff3ec445f0927444c36ab033bfa99",
+        "runtime.py": "6a10476c6cb15ec4219ba416f09521e04e97942f60c03b652bb5ecf67f662d5c",
+        "material_damping.py": "cf52bc683a710a57f2af96929448787b2107079af2a3a1ba835718cf94166dbf",
+        "general_joint_scene.py": "2e799f3313ad6ca371921313dbe30b9d78ec86c2ef5f54c57cffbecda38bcb0a",
+        "rod_chain.py": "9e2f8706f73f7f8d697d15fb00da00b19368f3186d82da4f7f9a0fc69a247c96",
+        "joint_coordinates.py": "00f70d20853bbb73c268cedf182e560539ad366b7a6fd935373d6af0be377032",
+        "train.py": "c1867d798c70dea11bbcf883daae7c0a47a3aa56079a6614804b6603f8fa55e9",
+        "elastic_prestress.py": "41fe7a459438a6fb3023fd772fed751d032c89062413baffaf20f65c61ddc590",
+        "analytic_contact_capacity.py": "45d3cf628da0b9fc3992d0e6a045687d2cefe1d3e72f81f1ab0a0574272fb251",
+        "cloth_twist_cpu_clock.py": "c8396eab0d70975b6768d08f57eb689ea66a56d581083111cb435b96e4a221d3",
+        "caller_pose.py": "f672b99ae36d637992a8da06cdab8e67169c07af27a7d09fa22609d227b3c29f",
+        "rod_contact_system.py": "d2dbe6866cef8fc495fa214074ebdc7a9b723d53dba150d9e21329d65d7b0595",
+        "metric_ray_step.py": "d7e179fb72c2de965fc8cc766fa576c95f698f6e8b3b0d3fddd1a451c2e96d96",
+        "self_contact_geometry.py": "4b84ae814d19af869552401d1f0ffe0e753012810c43599bc71132d6592f2480",
+        "surface_mesh_filter.py": "1c6b65155eebc35440ead5ff3fd65f231db7a9561abf5696dcc4c10b2794d549",
+        "adapters.py": "7787a621c9d726528f22bfcce9bbd3a4685e08ab852fb9d62ee1d56b4a30f6c5",
+        "mimic_constraint.py": "05b86ad4e2123722e9b016d0efaa0287e4cbf9bc42cd43248ad419965531da1e",
+        "rod_solver.py": "efc42ae60e2781be1ba20015019fd6617615f1f6de9d00cb2f280bcdcef55dd3",
+        "rod_rows.py": "e6c91c4b34bf95098f695db16336a391857a6d8b51873482fdc377a403a9adab",
+        "neural_precision.py": "e2b8a13a4aede397cfbb568822bb613582ad131177cd75c4e060f2dcbc8ac4bd",
+        "host_scalar_compat.py": "bd7e89189f739bd8f24454c910171d8662c1b0c949665bd7bc5d789498418f7d",
+        "self_contact_data.py": "3bb1ea55d0a946bf36ca4cb04185eec444d99e965ef9468c3f2023eb0061a2d1",
+        "contact_activation_bound.py": "c5fe64d02a400b48b6f38056d1799ec4fddfb473e6282b00d4e2bdd806b2b6b2",
+        "coupled_history.py": "c453d7e78d061ee180cd1dce5d07e7a4843fe1e9fdf624b4aa62308ab93d96fe",
+        "anchored_subspace.py": "c2f2e9ac05c6d87bcfa8009eb870b68098e455cb1ea928ff18d89caf3504453d",
+        "particle_springs.py": "88c28958b1baeabd0573252406d4592f5fecd83977509bddec61071cf737b997",
+        "rod_cycle.py": "8d2dd988e69137de25f8d059ca2fb8f9e5fde65ae34efabea72340e69bb6ff28",
+        "neural_relations.py": "0d22d5515c6dbfb44e76d3db7fa19cabbd943840505590985e7e0c5680d991f0",
+        "native_asset_training_definition.py": "9cdc8eaacb28257214661627ca650f09246bdf08f4a09676db758ac8c3c998f2",
+        "contact_conditioning.py": "d1cc55811085a5a1d5a06197594bc778662bdb5dc70a5db3dc0eb8f7bffc2fe9",
+        "native_parameter_course.py": "e6ec9c10b5417ec8cf9ab301b66f07aa17b54e55cc920c5d40bb16c040c411a2",
+        "surface_joint_system.py": "361fb5b92c9c7a49a0c98737e4ff9f185e08a663caae608ac0aa2e2196c113e5",
+        "rod_contact_runtime.py": "bbedafcc8e546682507d889e705124987eaf689446929c1b17d47d47c40bc461",
+        "self_contact_query.py": "48b91e56284a48216d4ff487ce7cf23e4cc0002560cd5d9182bea3f3d4a8bbc8",
+        "rod_caller_window.py": "f9419dbec7170b5715d4bf4cae9a004b89f0534a5503970bf95176516173a079",
+        "rod_gravity_ports.py": "a3575eeb964304190438bd6e19c42d6b7e18e38dcc4da1b85929004bc624d10c",
+        "rigid_contact_rows.py": "772f2d8f77a57e6dc5f54e817f3690a17dbd3663bb48eea1260569fd5e29d30e",
+        "rigid_collision.py": "e2a182878460fc806f1a127aaa97d79b6299dac2531a00b9f5cb3c8244634559",
+        "surface_joint_collision.py": "52e9409ffa57c10d6588ed4be9b601c6b6fdda18446ee3978b349374dff2a79d",
+        "mixed_contact_system.py": "3e245767e986186af01ee32265898eabfd2a01e19daf57e302390167dcf62257",
+        "mixed_experiment.py": "8323edb45439cee8a0c6c8adde7f8a24feeef9f8add7b658881031ebe350352b",
+        "articulation_coarse.py": "752fcb54b7ae42b7d8b3515ea2647e62dd7d9186a98903ad8543c1b87c204745",
+        "mixed_contact_runtime.py": "cbff83f672fa210c3e6d11469484fda42739ccdbf39aeba18d42605688c437b8",
+        "rigid_feedback.py": "7a8db21cf69ead8ed750f288168d4ed78b30a2d85752d6a960287a602b48c015",
+        "general_joint_export.py": "009350a66ba614eae1e371baa792d21febcbdf8d3cf7f3a9f6b6e2813b87cb3d",
+        "rigid_contact_solver.py": "4966eedfe622d6273d12427976fc743ce89b3a017729c53168075cb748e9192a",
+        "derived_geometry.py": "15902021f4fd2ca6031412fd713c87a402bd0bddf42b6c5daca03245dc863c92",
+        "native_array.py": "ca1e3e1a7b121ca68444f9ac3b1f56541a36bfb64c1d5a1a180a9cb13f588722",
+        "math3d.py": "edf403fa31dc2a4e113f0eae46a27bc4430b012fe33d8e9eb4a65f43d7e6c200",
+        "self_contact_rows.py": "4d3d9d777e9dfb888407940190f88f07676e2a5c43075a837e31d3840349cfcc",
+        "training_schedule.py": "2affac8435585a11e746bccda18880f3d7f5e823a8be8badafaaf1b370404efc",
+        "rod_joint_system.py": "b9a2b7b291b10886ac145584bbdf3111ad8ce63ae5a6c95cf4ef0f4cd60c8e1e",
+        "collective_retraction.py": "c1b438712669c10974a12e8cb842052acd35167d36f03776f5c3c75f6c4e8e17",
+        "assets.py": "4e1374c621eb8a742ae6bd29009fd7715918c146670c8cb518dcdcb1115879a0",
+        "elastic_rod_configuration.py": "14301ceb2f2f65574ebd92b07c658786a102a536242a2c709bdc43fd0e42f2b6",
+        "contact_anticipation.py": "542672d12d0d7481ea39273044ef6105599b40c2ec9170c7114ca0efacd0b936",
+        "data.py": "3a0a68291b959639737ad41eda4be7c826e900f90accb347bcfe09aaa8e9b115",
+        "rod_contact_data.py": "bdd03c29c546b6ef0d115e7c6b23f6b822ebb3ebdd51be027b5ac163a1d45ea7",
+        "protected_response.py": "655937791a0a601e26fdbae61104e3b50a8bd08758236cb4839e7f3608012a07",
+        "physics.py": "c1b4faaf2ae7775b99faa47329e3d5e371e1020d2b97655239cdcd981303f688",
+        "rod_contact_scene.py": "5030707e67e1187a8f29148c205ddaf0b87016cf930f10cf2636b9da1ff08aa2",
+        "generate.py": "c1bc4319d4b5122894f680d82d7346b7776de8166ce5340c84c8002ead8489aa",
+        "attachments.py": "926cc43c12573678cf4cd73aaff8bedb98e504cf2d30eaf534b15f774272ea3d",
+        "mixed_generate.py": "d41b1ef0910599a7f3289de7e3b73e92ad537ebaafbd3d095440af1d5bb57107",
+        "contact_observables.py": "501c8e677fb76d7e1d680b7ab7ca5245eaf08a49125544f8f6b0ef6eb18a2f9a",
+        "rod_joint_scene.py": "247995a0b305e3458a1e666490cbdb5bb3f43ead47ee345b079b4c007802fd4f",
+        "self_contact_scene.py": "e1b010ef64fb49250aef3fccef0546658339b5d3014d3834dc185b376a626bb0",
+        "training_window.py": "30ac2154b9c99461a4825b0d030a3e86450575b2b7cb5b746c3b26c58aa0c8a3",
+        "surface_contact_rows.py": "53ffd2bfc91d07c74918a7734fb9a653217aa28aaa2bf5bb38d1a367df86ebb2",
+        "inverse_response.py": "d03688b758f19a11da331e1422f37ba9e37fab03fe6335d36b8a917a14f5c2c7",
+        "mixed_physics.py": "de79a773e86291dbd2248ea0d3de38779d7ba07b7251c8b6a98a49eddd7c4860"
+      },
+      "script_sha256": "730bde2f85da162c89d90e1b78b1af944c22b160050bab3edce73a82cad6a020",
+      "scope": "Actual authored assets and driven/held states: complete merit derivative versus assembled mobile residual, and sparse positive metric. H is a frozen solve metric, not the exact nonlinear Hessian. No autonomous task, selected training or general surface CCD claim."
+    },
+    "final_mimic": {
+      "status": "PASS",
+      "infeasible_zero_motion_state_rejected": true,
+      "native_state_history_and_steps_unchanged": true,
+      "accepted_diagnostic": false,
+      "full_vbd_prediction_calls": 0,
+      "new_training_admissions": 0
+    },
+    "final_motion": {
+      "status": "CONTACT_REMAINING_MOTION_RAY_BOUND_CPU_PASS",
+      "cases": [
+        {
+          "fraction": 0.0,
+          "proposal_magnitude": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 6.372730023719626e-19,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.0,
+          "proposal_magnitude": 0.001,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.0037358943274408557,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.0,
+          "proposal_magnitude": 1.0,
+          "scale": [
+            0.030354951690649685,
+            0.04024816251477947
+          ],
+          "maximum_sampled_surface_travel": 0.09900000000000002,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.0,
+          "proposal_magnitude": 8.0,
+          "scale": [
+            0.004611254779009519,
+            0.0036888058524393455
+          ],
+          "maximum_sampled_surface_travel": 0.09900000000000007,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.5,
+          "proposal_magnitude": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.050000000000000065,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.5,
+          "proposal_magnitude": 0.001,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.05121585216481498,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.5,
+          "proposal_magnitude": 1.0,
+          "scale": [
+            0.017713669524367044,
+            0.018322061017934998
+          ],
+          "maximum_sampled_surface_travel": 0.0744228933098261,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.5,
+          "proposal_magnitude": 8.0,
+          "scale": [
+            0.00230531315664561,
+            0.002695118537172558
+          ],
+          "maximum_sampled_surface_travel": 0.09692204172134593,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.95,
+          "proposal_magnitude": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.09500000000000003,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.95,
+          "proposal_magnitude": 0.001,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.09757136376462319,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.95,
+          "proposal_magnitude": 1.0,
+          "scale": [
+            0.0015986640353284867,
+            0.0016299791337138784
+          ],
+          "maximum_sampled_surface_travel": 0.09817559799339524,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.95,
+          "proposal_magnitude": 8.0,
+          "scale": [
+            0.00018145597425730755,
+            0.00024236426865147987
+          ],
+          "maximum_sampled_surface_travel": 0.09758331121648084,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.999999,
+          "proposal_magnitude": 0.0,
+          "scale": [
+            1.0,
+            1.0
+          ],
+          "maximum_sampled_surface_travel": 0.09999990000000004,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.999999,
+          "proposal_magnitude": 0.001,
+          "scale": [
+            3.3089220444264325e-05,
+            3.098640605457759e-05
+          ],
+          "maximum_sampled_surface_travel": 0.09999995675830702,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.999999,
+          "proposal_magnitude": 1.0,
+          "scale": [
+            3.061607738906963e-08,
+            2.6838651658126244e-08
+          ],
+          "maximum_sampled_surface_travel": 0.09999995695184488,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 0.999999,
+          "proposal_magnitude": 8.0,
+          "scale": [
+            4.292130011351688e-09,
+            3.06557151633179e-09
+          ],
+          "maximum_sampled_surface_travel": 0.0999999525570349,
+          "unchanged_budget": 0.1
+        },
+        {
+          "fraction": 1.01,
+          "proposal_magnitude": 0.0,
+          "invalid_current_rejected": true
+        },
+        {
+          "fraction": 1.01,
+          "proposal_magnitude": 0.001,
+          "invalid_current_rejected": true
+        },
+        {
+          "fraction": 1.01,
+          "proposal_magnitude": 1.0,
+          "invalid_current_rejected": true
+        },
+        {
+          "fraction": 1.01,
+          "proposal_magnitude": 8.0,
+          "invalid_current_rejected": true
+        }
+      ],
+      "actual_oracle_class": "wp_vbd.rigid_contact_runtime.CollisionOracle",
+      "physical_budget_unchanged": 0.1,
+      "all_original_line_search_scales_and_intermediate_path_samples_checked": true,
+      "frozen_scale_vjp_preserved": true,
+      "invalid_current_and_nonfinite_update_rejected": true,
+      "invalid_safety_rejections": 3,
+      "new_optimizer_updates": 0,
+      "new_training_admissions": 0,
+      "full_vbd_prediction_calls": 0,
+      "module_sha256": {
+        "contact_motion_step.py": "93c691d6d34c9fdb55b4cb63ff176bdf79019fc6ddf66298edd75a1b171d9dbc",
+        "rigid_contact_solver.py": "4966eedfe622d6273d12427976fc743ce89b3a017729c53168075cb748e9192a"
+      },
+      "script_sha256": "7c30d8a071b7cb8eb6ffcdb6bca5ee05eb322550cd600a6557fee9c1477f98be",
+      "scope": "Translation-plus-radius/geodesic collision envelope on unprojected affine/Exp rays; original guards still decide acceptance. No native task, full-model backward, CUDA, quality or realtime certification."
+    },
+    "final_controller": {
+      "status": "PASS",
+      "control_times": [
+        0.0,
+        0.7,
+        1.95,
+        3.5
+      ],
+      "changing_targets": true,
+      "model_rest_and_actual_states_bitexact": true,
+      "independent_ik_coordinate_storage": true,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0
+    },
+    "final_mesh_default": {
+      "status": "PASS",
+      "raw_soft_rows": 806,
+      "mesh_primitive_rows": 629,
+      "force_eligible_rows": 334,
+      "geometry_changes_in_eligibility": [
+        193,
+        159,
+        157
+      ],
+      "raw_buffer_reuse_preserves_snapshot": true,
+      "native_force_predicate_matches": true,
+      "contact_merit_residual_gradient_max_error": 1.734723475976807e-18,
+      "tangent_support_scale": 1.0,
+      "normal_support_unchanged": true,
+      "physical_coulomb_limit_respected": true,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0
+    },
+    "video_verification": {
+      "status": "PASS",
+      "decoded_frames": 241,
+      "video_seconds": 8.033333,
+      "sha256": "14caf4b531c4c1084814e39e131a3b3093593f0df2b5dfe7318710b9d70817a6",
+      "physical_seconds": 2.5,
+      "playback_speed": 0.5,
+      "initial_hold_seconds": 1,
+      "final_hold_seconds": 2,
+      "all_frames_decoded_without_errors": true
+    },
+    "recorded_geometry": {
+      "status": "COMPLETE_RECORDED_GEOMETRY_INSPECTION",
+      "recording": ".local/franka_v307/force_aware_lift_h60",
+      "frames_checked": 151,
+      "max_robot_soft_contact_depth_m": 9.354721024163988e-05,
+      "max_rigid_contact_depth_m": 0.0,
+      "min_tet_volume_ratio_over_recording": 0.9935260444665353,
+      "max_tet_volume_ratio_over_recording": 1.0120288114126579,
+      "minimum_material_surface_z": 0.1998809934593737,
+      "table_top_z": 0.2,
+      "hold_seconds": 0.5,
+      "hold_com_vertical_change_m": -0.002744963884353635,
+      "final_material_surface_height_above_table_m": 0.08275071689859032,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "scope": "Native contact candidates and mesh force eligibility at every saved state; includes contact radii/margins. Discrete geometry diagnostic, not a continuous collision proof. Numerical diagnostics do not assign human visual acceptance.",
+      "samples": [
+        {
+          "frame": 0,
+          "time": 0.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999999413266778
+        },
+        {
+          "frame": 30,
+          "time": 0.5,
+          "robot_soft_contact_depth_m": 3.6386785073288293e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.1999909789301455
+        },
+        {
+          "frame": 60,
+          "time": 1.0,
+          "robot_soft_contact_depth_m": 4.353986377070166e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.2014391333796084
+        },
+        {
+          "frame": 90,
+          "time": 1.5,
+          "robot_soft_contact_depth_m": 6.075799407715505e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.24140950152650476
+        },
+        {
+          "frame": 120,
+          "time": 2.0,
+          "robot_soft_contact_depth_m": 4.509857315429522e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.2839424819685519
+        },
+        {
+          "frame": 150,
+          "time": 2.5,
+          "robot_soft_contact_depth_m": 5.8625566456204075e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.2827507168985903
+        }
+      ]
+    },
+    "soft_material_geometry": {
+      "status": "COMPLETE_RECORDED_GEOMETRY_INSPECTION",
+      "recording": ".local/franka_v307/soft_material_lift_h60",
+      "frames_checked": 151,
+      "max_robot_soft_contact_depth_m": 0.00017829294123173755,
+      "max_rigid_contact_depth_m": 0.0,
+      "min_tet_volume_ratio_over_recording": 0.832547778647276,
+      "max_tet_volume_ratio_over_recording": 1.1413481171470938,
+      "minimum_material_surface_z": 0.19995970139279962,
+      "table_top_z": 0.2,
+      "hold_seconds": 0.5,
+      "hold_com_vertical_change_m": -2.622807025909335e-05,
+      "final_material_surface_height_above_table_m": -2.688076347123758e-06,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "scope": "Native contact candidates and mesh force eligibility at every saved state; includes contact radii/margins. Discrete geometry diagnostic, not a continuous collision proof. Numerical diagnostics do not assign human visual acceptance.",
+      "samples": [
+        {
+          "frame": 0,
+          "time": 0.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999999413266778
+        },
+        {
+          "frame": 30,
+          "time": 0.5,
+          "robot_soft_contact_depth_m": 6.864651355245003e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999249884858727
+        },
+        {
+          "frame": 60,
+          "time": 1.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19997846195474267
+        },
+        {
+          "frame": 90,
+          "time": 1.5,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999865302816033
+        },
+        {
+          "frame": 120,
+          "time": 2.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999763974919915
+        },
+        {
+          "frame": 150,
+          "time": 2.5,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.1999973119236529
+        }
+      ]
+    },
+    "soft_tighter_geometry": {
+      "status": "COMPLETE_RECORDED_GEOMETRY_INSPECTION",
+      "recording": ".local/franka_v307/soft_tighter_grasp_h60",
+      "frames_checked": 151,
+      "max_robot_soft_contact_depth_m": 0.00015101854328387248,
+      "max_rigid_contact_depth_m": 0.0,
+      "min_tet_volume_ratio_over_recording": 0.9558765740125634,
+      "max_tet_volume_ratio_over_recording": 1.0950275347092115,
+      "minimum_material_surface_z": 0.199893391225487,
+      "table_top_z": 0.2,
+      "hold_seconds": 0.5,
+      "hold_com_vertical_change_m": -2.5388598442060983e-05,
+      "final_material_surface_height_above_table_m": -2.121832221757547e-06,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "scope": "Native contact candidates and mesh force eligibility at every saved state; includes contact radii/margins. Discrete geometry diagnostic, not a continuous collision proof. Numerical diagnostics do not assign human visual acceptance.",
+      "samples": [
+        {
+          "frame": 0,
+          "time": 0.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999999413266778
+        },
+        {
+          "frame": 30,
+          "time": 0.5,
+          "robot_soft_contact_depth_m": 6.006875948646453e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999328861013055
+        },
+        {
+          "frame": 60,
+          "time": 1.0,
+          "robot_soft_contact_depth_m": 5.4063163138998865e-05,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19997470686212182
+        },
+        {
+          "frame": 90,
+          "time": 1.5,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.1999982506968081
+        },
+        {
+          "frame": 120,
+          "time": 2.0,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.1999982655979693
+        },
+        {
+          "frame": 150,
+          "time": 2.5,
+          "robot_soft_contact_depth_m": 0.0,
+          "rigid_contact_depth_m": 0.0,
+          "material_surface_min_z": 0.19999787816777825
+        }
+      ]
+    }
+  },
+  "scope": "All listed numerical/geometry checks completed; this does not grant visual/task acceptance to every rollout."
+}

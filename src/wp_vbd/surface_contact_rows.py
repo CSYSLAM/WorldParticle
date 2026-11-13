@@ -39,9 +39,11 @@ def export_material(model, snapshot, wp, newton):
     return SurfaceMaterial(ke, kd, (mu_shape*mu_soft).sqrt())
 
 
-def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction_epsilon, *, material_start=None):
+def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction_epsilon, *, material_start=None, tangent_support_scale=1.):
     if not math.isfinite(dt) or dt <= 0 or not math.isfinite(friction_epsilon) or friction_epsilon < 0:
         raise ValueError('Positive dt and finite friction regularization required')
+    if not math.isfinite(tangent_support_scale) or tangent_support_scale<=0:
+        raise ValueError('Finite positive numerical tangential support scale required')
     if inverse_mass_blocks.shape != (len(start.x), snapshot.ports.node_count, 6, 6):
         raise ValueError('Physical inverse mass/inertia blocks required')
     for value in (material.stiffness, material.damping, material.friction):
@@ -66,6 +68,7 @@ def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction
     maximum = tangent_eigen[..., -1]
     rho_n = torch.where((normal_support > 0) & (material.stiffness[None] > 0), 1/(dt**2*normal_support.clamp_min(1e-30)), 0.)
     rho_t = torch.where(maximum > 0, 1/(dt**2*maximum.clamp_min(1e-30)), 0.)
+    rho_t = rho_t*tangent_support_scale
     delta = point[:, :, 1]-point[:, :, 0]
     c0 = -(delta-(delta*normal).sum(-1, keepdim=True)*normal)
     owner = snapshot.ports.ids[:, 0]

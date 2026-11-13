@@ -161,7 +161,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     progressed=torch.zeros_like(roots) if retain_accepted else None
     if repair_enabled and retain_accepted:progressed[:]=True
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
-    iterations=[];metric_ray_scales=[];activation_ray_scales=[]
+    iterations=[];metric_ray_scales=[];activation_ray_scales=[];separate_ray_scales=[]
     for _ in range(model.config.get('unroll',4)):
         # The previous evaluated row contributes its tangent dual through
         # context; its other readout/metric arrays have no later consumer.
@@ -177,11 +177,28 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         relation=encode_relations(scene,current,start,context,contact,feedback)
         from .residual_backward import freeze as freeze_residual
         response_residual=residual.detach() if freeze_residual(model.config,scene.metadata.get('contract')) and torch.is_grad_enabled() else residual
-        update,coarse_r,ok=protected_update(model,scene,current,metric,make_coarse(scene,current),response_residual,w,baseline,relation,physical,dt,learned)
+        raw_coarse=make_coarse(scene,current)
+        if scene.metadata.get('joint_tree_coarse_modes'):
+            from .articulation_coarse import augment
+            raw_coarse=augment(scene,current,raw_coarse,metric,response_residual)
+        separate=bool(scene.metadata.get('separate_coarse_ray_step',False))
+        if separate and not model.config.get('contact_metric_ray_step',False):
+            raise ValueError('Separate subspace proposals require the final physical curvature ray check')
+        response=protected_update(model,scene,current,metric,raw_coarse,response_residual,w,baseline,relation,physical,dt,learned,return_parts=separate)
+        update,coarse_r,ok=response[:3]
+        protected_part=response[3] if separate else None
         # The mass tangent can change the energy curvature of a proposal.
         # Scale the actual constrained direction, rather than projecting a
         # previously scaled unconstrained direction afterwards.
         if tangent is not None:update=tangent.primal(update);coarse_r=tangent.primal(coarse_r)
+        if separate:
+            from .metric_ray_step import scale_proposal
+            if tangent is not None:protected_part=tangent.primal(protected_part)
+            complement=update-protected_part
+            protected_part,protected_valid,protected_detail=scale_proposal(scene,metric,response_residual,protected_part)
+            complement,complement_valid,complement_detail=scale_proposal(scene,metric,response_residual,complement)
+            update=protected_part+complement;ok=ok&protected_valid&complement_valid
+            separate_ray_scales.append({'protected':protected_detail,'complement':complement_detail})
         if model.config.get('contact_metric_ray_step',False):
             from .metric_ray_step import scale_proposal
             update,ray_valid,ray_detail=scale_proposal(scene,metric,response_residual,update)
@@ -283,6 +300,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
             inertial_forecast_is_target_only=True)
     if metric_ray_scales:
         diagnostic['contact_metric_ray_scales']=metric_ray_scales
+    if separate_ray_scales:diagnostic['separate_subspace_ray_scales']=separate_ray_scales
     if activation_ray_scales:
         diagnostic['contact_activation_ray_scales']=activation_ray_scales
     if hasattr(context,'motion_step_caps'):

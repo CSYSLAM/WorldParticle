@@ -42,7 +42,7 @@ def _normal_compliance(jacobian, inverse_blocks, ids, *, maximum_rows=16384):
 
 
 @torch.no_grad()
-def metric(scene, state, forecast, base, candidates, result, residual):
+def metric(scene, state, forecast, base, candidates, result, residual, *, force_aware_material=False, dt=None):
     if not len(candidates.owners):
         return [], result['active'], torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
     local = base.diagonal.double()
@@ -60,14 +60,27 @@ def metric(scene, state, forecast, base, candidates, result, residual):
     delta = delta*(bound/travel.clamp_min(bound)).clamp_max(1)[..., None]
     q = so3.normalize(so3.multiply(so3.exp(delta[..., 3:]), state.q))
     local_state = State(state.x+delta[..., :3], q, state.v, state.omega)
-    target = torch.maximum(target, candidates.depth(scene, local_state))
+    local_target = candidates.depth(scene, local_state)
+    target = torch.maximum(target, local_target)
     labels = scene.material_object_index; count = len(scene.material_object_keys)
     maximum = travel.new_zeros(len(travel), count).scatter_reduce(1, labels[None].expand_as(travel), delta[..., :3].norm(dim=-1), reduce='amax', include_self=True)
     drive = delta.new_zeros(len(travel), count, 3).index_add(1, labels, -residual[..., :3])
-    shift = drive/drive.norm(dim=-1, keepdim=True).clamp_min(1e-30)*maximum[..., None]
+    if force_aware_material:
+        if dt is None or dt<=0:raise ValueError('A physical step interval is required for the material force forecast')
+        mass=state.x.new_zeros(count).index_add(0,labels,scene.mass*scene.movable)
+        shift=dt**2*drive/mass[None,:,None].clamp_min(1e-30)
+        shift=shift*(bound/shift.norm(dim=-1,keepdim=True).clamp_min(bound)).clamp_max(1)
+    else:shift = drive/drive.norm(dim=-1, keepdim=True).clamp_min(1e-30)*maximum[..., None]
     object_x = state.x+shift[:, labels]*scene.movable[None, :, None]
     object_x = torch.where((scene.kind < 2)[None, :, None], object_x, local_state.x)
-    target = torch.maximum(target, candidates.depth(scene, State(object_x, q, state.v, state.omega)))
+    object_target=candidates.depth(scene, State(object_x, q, state.v, state.omega))
+    target = torch.maximum(target, object_target)
+    if force_aware_material:
+        # A free-flight forecast ignores an established frictional lifting
+        # force. Do not use it to keep an opening ground contact artificially
+        # stiff. Actual force rows and proposal-activation checks stay intact.
+        material_rows=candidates.source_kind==1
+        target=torch.where(material_rows[None],torch.maximum(local_target,object_target),target)
     current = result['raw_depth']; gap = (-current).clamp_min(0); closing = (target-current).clamp_min(0)
     weight = secant_weight(candidates.material[None], support, gap, closing)
     weight = torch.where((current < 0) & (target > 0), weight, 0.)
