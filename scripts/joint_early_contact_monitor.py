@@ -13,7 +13,8 @@ class EarlyContactMonitor:
         self.plan=plan;self.environment=environment;self.options=plan['early_contact_cpu_monitor']
         self.out=Path(plan['report_directory']);self.worker=Path(plan['worker'])
         self.baseline=json.loads(Path(self.options['baseline_report']).read_text())
-        if self.baseline['status']!='RECORDED_MIXED_PREFIX_CPU_EVALUATION_PASS' or self.baseline['source_step']!=plan['source_step']:
+        reference=self.options.get('reference_step',plan['source_step'])
+        if self.baseline['status']!='RECORDED_MIXED_PREFIX_CPU_EVALUATION_PASS' or self.baseline['source_step']!=reference or not plan.get('course_origin',reference)<=reference<=plan['source_step']:
             raise ValueError('An actual same-physics CPU reference at the extension origin is required')
         self.jobs=[];self.completed=[];self.failures=[];self.active=None
 

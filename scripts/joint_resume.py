@@ -1,5 +1,8 @@
 """Validate an actual recorded joint-course prefix before optimizer scheduling."""
 import copy
+import hashlib
+import json
+from pathlib import Path
 import random
 
 
@@ -14,8 +17,28 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
     step=checkpoint['step']
     if schedule.get('source_step')!=step or not 0<step<=report['completed_updates']:raise ValueError('Actual recorded checkpoint prefix required')
     extension=schedule.get('completed_course_extension')
+    recovery=schedule.get('producer_exit_recovery')
     allowed_status='TRAINING_COMPLETED' if extension else 'INTERRUPTED_FOR_OPTIMIZER_SCHEDULE'
-    if not audit_only and (report['status']!=allowed_status or step!=report['completed_updates']):
+    if recovery:
+        proof_path=Path(recovery['process_exit_evidence'])
+        if hashlib.sha256(proof_path.read_bytes()).hexdigest()!=recovery['process_exit_evidence_sha256']:
+            raise ValueError('Recovery process evidence changed')
+        proof=json.loads(proof_path.read_text())
+        if proof['source_report_sha256']!=report_sha or proof['source_checkpoint_sha256']!=checkpoint_sha:
+            raise ValueError('Recovery evidence must bind the actual producer and complete checkpoint')
+        if proof['source_checkpoint_step']!=step or proof['producer_recorded_updates']!=report['completed_updates']:
+            raise ValueError('Recovery evidence prefix changed')
+        for binding in proof['producer_processes']:
+            proc=Path('/proc')/str(binding['pid'])
+            if (proc/'cmdline').exists():
+                argv=(proc/'cmdline').read_bytes().decode().rstrip('\0').split('\0')
+                if argv==binding['argv'] and (proc/'cwd').resolve()==Path(binding['cwd']):
+                    raise ValueError('Cannot recover while the original producer is live')
+        if report['status'] not in ('RUNNING','FAILED_WITH_RETAINED_WEIGHTS'):
+            raise ValueError('Recovery retains the actual interrupted producer status')
+        if recovery['producer_recorded_updates']!=report['completed_updates'] or not proof['all_producer_identities_missing']:
+            raise ValueError('An observed terminal producer is required')
+    if not audit_only and not recovery and (report['status']!=allowed_status or step!=report['completed_updates']):
         raise ValueError('Stop and record the complete source checkpoint without losing recorded updates')
     if report['selected_step']!=0:raise ValueError('Already selected models need their existing export flow')
     origin=report.get('joint_course_origin_updates',report['resumed_valid_updates'])
@@ -23,11 +46,13 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
     if extension:
         count=len(manifest['scenes']);source_limit=origin+manifest['joint_course_policy']['epochs']*count
         additional=extension.get('additional_courses')
-        if (step!=source_limit or extension.get('source_completed_updates')!=step
+        if ((not recovery and step!=source_limit) or extension.get('source_completed_updates')!=source_limit
             or type(additional) is not int or not 1<=additional<=24
-            or extension.get('target_updates')!=step+additional*count
+            or extension.get('target_updates')!=source_limit+additional*count
             or not extension.get('user_requested_full_gpu') or not extension.get('reason')):
             raise ValueError('Bind a real completed course and an explicit bounded full-GPU extension')
+        if recovery and extension!=report['optimizer_schedule'].get('completed_course_extension'):
+            raise ValueError('Interrupted recovery must retain the original declared extension')
     samples=copy.deepcopy([row for row in report['optimization_samples'] if row['update']<=step])
     counts=copy.deepcopy(checkpoint['sampled_updates'])
     if set(counts)!={row['dataset_id'] for row in manifest['scenes']} or sum(counts.values())!=step:
@@ -41,6 +66,7 @@ def recorded_prefix(checkpoint,report,manifest,schedule,*,checkpoint_sha,report_
     lowest=copy.deepcopy(report.get('lowest_fixed_validation'))
     if lowest and lowest['update']>step:raise ValueError('A later candidate may not be silently inherited by an earlier prefix')
     return {'origin':origin,'step':step,'samples':samples,'counts':counts,'monitors':monitors,'lowest':lowest,
+        'replay_samples':copy.deepcopy([row for row in report['optimization_samples'] if row['update']>step]) if recovery else [],
         'prior_schedules':copy.deepcopy(report.get('optimizer_schedule_history',
             [report['optimizer_schedule']] if report.get('optimizer_schedule') else [])),
         'validation_history':copy.deepcopy([row for row in report['validation_history'] if row['update']<=step]),

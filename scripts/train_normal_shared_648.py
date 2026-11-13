@@ -225,6 +225,11 @@ def main():
                 optimizer_schedule_sha256=sha(args.optimizer_schedule),all_recorded_optimizer_calls_preserved=True,
                 original_sampling_and_fixed_validation_history_preserved=True,
                 failed_next_sample_will_be_retried_without_skipping=False,next_unprocessed_sample_continued_without_skipping=True)
+            if carried_joint['schedule'].get('producer_exit_recovery'):
+                resume_evidence.update(mode='observed_producer_exit_checkpoint_recovery',
+                    all_recorded_optimizer_calls_preserved=not carried_joint['replay_samples'],
+                    original_recorded_updates_without_complete_checkpoint=len(carried_joint['replay_samples']),
+                    original_end_state_bitexactness_certified=False)
         del recovered,prior
     if args.extend_from:
         prior_raw=args.extend_report.read_bytes();prior=json.loads(prior_raw)
@@ -325,6 +330,11 @@ def main():
         if carried_joint:
             report['optimizer_schedule']=carried_joint['schedule']
             report['optimizer_schedule_history']=[*carried_joint['prior_schedules'],carried_joint['schedule']]
+            if carried_joint['schedule'].get('producer_exit_recovery'):
+                report['recovery_replay']={'restored_update':resumed_steps,
+                    'original_recorded_update':carried_joint['schedule']['producer_exit_recovery']['producer_recorded_updates'],
+                    'expected_replayed_samples':len(carried_joint['replay_samples']),'verified_samples':[],
+                    'original_end_state_bitexactness_certified':False}
             from analyze_joint_training_loss import analyze
             report['loss_convergence']=analyze(report['loss_monitor_history'])
             if carried_joint['lowest']:
@@ -342,11 +352,12 @@ def main():
         if status:report['status']=status
         write(directory/'training.json',report)
     def save(name,step):
-        target=checkpoints/name;temporary=target.with_suffix('.tmp')
-        torch.save({'architecture':model.architecture_id,'model':model.state_dict(),'model_config':config,
+        from checkpoint_storage import atomic_save
+        target=checkpoints/name
+        atomic_save({'architecture':model.architecture_id,'model':model.state_dict(),'model_config':config,
                     'optimizer':optimizer.state_dict(),'step':step,'sampled_updates':counts.copy(),
                     'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],'data_manifest_sha256':sha(args.manifest),
-                    'rng_state':rng.getstate()},temporary);temporary.replace(target)
+                    'rng_state':rng.getstate()},target)
     def idle(work_seconds):
         if args.device.startswith('cuda'):
             remaining=work_seconds*(1/args.duty_cycle-1)
@@ -576,7 +587,13 @@ def main():
             if args.device.startswith('cuda'):
                 torch.cuda.synchronize();sample.update(peak_cuda_allocated_bytes=torch.cuda.max_memory_allocated(),peak_cuda_reserved_bytes=torch.cuda.max_memory_reserved())
                 sample['observed_process_gpu_mib']=budget.observe(force=True)
-            samples.append(sample);persist();print(json.dumps(sample),flush=True)
+            samples.append(sample)
+            if carried_joint and carried_joint['replay_samples']:
+                expected=next((value for value in carried_joint['replay_samples'] if value['update']==update),None)
+                if expected:
+                    from checkpoint_storage import verify_replayed_sample
+                    report['recovery_replay']['verified_samples'].append(verify_replayed_sample(sample,expected))
+            persist();print(json.dumps(sample),flush=True)
             if args.device.startswith('cuda') and sample['observed_process_gpu_mib']>args.gpu_memory_gib*1024:raise MemoryError('Shared-GPU process budget exceeded')
             del scene,states,current,objective,state_objective,repair_objective,d,available,norms,chosen,relation_before;release()
             if update%10==0:save('last.pt',update)
@@ -631,7 +648,10 @@ def main():
                     trained_custom_pure_vbd_datasets=selected_coverage['custom_pure_vbd_datasets'])
             write(directory/'checkpoint.json',checkpoint_report)
     except Exception as error:
-        report['failure']=repr(error);save('interrupted_or_rejected.pt',len(samples));persist('FAILED_WITH_RETAINED_WEIGHTS');raise
+        report['failure']=repr(error)
+        try:save('interrupted_or_rejected.pt',len(samples))
+        except Exception as checkpoint_error:report['failure_checkpoint_error']=repr(checkpoint_error)
+        persist('FAILED_WITH_RETAINED_WEIGHTS');raise
 
 
 if __name__=='__main__':main()
