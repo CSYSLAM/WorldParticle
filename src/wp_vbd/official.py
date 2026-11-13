@@ -29,10 +29,11 @@ def make_example(identifier, *, arguments=(), reference=True, iterations=None,vi
     import newton
     import newton.examples
     import warp as wp
+    from newton._src.solvers.coupled.interface import CouplingInterface
     original=newton.solvers.SolverVBD
     configurations=[]
 
-    class InferenceOnly(newton.solvers.SolverBase):
+    class InferenceOnly(newton.solvers.SolverBase,CouplingInterface):
         register_custom_attributes=original.register_custom_attributes
         SUPPORTED_OBSERVABLES=frozenset({newton.solvers.SolverBase.ObservableKind.CONTACT_F})
         def __init__(self,model,*args,**kwargs):

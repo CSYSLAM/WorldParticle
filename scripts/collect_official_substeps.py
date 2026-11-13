@@ -28,13 +28,17 @@ def worker(args):
     import warp as wp
     from importlib.metadata import PackageNotFoundError,version
     from wp_vbd.official import make_example, solver_configuration_record
-    from wp_vbd.reference_tape import MUTABLE_MODEL_FIELDS, TRACE_FEATURE_SET, TapeWriter, arrays, auxiliary, contact_arrays, matcher_arrays, self_contact_arrays
+    from wp_vbd.reference_tape import MUTABLE_MODEL_FIELDS, TRACE_FEATURE_SET, EXTERNAL_TRACE_FEATURE_SET, EXTERNAL_INERTIAL_FIELDS, TapeWriter, arrays, auxiliary, contact_arrays, matcher_arrays, self_contact_arrays
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
     wp.init()
     wp.set_device(args.device)
     directory = args.output / args.worker
     writer = TapeWriter(directory, chunk_steps=args.chunk_steps, max_bytes=args.max_gb * 1024**3)
     report = {'id': args.worker, 'status': 'RUNNING', 'frames_requested': args.frames, 'frames_completed': 0, 'training_admission': False, 'capture_preserved': False, 'authored_physics_preserved': True, 'trace_feature_set': TRACE_FEATURE_SET, 'collector_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'tape_module_sha256': hashlib.sha256((ROOT / 'src/wp_vbd/reference_tape.py').read_bytes()).hexdigest()}
+    if args.external_ownership:
+        report.update(trace_feature_set=EXTERNAL_TRACE_FEATURE_SET,external_inertial_fields=list(EXTERNAL_INERTIAL_FIELDS),
+            external_ownership_snapshots=True,coupling_notifications_recorded=True,
+            call_count_scope='VBD calls include numerical coupling replays; they are not summed as elapsed physical time.')
     def optional_version(name):
         try:return version(name)
         except PackageNotFoundError:return None
@@ -78,6 +82,13 @@ def worker(args):
                 if value.__class__.__name__ == 'CollisionPipeline' and all(value is not previous for previous in pipelines):
                     pipelines.append(value)
         for slot, (solver, configuration) in enumerate(solvers):
+            notifications=[]
+            if args.external_ownership:
+                original_notify=solver.coupling_notify_input_state_update
+                def notify(state,flags,*,iteration_restart=False,dt=0.,_original=original_notify,_events=notifications):
+                    _events.append({'flags':int(flags),'iteration_restart':bool(iteration_restart),'entry_dt':float(dt)})
+                    return _original(state,flags,iteration_restart=iteration_restart,dt=dt)
+                solver.coupling_notify_input_state_update=notify
             prefix = f'solver{slot}__'
             static.update(arrays(solver.model, prefix=prefix + 'model__'))
             static.update(arrays(solver, names=('joint_constraint_start', 'joint_constraint_dim', 'joint_material_k', 'joint_penalty_kd', 'joint_is_hard', 'joint_rest_angle', 'joint_rod_rest_kb_local', 'joint_rod_rest_twist', 'joint_dahl_eps_max', 'joint_dahl_tau'), prefix=prefix + 'definition__'))
@@ -94,7 +105,7 @@ def worker(args):
             definitions.append({'slot': slot, 'particle_count': solver.model.particle_count, 'body_count': solver.model.body_count, 'joint_count': solver.model.joint_count, 'configuration': solver_configuration_record(configuration)})
             original = solver.step
             signature = inspect.signature(original)
-            def observe(*call_args, _solver=solver, _original=original, _signature=signature, _slot=slot, **call_kwargs):
+            def observe(*call_args, _solver=solver, _original=original, _signature=signature, _slot=slot, _events=notifications, **call_kwargs):
                 bound = _signature.bind(*call_args, **call_kwargs)
                 bound.apply_defaults()
                 p = bound.arguments
@@ -112,6 +123,8 @@ def worker(args):
                 control = p['control'] if p['control'] is not None else _solver.model.control(clone_variables=False)
                 collect(control, 'control')
                 fields.update({'model_input__' + key: value for key, value in arrays(_solver.model, names=MUTABLE_MODEL_FIELDS).items()})
+                if args.external_ownership:
+                    fields.update({'model_input__'+key:value for key,value in arrays(_solver.model,names=EXTERNAL_INERTIAL_FIELDS).items()})
                 collect(_solver, 'aux_before', auxiliary)
                 collect(contacts, 'contacts_before', contact_arrays)
                 collect(_solver, 'self_contact_before', self_contact_arrays)
@@ -120,6 +133,8 @@ def worker(args):
                     if key.startswith('input__') and value.dtype.kind == 'f' and not np.isfinite(value).all():
                         raise ValueError(f'Nonfinite reference input: {key}')
                 _original(*call_args, **call_kwargs)
+                if args.external_ownership:
+                    fields.update({'model_output__'+key:value for key,value in arrays(_solver.model,names=EXTERNAL_INERTIAL_FIELDS).items()})
                 collect(state_out, 'output')
                 collect(_solver, 'aux_after', auxiliary)
                 collect(p.get('observables'), 'output_observables')
@@ -129,7 +144,9 @@ def worker(args):
                 for key, value in fields.items():
                     if key.startswith('output__') and value.dtype.kind == 'f' and not np.isfinite(value).all():
                         raise ValueError(f'Nonfinite reference output: {key}')
-                writer.append(fields, {'solver_slot': _slot, 'frame': report['frames_completed'], 'sequence': writer.steps, 'dt': dt, 'authored_frame_time': float(getattr(example, 'sim_time', 0.)), 'control_was_none': p['control'] is None, 'contacts_from_owned_pipeline': p['contacts'] is None and contacts is not None, 'observables_requested': sorted(str(kind) for kind in getattr(p.get('observables'), '_kinds', ()))})
+                metadata={'solver_slot': _slot, 'frame': report['frames_completed'], 'sequence': writer.steps, 'dt': dt, 'authored_frame_time': float(getattr(example, 'sim_time', 0.)), 'control_was_none': p['control'] is None, 'contacts_from_owned_pipeline': p['contacts'] is None and contacts is not None, 'observables_requested': sorted(str(kind) for kind in getattr(p.get('observables'), '_kinds', ()))}
+                if args.external_ownership:metadata['coupling_notifications_since_last_call']=list(_events);_events.clear()
+                writer.append(fields,metadata)
             solver.step = observe
         path = directory / 'static.npz'
         np.savez_compressed(path, **static)
@@ -181,8 +198,9 @@ def main():
     parser.add_argument('--particle-edge-capacity',type=int,help='Explicit source contact capacity expansion after a recorded overflow')
     parser.add_argument('--test-post-step',action='store_true',help='Run original per-frame validation hook and final check, including accumulated metrics')
     parser.add_argument('--test-final',action='store_true',help='Run the original final check, also for examples without a per-frame validation hook')
+    parser.add_argument('--external-ownership',action='store_true',help='Record view-local inertial properties before/after every call and coupling restart notifications (feature4)')
     args = parser.parse_args()
-    from wp_vbd.reference_tape import TRACE_FEATURE_SET
+    from wp_vbd.reference_tape import TRACE_FEATURE_SET,EXTERNAL_TRACE_FEATURE_SET
     if args.frames < 1 or args.chunk_steps < 1:
         parser.error('frames and chunk-steps must be positive')
     if any(value is not None and value<=0 for value in (args.particle_vertex_capacity,args.particle_edge_capacity)):
@@ -215,7 +233,7 @@ def main():
         path = args.reports / (identifier + '.json')
         if path.exists():
             row = json.loads(path.read_text())
-            current_format = row.get('trace_feature_set') == TRACE_FEATURE_SET
+            current_format = row.get('trace_feature_set') == (EXTERNAL_TRACE_FEATURE_SET if args.external_ownership else TRACE_FEATURE_SET)
             # Earlier collectors always used cuda:0 and did not store the
             # device. A ready CPU tape must not satisfy a later CUDA request.
             requested_device = row.get('environment', {}).get('device', 'cuda:0') == args.device
@@ -248,6 +266,7 @@ def main():
         if args.fresh_rod_contacts: command.append('--fresh-rod-contacts')
         if args.test_post_step:command.append('--test-post-step')
         if args.test_final:command.append('--test-final')
+        if args.external_ownership:command.append('--external-ownership')
         for flag,value in (('--particle-vertex-capacity',args.particle_vertex_capacity),('--particle-edge-capacity',args.particle_edge_capacity)):
             if value is not None:command.extend((flag,str(value)))
         with (args.reports / (identifier + '.log')).open('w') as log:

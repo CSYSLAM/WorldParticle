@@ -8,7 +8,7 @@ import torch
 
 class ComponentLayout:
     def __init__(self, scene):
-        mixed=scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58')
+        mixed=scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58','elastic_surface_joint_dynamic_proxy_v300')
         if not mixed and scene.metadata.get('contract') not in ('rigid_contact_primal_dual_v21', 'rigid_joint_contact_finite_v26'):
             raise ValueError('Component batching currently requires a rigid six-DOF contract')
         if mixed:

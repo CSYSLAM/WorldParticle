@@ -10,8 +10,14 @@ def read(path):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--plan',type=Path,required=True);args=parser.parse_args()
+    parser.add_argument('--plan',type=Path);args=parser.parse_args()
+    if args.plan is None:
+        active=read(Path(__file__).resolve().parents[1]/'.local/active_joint_training.json')
+        if not active:parser.error('No active training pointer; provide --plan')
+        args.plan=Path(active['plan'])
     plan=read(args.plan);out=Path(plan['report_directory']);root=Path(plan['root'])
+    from watch_joint_training import snapshot
+    live=snapshot(plan)
     journal=read(out/'pipeline_journal.json') or {};admissions=[]
     for dataset in plan['new_datasets']:
         name=dataset['dataset_id'];proof=read(out/(name+'_cuda.json'))
@@ -34,7 +40,13 @@ def main():
     resumed=training.get('joint_course_origin_updates',training.get('resumed_valid_updates',0)) if training else None
     new_samples=[sample for sample in samples if sample['update']>resumed] if training else []
     manifest=read(root/'reports'/plan['next_stage']/'data_manifest.json')
-    result={'pipeline_status':journal.get('status'),'planned_official_pure_vbd_demos':42,
+    producer_live=bool(live['trainer'].get('alive') and live['trainer'].get('identity_matches'))
+    stale_running=bool(training and training.get('status')=='RUNNING' and not producer_live)
+    result={'pipeline_status':'PRODUCER_EXITED_WITH_NONTERMINAL_REPORT' if stale_running else journal.get('status'),
+        'recorded_pipeline_status':journal.get('status'),'training_process_alive':producer_live,
+        'full_objective_official_demo_count':plan.get('current_full_objective_official_demo_count',42),
+        'current_course_supported_official_demo_count':training.get('training_scope',{}).get('scheduled_official_demo_count') if training else None,
+        'planned_official_pure_vbd_demos':42,
         'planned_total_datasets':69,'dataset_count_admitted_for_combined_training':len(manifest['scenes']) if manifest else 0,
         'training_status':training.get('status') if training else 'NOT_STARTED',
         'inherited_optimizer_updates':resumed,'actual_new_optimizer_updates':len(new_samples),

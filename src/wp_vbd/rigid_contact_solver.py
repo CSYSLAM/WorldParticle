@@ -150,7 +150,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
     rod_retention=scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143','elastic_rod_surface_joint_self_contact_v222') and bool(model.config.get('rod_retain_accepted_primal_iterate',False))
     self_retention=scene.metadata.get('contract') in ('elastic_surface_joint_self_contact_v58','elastic_rod_surface_joint_self_contact_v222') and bool(model.config.get('self_retain_accepted_primal_iterate',False))
-    allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38') and bool(model.config.get('allow_internal_stall',False))) or rod_retention or self_retention
+    allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38','elastic_surface_joint_dynamic_proxy_v300') and bool(model.config.get('allow_internal_stall',False))) or rod_retention or self_retention
     retain_accepted=(allow_stall and bool(model.config.get('retain_accepted_primal_iterate',False))) or rod_retention or self_retention
     progressed=torch.zeros_like(roots) if retain_accepted else None
     if repair_enabled and retain_accepted:progressed[:]=True

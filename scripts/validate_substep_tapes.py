@@ -18,7 +18,7 @@ def validate(directory):
     manifest = json.loads((directory / 'manifest.json').read_text())
     if manifest['status'] != 'PHYSICAL_SUBSTEP_TRACE_READY':
         raise ValueError('Incomplete or failed trace cannot pass integrity checks')
-    if manifest.get('trace_feature_set') != TRACE_FEATURE_SET:
+    if manifest.get('trace_feature_set') not in (TRACE_FEATURE_SET,4):
         raise ValueError('Trace predates mutable-model/control completeness; retained for diagnosis, recapture required')
     static_path = directory / manifest['static']['path']
     if hashlib.sha256(static_path.read_bytes()).hexdigest() != manifest['static']['sha256']:
@@ -35,10 +35,26 @@ def validate(directory):
     minimum_dt, maximum_dt = float('inf'), 0.
     field_count = set()
     calls = 0
+    external_records=0;notifications=0;restarts=0;maximum_soft_contacts=0
     for fields, metadata in read_tape(directory):
         assert metadata['sequence'] == calls
         slot = metadata['solver_slot']
         solver = manifest['solvers'][slot]
+        if manifest['trace_feature_set']==4:
+            expected=[]
+            if solver['particle_count']:expected.extend(('particle_mass','particle_inv_mass'))
+            if solver['body_count']:expected.extend(('body_mass','body_inv_mass','body_com','body_inertia','body_inv_inertia'))
+            for owner in ('model_input','model_output'):
+                for name in expected:
+                    if owner+'__'+name not in fields:raise ValueError('Missing per-call external inertial property: '+owner+'__'+name)
+                    if not np.isfinite(fields[owner+'__'+name]).all():raise ValueError('Nonfinite external inertial property')
+            if 'coupling_notifications_since_last_call' not in metadata:raise ValueError('Missing coupling event history')
+            events=metadata['coupling_notifications_since_last_call'];notifications+=len(events)
+            for event in events:
+                if type(event['iteration_restart']) is not bool or not np.isfinite(event['entry_dt']) or event['entry_dt']<0:
+                    raise ValueError('Invalid coupling notification')
+                restarts+=int(event['iteration_restart'])
+            external_records+=1
         assert solver['slot'] == slot and metadata['dt'] > 0
         minimum_dt = min(minimum_dt, metadata['dt'])
         maximum_dt = max(maximum_dt, metadata['dt'])
@@ -66,10 +82,13 @@ def validate(directory):
                 for key in ('vertex_colliding_triangles_count', 'edge_colliding_edges_count'):
                     assert owner + '__' + key in fields
         field_count.add(len(fields))
+        count=fields.get('contacts_before__soft_contact_count')
+        if count is not None and count.size:maximum_soft_contacts=max(maximum_soft_contacts,int(count.reshape(-1)[0]))
         calls += 1
     assert calls == manifest['physical_vbd_calls'] and all(counts.values())
     assert frame_ids == set(range(manifest['frames_completed']))
-    return {'id': manifest['id'], 'status': 'TRACE_INTEGRITY_PASS', 'frames': manifest['frames_completed'], 'vbd_calls': calls, 'calls_by_solver_slot': counts, 'dt_range': [minimum_dt, maximum_dt], 'maximum_external_wrench_component': forces, 'fields_per_record_range': [min(field_count), max(field_count)], 'compressed_bytes': manifest['compressed_bytes'], 'training_admission': False}
+    return {'id': manifest['id'], 'status': 'TRACE_INTEGRITY_PASS', 'frames': manifest['frames_completed'], 'vbd_calls': calls, 'calls_by_solver_slot': counts, 'dt_range': [minimum_dt, maximum_dt], 'maximum_external_wrench_component': forces, 'fields_per_record_range': [min(field_count), max(field_count)], 'compressed_bytes': manifest['compressed_bytes'], 'training_admission': False,
+        'external_inertial_snapshot_records':external_records,'coupling_notifications':notifications,'coupling_restart_notifications':restarts,'maximum_soft_contacts':maximum_soft_contacts}
 
 
 def main():

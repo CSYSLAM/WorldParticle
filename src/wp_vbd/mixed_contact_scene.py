@@ -9,7 +9,7 @@ from .mixed_state import MixedScene
 from .unified_graph import build_topology
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False, self_contact_export=False):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False, self_contact_export=False, coupled_proxy_view=False):
     if self_contact_export and not finite_joint_export:
         raise ValueError('Self-contact static export requires its complete finite-joint assembly')
     if (configuration['particle_enable_self_contact'] and not self_contact_export) or configuration['rigid_contact_history'] or configuration['integrate_with_external_rigid_solver']:
@@ -18,7 +18,10 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
         raise ValueError('Additional spring/attachment operators are not admitted by this mixed contract')
     if not finite_joint_export and np.any(model.joint_type.numpy() != int(newton.JointType.FREE)):
         raise ValueError('Mixed finite joints require a separate operator integration')
-    if np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
+    if coupled_proxy_view:
+        from .coupled_proxy import validate_proxy_view
+        validate_proxy_view(model,configuration,newton)
+    elif np.any(model.body_flags.numpy() != int(newton.BodyFlags.DYNAMIC)):
         raise ValueError('Prescribed/proxy rigid motion requires a separate ownership contract')
     gravity = model.gravity.numpy().reshape(-1, 3)
     if len(gravity) != 1:
@@ -30,6 +33,8 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
     values.update({key: value for key, value in node.items() if key not in shared})
     values.update({key: value for key, value in body.items() if key not in shared})
     n = model.particle_count; b = model.body_count; world = n + b
+    if coupled_proxy_view:
+        values['movable'][n:n+b]&=(model.body_flags.numpy()&int(newton.BodyFlags.DYNAMIC))!=0
     values['body_com'] = np.concatenate((np.zeros((n, 3), np.float32), body['body_com']))
     values['joints'] = body['joints'] + n
     values['joint_stiffness'] = np.empty((0, 6), np.float32)

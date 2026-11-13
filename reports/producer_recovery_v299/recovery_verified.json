@@ -1,0 +1,144 @@
+{
+  "status": "TEN_RECORDED_UPDATES_RECONSTRUCTED_AND_NEW_COMPLETE_CHECKPOINT_READABLE",
+  "restored_step": 2260,
+  "producer_original_recorded_step": 2270,
+  "new_readable_checkpoint_step": 2330,
+  "current_producer_step": 2336,
+  "ten_sample_indices_losses_and_gradient_norms_bitexact": true,
+  "lost_original_end_weights_bitexactness_claimed": false,
+  "new_stage_optimizer_updates": 76,
+  "training_device": "cuda:0",
+  "checkpoint_parameter_count": 46882811,
+  "reconstructed_samples": [
+    {
+      "update": 2261,
+      "dataset": "replay_coupled/5",
+      "index": 74,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2262,
+      "dataset": "replay_coupled/6",
+      "index": 131,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2263,
+      "dataset": "replay_coupled/7",
+      "index": 82,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2264,
+      "dataset": "replay_legacy_plane/0",
+      "index": 77,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2265,
+      "dataset": "replay_legacy_plane/1",
+      "index": 139,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2266,
+      "dataset": "replay_legacy_plane/2",
+      "index": 113,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2267,
+      "dataset": "replay_legacy_plane/3",
+      "index": 40,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2268,
+      "dataset": "replay_legacy_plane/4",
+      "index": 121,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2269,
+      "dataset": "replay_legacy_plane/5",
+      "index": 106,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    },
+    {
+      "update": 2270,
+      "dataset": "replay_legacy_plane/6",
+      "index": 79,
+      "recorded_scalar_absolute_differences": {
+        "two_hop_loss_scaled": 0.0,
+        "state_loss_scaled": 0.0,
+        "repair_loss_scaled": 0.0,
+        "gradient_norm_before_clip": 0.0
+      },
+      "recorded_scalars_bitexact": true,
+      "scope": "Recorded sample identity/scalars only. The lost original end-state weights cannot be certified bitexact."
+    }
+  ]
+}

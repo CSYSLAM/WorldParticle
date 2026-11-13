@@ -19,6 +19,11 @@ class MixedCollisionOracle:
         if not torch.isfinite(torch.tensor(self.motion_budget)) or self.motion_budget <= 0:
             raise ValueError('Finite positive detection motion budget required')
         self.query_model = copy.copy(model)
+        # ModelView stores overrides in a dictionary. A shallow view copy
+        # otherwise changes the source view when query padding is assigned.
+        for name in ('_overrides','_cache'):
+            value=vars(model).get(name)
+            if isinstance(value,dict):object.__setattr__(self.query_model,name,value.copy())
         padding = self.motion_budget / .85
         self.query_model.shape_gap = wp.array(model.shape_gap.numpy() + padding, dtype=wp.float32, device=model.device)
         # Soft narrow-phase uses its scalar gap directly; unlike rigid pairs

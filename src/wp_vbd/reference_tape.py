@@ -13,6 +13,8 @@ import numpy as np
 
 SCHEMA = 'newton_vbd_substep_trace_v1'
 TRACE_FEATURE_SET = 3
+EXTERNAL_TRACE_FEATURE_SET = 4
+EXTERNAL_INERTIAL_FIELDS = ('particle_mass','particle_inv_mass','body_mass','body_inv_mass','body_com','body_inertia','body_inv_inertia')
 
 # Pinned SolverVBD's persistent numerical/material state, plus step setup
 # outputs needed to check a new implementation. Scratch forces are excluded.
@@ -50,7 +52,15 @@ def arrays(owner, *, names=None, prefix='', depth=1):
     result = {}
     if owner is None:
         return result
-    fields = vars(owner) if names is None else {name: getattr(owner, name, None) for name in names}
+    if names is None and owner.__class__.__name__=='ModelView':
+        # Public view properties live on the parent and in an override map;
+        # vars(view) alone contains only private implementation dictionaries.
+        keys=set(vars(object.__getattribute__(owner,'_parent')))|set(object.__getattribute__(owner,'_overrides'))
+        fields={name:getattr(owner,name,None) for name in sorted(keys) if not name.startswith('_')}
+    elif names is None and owner.__class__.__name__=='_AttributeNamespaceView':
+        keys=set(vars(object.__getattribute__(owner,'_parent_namespace')))|set(vars(owner))
+        fields={name:getattr(owner,name,None) for name in sorted(keys) if not name.startswith('_')}
+    else:fields = vars(owner) if names is None else {name: getattr(owner, name, None) for name in names}
     for name, value in fields.items():
         if names is None and name.startswith('_'):
             continue
@@ -66,7 +76,7 @@ def arrays(owner, *, names=None, prefix='', depth=1):
             result[key] = value.copy()
         elif isinstance(value, (bool, int, float, np.bool_, np.integer, np.floating)):
             result[key] = np.asarray(value)
-        elif depth and hasattr(value, '__dict__') and value.__class__.__name__ in ('SimpleNamespace', 'ModelAttributeNamespace', 'AttributeNamespace', 'Namespace'):
+        elif depth and hasattr(value, '__dict__') and value.__class__.__name__ in ('SimpleNamespace', 'ModelAttributeNamespace', 'AttributeNamespace', '_AttributeNamespaceView', 'Namespace'):
             result.update(arrays(value, prefix=key + '__', depth=depth - 1))
     return result
 

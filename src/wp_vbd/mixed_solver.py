@@ -247,7 +247,7 @@ class MixedSolver(nn.Module):
             return step(self,scene,start,dt,learned,force,torque,physics=physics)
         if scene.metadata.get('requires_self_contact_assembly') and scene.metadata.get('contract')!='elastic_surface_joint_self_contact_v58':
             raise ValueError('Static material export requires the complete self-contact assembly')
-        if scene.metadata.get('requires_finite_joint_assembly') and scene.metadata.get('contract') not in ('elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58'):
+        if scene.metadata.get('requires_finite_joint_assembly') and scene.metadata.get('contract') not in ('elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58','elastic_surface_joint_dynamic_proxy_v300'):
             raise ValueError('Static material export requires the complete finite-joint assembly')
         if scene.metadata.get('contract')=='elastic_surface_joint_self_contact_v58':
             if not self.config.get('particle_self_contact_v58',False):
@@ -257,7 +257,11 @@ class MixedSolver(nn.Module):
             from .rigid_contact_solver import step
             from . import self_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)
-        if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
+        if scene.metadata.get('contract') in ('elastic_surface_joint_contact_v38','elastic_surface_joint_dynamic_proxy_v300'):
+            if scene.metadata.get('contract')=='elastic_surface_joint_dynamic_proxy_v300':
+                if (not hasattr(scene,'proxy_mask') or scene.proxy_mask.shape!=(scene.n,)
+                    or not hasattr(scene,'owned_response') or bool((scene.proxy_mask&scene.owned_response).any())):
+                    raise ValueError('Explicit disjoint native proxy/primary ownership required')
             scene.predictive_contact_metric=bool(self.config.get('predictive_contact_metric',False))
             from .rigid_contact_solver import step
             from . import surface_joint_system as physics

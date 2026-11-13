@@ -1,4 +1,4 @@
-"""Current user scope: standalone VBD dynamics, excluding other solvers."""
+"""Validate declared standalone or complete fixed-inventory VBD scopes."""
 import json
 import math
 from pathlib import Path
@@ -27,11 +27,19 @@ def changed_weight_coverage(samples,scope,*,selected_step=None):
     return {'official_demos':sorted(official),'custom_pure_vbd_demos':sorted(custom),
             'custom_pure_vbd_datasets':sorted(datasets)}
 
-def load_scope(root):
-    path=Path(root)/'configs/pure_vbd_demo_scope.json'
+def load_scope(root,*,relative_path='configs/pure_vbd_demo_scope.json'):
+    # Historical runs retain their original42-demo scope. New full-scope
+    # courses select all_vbd_demo_scope.json explicitly, without rewriting it.
+    path=Path(root)/relative_path
     value=json.loads(path.read_text())
-    if value['scope']!='pure_vbd_only':raise ValueError('The active training scope must be pure VBD')
+    if value['scope'] not in ('pure_vbd_only','all_vbd_related'):raise ValueError('An explicit fixed VBD training scope is required')
     if set(value['target_demos'])&set(value['excluded_demos']):raise ValueError('Overlapping demo scope')
+    if value['scope']=='all_vbd_related':
+        inventory=json.loads((Path(root)/'configs/vbd_demo_inventory.json').read_text())
+        if (value['newton_sha']!=inventory['newton_sha'] or len(value['target_demos'])!=51
+            or len(set(value['target_demos']))!=51 or value['excluded_demos']
+            or set(value['target_demos'])!={row['id'] for row in inventory['examples']}):
+            raise ValueError('The complete pinned51-demo inventory must remain intact')
     return value
 
 
@@ -50,10 +58,11 @@ def validate_rows(rows,scope):
             replay+=1;continue
         if demo not in allowed:raise ValueError('External or unknown demo excluded by current user scope: '+demo)
         demos.add(demo)
-    result={'scope':'pure_vbd_only','target_official_demo_count':len(allowed),
+    result={'scope':scope['scope'],'target_official_demo_count':len(allowed),
             'excluded_external_demo_count':len(scope['excluded_demos']),
             'scheduled_official_demos':sorted(demos),'scheduled_official_demo_count':len(demos),
             'same_backend_legacy_replay_datasets':replay,
-            'policy':'Only standalone VBD dynamics; optional other-backend comparison branches are not executed. Same-model rigid/soft/cloth/rod interactions remain in scope.'}
+            'policy':('One shared learned replacement for VBD-owned dynamics, with explicit state/control/history/reaction exchange and preserved external owners.' if scope['scope']=='all_vbd_related' else
+                'Only standalone VBD dynamics; optional other-backend comparison branches are not executed. Same-model rigid/soft/cloth/rod interactions remain in scope.')}
     if custom:result.update(scheduled_custom_pure_vbd_demos=sorted(custom),scheduled_custom_pure_vbd_demo_count=len(custom))
     return result
