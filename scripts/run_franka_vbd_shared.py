@@ -35,6 +35,7 @@ def main():
     p.add_argument('--joint-angular-ke',type=float,default=1e5)
     p.add_argument('--reference-iterations',type=int,default=10,help='Offline VBD baseline only; model still uses its checkpoint unroll')
     p.add_argument('--reference-body-particle-buffer',type=int,default=256)
+    p.add_argument('--reference-rigid-buffer',type=int,default=64,help='Offline VBD per-body rigid contact adjacency capacity')
     p.add_argument('--contact-mode',choices=('full','rigid_only','none'),default='full',help='Diagnostic isolation; only full is a grasp test')
     p.add_argument('--articulation-modes',action='store_true',help='Experimental bounded joint-tree physical response with unchanged network weights')
     p.add_argument('--separate-coarse-step',action='store_true',help='Experimental separate curvature scaling for protected and complementary proposals')
@@ -42,6 +43,7 @@ def main():
     p.add_argument('--tangent-support-scale',type=float,default=1.,help='Numerical tangential response scale; friction coefficient and Coulomb force cap stay physical')
     p.add_argument('--force-aware-anticipation',action='store_true',help='Use total material force when forecasting contact opening/activation')
     p.add_argument('--grasp-x',type=float,default=-.005)
+    p.add_argument('--grasp-height',type=float,default=.21,help='Tool height during pinch; align the finger pads to the material')
     p.add_argument('--grasp-yaw',type=float,default=0.,help='Tool yaw in radians')
     p.add_argument('--grip-open',type=float,default=.04);p.add_argument('--grip-closed',type=float,default=.02)
     p.add_argument('--soft-asset', choices=('block','duck'), default='block')
@@ -55,17 +57,17 @@ def main():
     if any(value is not None and not 0<value<float('inf') for value in (a.material_mu,a.material_lambda,a.arm_drive_ke,a.joint_linear_ke,a.joint_angular_ke)):
         p.error('Material and drive stiffness must be finite and positive')
     if a.friction is not None and not 0<=a.friction<float('inf'):p.error('Friction must be finite and nonnegative')
-    if a.reference_iterations<1 or a.reference_body_particle_buffer<1:p.error('Positive reference iteration/buffer budget required')
+    if min(a.reference_iterations,a.reference_body_particle_buffer,a.reference_rigid_buffer)<1:p.error('Positive reference iteration/buffer budget required')
     if a.reference and (a.articulation_modes or a.force_aware_anticipation):
         p.error('Experimental response/anticipation flags apply only to shared model inference')
     if a.separate_coarse_step and (a.reference or not a.articulation_modes):p.error('Separate subspace scaling requires model mode with --articulation-modes')
     if a.material_motion_modes and (a.reference or not a.articulation_modes):p.error('Material motion modes require model mode with --articulation-modes')
     if not 0<a.tangent_support_scale<float('inf') or a.reference and a.tangent_support_scale!=1.:
         p.error('Finite positive tangential scale is a model-only numerical setting')
-    if not all(math.isfinite(value) for value in (a.grasp_x,a.grasp_yaw,a.grip_open,a.grip_closed)) or not 0<=a.grip_closed<=a.grip_open<=.04:
+    if not all(math.isfinite(value) for value in (a.grasp_x,a.grasp_yaw,a.grasp_height,a.grip_open,a.grip_closed)) or not 0<=a.grip_closed<=a.grip_open<=.04:
         p.error('Finite grasp targets and 0 <= closed <= open <= 0.04 m are required')
-    if not a.reference and (a.reference_iterations!=10 or a.reference_body_particle_buffer!=256):
-        p.error('Reference-only budgets cannot change the network iteration budget')
+    if not a.reference and (a.reference_iterations!=10 or a.reference_body_particle_buffer!=256 or a.reference_rigid_buffer!=64):
+        p.error('Reference-only solver budgets are unavailable in model mode')
     a.output.mkdir(parents=True, exist_ok=True)
     report_path = a.output/'run.json'
     if report_path.exists(): raise FileExistsError(report_path)
@@ -91,6 +93,7 @@ def main():
     if a.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     original_vbd = newton.solvers.SolverVBD
     overrides = dict(iterations=a.reference_iterations, integrate_with_external_rigid_solver=False, particle_enable_self_contact=False,
+                     rigid_body_contact_buffer_size=a.reference_rigid_buffer,
                      rigid_body_particle_contact_buffer_size=a.reference_body_particle_buffer,
                      rigid_joint_linear_ke=a.joint_linear_ke, rigid_joint_angular_ke=a.joint_angular_ke,
                      rigid_joint_linear_kd=0., rigid_joint_angular_kd=0.)
@@ -108,7 +111,8 @@ def main():
         original_vbd.__init__ = forbidden('vbd_construct'); original_vbd.step = forbidden('vbd_step')
     begin = time.perf_counter(); e = build(wp, newton, device=a.device, soft_asset=a.soft_asset, substeps=a.substeps, start_time=a.start_time,
                                            material_mu=a.material_mu,material_lambda=a.material_lambda,arm_drive_ke=a.arm_drive_ke,
-                                           grasp_x=a.grasp_x,grasp_yaw=a.grasp_yaw,grip_open=a.grip_open,grip_closed=a.grip_closed,friction=a.friction)
+                                           grasp_x=a.grasp_x,grasp_yaw=a.grasp_yaw,grip_open=a.grip_open,grip_closed=a.grip_closed,friction=a.friction,
+                                           grasp_height=a.grasp_height)
     if a.contact_mode!='full':
         flags=e.model.shape_flags.numpy()
         mask=int(newton.ShapeFlags.COLLIDE_PARTICLES)
@@ -221,7 +225,9 @@ def main():
              'solver_parameters':{'soft_tangent_support_scale':a.tangent_support_scale,
                   'force_aware_material_anticipation':a.force_aware_anticipation,
                   'model_unroll':network.config.get('unroll') if network else None,
-                  'offline_reference_iterations':a.reference_iterations if a.reference else None},
+                  'offline_reference_iterations':a.reference_iterations if a.reference else None,
+                  'offline_reference_buffers':{'rigid_per_body':a.reference_rigid_buffer,
+                      'soft_per_body':a.reference_body_particle_buffer} if a.reference else None},
              'contact_force_peaks':force_peaks,
              'checkpoint':str(a.checkpoint) if network else None,'checkpoint_sha256':checkpoint_sha,'checkpoint_step':checkpoint_step,
              'device':a.device,'physics_device':str(e.model.device),'physical_dt':e.sim_dt,'frame_dt':e.frame_dt,
@@ -238,7 +244,7 @@ def main():
              'physical_parameters':{'tet_material':e.model.tet_materials.numpy()[0].tolist(),
                   'arm_drive_ke':a.arm_drive_ke,'soft_contact_ke':e.model.soft_contact_ke,'soft_contact_kd':e.model.soft_contact_kd,
                   'joint_linear_ke':a.joint_linear_ke,'joint_angular_ke':a.joint_angular_ke,
-                  'grasp_x':a.grasp_x,'grasp_yaw':a.grasp_yaw,'grip_open':a.grip_open,'grip_closed':a.grip_closed,
+                  'grasp_x':a.grasp_x,'grasp_yaw':a.grasp_yaw,'grasp_height':a.grasp_height,'grip_open':a.grip_open,'grip_closed':a.grip_closed,
                   'friction_override':a.friction,
                   'soft_contact_mu':e.model.soft_contact_mu,'shape_friction':e.model.shape_material_mu.numpy().tolist()},
              'implementation_sha256':implementation,
@@ -263,7 +269,7 @@ def main():
             tool=body[-1][e.helper.endeffector_id].astype(np.float64)
             q=tool[3:]/np.linalg.norm(tool[3:]);offset=np.array([0.,0.,.22])
             point=tool[:3]+offset+2*np.cross(q[:3],np.cross(q[:3],offset)+q[3]*offset)
-            target_z,_,_=command(a.start_time+max(0,frames-1)*e.frame_dt)
+            target_z,_,_=command(a.start_time+max(0,frames-1)*e.frame_dt,grasp_height=a.grasp_height)
             target=np.array([a.grasp_x,-.5,target_z])
             out.update(actual_tool_position=point.tolist(),commanded_tool_position=target.tolist(),
                        tool_position_error_m=float(np.linalg.norm(point-target)))
