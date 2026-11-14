@@ -1,0 +1,304 @@
+{
+  "status": "DIAGNOSED_RESPONSE_DEFICIT_WITH_ROOT_CAUSE_CANDIDATE",
+  "question": "Why does the softer material fail to lift?",
+  "confirmed": [
+    "Material mu=lambda=5000 failed to lift at both closed jaw targets .024 and .020.",
+    "The commanded smaller opening did not produce corresponding compression while contact was maintained; actual scalar finger coordinates stayed near .028.",
+    "Upward contact forces exist during lift, but the recorded object motion does not balance the last evaluated force. This is a finite-iteration response deficit, not evidence that grasping this material is physically impossible.",
+    "The shared local complement proposal is often scaled down by about three orders of magnitude while the robot and material are in one interaction.",
+    "This Franka grasp has not been admitted to training; the fixed checkpoint remains step 2478."
+  ],
+  "root_cause_candidate": "A stiff articulated joint response shares the complementary curvature scaling with the much softer local material response. Protected whole-object modes improve rigid motion, but do not resolve local squeezing/shear. The four-round solve can leave a large local force/motion imbalance. This candidate is supported by the trace and has not yet been isolated by an intervention/ablation.",
+  "next_work": "Isolate material deformation response from articulated stiffness in preconditioning/proposal scaling, retain the final coupled physical checks, then validate grasp and train on these contacts.",
+  "numerical_differences_from_vbd_allowed": true,
+  "model": {
+    "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+    "step": 2478,
+    "nn_calls": 360,
+    "device": "cuda:0",
+    "physical_dt": 0.016666666666666666,
+    "solver_parameters": {
+      "soft_tangent_support_scale": 8.0,
+      "force_aware_material_anticipation": true,
+      "model_unroll": 4,
+      "offline_reference_iterations": null
+    },
+    "forbidden_solver_calls": {
+      "vbd_construct": 0,
+      "vbd_step": 0,
+      "featherstone_construct": 0,
+      "featherstone_step": 0
+    },
+    "optimizer_updates": 0
+  },
+  "observations": {
+    "particle_mass_sum_kg": 0.09765625145519152,
+    "weight_n": 0.9580078267754288,
+    "physical_seconds": 1.5,
+    "soft_center_lift_m": -0.00018558358715381473,
+    "mixed_component_complement_scale_quantiles": {
+      "min": 0.0003541599682571209,
+      "q25": 0.0007240685069614201,
+      "median": 0.001139883716666703,
+      "q75": 0.0038561891954117947,
+      "max": 1.0
+    }
+  },
+  "trace": {
+    "recording": ".local/franka_v308/soft_trace",
+    "instrumentation_snapshot": ".local/franka_v308/soft_trace/trace_instrumentation.py",
+    "instrumentation_sha256": "849fe237d6842c7eeea8b7974b2c520fb90b31b37e92ed745f5d221d0b6d0a49",
+    "changes_to_physical_formula": false,
+    "observational_hooks": [
+      "Existing curvature-scale inputs and outputs.",
+      "Extra metric product for a material-only counterfactual curvature, never used for the actual update.",
+      "Last evaluated contact forces and active rows."
+    ],
+    "bitwise_equal_to_previous_run": false,
+    "comparison_to_previous_run": {
+      "initial_state_bitwise_equal": true,
+      "targets_bitwise_equal": true,
+      "particle_max_absolute_difference_m": 0.0011666268110275269,
+      "same_qualitative_no_lift_outcome": true
+    },
+    "force_balance_scope": "The contact force is the last evaluated primal/dual contact force in the finite unroll. The acceleration is reconstructed from this diagnostic run itself. This is a response-deficit diagnostic, not an exact converged force balance or a proof of a unique root cause."
+  },
+  "samples": [
+    {
+      "zero_based_step": 38,
+      "physical_time_s": 0.65,
+      "active_robot_material_rows": 51,
+      "robot_force_on_material_z_n": -10.184376836959299,
+      "last_evaluated_external_net_force_z_n": 0.5407661119412648,
+      "recorded_mass_times_com_acceleration_z_n": 0.003837025781515055,
+      "shared_complement_scales": [
+        [
+          0.0006020922734073938
+        ],
+        [
+          0.0006375742388268962
+        ],
+        [
+          0.002447393175009565
+        ],
+        [
+          0.0009573814899072647
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 48,
+      "physical_time_s": 0.8166666666666667,
+      "active_robot_material_rows": 85,
+      "robot_force_on_material_z_n": -8.746539513273959,
+      "last_evaluated_external_net_force_z_n": 2.7162499224965844,
+      "recorded_mass_times_com_acceleration_z_n": 0.0063717133383770636,
+      "shared_complement_scales": [
+        [
+          0.0006388475525193182
+        ],
+        [
+          0.0008135229854516554
+        ],
+        [
+          0.45332158302773407
+        ],
+        [
+          0.0006376508338549665
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 52,
+      "physical_time_s": 0.8833333333333333,
+      "active_robot_material_rows": 52,
+      "robot_force_on_material_z_n": 5.307808003912511,
+      "last_evaluated_external_net_force_z_n": 18.330312198558826,
+      "recorded_mass_times_com_acceleration_z_n": -0.013514603689536242,
+      "shared_complement_scales": [
+        [
+          0.008860401837456544
+        ],
+        [
+          0.0006859396440268764
+        ],
+        [
+          0.0028926402552669457
+        ],
+        [
+          0.0008544778108020633
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 56,
+      "physical_time_s": 0.95,
+      "active_robot_material_rows": 34,
+      "robot_force_on_material_z_n": 5.132930182663549,
+      "last_evaluated_external_net_force_z_n": 32.92327719082411,
+      "recorded_mass_times_com_acceleration_z_n": 0.00414439017541633,
+      "shared_complement_scales": [
+        [
+          0.0006392786104117813
+        ],
+        [
+          0.0035341204576942163
+        ],
+        [
+          0.0007818454815087618
+        ],
+        [
+          0.035656449502829445
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 60,
+      "physical_time_s": 1.0166666666666666,
+      "active_robot_material_rows": 47,
+      "robot_force_on_material_z_n": 8.717175084572572,
+      "last_evaluated_external_net_force_z_n": 32.90687907671423,
+      "recorded_mass_times_com_acceleration_z_n": -0.0004954123943456522,
+      "shared_complement_scales": [
+        [
+          0.0006350565044875427
+        ],
+        [
+          0.0014019967188831622
+        ],
+        [
+          0.0018508901360740995
+        ],
+        [
+          0.0013092048250371283
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 65,
+      "physical_time_s": 1.1,
+      "active_robot_material_rows": 34,
+      "robot_force_on_material_z_n": 3.9715498728362664,
+      "last_evaluated_external_net_force_z_n": 30.625772311413886,
+      "recorded_mass_times_com_acceleration_z_n": -0.0011834409264296648,
+      "shared_complement_scales": [
+        [
+          0.0018053541991287785
+        ],
+        [
+          0.0010781862462678103
+        ],
+        [
+          0.0027540242331385288
+        ],
+        [
+          0.0008627584429140954
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 70,
+      "physical_time_s": 1.1833333333333333,
+      "active_robot_material_rows": 48,
+      "robot_force_on_material_z_n": 4.9354248014925375,
+      "last_evaluated_external_net_force_z_n": 31.247337182745255,
+      "recorded_mass_times_com_acceleration_z_n": 0.0019833678675180207,
+      "shared_complement_scales": [
+        [
+          0.0007277198994373158
+        ],
+        [
+          0.016369032493178854
+        ],
+        [
+          0.0006648101245204892
+        ],
+        [
+          0.002492357199899443
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 75,
+      "physical_time_s": 1.2666666666666666,
+      "active_robot_material_rows": 34,
+      "robot_force_on_material_z_n": 3.5570147786610185,
+      "last_evaluated_external_net_force_z_n": 3.6321142999421516,
+      "recorded_mass_times_com_acceleration_z_n": 0.012375042026854539,
+      "shared_complement_scales": [
+        [
+          0.05143723811953033
+        ],
+        [
+          0.0005920263721597973
+        ],
+        [
+          0.0008793068381126825
+        ],
+        [
+          0.007540153128001979
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 80,
+      "physical_time_s": 1.35,
+      "active_robot_material_rows": 34,
+      "robot_force_on_material_z_n": 3.0393627687374893,
+      "last_evaluated_external_net_force_z_n": 3.44102086044819,
+      "recorded_mass_times_com_acceleration_z_n": 0.012421310133052992,
+      "shared_complement_scales": [
+        [
+          0.0011416436077243857
+        ],
+        [
+          0.002322714936452909
+        ],
+        [
+          0.0009310832055694792
+        ],
+        [
+          0.004776229538566252
+        ]
+      ]
+    },
+    {
+      "zero_based_step": 85,
+      "physical_time_s": 1.4333333333333333,
+      "active_robot_material_rows": 0,
+      "robot_force_on_material_z_n": 0.0,
+      "last_evaluated_external_net_force_z_n": 42.850472881272,
+      "recorded_mass_times_com_acceleration_z_n": -0.014419472059903982,
+      "shared_complement_scales": [
+        [],
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "example_complementary_update": {
+    "zero_based_step": 60,
+    "round": 4,
+    "role": "complement",
+    "scales": [
+      0.0013092048250371283,
+      1.0
+    ],
+    "component_sizes": [
+      134,
+      1
+    ],
+    "material_proposal_max_m": 0.0017237553531408859,
+    "material_accepted_ray_max_m": 2.256748825515627e-06,
+    "material_proposal_std_m": 0.00037214839864693376,
+    "material_residual_sum_n": [
+      -1.28870979763624,
+      -0.0007455595373923318,
+      -55.88000860203842
+    ],
+    "material_only_descent": 0.009776587843616267,
+    "material_only_curvature": 0.026789279603778568,
+    "material_only_ray_scale": 0.3649440368765012
+  }
+}
