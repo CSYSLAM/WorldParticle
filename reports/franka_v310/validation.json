@@ -1,0 +1,307 @@
+{
+  "status": "PASS",
+  "checks": {
+    "mimic_schedule_check.json": {
+      "status": "PASS",
+      "initial_constraint_error_m": 0.0009999386966228485,
+      "relaxed_error_after_one_m": 0.0008999109268188477,
+      "relaxed_error_after_fifty_m": 5.241483449935913e-06,
+      "stock_error_after_one_m": 5.960464477539063e-08,
+      "default_does_not_patch_native_function": true,
+      "native_function_restored": true,
+      "physical_mimic_relation_retained": true,
+      "full_vbd_steps": 0,
+      "featherstone_calls": 0,
+      "scheduled_native_projection_and_count_checked": true,
+      "new_optimizer_updates": 0,
+      "scope": "Local native projection on a perturbed actual Franka finger; not a whole-scene convergence guarantee."
+    },
+    "reference_data_course_verification.json": {
+      "status": "PASS",
+      "physical_transitions": 1500,
+      "maximum_native_mimic_error_in_loaded_coordinates_m": 2.4670552833582145e-07,
+      "native_control_indexing_verified": true,
+      "complete_source_asset_reconstruction": true,
+      "existing_surface_course_loader_dispatch_verified": true,
+      "rejected_cases": [
+        "stale_screen",
+        "future_shifted_control"
+      ],
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "new_optimizer_updates": 0
+    },
+    "learning_window_cpu.json": {
+      "status": "PASS",
+      "device": "cpu",
+      "index": 520,
+      "hops": [
+        {
+          "hop": 0,
+          "loss": 0.0001232512566994093,
+          "material_position_rms_m": 6.71949761117966e-05,
+          "robot_com_position_rms_m": 2.7968239916992564e-05
+        },
+        {
+          "hop": 1,
+          "loss": 0.0006098785633678626,
+          "material_position_rms_m": 0.00014981647605438305,
+          "robot_com_position_rms_m": 4.955312146941149e-05
+        }
+      ],
+      "total_two_hop_loss": 0.0007331298200672718,
+      "forward_encoder_calls": 8,
+      "backward_recomputation_encoder_calls": 0,
+      "gradient": {
+        "finite": true,
+        "norm": 0.010914105640296568,
+        "nonzero_parameter_tensors": 231
+      },
+      "seconds": 5.746780469082296,
+      "new_optimizer_updates": 0,
+      "weights_changed": false,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "native_reference_adapter_not_installed": true,
+      "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+      "scope": "Teacher-conditioned causal training/evaluation windows only; no autonomous model task claim."
+    },
+    "learning_window_cuda_430.json": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "index": 430,
+      "hops": [
+        {
+          "hop": 0,
+          "loss": 4.98185919391394e-05,
+          "material_position_rms_m": 4.2672509112218604e-05,
+          "robot_com_position_rms_m": 1.9687631468571524e-05
+        },
+        {
+          "hop": 1,
+          "loss": 0.00027441623639998415,
+          "material_position_rms_m": 9.994096911014507e-05,
+          "robot_com_position_rms_m": 5.199523174162911e-05
+        }
+      ],
+      "total_two_hop_loss": 0.00032423482833912354,
+      "forward_encoder_calls": 8,
+      "backward_recomputation_encoder_calls": 0,
+      "gradient": {
+        "finite": true,
+        "norm": 0.0004839477091797637,
+        "nonzero_parameter_tensors": 231
+      },
+      "seconds": 3.807707824977115,
+      "new_optimizer_updates": 0,
+      "weights_changed": false,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "native_reference_adapter_not_installed": true,
+      "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+      "scope": "Teacher-conditioned causal training/evaluation windows only; no autonomous model task claim."
+    },
+    "learning_window_cuda_720.json": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "index": 720,
+      "hops": [
+        {
+          "hop": 0,
+          "loss": 1.145351986276375e-05,
+          "material_position_rms_m": 2.0365627697575262e-05,
+          "robot_com_position_rms_m": 1.1028011767519574e-05
+        },
+        {
+          "hop": 1,
+          "loss": 3.0037008897126905e-05,
+          "material_position_rms_m": 3.240237329042129e-05,
+          "robot_com_position_rms_m": 2.7943344585717744e-05
+        }
+      ],
+      "total_two_hop_loss": 4.1490528759890654e-05,
+      "forward_encoder_calls": 8,
+      "backward_recomputation_encoder_calls": 0,
+      "gradient": {
+        "finite": true,
+        "norm": 0.002185914451074971,
+        "nonzero_parameter_tensors": 231
+      },
+      "seconds": 3.7903393069282174,
+      "new_optimizer_updates": 0,
+      "weights_changed": false,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "native_reference_adapter_not_installed": true,
+      "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+      "scope": "Teacher-conditioned causal training/evaluation windows only; no autonomous model task claim."
+    },
+    "learning_window_cuda_1350.json": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "index": 1350,
+      "hops": [
+        {
+          "hop": 0,
+          "loss": 9.242242588685226e-07,
+          "material_position_rms_m": 5.033937951418565e-06,
+          "robot_com_position_rms_m": 1.1060868519042754e-05
+        },
+        {
+          "hop": 1,
+          "loss": 8.670878122785518e-06,
+          "material_position_rms_m": 1.5465452039191667e-05,
+          "robot_com_position_rms_m": 3.36269272119715e-05
+        }
+      ],
+      "total_two_hop_loss": 9.595102381654041e-06,
+      "forward_encoder_calls": 8,
+      "backward_recomputation_encoder_calls": 0,
+      "gradient": {
+        "finite": true,
+        "norm": 0.0002674420062452524,
+        "nonzero_parameter_tensors": 231
+      },
+      "seconds": 3.765716071939096,
+      "new_optimizer_updates": 0,
+      "weights_changed": false,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "native_reference_adapter_not_installed": true,
+      "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
+      "scope": "Teacher-conditioned causal training/evaluation windows only; no autonomous model task claim."
+    },
+    "reference_only_guard_verification.json": {
+      "status": "PASS",
+      "model_mode_rejects": [
+        [
+          "--reference-mimic-relaxation",
+          ".1"
+        ],
+        [
+          "--reference-mimic-final-only"
+        ],
+        [
+          "--reference-audit-substeps"
+        ],
+        [
+          "--reference-record-substeps"
+        ]
+      ],
+      "output_created": false,
+      "full_vbd_calls": 0
+    },
+    "pretraining_origin_verification.json": {
+      "status": "PASS",
+      "valid_research_initializer": true,
+      "legacy_recorded_continuation_preserved": true,
+      "rejected": [
+        "changed_initializer",
+        "changed_origin",
+        "claimed_resumed_parent",
+        "claimed_selected_coverage",
+        "claimed_prior_updates",
+        "no_declared_research_origin",
+        "changed_recorded_parent"
+      ],
+      "new_optimizer_updates": 0
+    },
+    "user_entry_verification.json": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "frames": 1,
+      "prefix_max_abs_differences": {
+        "particle_position": 1.7053025658242404e-13,
+        "body_pose": 0.0,
+        "joint_target": 0.0
+      },
+      "tolerance": 1e-10,
+      "teacher_trajectory_reads": 0,
+      "full_vbd_calls": 0,
+      "new_optimizer_updates": 0
+    },
+    "video_verification.json": {
+      "status": "PASS",
+      "videos": [
+        {
+          "file": ".local/franka_v310/model_soft_grasp_preview.mp4",
+          "decoder_returncode": 0,
+          "frames": 208,
+          "duration_seconds": 6.93,
+          "decoder_stderr": ""
+        },
+        {
+          "file": ".local/franka_v310/qualified_reference_preview.mp4",
+          "decoder_returncode": 0,
+          "frames": 241,
+          "duration_seconds": 8.03,
+          "decoder_stderr": ""
+        }
+      ]
+    },
+    "normal_step_start_geometry.json": {
+      "status": "PASS",
+      "independent_initial_state_open_and_clear": true,
+      "samples": [
+        {
+          "command_time": 1.85,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {},
+          "max_robot_soft_penetration_m": 0.0
+        },
+        {
+          "command_time": 2.1,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {
+            "7": 27,
+            "8": 27
+          },
+          "max_robot_soft_penetration_m": 0.004020169537705826
+        },
+        {
+          "command_time": 3.3,
+          "rigid_penetrations_over_10um": 0,
+          "soft_contact_counts_by_body": {},
+          "max_robot_soft_penetration_m": 0.0
+        }
+      ],
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "scope": "Offline geometry of initial, closed-command and lifted-command poses. Closing contacts are deliberate; this is not a dynamics/grasp success check."
+    },
+    "replay_sampling_verification.json": {
+      "status": "PASS",
+      "original_schedule_identity_preserved": true,
+      "unique_datasets": 70,
+      "optimizer_visits_per_pass": 78,
+      "new_dataset_visits_per_pass": 9,
+      "planned_first_two_new_windows": [
+        520,
+        1050
+      ],
+      "all_18_training_windows_reached_in_two_passes": true,
+      "development_windows_distinct": true,
+      "rejected_invalid_policies": [
+        "missing_old_dataset",
+        "repeat_boolean",
+        "zero_repeat",
+        "duplicate_added"
+      ],
+      "new_optimizer_updates": 0
+    },
+    "research_checkpoint_format_verification.json": {
+      "status": "PASS",
+      "new_model_config_checkpoint_format": true,
+      "GPU_inference_frames": 1,
+      "prefix_max_abs_differences_from_2478": {
+        "particle_position": 1.4210854715202004e-14,
+        "body_pose": 0.0,
+        "joint_target": 0.0
+      },
+      "tolerance": 1e-10,
+      "weights_unchanged": true,
+      "new_optimizer_updates": 0
+    }
+  },
+  "scope": "CPU diagnostics and causal-data checks plus GPU learning windows and actual independent GPU model rollout. No all-demo or continuous no-penetration certification."
+}

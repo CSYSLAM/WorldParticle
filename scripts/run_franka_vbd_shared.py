@@ -150,7 +150,8 @@ def main():
         checkpoint_sha = hashlib.sha256(a.checkpoint.read_bytes()).hexdigest()
         stored = torch.load(a.checkpoint, map_location=a.device, weights_only=True)
         checkpoint_step = stored['step']
-        network = MixedSolver(stored['config']['model']).to(a.device).eval()
+        model_config = stored['model_config'] if 'model_config' in stored else stored['config']['model']
+        network = MixedSolver(model_config).to(a.device).eval()
         network.load_state_dict(stored['model'])
         scene = export_model(e.model, configuration, 'research.franka_vbd_'+a.soft_asset, newton, e.sim_dt, a.device)
         scene.metadata['detection_motion_budget']=a.motion_budget

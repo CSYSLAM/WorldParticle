@@ -95,6 +95,11 @@ def main():
     if (directory/'training.json').exists():raise FileExistsError('Keep earlier trial evidence immutable')
     from wp_vbd.training_scope import load_scope,validate_rows,changed_weight_coverage,CUSTOM_PURE_VBD
     manifest=json.loads(args.manifest.read_text());rows=manifest['scenes']
+    from wp_vbd.research_course import sampling_rows
+    if manifest.get('research_sampling') and not manifest.get('research_initialization'):
+        parser.error('Added-data replay requires an explicit fresh research initializer')
+    sampling_schedule=sampling_rows(rows,manifest.get('research_sampling'))
+    monitored_research=bool(manifest.get('research_initialization') and args.loss_monitor_interval and not args.joint_course)
     resource_policy=manifest.get('resource_policy',{})
     if resource_policy.get('self_contact_broad_phase') and args.self_broad_phase!=resource_policy['self_contact_broad_phase']:
         parser.error('This qualified course requires its exact --self-broad-phase policy')
@@ -322,6 +327,17 @@ def main():
     report['resource_budget']['trim_host_allocator']=args.trim_host_allocator
     report['resource_budget']['checkpoint_relation_ffn_rows']=config.get('checkpoint_relation_ffn_rows',0)
     report['resource_budget']['checkpoint_attention_blocks']=config.get('checkpoint_attention_blocks',False)
+    if manifest.get('research_sampling'):
+        report['research_sampling']={**manifest['research_sampling'],'updates_per_pass':len(sampling_schedule),
+            'unique_dataset_count':len(rows),'repeated_visits_are_not_extra_datasets':True}
+    if manifest.get('research_initialization'):
+        report['research_initialization']=manifest['research_initialization']
+    if monitored_research:
+        report['loss_monitor_history']=[]
+        report['loss_specification']={'state':'1e4 normalized position MSE +100 SO3 rotation MSE',
+            'contact':'1000 normalized raw-proposal / detached local-repair target MSE, mean over repair calls',
+            'two_hop_scaling':'Average both autoregressive hops; multiply by ((1/120)/h)^4',
+            'scope':'Fixed-window development loss; native long-rollout appearance and realtime are evaluated separately.'}
     if args.joint_course:
         report['joint_course_policy']=manifest['joint_course_policy']
         report['joint_course_origin_updates']=course_offset
@@ -546,9 +562,9 @@ def main():
         report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')
     persist()
     try:
-        if args.joint_course and not args.resume_recorded_joint:monitor_loss(resumed_steps)
+        if (args.joint_course and not args.resume_recorded_joint) or monitored_research:monitor_loss(resumed_steps)
         for update in range(resumed_steps+1,args.updates+1):
-            work_begin=time.perf_counter();row=rows[(update-course_offset-1)%len(rows)];label=row['dataset_id']
+            work_begin=time.perf_counter();row=sampling_schedule[(update-course_offset-1)%len(sampling_schedule)];label=row['dataset_id']
             if args.device.startswith('cuda'):torch.cuda.reset_peak_memory_stats()
             scene,states=load(row);index=start_index(row,scene,states)
             physical_index=index
@@ -601,9 +617,9 @@ def main():
             if update%10==0:save('last.pt',update)
             idle(time.perf_counter()-work_begin)
             stop_for_plateau=False
-            if args.joint_course and ((update-course_offset)%args.loss_monitor_interval==0 or update==args.updates):
+            if (args.joint_course or monitored_research) and ((update-course_offset)%args.loss_monitor_interval==0 or update==args.updates):
                 save('last.pt',update);monitor_loss(update)
-                stop_for_plateau=bool(report['loss_convergence']['converged'])
+                stop_for_plateau=bool(args.joint_course and report['loss_convergence']['converged'])
             if (update-course_offset)%args.validation_interval==0 or update==args.updates or stop_for_plateau:
                 evaluation_update=update;selection_snapshot=None
                 if args.joint_course and report.get('lowest_fixed_validation',{}).get('update',update)!=update:

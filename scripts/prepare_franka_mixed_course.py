@@ -46,7 +46,7 @@ def main():
          'qualification':str(proof_path.resolve().relative_to(ROOT)),'qualification_sha256':digest(proof_path),
          'teacher_iterations':metadata['source_run']['solver_parameters']['offline_reference_iterations'],
          'teacher_substeps':proof['physical_steps'],
-         'qualified_train_starts':[0,20,50,100,250,350,390,450,480,520,560,600,680,800,900,1050,1150,1200],
+         'qualified_train_starts':[520,1050,390,800,1200,350,600,1150,250,900,450,680,480,560,0,20,50,100],
          'validation_starts':[430,720,1350],'development_windows':[430,720,1350],
          'split':'distinct_phase_windows_development_only_not_held_out_material',
          'admitted_file_stat':{'bytes':args.dataset.stat().st_size,'mtime_ns':args.dataset.stat().st_mtime_ns}}
@@ -70,6 +70,10 @@ def main():
     manifest['research_initialization']={'parent_checkpoint':str(args.parent.resolve().relative_to(ROOT)),
         'parent_sha256':digest(args.parent),'parent_step':parent['step'],'parent_was_selected_eligible':False,
         'weights_copied_exactly':True,'optimizer':'fresh_AdamW','new_optimizer_updates':0}
+    manifest['research_sampling']={'schema':'fresh_research_replay_v1',
+        'new_dataset_ids':[row['dataset_id']],'repeats':{row['dataset_id']:9}}
+    from wp_vbd.research_course import sampling_rows
+    updates_per_pass=len(sampling_rows(manifest['scenes'],manifest['research_sampling']))
     manifest['source_manifests_sha256'][str(args.base_manifest.resolve().relative_to(ROOT))]=digest(args.base_manifest)
     policies=manifest['development_baseline_policies']
     matched=validate_policy({key:True for key in PHYSICAL_KEYS if config.get(key,False)})
@@ -81,7 +85,8 @@ def main():
     manifest['resource_policy'].update(gpu_process_budget_gib=16,torch_allocator_budget_gib=14,maximum_duty_cycle=1.)
     manifest_path=args.output/'data_manifest.json';manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
     command=['.venv/bin/python','-u','-B','scripts/train_normal_shared_648.py','--manifest',str(manifest_path),
-             '--device','cuda:0','--updates','140','--validation-interval','70','--learning-rate','1e-6',
+             '--device','cuda:0','--updates',str(2*updates_per_pass),'--validation-interval',str(updates_per_pass),
+             '--loss-monitor-interval',str(updates_per_pass),'--learning-rate','1e-6',
              '--gpu-memory-gib','16','--duty-cycle','1','--checkpoint-neural-encoder',
              '--host-self-trajectories','--host-rod-trajectories','--host-encoder-inputs',
              '--host-step-saved-tensors','--compact-host-reference-constants','--trim-host-allocator',
@@ -90,6 +95,8 @@ def main():
           'existing_rows_unchanged':len(base['scenes']),'total_datasets':len(manifest['scenes']),
           'official_demo_count':coverage['scheduled_official_demo_count'],
           'custom_demo_count':coverage['scheduled_custom_pure_vbd_demo_count'],
+          'updates_per_pass':updates_per_pass,'new_dataset_updates_per_pass':9,
+          'planned_added_dataset_windows':row['qualified_train_starts'],
           'pending':'GPU admission of new phase windows and initial mixed-course development check before optimization.',
           'scope':'One shared 648-wide network; all existing standalone VBD replay retained. Research initialization does not inherit selected status or new optimizer counts.'}
     (args.output/'launch_plan.json').write_text(json.dumps(plan,indent=2)+'\n')
