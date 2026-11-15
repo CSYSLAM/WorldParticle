@@ -36,6 +36,10 @@ def main():
     p.add_argument('--reference-iterations',type=int,default=10,help='Offline VBD baseline only; model still uses its checkpoint unroll')
     p.add_argument('--reference-body-particle-buffer',type=int,default=256)
     p.add_argument('--reference-rigid-buffer',type=int,default=64,help='Offline VBD per-body rigid contact adjacency capacity')
+    p.add_argument('--reference-mimic-relaxation',type=float,default=1.,help='Explicit offline native-VBD mimic projection relaxation; 1 uses stock Newton')
+    p.add_argument('--reference-mimic-final-only',action='store_true',help='Offline numerical experiment: native mimic projection once at the end of each VBD iteration budget')
+    p.add_argument('--reference-audit-substeps',action='store_true',help='Inspect material orientation and mimic error at every native physical step')
+    p.add_argument('--reference-record-substeps',action='store_true',help='Save native velocities, actual controls and source assets at every physical step; enables the substep audit')
     p.add_argument('--contact-mode',choices=('full','rigid_only','none'),default='full',help='Diagnostic isolation; only full is a grasp test')
     p.add_argument('--articulation-modes',action='store_true',help='Experimental bounded joint-tree physical response with unchanged network weights')
     p.add_argument('--separate-coarse-step',action='store_true',help='Experimental separate curvature scaling for protected and complementary proposals')
@@ -58,6 +62,8 @@ def main():
         p.error('Material and drive stiffness must be finite and positive')
     if a.friction is not None and not 0<=a.friction<float('inf'):p.error('Friction must be finite and nonnegative')
     if min(a.reference_iterations,a.reference_body_particle_buffer,a.reference_rigid_buffer)<1:p.error('Positive reference iteration/buffer budget required')
+    if not math.isfinite(a.reference_mimic_relaxation) or not 0<a.reference_mimic_relaxation<=1:
+        p.error('Reference mimic relaxation must be in (0, 1]')
     if a.reference and (a.articulation_modes or a.force_aware_anticipation):
         p.error('Experimental response/anticipation flags apply only to shared model inference')
     if a.separate_coarse_step and (a.reference or not a.articulation_modes):p.error('Separate subspace scaling requires model mode with --articulation-modes')
@@ -66,8 +72,9 @@ def main():
         p.error('Finite positive tangential scale is a model-only numerical setting')
     if not all(math.isfinite(value) for value in (a.grasp_x,a.grasp_yaw,a.grasp_height,a.grip_open,a.grip_closed)) or not 0<=a.grip_closed<=a.grip_open<=.04:
         p.error('Finite grasp targets and 0 <= closed <= open <= 0.04 m are required')
-    if not a.reference and (a.reference_iterations!=10 or a.reference_body_particle_buffer!=256 or a.reference_rigid_buffer!=64):
+    if not a.reference and (a.reference_iterations!=10 or a.reference_body_particle_buffer!=256 or a.reference_rigid_buffer!=64 or a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only or a.reference_audit_substeps or a.reference_record_substeps):
         p.error('Reference-only solver budgets are unavailable in model mode')
+    if a.reference_record_substeps:a.reference_audit_substeps=True
     a.output.mkdir(parents=True, exist_ok=True)
     report_path = a.output/'run.json'
     if report_path.exists(): raise FileExistsError(report_path)
@@ -122,14 +129,20 @@ def main():
                    'surface_contact_rows.py','surface_joint_scene.py','surface_joint_system.py','surface_joint_runtime.py',
                    'rigid_contact_solver.py','mixed_contact_runtime.py','protected_response.py','metric_ray_step.py','surface_contact_anticipation.py')]
     if a.articulation_modes:source_files.append(ROOT/'src/wp_vbd/articulation_coarse.py')
+    if a.reference and (a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only):
+        source_files.append(ROOT/'src/wp_vbd/reference_mimic_relaxation.py')
     implementation={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [Path(__file__),*source_files]}
     for relative,expected in implementation.items():
         payload=(ROOT/relative).read_bytes()
         if hashlib.sha256(payload).hexdigest()!=expected:raise RuntimeError('Implementation changed while freezing this run')
         target=a.output/'implementation_snapshot'/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(payload)
     (a.output/'implementation_snapshot_manifest.json').write_text(json.dumps(implementation,indent=2)+'\n')
-    checkpoint_sha = None; checkpoint_step = None
+    checkpoint_sha = None; checkpoint_step = None; reference_adaptation = None
     if a.reference:
+        if a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only:
+            from wp_vbd.reference_mimic_relaxation import ReferenceMimicRelaxation
+            reference_adaptation=ReferenceMimicRelaxation(a.reference_mimic_relaxation,
+                projection_interval=a.reference_iterations if a.reference_mimic_final_only else 1).install()
         pipeline = newton.CollisionPipeline(e.model, deterministic=True, enable_rigid_soft_full_surface_contact=True)
         contacts = pipeline.contacts(); solver = original_vbd(e.model, **overrides)
         scene = None; network = None
@@ -199,6 +212,34 @@ def main():
     if viewer:
         viewer.set_model(e.model); viewer.set_camera(wp.vec3(.65,-1.15,.80),-22.,140.)
     particle=[]; body=[]; times=[]; phases=[]; joint_positions=[];joint_targets=[];steps=0; frames=0; failure=None
+    particle_velocities=[];body_velocities=[];input_targets=[];input_rates=[];input_efforts=[]
+    static_sha=None
+    if a.reference_record_substeps:
+        from wp_vbd.mixed_contact_data import STATIC_FIELDS
+        from wp_vbd.surface_joint_data import JOINT_FIELDS
+        static={}
+        for name in dict.fromkeys((*STATIC_FIELDS,*JOINT_FIELDS,'joint_mimic_coeffs','joint_target_mode')):
+            value=getattr(e.model,name,None)
+            if value is not None:static['source__'+name]=value.numpy().copy()
+        for index,item in enumerate(e.model.shape_source):
+            for name in ('vertices','indices','points'):
+                value=getattr(item,name,None)
+                if value is None:continue
+                value=value.numpy() if hasattr(value,'numpy') else np.asarray(value)
+                if not value.dtype.hasobject:static[f'source_geometry{index}__{name}']=value.copy()
+        np.savez_compressed(a.output/'source_static.npz',**static)
+        static_sha=hashlib.sha256((a.output/'source_static.npz').read_bytes()).hexdigest()
+    native_audit={'enabled':a.reference_audit_substeps,'steps':0,'min_tet_volume_ratio':None,
+                  'max_tet_volume_ratio':None,'nonpositive_tet_steps':0,'first_nonpositive_step':None,
+                  'max_mimic_coordinate_error':0.}
+    if a.reference_audit_substeps:
+        tet_ids=wp.to_torch(e.model.tet_indices).long()
+        rest=wp.to_torch(e.model.particle_q).double()[tet_ids]
+        rest_determinant=torch.linalg.det(rest[:,1:]-rest[:,:1])
+        followers=torch.where(wp.to_torch(e.model.joint_mimic_joint)>=0)[0]
+        references=wp.to_torch(e.model.joint_mimic_joint)[followers].long()
+        qstarts=wp.to_torch(e.model.joint_q_start).long()
+        mimic_coefficients=wp.to_torch(e.model.joint_mimic_coeffs)[followers].double()
     q_readout=wp.empty_like(e.model.joint_q);qd_readout=wp.empty_like(e.model.joint_qd)
     force_peaks={'upward_friction_n':0.,'coulomb_capacity_n':0.,'coulomb_ratio':0.}
     max_contacts={'rigid':0,'soft':0}; nn_calls=0
@@ -212,6 +253,8 @@ def main():
         body.append(e.state_0.body_q.numpy().copy()); times.append(steps*e.sim_dt)
         newton.eval_ik(e.model,e.state_0,q_readout,qd_readout)
         joint_positions.append(q_readout.numpy().copy());joint_targets.append(e.control.joint_target_q.numpy().copy())
+        particle_velocities.append(e.state_0.particle_qd.numpy().copy())
+        body_velocities.append(e.state_0.body_qd.numpy().copy())
     record(); initial_particle=particle[0].copy(); initial_body=body[0].copy()
     run_start=time.perf_counter()
     def write(status):
@@ -226,11 +269,17 @@ def main():
                   'force_aware_material_anticipation':a.force_aware_anticipation,
                   'model_unroll':network.config.get('unroll') if network else None,
                   'offline_reference_iterations':a.reference_iterations if a.reference else None,
+                  'offline_reference_mimic_relaxation':a.reference_mimic_relaxation if a.reference else None,
+                  'offline_reference_mimic_schedule':('final_iteration' if a.reference_mimic_final_only else 'every_iteration') if a.reference else None,
+                  'reference_numerical_adaptation':'explicit_native_mimic_projection_policy' if reference_adaptation else None,
                   'offline_reference_buffers':{'rigid_per_body':a.reference_rigid_buffer,
                       'soft_per_body':a.reference_body_particle_buffer} if a.reference else None},
              'contact_force_peaks':force_peaks,
              'checkpoint':str(a.checkpoint) if network else None,'checkpoint_sha256':checkpoint_sha,'checkpoint_step':checkpoint_step,
              'device':a.device,'physics_device':str(e.model.device),'physical_dt':e.sim_dt,'frame_dt':e.frame_dt,
+             'recording_stride_substeps':1 if a.reference_record_substeps else a.substeps,
+             'source_static_sha256':static_sha,'native_substep_audit':native_audit if a.reference else None,
+             'solver_configuration':configuration,
              'initial_command_time':a.start_time,'independent_undeformed_soft_initialization':True,
              'requested_window_completed':frames==a.frames,
              'full_authored_timeline_recorded':frames==a.frames and a.start_time==0 and steps*e.sim_dt>=4.-1e-9,
@@ -240,6 +289,8 @@ def main():
              'ideal_mimic_count':int((e.model.joint_mimic_joint.numpy()>=0).sum()),
              'forbidden_solver_calls':calls,'teacher_trajectory_reads':0,'new_optimizer_updates':0,
              'reference_vbd_steps':steps if a.reference else 0,
+             'adapted_mimic_projection_calls':reference_adaptation.calls if reference_adaptation else 0,
+             'adapted_mimic_projection_opportunities':reference_adaptation.opportunities if reference_adaptation else 0,
              'initial_joint_positions':e.model.joint_q.numpy().tolist(),
              'physical_parameters':{'tet_material':e.model.tet_materials.numpy()[0].tolist(),
                   'arm_drive_ke':a.arm_drive_ke,'soft_contact_ke':e.model.soft_contact_ke,'soft_contact_kd':e.model.soft_contact_kd,
@@ -278,9 +329,14 @@ def main():
     try:
         with torch.no_grad():
             for frame in range(a.frames):
-                phase=controller(e,a.start_time+frame*e.frame_dt,wp); phases.append(phase)
+                phase=controller(e,a.start_time+frame*e.frame_dt,wp)
+                if not a.reference_record_substeps:phases.append(phase)
                 for sub in range(e.sim_substeps):
                     e.state_0.clear_forces(); e.state_1.clear_forces()
+                    if a.reference_record_substeps:
+                        input_targets.append(e.control.joint_target_q.numpy().copy())
+                        input_rates.append(e.control.joint_target_qd.numpy().copy())
+                        input_efforts.append(e.control.joint_f.numpy().copy())
                     if a.reference:
                         pipeline.collide(e.state_0,contacts)
                         solver.step(e.state_0,e.state_1,e.control,contacts,e.sim_dt)
@@ -298,7 +354,25 @@ def main():
                         max_contacts['rigid']=max(max_contacts['rigid'],c.rigid_count)
                         max_contacts['soft']=max(max_contacts['soft'],len(c.soft.shape))
                     e.state_0,e.state_1=e.state_1,e.state_0; steps+=1
-                frames+=1; record(); budget.observe()
+                    if a.reference_record_substeps:phases.append(phase);record()
+                    if a.reference_audit_substeps:
+                        position=wp.to_torch(e.state_0.particle_q).double()[tet_ids]
+                        ratio=torch.linalg.det(position[:,1:]-position[:,:1])/rest_determinant
+                        lower=float(ratio.min());upper=float(ratio.max())
+                        native_audit['steps']+=1
+                        native_audit['min_tet_volume_ratio']=lower if native_audit['min_tet_volume_ratio'] is None else min(lower,native_audit['min_tet_volume_ratio'])
+                        native_audit['max_tet_volume_ratio']=upper if native_audit['max_tet_volume_ratio'] is None else max(upper,native_audit['max_tet_volume_ratio'])
+                        if lower<=0:
+                            native_audit['nonpositive_tet_steps']+=1
+                            if native_audit['first_nonpositive_step'] is None:native_audit['first_nonpositive_step']=steps
+                        if len(followers):
+                            if not a.reference_record_substeps:newton.eval_ik(e.model,e.state_0,q_readout,qd_readout)
+                            qvalue=wp.to_torch(q_readout).double()
+                            error=qvalue[qstarts[followers]]-mimic_coefficients[:,0]-mimic_coefficients[:,1]*qvalue[qstarts[references]]
+                            native_audit['max_mimic_coordinate_error']=max(native_audit['max_mimic_coordinate_error'],float(error.abs().max()))
+                frames+=1
+                if not a.reference_record_substeps:record()
+                budget.observe()
                 write('RUNNING')
                 if viewer:
                     viewer.begin_frame(steps*e.sim_dt);viewer.log_state(e.state_0);viewer.end_frame()
@@ -318,8 +392,18 @@ def main():
         np.savez_compressed(a.output/'trajectory.npz',particle_position=np.asarray(particle),body_pose=np.asarray(body),
                             physical_time=np.asarray(times),phase=np.asarray(phases),faces=e.model.tri_indices.numpy(),
                             joint_position=np.asarray(joint_positions),joint_target=np.asarray(joint_targets),
+                            particle_velocity=np.asarray(particle_velocities),body_velocity=np.asarray(body_velocities),
+                            input_joint_target_raw=np.asarray(input_targets),input_joint_rate_raw=np.asarray(input_rates),
+                            input_joint_effort_raw=np.asarray(input_efforts),
                             tets=e.model.tet_indices.numpy(),particle_rest=initial_particle)
+        if network:
+            final={name:getattr(e.state_0,name).numpy().copy() for name in ('particle_q','particle_qd','body_q','body_qd')}
+            final.update({'history__'+name:value.detach().cpu().numpy() for name,value in solver.history.items()})
+            final['ik_joint_q']=e.helper.ik_joint_q.numpy().copy()
+            final['joint_target_q']=e.control.joint_target_q.numpy().copy()
+            np.savez_compressed(a.output/'final_runtime_state.npz',**final)
         write('FAILED' if failure else 'COMPLETE' if frames==a.frames else 'INTERRUPTED')
+        if reference_adaptation:reference_adaptation.restore()
         print(report_path,flush=True)
     if failure:sys.exit(1)
 

@@ -25,6 +25,33 @@ def validate_policy(policy):
     return deepcopy(policy)
 
 
+def verify_pretraining_origin(manifest, proof, resume_evidence):
+    """Bind a runtime preflight to its recorded resume or fresh research weights.
+
+    Research initialization carries no selected producer status or optimizer
+    history. Its exact initializer and provenance must both match the preflight.
+    Existing recorded continuation checks keep their original meaning.
+    """
+    if resume_evidence:
+        if proof.get('parent_checkpoint_sha256') != resume_evidence['checkpoint_sha256']:
+            raise ValueError('Pretraining proof belongs to a different resumed checkpoint')
+        return 'recorded_checkpoint_continuation'
+    origin = manifest.get('research_initialization')
+    if not isinstance(origin, dict):
+        raise ValueError('A recorded continuation or explicit research initialization is required')
+    if (origin.get('weights_copied_exactly') is not True or
+            origin.get('optimizer') != 'fresh_AdamW' or
+            origin.get('new_optimizer_updates') != 0 or
+            manifest.get('initial_probe_updates') != 0 or
+            manifest.get('inherited_selected_official_demos') != 0):
+        raise ValueError('Research initialization must start with fresh optimizer history and no selected coverage')
+    if (proof.get('initial_checkpoint_sha256') != manifest['initial_checkpoint_sha256'] or
+            proof.get('research_initialization') != origin or
+            proof.get('parent_checkpoint_sha256') is not None):
+        raise ValueError('Pretraining proof does not bind this exact research initializer')
+    return 'fresh_research_initialization'
+
+
 def recorded_policies(metrics,metadata):
     policies={}
     for row in metrics:

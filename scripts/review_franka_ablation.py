@@ -62,6 +62,17 @@ def review(directory, log_path):
         reasons.append('Object does not remain near the gripper; lift alone is not successful grasp')
     if not np.isfinite(tool_error) or tool_error > .05:
         reasons.append('Gross tool tracking error exceeds the authored task tolerance of 5 cm')
+    native_audit = run.get('native_substep_audit')
+    if native_audit and native_audit['enabled']:
+        if native_audit['steps'] != run['physical_substeps']:
+            reasons.append('Native substep audit is incomplete')
+        if native_audit['nonpositive_tet_steps']:
+            reasons.append('Nonpositive tetrahedral volume in a native physical substep')
+        if native_audit['max_mimic_coordinate_error'] > 1e-5:
+            reasons.append('Native ideal mimic constraint error exceeds the reference-data tolerance')
+    static_digest = run.get('source_static_sha256')
+    if static_digest:
+        assert hashlib.sha256((directory/'source_static.npz').read_bytes()).hexdigest() == static_digest
     variant_path = directory/'experiment.json'
     variant = json.loads(variant_path.read_text()) if variant_path.exists() else None
     if variant is not None:
@@ -74,10 +85,16 @@ def review(directory, log_path):
         assert not any(run['forbidden_solver_calls'].values()) and run['teacher_trajectory_reads'] == 0
     assert run['new_optimizer_updates'] == 0
     summary = {'recording':str(directory), 'status':run['status'], 'mode':run['mode'],
+               'run_sha256':hashlib.sha256((directory/'run.json').read_bytes()).hexdigest(),
+               'trajectory_sha256':hashlib.sha256((directory/'trajectory.npz').read_bytes()).hexdigest(),
                'physical_dt':run['physical_dt'], 'physical_seconds':float(times[-1]),
                'device':run['device'], 'checkpoint_sha256':run['checkpoint_sha256'],
                'physical_parameters':run['physical_parameters'],
                'solver_parameters':run['solver_parameters'], 'prototype':variant,
+               'ideal_mimic_count':run['ideal_mimic_count'], 'native_substep_audit':native_audit,
+               'source_static_verified':bool(static_digest),
+               'recorded_states':len(position),
+               'adapted_mimic_projection_calls':run.get('adapted_mimic_projection_calls',0),
                'final_center_lift_m':lift, 'tool_position_error_m':tool_error if np.isfinite(tool_error) else None,
                'minimum_tet_volume_ratio':float(ratio[np.isfinite(ratio)].min()) if np.isfinite(ratio).any() else None,
                'maximum_tet_volume_ratio':float(ratio[np.isfinite(ratio)].max()) if np.isfinite(ratio).any() else None,

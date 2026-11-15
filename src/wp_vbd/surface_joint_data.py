@@ -34,6 +34,9 @@ def load_reference(path, wp, newton, device='cpu'):
     with np.load(path, allow_pickle=False) as archive:
         metadata = json.loads(str(archive['metadata']))
         values = {key: archive[key].copy() for key in archive.files if key != 'metadata'}
+    if metadata.get('training_schema')=='authored_franka_substep_reference_v310':
+        from .franka_reference_data import load_reference as load_authored_franka
+        return load_authored_franka(path,wp,newton,device)
     if metadata['contract'] != CONTRACT or metadata['reference_final_check'] != 'PASS':
         raise ValueError('Qualified complete surface/joint reference required')
     example, solvers, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True)

@@ -3,7 +3,8 @@ import json
 import math
 from pathlib import Path
 
-CUSTOM_PURE_VBD={'research.native_five_families':('elastic_rod','elastic_rod_surface_joint_self_contact_v222')}
+CUSTOM_PURE_VBD={'research.native_five_families':('elastic_rod','elastic_rod_surface_joint_self_contact_v222'),
+                 'research.franka_vbd_block':('surface','elastic_surface_joint_contact_v38')}
 
 
 def changed_weight_coverage(samples,scope,*,selected_step=None):

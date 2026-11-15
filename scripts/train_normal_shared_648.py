@@ -139,7 +139,7 @@ def main():
     from wp_vbd.rod_contact_data import load_reference as load_rod,query as query_rod,apply_prescribed_input as apply_rod
     from wp_vbd.training_window import transfer_window
     from wp_vbd.gpu_budget import GpuBudget
-    from wp_vbd.development_baseline import extend_policies,validate_policy,validate_runtime_overrides,PHYSICAL_KEYS,selected_parent_record
+    from wp_vbd.development_baseline import extend_policies,validate_policy,validate_runtime_overrides,PHYSICAL_KEYS,selected_parent_record,verify_pretraining_origin
     torch.set_num_threads(1);torch.manual_seed(20261102);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(args.device,args.gpu_memory_gib)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(args.device)
@@ -520,6 +520,8 @@ def main():
                 'device':args.device,'data_manifest_sha256':sha(args.manifest),'config':config,
                 'source_git_commit':report['source_git_commit'],'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256'],
                 'parent_checkpoint_sha256':resume_evidence['checkpoint_sha256'] if resume_evidence else None,
+                'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
+                'research_initialization':manifest.get('research_initialization'),
                 'parent_selected_step':resumed_steps,'metrics':metrics,'all_mobile_objects_within_existing_caps':caps,
                 'development_comparison_policy':report['development_comparison_policy'],
                 'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
@@ -539,7 +541,7 @@ def main():
         if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs'):
             assert proof['resource_budget']==report['resource_budget']
         if manifest.get('optimizer_learning_rate_migration'):assert proof['optimizer']==report['optimizer']
-        assert resume_evidence and proof['parent_checkpoint_sha256']==resume_evidence['checkpoint_sha256']
+        report['pretraining_origin']=verify_pretraining_origin(manifest,proof,resume_evidence)
         assert proof['new_optimizer_updates']==proof['new_training_admissions']==0
         report['pretraining_development_sha256']=sha(directory/'pretraining_development.json')
     persist()

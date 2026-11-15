@@ -66,9 +66,14 @@ def main():
         dynamic = contacts.soft.ports.owners[:,0] < scene.world
         chosen = depth[eligible & dynamic]
         rigid = contacts.rigid.geometry(scene, state)[-1][0]
+        rigid_overlap=rigid-contacts.rigid.physical_margin
+        soft_overlap=depth-contacts.soft.shape_margin
+        chosen_overlap=soft_overlap[eligible & dynamic]
         rows.append({'frame':i, 'time':float(times[i]),
                      'robot_soft_contact_depth_m':max(0.,float(chosen.max())) if len(chosen) else 0.,
                      'rigid_contact_depth_m':max(0.,float(rigid.max())) if len(rigid) else 0.,
+                     'rigid_surface_overlap_m':max(0.,float(rigid_overlap.max())) if len(rigid) else 0.,
+                     'robot_soft_surface_overlap_m':max(0.,float(chosen_overlap.max())) if len(chosen_overlap) else 0.,
                      'material_surface_min_z':float((particle[:,2]-radius).min())})
     vertices = x[:,tets]
     matrix = vertices[:,:,1:]-vertices[:,:,:1]
@@ -81,6 +86,8 @@ def main():
               'recording':str(args.recording), 'frames_checked':len(rows),
               'max_robot_soft_contact_depth_m':max(r['robot_soft_contact_depth_m'] for r in rows),
               'max_rigid_contact_depth_m':max(r['rigid_contact_depth_m'] for r in rows),
+              'max_rigid_surface_overlap_m':max(r['rigid_surface_overlap_m'] for r in rows),
+              'max_robot_soft_surface_overlap_m':max(r['robot_soft_surface_overlap_m'] for r in rows),
               'min_tet_volume_ratio_over_recording':float(ratio.min()),
               'max_tet_volume_ratio_over_recording':float(ratio.max()),
               'minimum_material_surface_z':min(r['material_surface_min_z'] for r in rows),

@@ -1,4 +1,4 @@
-"""Render actual recorded Franka model states with overview and grasp cameras."""
+"""Render actual Franka states with explicit model/reference labeling."""
 import argparse
 import json
 import os
@@ -13,11 +13,17 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--recording',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--snapshot-only',action='store_true')
+    p.add_argument('--reference-recording',action='store_true',help='Explicitly label a separately computed offline VBD recording')
     a=p.parse_args()
     if a.output.exists():raise FileExistsError(a.output)
     run=json.loads((a.recording/'run.json').read_text())
-    if run['mode']!='shared_network_inference' or any(run['forbidden_solver_calls'].values()) or run['teacher_trajectory_reads']:
+    reference=run['mode']=='offline_vbd_reference'
+    if reference!=a.reference_recording:
+        raise ValueError('Offline VBD recordings require --reference-recording; model recordings must omit it')
+    if run['mode'] not in ('shared_network_inference','offline_vbd_reference') or any(run['forbidden_solver_calls'].values()) or run['teacher_trajectory_reads']:
         raise ValueError('An independent model recording is required')
+    if reference and (run['nn_backbone_calls'] or run['checkpoint_step'] is not None or run['reference_vbd_steps']<=0):
+        raise ValueError('A separately computed native VBD reference is required')
     os.environ.update(CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',__GLX_VENDOR_LIBRARY_NAME='mesa')
     import numpy as np
     import torch
@@ -45,15 +51,23 @@ def main():
     viewer.renderer.draw_sky=False;viewer.renderer.draw_fps=False;viewer.renderer.draw_edges=False
     viewer.renderer.background_color=(.90,.93,.97)
     viewer.renderer.spotlight_enabled=False
-    camera=[((.70,-1.25,.86),(-.22,-.50,.30),'Franka / articulated response' if run.get('articulation_modes') else 'Franka / dynamic joints'),
-            ((.24,-.50,.31),(0.,-.50,.25),'Gripper / elastic contact')]
+    camera=[((.70,-1.25,.86),(-.22,-.50,.30),'Franka / offline VBD reference' if reference else 'Franka / articulated response' if run.get('articulation_modes') else 'Franka / dynamic joints'),
+            ((.32,-.50,.32),(0.,-.50,.28),'Gripper / elastic contact')]
     font_path='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
     font=ImageFont.truetype(font_path,27);small=ImageFont.truetype(font_path,21)
     def compose(index):
         e.state_0.particle_q.assign(particle[index]);e.state_0.body_q.assign(body[index])
         frame=Image.new('RGB',(1920,900),(18,28,45));draw=ImageDraw.Draw(frame)
         dt=run['physical_dt'];preview=' (coarse preview)' if dt>1/600+1e-12 else ''
-        draw.text((22,16),f'Shared model step {run["checkpoint_step"]} | Franka + elastic body | CUDA | h={dt:.5f}s'+preview,font=font,fill='white')
+        mode='Offline VBD reference' if reference else f'Shared model step {run["checkpoint_step"]}'
+        device='CUDA' if run['device'].startswith('cuda') else 'CPU'
+        suffix=''
+        if reference:
+            relaxation=run.get('solver_parameters',{}).get('offline_reference_mimic_relaxation',1.)
+            if relaxation!=1.:suffix=f' | mimic relax={relaxation:g}'
+            if run.get('solver_parameters',{}).get('offline_reference_mimic_schedule')=='final_iteration':suffix+=' | mimic: final iteration'
+            if run.get('ideal_mimic_count')==0:suffix+=' | independent fingers'
+        draw.text((22,16),f'{mode} | Franka + elastic body | {device} | h={dt:.5f}s'+preview+suffix,font=font,fill='white')
         for j,(position,target,label) in enumerate(camera):
             viewer.set_camera(wp.vec3(*position));viewer.camera.look_at(np.array(target))
             viewer.begin_frame(float(times[index]));viewer.log_state(e.state_0);viewer.end_frame()
@@ -80,8 +94,13 @@ def main():
         Image.fromarray(first).save(a.output.with_suffix('.poster.png'))
         if writer:
             for _ in range(fps):writer.send(first);written+=1
-            # The recording is 60 Hz, playing each sample at 30 Hz is exactly .5x.
-            for index in range(len(times)):
+            # Display at 60 physical samples/s even for native substep tapes.
+            display_times=np.arange(0.,float(times[-1])+1e-9,1/60)
+            right=np.clip(np.searchsorted(times,display_times),0,len(times)-1)
+            left=np.maximum(right-1,0)
+            display_indices=np.where(np.abs(times[right]-display_times)<np.abs(times[left]-display_times),right,left)
+            if display_indices[-1]!=len(times)-1:display_indices=np.append(display_indices,len(times)-1)
+            for index in display_indices:
                 last=compose(index);writer.send(last);written+=1
                 if index%30==0:print(f'render {index}/{len(times)-1}',flush=True)
             for _ in range(fps*2):writer.send(last);written+=1
@@ -90,7 +109,8 @@ def main():
     finally:
         if writer:writer.close()
         viewer.close()
-    a.output.with_suffix('.json').write_text(json.dumps({'status':'RECORDED_MODEL_SNAPSHOT' if a.snapshot_only else 'RECORDED_MODEL_VIDEO','recording':str(a.recording),
+    a.output.with_suffix('.json').write_text(json.dumps({'status':('RECORDED_REFERENCE_SNAPSHOT' if a.snapshot_only else 'RECORDED_REFERENCE_VIDEO') if reference else ('RECORDED_MODEL_SNAPSHOT' if a.snapshot_only else 'RECORDED_MODEL_VIDEO'),'recording':str(a.recording),
+         'recording_mode':run['mode'],'model_inference_result':not reference,
          'recording_status':run['status'],'physical_seconds':float(times[-1]),'video_frames':written,'fps':fps,
          'full_vbd_calls_during_render':0,'model_execution_during_render':False,'camera_views':camera,
          'articulation_modes':run.get('articulation_modes',False),'separate_coarse_step':run.get('separate_coarse_step',False),
