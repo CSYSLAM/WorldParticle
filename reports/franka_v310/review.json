@@ -1,7 +1,7 @@
 {
   "status": "SHARED_2478_GPU_NEAR_GRASP_LIFT_HOLD_RECORDED",
-  "recorded_utc": "2026-11-15T01:24:14.901583+00:00",
-  "source_commit": "5c63be94b138bb7a3d21c5caee9876b5b818b2d2",
+  "recorded_utc": "2026-11-15T01:39:56.146894+00:00",
+  "source_commit": "53ae3270a12bf9f76d3f1194d1736a6e6c62d169",
   "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
   "checkpoint": "/home/oem/code/worldparticle/checkpoints/plateau_review_v303/shared_trial_2478.pt",
   "checkpoint_sha256": "b6e4de528ab4c3f31faf3e53839437d4c2c4d8428884f56e8432b65d53b0199f",
@@ -542,7 +542,7 @@
     "scheduled_official_pure_vbd_demos": 42,
     "scheduled_custom_families": 2,
     "actual_new_course_optimizer_updates_at_snapshot": 0,
-    "launch_plan_status_at_snapshot": "PREPARED_NOT_LAUNCHED",
+    "launch_plan_status_at_snapshot": "GPU_PREFLIGHT_NO_OPTIMIZATION",
     "scope": "Prepared and GPU-checked data. Scheduling 70 datasets adds no trained coverage before observed changed-weight updates.",
     "research_sampling": {
       "schema": "fresh_research_replay_v1",
@@ -560,7 +560,19 @@
       430,
       720,
       1350
-    ]
+    ],
+    "live_monitor": ".local/franka_v310/mixed_course/pipeline_journal.json",
+    "live_training_report": ".local/franka_v310/mixed_course/training.json",
+    "initial_research_quality_comparisons_are_diagnostics_not_final_selection": true,
+    "final_training_selection_rules_unchanged": true,
+    "initial_quality_failure_record": {
+      "demo": "vbd.example_vbd_soft_rigid_contact",
+      "object": 10,
+      "old32": 0.05451876748997404,
+      "new648": 0.0745210619906736,
+      "cap": 0.07451876748997403
+    },
+    "initial_quality_failure_metric": "Normalized state comparison objective, not distance in meters."
   },
   "remaining": [
     "Mixed-course development preflight and training with monitored loss.",
