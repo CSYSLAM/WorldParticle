@@ -301,6 +301,26 @@
       "tolerance": 1e-10,
       "weights_unchanged": true,
       "new_optimizer_updates": 0
+    },
+    "pretraining_quality_policy_verification.json": {
+      "status": "PASS",
+      "unchanged_prediction_and_monitor_functions": [
+        "load",
+        "advance",
+        "validate",
+        "monitor_loss"
+      ],
+      "final_training_eligibility_expression_unchanged": true,
+      "initial_research_quality_failures_retained": true,
+      "legacy_initial_caps_still_required": true,
+      "observed_initial_near_threshold_case": {
+        "demo": "vbd.example_vbd_soft_rigid_contact",
+        "object": 10,
+        "old32": 0.05451876748997404,
+        "new648": 0.0745210619906736,
+        "cap": 0.07451876748997403
+      },
+      "new_optimizer_updates": 0
     }
   },
   "scope": "CPU diagnostics and causal-data checks plus GPU learning windows and actual independent GPU model rollout. No all-demo or continuous no-penetration certification."

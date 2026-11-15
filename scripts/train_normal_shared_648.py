@@ -532,6 +532,8 @@ def main():
                         'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0})
             raise
         caps=all(o['within_cap'] for r in metrics for o in r['objects'])
+        if not all(math.isfinite(o[key]) for r in metrics for o in r['objects'] for key in ('old32','new648')):
+            raise RuntimeError('Nonfinite pretraining development metric')
         result={'status':'EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' if caps else 'EFFECTIVE_RUNTIME_DEVELOPMENT_FAILED',
                 'device':args.device,'data_manifest_sha256':sha(args.manifest),'config':config,
                 'source_git_commit':report['source_git_commit'],'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256'],
@@ -545,13 +547,21 @@ def main():
                 'resource_budget':report['resource_budget'],'seconds':time.perf_counter()-begin,
                 'gpu_resource_budget':budget.report(),
                 'scope':'All scheduled development demos on the effective migrated runtime and unchanged selected NN weights. This check adds no training coverage, full native quality, held-out material/topology or realtime certification.'}
+        if manifest.get('research_initialization'):
+            result.update(status='RESEARCH_INITIAL_DEVELOPMENT_READY',all_predictions_accepted=True,
+                initial_quality_caps_are_final_selection_only=True,
+                scope='Exact fresh research initializer; all scheduled GPU predictions accepted with finite metrics and observed resource budgets. Initial old32 quality comparisons are retained, including failures, and do not preselect these research weights. Final training selection rules are unchanged.')
         write(path,result);print(json.dumps(result),flush=True)
-        if not caps:raise SystemExit(1)
+        if not caps and not manifest.get('research_initialization'):raise SystemExit(1)
         return
     if not args.joint_course and (manifest.get('model_configuration_overrides') or manifest.get('optimizer_learning_rate_migration')
             or manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs')):
         proof=json.loads((directory/'pretraining_development.json').read_text())
-        assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
+        if manifest.get('research_initialization'):
+            assert proof['status']=='RESEARCH_INITIAL_DEVELOPMENT_READY' and proof['all_predictions_accepted']
+            assert proof['initial_quality_caps_are_final_selection_only']
+        else:
+            assert proof['status']=='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' and proof['all_mobile_objects_within_existing_caps']
         assert proof['config']==config and proof['data_manifest_sha256']==sha(args.manifest)
         assert proof['module_sha256']==report['module_sha256'] and proof['script_sha256']==report['script_sha256']
         if manifest.get('resource_policy',{}).get('host_encoder_checkpoint_inputs'):

@@ -73,9 +73,11 @@ def main():
     try:
         run_phase('GPU_PREFLIGHT_NO_OPTIMIZATION',command+['--development-only'],'preflight.log')
         proof=json.loads((directory/'pretraining_development.json').read_text())
-        if proof['status']!='EFFECTIVE_RUNTIME_DEVELOPMENT_PASS' or proof['new_optimizer_updates']!=0:
+        if (proof['status']!='RESEARCH_INITIAL_DEVELOPMENT_READY' or proof['new_optimizer_updates']!=0 or
+                not proof['all_predictions_accepted']):
             raise ValueError('Complete mixed-course preflight did not pass')
         state['preflight_development_windows']=len(proof['metrics'])
+        state['initial_all_quality_caps_met']=proof['all_mobile_objects_within_existing_caps']
         run_phase('TRAINING_SHARED_MODEL_WITH_FIXED_WINDOW_MONITORS',command,'training.log')
         report=json.loads((directory/'training.json').read_text())
         if report['status']!='TRAINING_COMPLETED':raise ValueError('Pilot did not complete normally')
