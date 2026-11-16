@@ -6,7 +6,9 @@ from pathlib import Path
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+sys.path.insert(0,str(ROOT/'src'))
+from wp_vbd.newton_source import activate_newton_source, source_root, newton_revision
+NEWTON_ROOT=source_root()
 
 
 def main():
@@ -15,8 +17,11 @@ def main():
     p.add_argument('--snapshot-only',action='store_true')
     p.add_argument('--reference-recording',action='store_true',help='Explicitly label a separately computed offline VBD recording')
     a=p.parse_args()
+    activate_newton_source()
     if a.output.exists():raise FileExistsError(a.output)
     run=json.loads((a.recording/'run.json').read_text())
+    if run.get('newton_source',{}).get('revision',newton_revision())!=newton_revision():
+        raise ValueError('Render with the recording Newton revision')
     reference=run['mode']=='offline_vbd_reference'
     if reference!=a.reference_recording:
         raise ValueError('Offline VBD recordings require --reference-recording; model recordings must omit it')
@@ -30,7 +35,7 @@ def main():
     import warp as wp
     import newton
     import newton.viewer
-    sys.path.append('/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages')
+    sys.path.append(str(NEWTON_ROOT/'.venv/lib/python3.12/site-packages'))
     from wp_vbd.franka_vbd_scene import build
     from PIL import Image,ImageDraw,ImageFont
     import imageio_ffmpeg

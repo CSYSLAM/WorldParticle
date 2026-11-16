@@ -7,7 +7,9 @@ import sys
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+sys.path.insert(0,str(ROOT/'src'))
+from wp_vbd.newton_source import activate_newton_source, source_root, newton_revision
+NEWTON_ROOT=source_root()
 
 
 def main():
@@ -15,13 +17,14 @@ def main():
     parser.add_argument('--recording', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
+    activate_newton_source()
     if args.report.exists():
         raise FileExistsError(args.report)
     import numpy as np
     import torch
     import warp as wp
     import newton
-    sys.path.append('/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages')
+    sys.path.append(str(NEWTON_ROOT/'.venv/lib/python3.12/site-packages'))
     from wp_vbd.franka_vbd_scene import build
     from wp_vbd.surface_joint_scene import export_model
     from wp_vbd.surface_joint_runtime import SurfaceJointExampleSolver
@@ -31,6 +34,8 @@ def main():
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init(); wp.set_device('cpu')
     run = json.loads((args.recording/'run.json').read_text())
+    if run.get('newton_source',{}).get('revision',newton_revision())!=newton_revision():
+        raise ValueError('Review with the recording Newton revision')
     bound = inspect.signature(newton.solvers.SolverVBD).bind(None)
     bound.apply_defaults()
     cfg = {k:v for k,v in bound.arguments.items() if k not in ('model', 'collision_pipeline')}
