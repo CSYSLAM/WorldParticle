@@ -25,6 +25,7 @@ def main():
     parser.add_argument('--start-time',type=float,default=1.85)
     parser.add_argument('--neural-graphs',action='store_true')
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
+    parser.add_argument('--compact-diagnostics',action='store_true')
     parser.add_argument('--material-mu',type=float,default=5000.)
     parser.add_argument('--material-lambda',type=float,default=5000.)
     parser.add_argument('--friction',type=float,default=1.5)
@@ -41,6 +42,7 @@ def main():
     if args.window:command.append('--window')
     if args.neural_graphs:command.append('--neural-graphs')
     if args.neural_precision!='fp32':command+=['--neural-precision',args.neural_precision]
+    if args.compact_diagnostics:command.append('--compact-diagnostics')
     if args.print_command:print(json.dumps(command,ensure_ascii=False,indent=2));return
     subprocess.run(command,check=True)
 

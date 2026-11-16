@@ -56,6 +56,7 @@ def main():
     p.add_argument('--diagnose', action='store_true', help='Record the first physical-step line searches without changing them')
     p.add_argument('--neural-graphs',action='store_true',help='Replay pure attention blocks on CUDA; physical steps and geometry remain eager')
     p.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32',help='Optional inference arithmetic inside the neural response only')
+    p.add_argument('--compact-diagnostics',action='store_true',help='Omit per-component ray-scaling lists; preserve all numerical checks and acceptance rules')
     a = p.parse_args()
     if a.frames<1 or a.substeps<1: p.error('Positive frames/substeps required')
     if not 0<=a.start_time<=4 or not 0<a.motion_budget<float('inf'):
@@ -68,7 +69,7 @@ def main():
         p.error('Reference mimic relaxation must be in (0, 1]')
     if a.reference and (a.articulation_modes or a.force_aware_anticipation):
         p.error('Experimental response/anticipation flags apply only to shared model inference')
-    if a.reference and (a.neural_graphs or a.neural_precision!='fp32'):
+    if a.reference and (a.neural_graphs or a.neural_precision!='fp32' or a.compact_diagnostics):
         p.error('Neural arithmetic options apply only to model inference')
     if a.neural_graphs and not a.device.startswith('cuda'):
         p.error('Neural graph replay requires CUDA')
@@ -160,6 +161,7 @@ def main():
         precision=NeuralPrecision(network.protected_response,a.neural_precision,a.device)
         scene = export_model(e.model, configuration, 'research.franka_vbd_'+a.soft_asset, newton, e.sim_dt, a.device)
         scene.metadata['detection_motion_budget']=a.motion_budget
+        if a.compact_diagnostics:scene.metadata['compact_numerical_diagnostics']=True
         scene.metadata['bounded_motion_forecast_target_only']=True
         if a.articulation_modes:scene.metadata['joint_tree_coarse_modes']='scalar_tree_twelve_columns_v307'
         if a.separate_coarse_step:scene.metadata['separate_coarse_ray_step']=True
@@ -283,6 +285,7 @@ def main():
              'contact_force_peaks':force_peaks,
              'neural_graph_replay':attention_replay_report(network) if network else None,
              'neural_precision':precision.report() if precision else None,
+             'compact_numerical_diagnostics':a.compact_diagnostics,
              'checkpoint':str(a.checkpoint) if network else None,'checkpoint_sha256':checkpoint_sha,'checkpoint_step':checkpoint_step,
              'device':a.device,'physics_device':str(e.model.device),'physical_dt':e.sim_dt,'frame_dt':e.frame_dt,
              'recording_stride_substeps':1 if a.reference_record_substeps else a.substeps,

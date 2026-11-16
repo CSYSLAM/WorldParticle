@@ -26,7 +26,10 @@ def scale_proposal(scene, metric, residual, update):
             scale=torch.where(denominator>0,ratio,1.).clamp(0.,1.)
             scale=torch.where(good,scale,0.)
             scales[:,ids]=scale[:,None];valid&=good
-            details.append({'owners':len(ids),'linear_descent':numerator.cpu().tolist(),
-                            'metric_curvature':denominator.cpu().tolist(),'scale':scale.cpu().tolist(),
-                            'valid':good.cpu().tolist()})
+            if getattr(scene,'metadata',{}).get('compact_numerical_diagnostics',False):
+                details.append({'owners':len(ids),'values_omitted':True})
+            else:
+                details.append({'owners':len(ids),'linear_descent':numerator.cpu().tolist(),
+                                'metric_curvature':denominator.cpu().tolist(),'scale':scale.cpu().tolist(),
+                                'valid':good.cpu().tolist()})
     return update*scales[...,None],valid,details

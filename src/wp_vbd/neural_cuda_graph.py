@@ -25,7 +25,10 @@ class AttentionReplay:
             return self.module._eager_attention(query,context,sizes)
         if any(t.device!=query.device for t in (context,sizes)):
             raise ValueError('A neural replay requires inputs on one CUDA device')
+        autocast_enabled=torch.is_autocast_enabled(query.device.type)
+        autocast_dtype=torch.get_autocast_dtype(query.device.type) if autocast_enabled else None
         key=(query.device,self.module.width,self.module.heads,tuple((tuple(t.shape),t.dtype) for t in (query,context,sizes)),
+             autocast_enabled,autocast_dtype,
              tuple(p.data_ptr() for p in self.module.parameters()))
         if key not in self.entries:
             self.seen[key]=self.seen.get(key,0)+1
@@ -45,11 +48,16 @@ class AttentionReplay:
             buffers=tuple(t.clone(memory_format=torch.contiguous_format) for t in (query,context,sizes))
             # Clones were enqueued on current after the initial dependency.
             stream.wait_stream(current)
-            with torch.cuda.stream(stream),torch.no_grad():
+            # Capture casts from the persistent FP32 parameters too. Autocast
+            # weight-cache buffers may disappear when the caller exits its
+            # precision context, and must not become graph inputs.
+            with torch.cuda.stream(stream),torch.no_grad(),torch.autocast(
+                    query.device.type,enabled=autocast_enabled,dtype=autocast_dtype,cache_enabled=False):
                 for _ in range(3):self.module._eager_attention(*buffers)
             current.wait_stream(stream)
             graph=torch.cuda.CUDAGraph()
-            with torch.cuda.graph(graph,stream=stream),torch.no_grad():
+            with torch.cuda.graph(graph,stream=stream),torch.no_grad(),torch.autocast(
+                    query.device.type,enabled=autocast_enabled,dtype=autocast_dtype,cache_enabled=False):
                 output=self.module._eager_attention(*buffers)
             current.wait_stream(stream)
             self.entries[key]=(buffers,output,graph)
@@ -81,6 +89,7 @@ def attention_replay_report(model):
     caches=[getattr(module,'_attention_replay',None) for module in model.modules()]
     caches=[cache for cache in caches if cache is not None]
     return {'enabled':bool(caches),'attention_blocks':len(caches),
+            'autocast_policy_in_cache_key':True,'autocast_weight_cache_during_capture':False,
             **{name:sum(getattr(c,name) for c in caches) for name in ('calls','hits','captures','evictions','warmup_evaluations')},
             'resident_graphs':sum(len(c.entries) for c in caches),
             'resident_input_output_bytes':sum(t.numel()*t.element_size() for c in caches for buffers,output,graph in c.entries.values() for t in (*buffers,output)),

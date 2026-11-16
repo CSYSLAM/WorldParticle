@@ -118,6 +118,7 @@ def main():
     results=[]
     from contextlib import nullcontext
     for reference in (True,False):
+        scene.metadata['compact_numerical_diagnostics']=not reference
         model.zero_grad(set_to_none=True);set_controls(scene,states,720);query(scene,current,wp)
         with reference_math() if reference else nullcontext():
             predicted,diagnostic=model(scene,current,scene.metadata['dt'],**external_inputs(states,slice(720,721)))
@@ -133,7 +134,7 @@ def main():
         assert torch.allclose(a,b,atol=1e-10,rtol=1e-6),name
     assert all(torch.equal(p,stored['model'][name]) for name,p in model.named_parameters())
     digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-    reference_hashes={name:digest(args.baseline_root/'src/wp_vbd'/f'{name}.py') for name in ('mimic_constraint','articulation_coarse')}
+    reference_hashes={name:digest(args.baseline_root/'src/wp_vbd'/f'{name}.py') for name in ('mimic_constraint','articulation_coarse','metric_ray_step')}
     candidate_hashes={name:digest(ROOT/'src/wp_vbd'/f'{name}.py') for name in (*reference_hashes,'static_topology')}
     assert any(reference_hashes[key]!=candidate_hashes[key] for key in reference_hashes),'Reference must retain the original implementation'
     report={'status':'PASS','device':args.device,'recorded_native_states_checked':checked,'batch_two_checked':True,
@@ -144,6 +145,7 @@ def main():
         'invalidations_checked':invalidations,'explicit_rows_without_asset_metadata_checked':True,
         'zero_rank_scalar_and_repeated_rank_deficient_rows_checked':True,
         'cache_hit_tensor_tolist_calls':calls,'unversioned_inference_tensor_rebuild':True,
+        'compact_numerical_diagnostics_forward_and_backward_checked':True,
         'full_vbd_calls':0,'featherstone_calls':0,'new_optimizer_updates':0,
         'scope':'Actual geometry, current-state constraint factors, neural forward and backward equivalence; this report alone does not establish CUDA performance.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report))
