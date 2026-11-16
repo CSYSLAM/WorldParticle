@@ -12,16 +12,19 @@ import torch
 from . import math3d as so3
 from .protected_response import metric_action
 from .coarse_response import rigid_component_modes
+from .static_topology import tensor_versions
 
 
 def topology(scene):
     cached = getattr(scene, '_articulation_coarse_topology', None)
     spec = scene.joint_spec
-    signature = (tuple(map(tuple, spec.owners.tolist())), tuple(spec.enabled.tolist()))
     mimic = getattr(scene, 'mimic_spec', None)
+    sources=(spec.owners,spec.enabled,spec.linear_axes,spec.angular_axes,
+             spec.angular_projector,spec.angular_mode,scene.movable)
     if mimic is not None:
-        signature += (tuple(map(tuple, mimic.pairs.tolist())), tuple(map(tuple, mimic.coefficients.tolist())))
-    if cached is not None and cached[0] == signature:
+        sources += (mimic.pairs,mimic.coefficients)
+    signature=tensor_versions(sources)
+    if signature is not None and cached is not None and cached[0] == signature:
         return cached[1]
     if not bool(spec.enabled.all()):
         raise ValueError('Joint-tree columns require enabled tree joints; rebuild after ownership changes')
@@ -77,7 +80,9 @@ def topology(scene):
         while node in parent_of:node=parent_of[node]
         anchored[child]=not bool(scene.movable[node])
     result = SimpleNamespace(source=source, descendants=descendants, linear=linear.bool(), mapping=mapping,
-                             independent_joint_ids=independent,anchored=anchored)
+                             independent_joint_ids=independent,anchored=anchored,
+                             parent_children=tuple(tuple(int(k) for k in spec.owners[joint].tolist()) for joint in source),
+                             linear_modes=tuple(bool(linear[joint]) for joint in source),source_tensors=sources)
     scene._articulation_coarse_topology = (signature, result)
     return result
 
@@ -86,11 +91,11 @@ def raw_modes(scene, state):
     plan = topology(scene); spec = scene.joint_spec
     raw = state.x.new_zeros(len(state.x), scene.n, 6, len(plan.independent_joint_ids))
     for column, (joint, ids) in enumerate(zip(plan.source, plan.descendants)):
-        parent, child = spec.owners[joint]
+        parent, child = plan.parent_children[column]
         parent_frame = so3.normalize(so3.multiply(state.q[:, parent], spec.frames[joint,0,3:]))
-        axis_local = spec.linear_axes[joint,0] if bool(plan.linear[joint]) else spec.angular_axes[joint,0]
+        axis_local = spec.linear_axes[joint,0] if plan.linear_modes[column] else spec.angular_axes[joint,0]
         axis = so3.rotate(parent_frame, axis_local)
-        if bool(plan.linear[joint]):
+        if plan.linear_modes[column]:
             translation=axis[:,None].expand(-1,len(ids),-1)
             angular=torch.zeros_like(translation)
         else:

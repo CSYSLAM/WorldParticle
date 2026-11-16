@@ -11,6 +11,7 @@ import torch
 from . import math3d as so3
 from .data import State
 from .joint_coordinates import anchor_coordinates
+from .static_topology import tensor_versions
 
 
 def export_spec(model,joints,newton,device):
@@ -71,40 +72,65 @@ def rows(scene,state):
     return SimpleNamespace(value=value*scale*enabled,jacobian=jac,owners=owners,enabled=enabled,valid=valid,coordinates=values)
 
 
+def group_topology(scene,evaluated,device,*,cache=True):
+    sources=()
+    if cache:
+        spec=scene.joint_spec;mimic=scene.mimic_spec
+        sources=(spec.owners,spec.enabled,mimic.pairs,mimic.coefficients,scene.movable)
+    versions=tensor_versions(sources) if cache else None
+    signature=(versions,str(device)) if versions is not None else None
+    cached=getattr(scene,'_mimic_group_topology',None)
+    if signature is not None and cached is not None and cached[0]==signature:
+        return cached[1]
+    active=torch.where(evaluated.enabled)[0].tolist();parents={i:i for i in active}
+    def root(i):
+        while parents[i]!=i:parents[i]=parents[parents[i]];i=parents[i]
+        return i
+    members={i:{k for k in evaluated.owners[i].tolist() if k>=0 and bool(scene.movable[k])} for i in active}
+    seen={}
+    for i in active:
+        for k in members[i]:
+            if k in seen:parents[root(i)]=root(seen[k])
+            seen[k]=i
+    clusters={}
+    for i in active:clusters.setdefault(root(i),[]).append(i)
+    groups=[]
+    for selected in clusters.values():
+        if len(selected)>6:raise ValueError('Coupled ideal mimic group exceeds the declared six-row factor budget')
+        owners=sorted(set().union(*(members[i] for i in selected)))
+        ids=torch.tensor(owners,device=device,dtype=torch.long)
+        lookup={k:i for i,k in enumerate(owners)}
+        roles=[]
+        for row,index in enumerate(selected):
+            for side,k in enumerate(evaluated.owners[index].tolist()):
+                if k in lookup:roles.append((row,lookup[k],index,side))
+        groups.append((torch.tensor(selected,device=device,dtype=torch.long),ids,tuple(roles)))
+    if signature is not None:
+        scene._mimic_group_topology=(signature,groups,sources)
+    return groups
+
 class Tangent:
     """Sparse P=I-M^-1 J^T (J M^-1 J^T)^+ J, with <=6 rows/group."""
     def __init__(self,scene,state,evaluated=None):
         self.scene=scene;self.rows=rows(scene,state) if evaluated is None else evaluated
         self.groups=[];self.valid=self.rows.valid.all(-1)
-        active=torch.where(self.rows.enabled)[0].tolist();parents={i:i for i in active}
-        def root(i):
-            while parents[i]!=i:parents[i]=parents[parents[i]];i=parents[i]
-            return i
-        members={i:{k for k in self.rows.owners[i].tolist() if k>=0 and bool(scene.movable[k])} for i in active}
-        seen={}
-        for i in active:
-            for k in members[i]:
-                if k in seen:parents[root(i)]=root(seen[k])
-                seen[k]=i
-        clusters={}
-        for i in active:clusters.setdefault(root(i),[]).append(i)
+        topology=group_topology(scene,self.rows,state.x.device,cache=evaluated is None)
         with torch.no_grad():
-            for selected in clusters.values():
-                if len(selected)>6:raise ValueError('Coupled ideal mimic group exceeds the declared six-row factor budget')
-                ids=torch.tensor(sorted(set().union(*(members[i] for i in selected))),device=state.x.device,dtype=torch.long)
-                selected=torch.tensor(selected,device=state.x.device,dtype=torch.long)
-                lookup={int(k):i for i,k in enumerate(ids.tolist())}
+            for selected,ids,roles in topology:
                 jac=state.x.new_zeros(len(state.x),len(selected),len(ids),6)
                 # Sum repeated owners BEFORE computing J M^-1 J^T.
-                for row,index in enumerate(selected.tolist()):
-                    for side,k in enumerate(self.rows.owners[index].tolist()):
-                        if k in lookup:jac[:,row,lookup[k]]+=self.rows.jacobian[:,index,side]
+                for row,owner,index,side in roles:
+                    jac[:,row,owner]+=self.rows.jacobian[:,index,side]
                 inverse=state.x.new_zeros(len(state.x),len(ids),6,6)
                 inverse[...,:3,:3]=torch.eye(3,device=state.x.device,dtype=state.x.dtype)/scene.mass[ids,None,None]
                 rotation=so3.matrix(state.q[:,ids]);inverse[...,3:,3:]=rotation@scene.inverse_inertia[ids]@rotation.transpose(-1,-2)
                 lift=torch.einsum('bnij,brnj->brni',inverse,jac)
                 gram=torch.einsum('brni,bsni->brs',jac,lift)
-                eigen,frame=torch.linalg.eigh(gram)
+                if len(selected)==1:
+                    # A scalar Gram has its entry as the sole eigenvalue and
+                    # [1] as its eigenvector, including the zero-rank case.
+                    eigen=gram[...,0];frame=torch.ones_like(gram)
+                else:eigen,frame=torch.linalg.eigh(gram)
                 keep=eigen>eigen.abs().amax(-1,keepdim=True).clamp_min(1e-30)*1e-12
                 inverse_gram=(frame*torch.where(keep,eigen.clamp_min(1e-300).reciprocal(),0.)[:,None])@frame.transpose(-1,-2)
                 self.valid&=torch.isfinite(inverse_gram).flatten(1).all(-1)&(eigen>=-1e-12*eigen.abs().amax(-1,keepdim=True).clamp_min(1.)).all(-1)
