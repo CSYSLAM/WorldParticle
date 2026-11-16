@@ -321,6 +321,19 @@
         "cap": 0.07451876748997403
       },
       "new_optimizer_updates": 0
+    },
+    "asset_dependencies_cuda.json": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "frames": 1501,
+      "particle_count": 125,
+      "body_count": 9,
+      "collada_path": "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/collada/__init__.py",
+      "git_path": "/home/oem/code/worldparticle/.venv/lib/python3.12/site-packages/git/__init__.py",
+      "newton_venv_not_added": true,
+      "full_vbd_calls": 0,
+      "featherstone_calls": 0,
+      "new_optimizer_updates": 0
     }
   },
   "scope": "CPU diagnostics and causal-data checks plus GPU learning windows and actual independent GPU model rollout. No all-demo or continuous no-penetration certification."

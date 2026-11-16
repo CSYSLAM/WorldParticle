@@ -473,6 +473,13 @@ def main():
                 metrics.append(comparison_metric(row,index,by_object,policy))
                 if args.device.startswith('cuda'):metrics[-1]['observed_process_gpu_mib']=budget.observe(force=True)
                 print(json.dumps({'development':metrics[-1]}),flush=True)
+                if args.development_only:
+                    write(directory/'pretraining_development_progress.json',{
+                        'status':'RUNNING','completed_windows':len(metrics),'expected_windows':len(development_rows),
+                        'metrics':metrics,'new_optimizer_updates':0,'device':args.device,
+                        'data_manifest_sha256':sha(args.manifest),
+                        'initial_checkpoint_sha256':manifest['initial_checkpoint_sha256'],
+                        'script_sha256':report['script_sha256'],'module_sha256':report['module_sha256']})
                 del scene,states,current,outputs,target,d;release();idle(time.perf_counter()-case_begin)
         model.train();return metrics
     def monitor_loss(update):

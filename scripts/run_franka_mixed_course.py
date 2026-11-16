@@ -5,6 +5,7 @@ It never promotes a research weight to a converged or visually accepted model.
 """
 import argparse
 import datetime
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
@@ -36,6 +37,10 @@ def main():
     manifest=json.loads(manifest_path.read_text())
     if not manifest.get('research_initialization') or not manifest.get('research_sampling'):
         raise ValueError('Explicit fresh research initialization and replay schedule required')
+    missing=[name for name in ('git','collada') if find_spec(name) is None]
+    if missing:
+        raise RuntimeError('Missing asset readers '+str(missing)+
+            '; install requirements-vbd-assets.txt in this Python environment before running the full course')
     if any((directory/name).exists() for name in ('pipeline_journal.json','pretraining_development.json','training.json')):
         raise FileExistsError('Keep earlier pilot evidence immutable')
     from wp_vbd.gpu_ownership import claim_cuda
@@ -52,6 +57,13 @@ def main():
         plan.update(status=state['status'],new_optimizer_updates=state['new_optimizer_updates'])
         write(plan_path,plan)
     def observe_training():
+        progress=directory/'pretraining_development_progress.json'
+        if progress.exists():
+            reviewed=json.loads(progress.read_text())
+            state.update(preflight_completed_windows=reviewed['completed_windows'],
+                         preflight_expected_windows=reviewed['expected_windows'],
+                         preflight_initial_quality_failures=sum(not obj['within_cap']
+                             for row in reviewed['metrics'] for obj in row['objects']))
         path=directory/'training.json'
         if not path.exists():return
         report=json.loads(path.read_text())
