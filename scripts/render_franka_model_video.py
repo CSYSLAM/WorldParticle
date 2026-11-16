@@ -20,7 +20,8 @@ def main():
     activate_newton_source()
     if a.output.exists():raise FileExistsError(a.output)
     run=json.loads((a.recording/'run.json').read_text())
-    if run.get('newton_source',{}).get('revision',newton_revision())!=newton_revision():
+    recorded_revision=run.get('newton_source',{}).get('revision')
+    if recorded_revision is not None and recorded_revision!=newton_revision():
         raise ValueError('Render with the recording Newton revision')
     reference=run['mode']=='offline_vbd_reference'
     if reference!=a.reference_recording:

@@ -23,6 +23,8 @@ def main():
     parser.add_argument('--updates', type=int, default=32)
     parser.add_argument('--index', type=int, default=520)
     parser.add_argument('--development-index', type=int, default=720)
+    parser.add_argument('--train-indices', type=int, nargs='+')
+    parser.add_argument('--development-indices', type=int, nargs='+')
     parser.add_argument('--learning-rate', type=float, default=1e-6)
     parser.add_argument('--residual-backward', choices=('recorded', 'differentiate'), default='recorded',
                         help='Diagnostic residual derivative policy; local metric/selection stops are unchanged')
@@ -31,7 +33,12 @@ def main():
     if not 1 <= args.updates <= 200:parser.error('A bounded 1..200 update study is required')
     if not math.isfinite(args.learning_rate) or args.learning_rate <= 0:parser.error('Finite positive learning rate required')
     if args.output.exists():raise FileExistsError(args.output)
-    if args.index == args.development_index:parser.error('Use distinct training/development windows')
+    training = args.train_indices if args.train_indices is not None else [args.index]
+    development = args.development_indices if args.development_indices is not None else [args.development_index]
+    if len(set(training)) != len(training) or len(set(development)) != len(development):
+        parser.error('Window lists must not contain duplicates')
+    if any(abs(a-b) <= 2 for a in training for b in development):
+        parser.error('Training/development two-hop windows must not overlap')
     from wp_vbd.newton_source import activate_newton_source, source_record
     activate_newton_source()
     from wp_vbd.gpu_ownership import claim_cuda
@@ -54,7 +61,7 @@ def main():
     for cls in (newton.solvers.SolverVBD, newton.solvers.SolverFeatherstone):
         cls.__init__ = forbidden;cls.step = forbidden
     scene, states = load_reference(args.dataset, wp, newton, args.device)
-    for index in (args.index, args.development_index):
+    for index in (*training, *development):
         if not 0 <= index < len(states['x']) - 2:parser.error('Complete two-hop windows required')
     digest = hashlib.sha256(args.checkpoint.read_bytes()).hexdigest()
     stored = torch.load(args.checkpoint, map_location='cpu', weights_only=True)
@@ -70,15 +77,15 @@ def main():
     began = time.perf_counter()
     report = {'status': 'RUNNING', 'parent_checkpoint': str(args.checkpoint.resolve()),
               'parent_sha256': digest, 'parent_course_step': stored['step'], 'model_config': config,
-              'newton_source': source_record(), 'train_index': args.index,
-              'development_index': args.development_index, 'planned_updates': args.updates,
+              'newton_source': source_record(), 'train_indices': training,
+              'development_indices': development, 'planned_updates': args.updates,
               'residual_backward_policy': args.residual_backward,
               'residual_backward_scope': 'Differentiate residual only; detached local metric and discrete selection remain approximate.',
               'optimizer': {'name': 'AdamW', 'learning_rate': args.learning_rate, 'eps': 1e-12,
                             'weight_decay': 0., 'gradient_clip': 1.},
               'samples': [], 'monitors': [], 'new_optimizer_updates': 0,
               'full_vbd_calls': 0, 'featherstone_calls': 0,
-              'scope': 'One qualified teacher-conditioned training window. Same-trajectory development '
+              'scope': 'Qualified teacher-conditioned training windows, sampled cyclically. Same-trajectory development '
                        'window is not independent generalization. Diagnostic fit only; not an all-demo '
                        'selected checkpoint, autonomous grasp result, or convergence certification.'}
     def persist():
@@ -104,11 +111,18 @@ def main():
         nonlocal best
         model.eval()
         with torch.no_grad():
-            train, details = objective(args.index);dev, dev_details = objective(args.development_index)
-        row = {'after_update': update, 'train_loss': float(train), 'development_loss': float(dev),
-               'train_parts': details, 'development_parts': dev_details}
-        if float(train) < best:
-            best = float(train);report['best_training_update'] = update
+            train_values = {str(index): objective(index) for index in training}
+            dev_values = {str(index): objective(index) for index in development}
+        train = sum(float(v[0]) for v in train_values.values()) / len(training)
+        dev = sum(float(v[0]) for v in dev_values.values()) / len(development)
+        parts = lambda values: {key: sum(v[1][key] for v in values.values()) / len(values)
+                                for key in ('state_loss', 'repair_loss')}
+        row = {'after_update': update, 'train_loss': train, 'development_loss': dev,
+               'train_parts': parts(train_values), 'development_parts': parts(dev_values),
+               'training_windows': {k: float(v[0]) for k, v in train_values.items()},
+               'development_windows': {k: float(v[0]) for k, v in dev_values.items()}}
+        if train < best:
+            best = train;report['best_training_update'] = update
             if update:
                 payload = {'model': {k: v.detach().cpu() for k, v in model.state_dict().items()},
                            'model_config': config, 'step': update, 'parent_course_step': stored['step'],
@@ -122,7 +136,8 @@ def main():
         monitor(0)
         for update in range(1, args.updates + 1):
             model.train();optimizer.zero_grad(set_to_none=True)
-            value, details = objective(args.index);value.backward()
+            index = training[(update - 1) % len(training)]
+            value, details = objective(index);value.backward()
             norm = clip_gradient_norm_fp64(parameters, 1.)
             available = [p for p in parameters if p.grad is not None]
             chosen = available[int(torch.stack([p.grad.abs().amax() for p in available]).argmax())]
@@ -130,7 +145,7 @@ def main():
             before = float(chosen.flatten()[position]);optimizer.step()
             changed = before != float(chosen.flatten()[position])
             report['new_optimizer_updates'] = update
-            report['samples'].append({'update': update, 'loss_before_update': float(value.detach()),
+            report['samples'].append({'update': update, 'index': index, 'loss_before_update': float(value.detach()),
                                       **details, 'gradient_norm': float(norm), 'tracked_scalar_changed': changed})
             del value
             if update in (1, 4, 8, 16, 32, 64, 128, args.updates):

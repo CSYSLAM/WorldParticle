@@ -346,7 +346,9 @@ def main():
             target=np.array([a.grasp_x,-.5,target_z])
             out.update(actual_tool_position=point.tolist(),commanded_tool_position=target.tolist(),
                        tool_position_error_m=float(np.linalg.norm(point-target)))
-        report_path.write_text(json.dumps(out,indent=2,default=str)+'\n')
+        temporary=report_path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(out,indent=2,default=str)+'\n')
+        temporary.replace(report_path)
     write('RUNNING')
     profiler=None
     if a.profile:

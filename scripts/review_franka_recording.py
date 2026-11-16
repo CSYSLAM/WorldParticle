@@ -34,7 +34,8 @@ def main():
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init(); wp.set_device('cpu')
     run = json.loads((args.recording/'run.json').read_text())
-    if run.get('newton_source',{}).get('revision',newton_revision())!=newton_revision():
+    recorded_revision=run.get('newton_source',{}).get('revision')
+    if recorded_revision is not None and recorded_revision!=newton_revision():
         raise ValueError('Review with the recording Newton revision')
     bound = inspect.signature(newton.solvers.SolverVBD).bind(None)
     bound.apply_defaults()
