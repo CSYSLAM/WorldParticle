@@ -54,6 +54,8 @@ def main():
     p.add_argument('--reference', action='store_true')
     p.add_argument('--window', action='store_true')
     p.add_argument('--diagnose', action='store_true', help='Record the first physical-step line searches without changing them')
+    p.add_argument('--neural-graphs',action='store_true',help='Replay pure attention blocks on CUDA; physical steps and geometry remain eager')
+    p.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32',help='Optional inference arithmetic inside the neural response only')
     a = p.parse_args()
     if a.frames<1 or a.substeps<1: p.error('Positive frames/substeps required')
     if not 0<=a.start_time<=4 or not 0<a.motion_budget<float('inf'):
@@ -66,6 +68,10 @@ def main():
         p.error('Reference mimic relaxation must be in (0, 1]')
     if a.reference and (a.articulation_modes or a.force_aware_anticipation):
         p.error('Experimental response/anticipation flags apply only to shared model inference')
+    if a.reference and (a.neural_graphs or a.neural_precision!='fp32'):
+        p.error('Neural arithmetic options apply only to model inference')
+    if a.neural_graphs and not a.device.startswith('cuda'):
+        p.error('Neural graph replay requires CUDA')
     if a.separate_coarse_step and (a.reference or not a.articulation_modes):p.error('Separate subspace scaling requires model mode with --articulation-modes')
     if a.material_motion_modes and (a.reference or not a.articulation_modes):p.error('Material motion modes require model mode with --articulation-modes')
     if not 0<a.tangent_support_scale<float('inf') or a.reference and a.tangent_support_scale!=1.:
@@ -125,19 +131,15 @@ def main():
         mask=int(newton.ShapeFlags.COLLIDE_PARTICLES)
         if a.contact_mode=='none':mask|=int(newton.ShapeFlags.COLLIDE_SHAPES)
         e.model.shape_flags.assign(flags & ~mask)
-    source_files=[ROOT/'src/wp_vbd'/name for name in ('franka_vbd_scene.py','surface_mesh_filter.py','soft_surface_ports.py',
-                   'surface_contact_rows.py','surface_joint_scene.py','surface_joint_system.py','surface_joint_runtime.py',
-                   'rigid_contact_solver.py','mixed_contact_runtime.py','protected_response.py','metric_ray_step.py','surface_contact_anticipation.py')]
-    if a.articulation_modes:source_files.append(ROOT/'src/wp_vbd/articulation_coarse.py')
-    if a.reference and (a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only):
-        source_files.append(ROOT/'src/wp_vbd/reference_mimic_relaxation.py')
+    source_files=sorted((ROOT/'src/wp_vbd').glob('*.py'))
     implementation={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in [Path(__file__),*source_files]}
     for relative,expected in implementation.items():
         payload=(ROOT/relative).read_bytes()
         if hashlib.sha256(payload).hexdigest()!=expected:raise RuntimeError('Implementation changed while freezing this run')
         target=a.output/'implementation_snapshot'/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(payload)
     (a.output/'implementation_snapshot_manifest.json').write_text(json.dumps(implementation,indent=2)+'\n')
-    checkpoint_sha = None; checkpoint_step = None; reference_adaptation = None
+    checkpoint_sha = None; checkpoint_step = None; reference_adaptation = None; precision = None
+    from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
     if a.reference:
         if a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only:
             from wp_vbd.reference_mimic_relaxation import ReferenceMimicRelaxation
@@ -153,6 +155,9 @@ def main():
         model_config = stored['model_config'] if 'model_config' in stored else stored['config']['model']
         network = MixedSolver(model_config).to(a.device).eval()
         network.load_state_dict(stored['model'])
+        if a.neural_graphs:enable_attention_replay(network)
+        from wp_vbd.neural_precision import NeuralPrecision
+        precision=NeuralPrecision(network.protected_response,a.neural_precision,a.device)
         scene = export_model(e.model, configuration, 'research.franka_vbd_'+a.soft_asset, newton, e.sim_dt, a.device)
         scene.metadata['detection_motion_budget']=a.motion_budget
         scene.metadata['bounded_motion_forecast_target_only']=True
@@ -276,6 +281,8 @@ def main():
                   'offline_reference_buffers':{'rigid_per_body':a.reference_rigid_buffer,
                       'soft_per_body':a.reference_body_particle_buffer} if a.reference else None},
              'contact_force_peaks':force_peaks,
+             'neural_graph_replay':attention_replay_report(network) if network else None,
+             'neural_precision':precision.report() if precision else None,
              'checkpoint':str(a.checkpoint) if network else None,'checkpoint_sha256':checkpoint_sha,'checkpoint_step':checkpoint_step,
              'device':a.device,'physics_device':str(e.model.device),'physical_dt':e.sim_dt,'frame_dt':e.frame_dt,
              'recording_stride_substeps':1 if a.reference_record_substeps else a.substeps,
@@ -346,6 +353,7 @@ def main():
                                 raise FloatingPointError(f'Offline VBD baseline produced nonfinite {name} at substep {steps}')
                     else:
                         solver.step(e.state_0,e.state_1,e.control,None,e.sim_dt)
+                        precision.verify_physical_boundary()
                         c=scene.candidates
                         d=solver.last_diagnostic
                         if 'dynamic_soft_tangent_force_world' in d:
@@ -404,6 +412,7 @@ def main():
             final['joint_target_q']=e.control.joint_target_q.numpy().copy()
             np.savez_compressed(a.output/'final_runtime_state.npz',**final)
         write('FAILED' if failure else 'COMPLETE' if frames==a.frames else 'INTERRUPTED')
+        if precision:precision.close()
         if reference_adaptation:reference_adaptation.restore()
         print(report_path,flush=True)
     if failure:sys.exit(1)

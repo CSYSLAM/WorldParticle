@@ -2,6 +2,8 @@
 import argparse
 from contextlib import contextmanager
 import importlib.util
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -16,6 +18,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline-root',type=Path,required=True)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cpu')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/plateau_review_v303/shared_trial_2478.pt')
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
@@ -108,8 +111,10 @@ def main():
     assert calls==0,calls
     with torch.inference_mode():unversioned=torch.tensor([1.])
     assert tensor_versions((unversioned,)) is None
-    stored=torch.load(ROOT/'checkpoints/plateau_review_v303/shared_trial_2478.pt',map_location=args.device,weights_only=True)
-    model=MixedSolver(stored['config']['model']).to(args.device).eval();model.load_state_dict(stored['model'])
+    payload=args.checkpoint.read_bytes();checkpoint_sha=hashlib.sha256(payload).hexdigest()
+    stored=torch.load(io.BytesIO(payload),map_location=args.device,weights_only=True);del payload
+    config=stored['model_config'] if 'model_config' in stored else stored['config']['model']
+    model=MixedSolver(config).to(args.device).eval();model.load_state_dict(stored['model'])
     results=[]
     from contextlib import nullcontext
     for reference in (True,False):
@@ -127,7 +132,13 @@ def main():
         b=results[1][3][name];gradient_error=max(gradient_error,float((a-b).abs().max()))
         assert torch.allclose(a,b,atol=1e-10,rtol=1e-6),name
     assert all(torch.equal(p,stored['model'][name]) for name,p in model.named_parameters())
+    digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+    reference_hashes={name:digest(args.baseline_root/'src/wp_vbd'/f'{name}.py') for name in ('mimic_constraint','articulation_coarse')}
+    candidate_hashes={name:digest(ROOT/'src/wp_vbd'/f'{name}.py') for name in (*reference_hashes,'static_topology')}
+    assert any(reference_hashes[key]!=candidate_hashes[key] for key in reference_hashes),'Reference must retain the original implementation'
     report={'status':'PASS','device':args.device,'recorded_native_states_checked':checked,'batch_two_checked':True,
+        'reference_source_sha256':reference_hashes,'candidate_source_sha256':candidate_hashes,
+        'checkpoint_sha256':checkpoint_sha,'checkpoint_step':stored['step'],
         'maximum_forward_absolute_difference':maximum,'maximum_parameter_gradient_absolute_difference':gradient_error,
         'parameter_gradient_tensors_compared':len(results[0][3]),'original_loss':results[0][2],'cached_loss':results[1][2],
         'invalidations_checked':invalidations,'explicit_rows_without_asset_metadata_checked':True,
