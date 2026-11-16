@@ -4,6 +4,7 @@
 VBD and Featherstone execution and consumes no reference trajectory.
 """
 import argparse
+from contextlib import nullcontext
 import hashlib
 import inspect
 import json
@@ -15,7 +16,9 @@ import time
 import traceback
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+sys.path.insert(0,str(ROOT/'src'))
+from wp_vbd.newton_source import source_root, source_record
+NEWTON_ROOT = source_root()
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 
 
@@ -24,6 +27,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--checkpoint', type=Path, default=ROOT/'checkpoints/plateau_review_v303/shared_trial_2478.pt')
     p.add_argument('--device', choices=('cuda:0','cpu'), default='cuda:0')
+    p.add_argument('--gpu-memory-gib',type=float,default=12.,help='CUDA process budget including a two GiB native allocation reserve')
     p.add_argument('--frames', type=int, default=240)
     p.add_argument('--substeps', type=int, default=10)
     p.add_argument('--start-time', type=float, default=0., help='Independently initialize at an authored command pose; never restore teacher state')
@@ -57,8 +61,13 @@ def main():
     p.add_argument('--neural-graphs',action='store_true',help='Replay pure attention blocks on CUDA; physical steps and geometry remain eager')
     p.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32',help='Optional inference arithmetic inside the neural response only')
     p.add_argument('--compact-diagnostics',action='store_true',help='Omit per-component ray-scaling lists; preserve all numerical checks and acceptance rules')
+    p.add_argument('--profile',action='store_true',help='Bounded CPU call statistics and neural/solver stream intervals; not a speed benchmark')
+    p.add_argument('--exhaustive-line-search',action='store_true',help='Diagnostic reference: evaluate smaller rays even after all groups accept')
     a = p.parse_args()
+    newton_provenance = source_record()
     if a.frames<1 or a.substeps<1: p.error('Positive frames/substeps required')
+    if not math.isfinite(a.gpu_memory_gib) or a.gpu_memory_gib<=2:
+        p.error('GPU budget must be finite and exceed the two GiB native reserve')
     if not 0<=a.start_time<=4 or not 0<a.motion_budget<float('inf'):
         p.error('Start time must be between zero and four seconds, with a finite positive motion budget')
     if any(value is not None and not 0<value<float('inf') for value in (a.material_mu,a.material_lambda,a.arm_drive_ke,a.joint_linear_ke,a.joint_angular_ke)):
@@ -94,14 +103,14 @@ def main():
     import newton.viewer
     # GitPython is needed even for cached Newton assets. Keep root binary
     # packages first, appending only the existing Newton environment.
-    sys.path.append('/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages')
+    sys.path.append(str(NEWTON_ROOT/'.venv/lib/python3.12/site-packages'))
     from wp_vbd.franka_vbd_scene import build, controller
     from wp_vbd.surface_joint_scene import export_model
     from wp_vbd.surface_joint_runtime import SurfaceJointExampleSolver
     from wp_vbd.mixed_solver import MixedSolver
     from wp_vbd.gpu_budget import GpuBudget
     torch.set_num_threads(1); torch.use_deterministic_algorithms(True)
-    budget = GpuBudget(a.device, 18.)
+    budget = GpuBudget(a.device, a.gpu_memory_gib)
     wp.config.kernel_cache_dir = str(ROOT/'.local/p0/warp-cache')
     wp.init(); wp.set_device(a.device)
     if a.device.startswith('cuda'): wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
@@ -151,7 +160,7 @@ def main():
         scene = None; network = None
     else:
         checkpoint_sha = hashlib.sha256(a.checkpoint.read_bytes()).hexdigest()
-        stored = torch.load(a.checkpoint, map_location=a.device, weights_only=True)
+        stored = torch.load(a.checkpoint, map_location='cpu', weights_only=True)
         checkpoint_step = stored['step']
         model_config = stored['model_config'] if 'model_config' in stored else stored['config']['model']
         network = MixedSolver(model_config).to(a.device).eval()
@@ -161,6 +170,7 @@ def main():
         precision=NeuralPrecision(network.protected_response,a.neural_precision,a.device)
         scene = export_model(e.model, configuration, 'research.franka_vbd_'+a.soft_asset, newton, e.sim_dt, a.device)
         scene.metadata['detection_motion_budget']=a.motion_budget
+        scene.metadata['evaluate_all_line_search_rays']=a.exhaustive_line_search
         if a.compact_diagnostics:scene.metadata['compact_numerical_diagnostics']=True
         scene.metadata['bounded_motion_forecast_target_only']=True
         if a.articulation_modes:scene.metadata['joint_tree_coarse_modes']='scalar_tree_twelve_columns_v307'
@@ -274,6 +284,7 @@ def main():
              'separate_coarse_step':a.separate_coarse_step,
              'material_motion_modes':a.material_motion_modes,
              'solver_parameters':{'soft_tangent_support_scale':a.tangent_support_scale,
+                  'evaluate_all_line_search_rays':a.exhaustive_line_search,
                   'force_aware_material_anticipation':a.force_aware_anticipation,
                   'model_unroll':network.config.get('unroll') if network else None,
                   'offline_reference_iterations':a.reference_iterations if a.reference else None,
@@ -309,7 +320,7 @@ def main():
                   'grasp_x':a.grasp_x,'grasp_yaw':a.grasp_yaw,'grasp_height':a.grasp_height,'grip_open':a.grip_open,'grip_closed':a.grip_closed,
                   'friction_override':a.friction,
                   'soft_contact_mu':e.model.soft_contact_mu,'shape_friction':e.model.shape_material_mu.numpy().tolist()},
-             'implementation_sha256':implementation,
+             'implementation_sha256':implementation,'newton_source':newton_provenance,
              'max_contact_counts':max_contacts,'nn_backbone_calls':nn_calls,'failure':failure,
              'wall_seconds':time.perf_counter()-run_start,'gpu_budget':budget.report(),
              'scope':'New dynamic grasp test; original URDF/inertia/collision geometry, native per-configuration mesh force filtering, low-resolution elastic block or original duck. IK produces drive targets only. No trained-demo or realtime claim.'}
@@ -337,6 +348,11 @@ def main():
                        tool_position_error_m=float(np.linalg.norm(point-target)))
         report_path.write_text(json.dumps(out,indent=2,default=str)+'\n')
     write('RUNNING')
+    profiler=None
+    if a.profile:
+        from wp_vbd.execution_profile import ExecutionProfile
+        profiler=ExecutionProfile(network.protected_response if network else None,a.device,a.output/'operator_profile.json')
+        profiler.start()
     try:
         with torch.no_grad():
             for frame in range(a.frames):
@@ -355,7 +371,8 @@ def main():
                             if not bool(torch.isfinite(wp.to_torch(getattr(e.state_1,name))).all()):
                                 raise FloatingPointError(f'Offline VBD baseline produced nonfinite {name} at substep {steps}')
                     else:
-                        solver.step(e.state_0,e.state_1,e.control,None,e.sim_dt)
+                        with profiler.measure('wp.solver_step') if profiler else nullcontext():
+                            solver.step(e.state_0,e.state_1,e.control,None,e.sim_dt)
                         precision.verify_physical_boundary()
                         c=scene.candidates
                         d=solver.last_diagnostic
@@ -399,6 +416,7 @@ def main():
             max_contacts['soft']=max(max_contacts['soft'],len(scene.candidates.soft.shape))
         if steps*e.sim_dt>times[-1]+1e-12: record()
     finally:
+        if profiler:profiler.finish()
         budget.observe(force=True)
         if viewer:viewer.close()
         np.savez_compressed(a.output/'trajectory.npz',particle_position=np.asarray(particle),body_pose=np.asarray(body),
