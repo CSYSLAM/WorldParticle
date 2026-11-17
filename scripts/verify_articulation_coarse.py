@@ -7,16 +7,18 @@ import sys
 from types import SimpleNamespace
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+sys.path.insert(0,str(ROOT/'src'))
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--report',type=Path,required=True);a=parser.parse_args()
+    from wp_vbd.newton_source import activate_newton_source,source_root
+    activate_newton_source()
     if a.report.exists():raise FileExistsError(a.report)
     import torch
     import warp as wp
     import newton
-    sys.path.append('/home/oem/code/engine/newton/.venv/lib/python3.12/site-packages')
+    sys.path.append(str(source_root()/'.venv/lib/python3.12/site-packages'))
     from wp_vbd.franka_vbd_scene import build,controller
     from wp_vbd.surface_joint_scene import export_model
     from wp_vbd.surface_joint_runtime import SurfaceJointExampleSolver
