@@ -95,16 +95,35 @@ def plan(source,side):
     return names,np.asarray(result),relative[:3,3]+relative[:3,:3]@TOOL_OFFSET
 
 
-def command(time):
+def command(time,*,release=False):
     def smooth(a,b):
         u=float(np.clip((time-a)/(b-a),0.,1.));return u*u*(3-2*u)
     opening=OPENING+(.020-OPENING)*smooth(.05,.45)
     lift=smooth(.50,1.10)
     phase='close' if time<.5 else 'lift' if time<1.1 else 'hold'
+    if release:
+        opening+=(.038-.020)*smooth(1.4,1.8)
+        if time>=1.4:phase='relax grip' if time<1.8 else 'settle'
     return opening,lift,phase
 
 
-def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_controls=True):
+def sphere_tets():
+    """A closed icosphere with a conforming center-fan volume mesh."""
+    import trimesh
+    surface=trimesh.creation.icosphere(subdivisions=1,radius=.025)
+    vertices=np.vstack((np.zeros((1,3)),np.asarray(surface.vertices)))
+    tets=np.column_stack((np.zeros(len(surface.faces),dtype=np.int32),np.asarray(surface.faces)+1))
+    p=vertices[tets];det=np.linalg.det(p[:,1:]-p[:,:1])
+    flip=det<0;tets[flip,1:3]=tets[flip,1:3][:,::-1]
+    p=vertices[tets]
+    if np.any(np.linalg.det(p[:,1:]-p[:,:1])<=1e-15):raise ValueError('Degenerate sphere volume mesh')
+    return vertices,tets
+
+
+def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_controls=True,
+          objects='blocks',friction=1.5,release=False):
+    if objects not in ('blocks','cylinder_ball'):raise ValueError('Unknown payload geometry')
+    if not np.isfinite(friction) or friction<0:raise ValueError('Finite nonnegative friction required')
     asset=Path(asset).expanduser().resolve();output=Path(output)
     prepared=output/'w1_prepared.urdf'
     source=prepare(asset,prepared)
@@ -117,24 +136,31 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_control
                           for j in range(len(b.joint_label)) for _ in range(ends[j]-b.joint_qd_start[j])]
     b.joint_target_kd[:]=[20. if k==2000. else 100. for k in b.joint_target_ke]
     b.joint_target_mode[:]=[int(newton.JointTargetMode.POSITION)]*len(b.joint_target_ke)
-    b.default_shape_cfg.ke=1e4;b.default_shape_cfg.kd=10.;b.default_shape_cfg.mu=1.5
+    b.default_shape_cfg.ke=1e4;b.default_shape_cfg.kd=10.;b.default_shape_cfg.mu=friction
     b.add_shape_box(-1,xform=wp.transform((.44,0.,.81),wp.quat_identity()),hx=.32,hy=.60,hz=.05,color=(.30,.37,.45))
     for center in CENTERS:
         b.add_shape_box(-1,xform=wp.transform((center[0],center[1],.88),wp.quat_identity()),
                         hx=.055,hy=.055,hz=.02,color=(.50,.56,.62))
-    b.add_soft_grid(pos=wp.vec3(*(CENTERS[1]-.025+np.array([0.,0.,.002]))),rot=wp.quat_identity(),vel=wp.vec3(0.),
+    if objects=='blocks':b.add_soft_grid(pos=wp.vec3(*(CENTERS[1]-.025+np.array([0.,0.,.002]))),rot=wp.quat_identity(),vel=wp.vec3(0.),
                     dim_x=2,dim_y=2,dim_z=2,cell_x=.025,cell_y=.025,cell_z=.025,
                     density=200.,k_mu=5000.,k_lambda=5000.,k_damp=1.,particle_radius=.002,
                     color=(.14,.63,.95),label='right_soft_block')
+    else:
+        vertices,tets=sphere_tets()
+        b.add_soft_mesh(pos=wp.vec3(*(CENTERS[1]+np.array([0.,0.,.002]))),rot=wp.quat_identity(),vel=wp.vec3(0.),
+                        vertices=[wp.vec3(*p) for p in vertices],indices=tets.flatten().tolist(),scale=1.,
+                        density=200.,k_mu=5000.,k_lambda=5000.,k_damp=1.,particle_radius=.002,
+                        color=(.14,.63,.95),label='right_soft_ball',validate_mesh=True)
     payload=b.add_body(xform=wp.transform(tuple(CENTERS[0]),wp.quat_identity()),label='left_free_rigid')
     cfg=b.default_shape_cfg.copy();cfg.density=200.
-    b.add_shape_box(payload,hx=.025,hy=.025,hz=.025,cfg=cfg,color=(1.,.62,.10))
+    if objects=='blocks':b.add_shape_box(payload,hx=.025,hy=.025,hz=.025,cfg=cfg,color=(1.,.62,.10))
+    else:b.add_shape_cylinder(payload,radius=.025,half_height=.025,cfg=cfg,color=(1.,.62,.10))
     b.add_ground_plane(height=-.003);b.color()
     model=b.finalize(device=device,requires_grad=False)
-    model.soft_contact_ke=1e4;model.soft_contact_kd=10.;model.soft_contact_mu=1.5
-    model.shape_material_ke.fill_(1e4);model.shape_material_kd.fill_(10.);model.shape_material_mu.fill_(1.5)
+    model.soft_contact_ke=1e4;model.soft_contact_kd=10.;model.soft_contact_mu=friction
+    model.shape_material_ke.fill_(1e4);model.shape_material_kd.fill_(10.);model.shape_material_mu.fill_(friction)
     common=dict(model=model,payload_id=payload,robot_coordinates=robot_coordinates,
-                sim_substeps=substeps,sim_dt=1/(60*substeps),frame_dt=1/60)
+                sim_substeps=substeps,sim_dt=1/(60*substeps),frame_dt=1/60,objects=objects,release=release)
     if not initialize_controls:return SimpleNamespace(**common,state_0=model.state(),state_1=model.state())
     labels={name.rsplit('/',1)[-1]:j for j,name in enumerate(model.joint_label)}
     starts=model.joint_q_start.numpy();targets=model.joint_target_q_start.numpy()
@@ -154,7 +180,7 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_control
 
 
 def controller(example,time,wp):
-    opening,blend,phase=command(time)
+    opening,blend,phase=command(time,release=example.release)
     values=example.control.joint_target_q.numpy()
     for indices,angles,fingers in example.waypoints:
         values[indices]=angles[0]+blend*(angles[1]-angles[0]);values[fingers]=opening
@@ -166,10 +192,14 @@ def assess_recording(recording,report):
     """Measure lift and hold clearance directly from the recorded states."""
     with np.load(Path(recording)/'trajectory.npz') as tape:
         time=tape['physical_time'];x=tape['particle_position'];body=tape['body_pose']
-    payload=report['payload_body_id'];hold=time>=1.1-1e-9
+    release=report.get('release',False)
+    payload=report['payload_body_id'];hold=(time>=1.1-1e-9)&((time<=1.4+1e-9) if release else True)
     corners=np.array([[u,v,w] for u in (-.025,.025) for v in (-.025,.025) for w in (-.025,.025)])
     rigid_low=np.array([(pose[:3]+Rotation.from_quat(pose[3:]).apply(corners))[:,2].min()
                          for pose in body[:,payload]])
+    if report.get('objects')=='cylinder_ball':
+        axis=Rotation.from_quat(body[:,payload,3:]).apply([0.,0.,1.])[:,2]
+        rigid_low=body[:,payload,2]-.025*(np.abs(axis)+np.sqrt(np.maximum(0.,1-axis**2)))
     result=dict(recording=str(Path(recording).resolve()),full_timeline=report['full_authored_timeline_recorded'],
                 rigid_final_lift_m=float(body[-1,payload,2]-body[0,payload,2]),
                 soft_final_lift_m=float(x[-1,:,2].mean()-x[0,:,2].mean()),
@@ -178,8 +208,15 @@ def assess_recording(recording,report):
                 minimum_tet_ratio=report['minimum_recorded_tet_ratio'],
                 native_solver_calls=report['forbidden_solver_calls'],backbone_calls=report['nn_backbone_calls'],
                 finite=bool(np.isfinite(x).all() and np.isfinite(body).all()))
-    result['both_objects_lifted']=bool(result['rigid_final_lift_m']>.015 and result['soft_final_lift_m']>.015 and
+    result['rigid_peak_lift_m']=float(body[:,payload,2].max()-body[0,payload,2])
+    result['soft_peak_lift_m']=float(x[:,:,2].mean(1).max()-x[0,:,2].mean())
+    rigid_lift=result['rigid_peak_lift_m'] if release else result['rigid_final_lift_m']
+    soft_lift=result['soft_peak_lift_m'] if release else result['soft_final_lift_m']
+    result['both_objects_lifted']=bool(rigid_lift>.015 and soft_lift>.015 and
         hold.any() and result['rigid_minimum_hold_clearance_m']>.005 and result['soft_minimum_hold_clearance_m']>.005)
+    result['both_objects_dropped']=bool(result['rigid_peak_lift_m']-result['rigid_final_lift_m']>.015 and
+                                     result['soft_peak_lift_m']-result['soft_final_lift_m']>.015)
     result['accepted']=bool(result['both_objects_lifted'] and result['finite'] and result['full_timeline'] and
         result['minimum_tet_ratio']>.2 and not any(result['native_solver_calls'].values()))
+    if release:result['accepted']&=result['both_objects_dropped']
     return result
