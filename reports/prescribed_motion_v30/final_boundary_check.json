@@ -1,8 +1,0 @@
-{
-  "status": "FINAL_BOUNDARY_LOADER_PASS",
-  "teacher_states": 1201,
-  "new_training_updates": 0,
-  "boundary_source_sha256": "88e14b6e29ca7734f75ed2514bbaecc0df845bf058d98798efda67f9f87d973f",
-  "change_after_training_and_native_launch": "Extra rejection of nonfinite joint-coordinate restoration only; accepted reference still loads unchanged. Native solver does not use this restoration helper.",
-  "nonfinite_and_nonfree_restoration_rejection_fixture": "PASS (separate in-session assertions before this reference load)"
-}

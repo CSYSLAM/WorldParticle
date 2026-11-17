@@ -1,9 +1,0 @@
-{
-  "status": "EXPERIMENTAL_EXTRA_SURFACE_CONTACT_VARIANT_ONLY",
-  "source_commit": "2dde18b",
-  "authored_cloth_bending_shape_full_surface": false,
-  "experimental_model_shape_full_surface": true,
-  "full_native_report": "reports/cloth_self_contact_v58/bending_full_360_cpu.json",
-  "official_original_contact_eligibility_acceptance": "NOT_CERTIFIED_BY_THIS_VARIANT",
-  "note": "The first rollout has extra edge/face shape contacts. New corrected data and runs explicitly preserve self_shape_full_surface. Local self-contact geometry and two-cloth tests remain separately scoped. Unselected v59 optimization was interrupted and imports zero samples."
-}

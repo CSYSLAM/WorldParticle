@@ -1,7 +1,0 @@
-{
-  "status": "ATOMIC_CHECKPOINT_REPLACEMENT_AND_SPACE_GUARD_PASS",
-  "injected_short_write_retains_previous_complete_checkpoint": true,
-  "insufficient_space_rejected_before_touching_checkpoint": true,
-  "later_successful_save_readable": true,
-  "new_optimizer_updates": 0
-}

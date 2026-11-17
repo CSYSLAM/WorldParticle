@@ -1,7 +1,0 @@
-{
-  "status": "HARDWARE_WINDOW_REFUSED_BEFORE_DEVICE_IMPORTS",
-  "exit_code": 1,
-  "last_error": "RuntimeError: WorldParticle CUDA process 2594584 is running; use CPU or wait",
-  "no_output_or_cuda_job_started": true,
-  "scope": "Real occupied canonical CUDA slot also protects hardware rendering when simulation is CPU. Software CPU OpenGL remains separately available."
-}

@@ -1,7 +1,0 @@
-{
-  "status": "WAITING_FOR_SELECTED_MIXED_EXPORT_AND_IDLE_CUDA",
-  "plan_sha256": "13baac9a65f75d3e5b8ec4e24f5c52c37cd2ad16caeea098cf97dd697b61a226",
-  "new_optimizer_updates": 0,
-  "new_training_admissions": 0,
-  "observed_utc": "2026-11-03T04:36:10.802642+00:00"
-}

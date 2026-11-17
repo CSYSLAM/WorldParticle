@@ -1,8 +1,0 @@
-{
-  "status": "HARNESS_EXCEPTION_BEFORE_LEGACY_BACKWARD",
-  "script_sha256": "ec2f8cb9d251556ff8f36f6539223d313e8fd240a8b3843401641f2d8c860762",
-  "failure": "ValueError: Invalid hyperedge shapes",
-  "cause": "The direct legacy-forward test also needs scene.candidate_kind=candidates.relation_kind, as the real runtime/data adapters do.",
-  "new_optimizer_updates": 0,
-  "scope": "Incomplete test harness setup; not a passing geometry or gradient check."
-}

@@ -1,8 +1,0 @@
-{
-  "status": "EXPLICIT_PROTOTYPE_ONLY",
-  "checkpoint_sha256": "71a4e2eb00baa2764e4ebbd4816fb402b8a35e298cdda040fa8edcee3fa0ab2c",
-  "selected_update": 128,
-  "weights_equal_validation_selected": true,
-  "defaults_changed": false,
-  "scope": "Freezes model/config identity for subsequent tests; is not quality acceptance."
-}

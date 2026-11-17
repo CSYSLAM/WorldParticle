@@ -1,9 +1,0 @@
-{
-  "step": 178,
-  "indices": [
-    351
-  ],
-  "dataset": "cloth_train",
-  "loss": 17.286293029785156,
-  "nonfinite_gradients": []
-}

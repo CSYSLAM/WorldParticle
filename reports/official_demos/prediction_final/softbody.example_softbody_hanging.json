@@ -1,9 +1,0 @@
-{
-  "demo": "softbody.example_softbody_hanging",
-  "reference_data_sha256": "dc34e3241c77f5284de0b8d4a901b7694fd3432b415e4b01fdb68e32ad7ced69",
-  "teacher_iterations": 10,
-  "physical_seconds": 1.9999999999999998,
-  "status": "PASS",
-  "scope": "Original test_final on an autonomous learned trajectory; no teacher correction.",
-  "prediction_sha256": "dab4fbd23c5fe922481687fe9b816dac9b82379a4824ad736a625e7b3fe8b915"
-}

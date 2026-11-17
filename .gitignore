@@ -60,3 +60,25 @@ __pycache__/
 sand.tar.gz
 
 experiments/
+
+# Generated research artifacts live outside versioned source.
+.local/
+.venv/
+reports/
+checkpoints/
+outputs/
+logs/
+__pycache__/
+*.py[cod]
+*.log
+*.jsonl
+*.pstats
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.npy
+*.mp4
+*.gif
+*.tmp
+imgui.ini

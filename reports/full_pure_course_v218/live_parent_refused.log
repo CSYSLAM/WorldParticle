@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "/home/oem/code/worldparticle/scripts/prepare_normal_648_extension.py", line 328, in <module>
-    if __name__=='__main__':main()
-                            ^^^^^^
-  File "/home/oem/code/worldparticle/scripts/prepare_normal_648_extension.py", line 54, in main
-    assert producer['status'] in ('TRAINING_COMPLETED','FAILED_WITH_RETAINED_WEIGHTS','STOPPED_FOR_GPU_INFERENCE_BENCHMARK'),'A stopped terminal parent course is required before preparing a continuation'
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: A stopped terminal parent course is required before preparing a continuation

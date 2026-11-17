@@ -1,6 +1,0 @@
-{
-  "status": "FAILED_BEFORE_TRAINING",
-  "optimizer_updates": 0,
-  "failure": "relation.new_tensor material-field mask created a CPU-to-GPU copy during CUDA capture",
-  "fix": "Cache the immutable topology/dtype material mask eagerly, keyed by scene identity and topology generation; no threshold changed"
-}

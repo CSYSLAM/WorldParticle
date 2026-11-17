@@ -1,5 +1,0 @@
-{
-  "status": "FAILED_HOLDOUT_RETAINED",
-  "checkpoint_sha256": "71139ef1d10ac87e65b9afb077cfad8909348e74ccbbf83ecf2780b9bb7d4c3f",
-  "reason": "Stiffness holdout rejected at step 310; FP32 geometry in the FP64 potential hid an actual descent. CUDA snapshot reproduced before/after the full FP64 geometry fix. Root thresholds, line-search budget, and neural weights unchanged."
-}

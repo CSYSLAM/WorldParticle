@@ -1,7 +1,0 @@
-{
-  "status": "MIXED_COURSE_GATE_FAILED_NO_UNCHECKED_ADVANCE",
-  "plan_sha256": "fb48f98819226372c7acd213f48c274a3418b0c5ac76e21ed5dad4a86f1c207b",
-  "new_optimizer_updates_at_launch": 0,
-  "observed_utc": "2026-11-03T03:43:30.594857+00:00",
-  "failure": "AssertionError()"
-}

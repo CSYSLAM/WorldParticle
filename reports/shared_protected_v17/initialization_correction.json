@@ -1,9 +1,0 @@
-{
-  "status": "PRETRAIN_METADATA_CORRECTION",
-  "original_prototype_sha256": "b44377be146ab7974083c722c7733d6529ce926257bdc90d449f8ada79a04519",
-  "corrected_prototype_sha256": "47b24c4ef898316a38d88825793e3dbaa86bd94ab296cdf4477875751bee8bc5",
-  "neural_tensors_bitwise_unchanged": true,
-  "model_options_unchanged": true,
-  "optimizer_updates": 0,
-  "reason": "Reserve initial.pt for the trainer; distinguish historical coverage from the new active architecture."
-}

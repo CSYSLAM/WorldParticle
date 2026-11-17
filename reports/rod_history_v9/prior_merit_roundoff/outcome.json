@@ -1,5 +1,0 @@
-{
-  "status": "FAILED_HOLDOUT_RETAINED",
-  "checkpoint_sha256": "4f00f0d8bde98290a8be9a0f13d8491fd94b0fc48dd8dc0547047d12f83168ab",
-  "reason": "Full FP64 potential still disagreed with the pinned FP32 force geometry at the arithmetic floor. Stiffness holdout rejected at step 180; completed early analytic rollouts and interrupted Dahl prefix retained. State-dependent per-channel arithmetic uncertainty is now measured, with usage reported; no root/candidate-budget or neural-weight change."
-}

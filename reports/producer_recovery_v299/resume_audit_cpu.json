@@ -1,9 +1,0 @@
-{
-  "status": "ACTUAL_EXITED_PRODUCER_RECOVERY_PREFIX_ACCEPTED",
-  "actual_restored_step": 2260,
-  "recorded_source_updates": 2270,
-  "samples_requiring_replay": 10,
-  "all_checkpoint_weights_finite": true,
-  "source_report_original_status_retained": "RUNNING",
-  "new_optimizer_updates": 0
-}

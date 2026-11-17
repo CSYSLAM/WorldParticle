@@ -1,7 +1,0 @@
-{
-  "status": "ACTUAL_COMPLETED1857_PREFIX_ACCEPTED_WITH_HASH_BOUND_EXTENSION",
-  "source_status": "TRAINING_COMPLETED",
-  "actual_samples": 1857,
-  "bad_source_binding_rejections": 3,
-  "new_optimizer_updates": 0
-}

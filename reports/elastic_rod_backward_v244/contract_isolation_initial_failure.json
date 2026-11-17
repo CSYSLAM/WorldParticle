@@ -1,9 +1,0 @@
-{
-  "status": "HARNESS_EXCEPTION_BEFORE_LEGACY_BACKWARD",
-  "script_sha256": "971259e90e183673d023d879e0f68e1589bfbb8142cab1851c8fd324a7caa401",
-  "failure": "ValueError: Fresh collision snapshot and motion envelope are required",
-  "cause": "The new direct legacy-forward test did not attach runtime.oracle to scene.geometry_oracle; native runtime.step normally performs this binding.",
-  "full_vbd_calls": 0,
-  "new_optimizer_updates": 0,
-  "scope": "Harness setup failure, not a completed physical or gradient check. Correct the missing binding and retain this failure."
-}

@@ -1,6 +1,0 @@
-{
-  "status": "CUDA_BATCH_BROADCAST_FAILURE",
-  "condition": "B=2 mass feature index assignment used B=1 right-hand side",
-  "action": "Explicit batch expansion; original isolation thresholds retained",
-  "implementation_sha256": "36cda450adcbbecdae0df91cd049092b00427c7a8acf78f487e34f5ae1ce2c6f"
-}

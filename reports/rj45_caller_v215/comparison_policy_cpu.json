@@ -1,9 +1,0 @@
-{
-  "status": "PASS",
-  "inherited_development_comparators_preserved": 41,
-  "typed_explicit_policy_migration_verified": true,
-  "active_course_unchanged": true,
-  "new_optimizer_updates": 0,
-  "producer_sha256": "e89948d86436d2ce1e02ea045d0d3dce4ab49e0f80491dfd68b8151e345fa1ba",
-  "module_sha256": "6db0202cf533c82fdf7551332da1ed40849ecfd90c13540f866b8c25e14e469e"
-}

@@ -1,9 +1,0 @@
-{
-  "status": "REPORT_EXPORT_FAILED",
-  "demo": "vbd.example_cable_dahl_hysteresis",
-  "authored_frames_reached_in_log": 840,
-  "original_final_check_status": "UNRECORDED",
-  "error": "numpy.ndarray in original task analysis metrics was not JSON serializable",
-  "fix": "Convert NumPy metrics to standard JSON values before report output",
-  "next_action": "Repeat full original task after the existing serial queue; do not infer test_final from execution completion"
-}

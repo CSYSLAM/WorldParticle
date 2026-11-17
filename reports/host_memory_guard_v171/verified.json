@@ -1,8 +1,0 @@
-{
-  "status": "OWNED_HOST_MEMORY_GUARDS_VERIFIED",
-  "normal_exit_preserved": true,
-  "actual_owned_allocation_interrupted_for_rss": true,
-  "system_available_reserve_interrupts_only_owned_child": true,
-  "sample_artifact_counts_and_hashes_verified": true,
-  "scope": "Small real child-process resource guard probes only. No physics, GPU or training admission."
-}

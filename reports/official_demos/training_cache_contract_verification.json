@@ -1,9 +1,0 @@
-{
-  "status": "PASS",
-  "relation_laws_separate_graphs": true,
-  "contact_reduction_contracts_separate_graphs": true,
-  "reference_geometry_separates_graphs": true,
-  "trained_scenes_checked": 24,
-  "current_training_layout_count": 6,
-  "matches_completed_training_layout_count": true
-}

@@ -1,7 +1,0 @@
-{
-  "status": "CUDA_ENTRY_REFUSED_BEFORE_IMPORT_OR_ALLOCATION_WHEN_OWNED_LOCK_HELD",
-  "returncode": 1,
-  "error": "RuntimeError: Another WorldParticle GPU job owns the device; use --device cpu or wait",
-  "new_optimizer_updates": 0,
-  "scope": "Real CLI negative guard execution with a held ownership lock, not a CUDA dynamics test."
-}

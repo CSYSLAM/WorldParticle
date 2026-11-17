@@ -1,8 +1,0 @@
-{
-  "demo": "vbd.example_cloth_stiff_material_hanging",
-  "reference_data_sha256": "4d428c20eeb4fddb1d6226e1717826aa484742544da72d9dc05c70469c9fd050",
-  "teacher_iterations": 10,
-  "physical_seconds": 1.9999999999999998,
-  "status": "PASS",
-  "scope": "Original test_final on original-budget offline reference; no learned state is involved."
-}
