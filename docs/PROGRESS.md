@@ -1,13 +1,14 @@
 # 研究进度
 
+2026-11-17：当前源码与任务边界见[框架评估](framework_assessment.md)。最新使用的 step 156 模型与完整权重已整理到 [模型快照](../model_releases/shared_vbd_step156/README.md)，通过独立模型分支分卷发布。旧文档草稿、浏览器缓存和未引用的过期实验脚本已清理。以下为历史记录。
+
 2026-11-03 v281：已按用户要求创建图文研究进展文档：
 [WorldParticle跨类型物理模型｜研究进展与架构说明](https://dexforce.feishu.cn/docx/YCRcdyWd0oEimOxdbv1cOPcpn4g)。
 内容以洛杉矶2026-11-02 22:18快照为准：主训练1029步、选中963/42项，
 区分正式配置与CPU实验策略。包含1张自绘架构画板、4张实际实验图、8张表格、
 复现命令和机器可读证据附件。创建后已全文fetch核对资源与关键指标，并导出
 飞书画板实际预览检查排版；链接/版本/来源SHA记录于
-`reports/feishu_progress_v281/document_record.json`。创作草稿保留在
-`draft_393227f0_folder/`。本次仅整理与发布研究文档，未改变训练、权重或Newton。
+`reports/feishu_progress_v281/document_record.json`。创作草稿与浏览器临时缓存已在 2026-11-17 清理。本次仅整理与发布研究文档，未改变训练、权重或Newton。
 
 2026-11-03 v280 GPU测量队列已实际接替原v271：冻结8eac300，协调PID3358980，
 八项固定对照为h600/h120/h60 FP32及h60 BF16，各有旧策略和新完整响应/分级
