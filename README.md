@@ -1,228 +1,68 @@
-# WorldParticle
+# WorldParticle · Shared VBD Research
 
-WorldParticle is a particle trajectory model built around local continuous convolutions, iterative `k`-partite token merging, and a super-particle decoder. The model supports both single-item and multi-item batches. The supplied inference CLI rolls out one sample at a time and predicts positions and velocities autoregressively.
+本分支保存跨类型共享动力学模型的研究实现。共享网络处理软体、布料、刚体、关节与 cable/rod；解析物理算子与网络协同推进。原 WorldParticle 实现仍在 `models/`、`trajectory_model.py` 等文件，说明见 [原始项目](docs/ORIGINAL_WORLDPARTICLE.md)。跨类型共享属于新增研究能力。
 
-The separate shared VBD-replacement research, official Newton demo coverage, training records, and native inference commands are documented in [official demo training](docs/official_demo_training.md).
+当前发布版为 **v24 / cloth fine-tune step40**。同一份权重完成六个机器人任务，名义每帧三子步，每物理步两轮解析预测和一次网络校正。共享特征 648 维、12 头注意力、6 层编码 / 4 层解码，活跃参数 46,884,109。详细结构见 [当前架构](docs/CURRENT_ARCHITECTURE.md)。
 
-Full-suite data preparation, history operators, and actual per-demo training status are tracked in [all-demo training](docs/all_demo_training.md).
+## 模型与环境
 
-The main entry points are:
-
-- `config.yaml`: model, dataset, and rollout settings.
-- `TrajDataset.py`: sample data loading.
-- `trajectory_model.py`: model construction and forward computation.
-- `inference.py` / `inference.bash`: autoregressive rollout inference.
-- `models/particle_network_cross_attn_feat.py`: active model implementation.
-
-## Environment
-
-The provided `environment.yaml` contains the Python dependencies, but leaves PyTorch and FlashAttention commented out so that the CUDA-specific builds can be installed explicitly. FlashAttention is required for the intended inference speed.
+[当前模型目录](model_releases/shared_vbd_v24_cloth40/README.md)包含精确配置、校验摘要和六个不超过 32 MiB 的权重分块；与本次源代码一起提交。完整权重 188,146,967 字节，SHA256 `1aac9909419fbb8dda7beef4f0d533050d4ce4191849ebd54ba37dd6a85a2132`。
 
 ```bash
-conda env create -f environment.yaml
-conda activate WorldParticle
-
-python -m pip install --upgrade pip
-python -m pip install torch==2.2.2 torchvision==0.17.2 torchaudio==2.2.2 \
-    --index-url https://download.pytorch.org/whl/cu121
-python -m pip install flash-attn==2.8.3 --no-build-isolation
-export ATTN_IMPL=flash_attn
+git clone --single-branch --branch research/shared-vbd-v24-20261120 \
+  https://github.com/CSYSLAM/WorldParticle.git
+cd WorldParticle
+# 在已准备好的 Python / Torch / Warp 环境中执行
+python -m pip install -r requirements-vbd-assets.txt
+python scripts/fetch_model_snapshot.py
+python scripts/verify_model_snapshot.py
 ```
 
-Set `ATTN_IMPL=flash_attn` before inference. FlashAttention is the required runtime backend for this project.
-
-Open3D is required by the continuous-convolution neighbor search. Verify the core runtime with:
+测试环境为 Python 3.12、Torch 2.7.1+cu128、Warp 1.17.0。使用独立 Newton checkout，修订固定为 `25298aea1691e060c86f95e8d2b773c898c006d3`；不要切换用户正在使用的其他 Newton 工作目录。
 
 ```bash
-python - <<'PY'
-import open3d
-import torch
-import flash_attn
-
-print("torch:", torch.__version__)
-print("cuda available:", torch.cuda.is_available())
-print("open3d:", open3d.__version__)
-print("flash_attn:", flash_attn.__version__)
-PY
+export WP_VBD_NEWTON_ROOT=/path/to/pinned/newton
 ```
 
-## Data Layout
+未指定环境变量时，机器人统一入口使用 `.local/newton_pinned_25298`。W1 默认资产 `~/下载/assets/w1-030/robot.urdf`，Piper 默认资产 `~/下载/assets/scene/松灵 Piper 机械臂-urdf/piper/piper.urdf`；其他机器可通过 `--asset` 指定。机器人资产与训练数据不包含在源码发布中。
 
-The dataset root is passed to inference as `--data_dir`. Samples are selected by name with `--sample`.
-
-The loader selected by `config.yaml:data` determines the remaining layout.
-
-### NPZ Particle Data
-
-A complete NPZ example is `elastic_drag`, because it uses obstacle features, a topology graph, and an external-force trajectory. Set:
-
-```yaml
-data: elastic_drag
-```
-
-The expected layout is:
-
-```text
-DATA_ROOT/
-  sample_001/
-    sample_001.npz
-  sample_002/
-    sample_002.npz
-```
-
-For the complete `elastic_drag` path, each NPZ contains:
-
-- `position`: `[T, N, 3]` particle positions.
-- `velocity`: `[T, N, 3]` particle velocities.
-- `feats`: `[N, C]` raw per-particle features. The `elastic_drag` transform produces the active per-particle feature channel used by the model.
-- `box`: `[M, 3]` obstacle or boundary points.
-- `box_feats`: `[M, Cb]` obstacle features, commonly boundary normals. The model infers `Cb` from the data.
-- `neighbors_index`: `[E]` CSR topology-neighbor indices.
-- `neighbors_row_splits`: `[N + 1]` CSR row splits delimiting the topology neighbors of every particle.
-- `force`: `[T, N, 3]` external force applied during physics integration.
-
-`elastic_drag` belongs to the obstacle, topology-enabled, and force-trajectory data groups in `TrajDataset.py`. Providing all arrays above exercises the complete local-feature path: fluid-fluid continuous convolution, fluid-obstacle continuous convolution, topology convolution, and force-aware integration. The topology graph and obstacle tensors are static for a sample, while position, velocity, and force are indexed by frame.
-
-Other NPZ data types may omit `box`/`box_feats`, topology arrays, or `force` when their data-group rules do not use them. The checked-in `config.yaml` currently uses `fancy_fluid`; change its `data` field and data root when running the `elastic_drag` example.
-
-`frame_start` and `frame_end` select the frame window loaded from NPZ particle datasets.
-
-### Trajectory Data
-
-Set `data: trajectory` for PDB-backed trajectories:
-
-```text
-DATA_ROOT/
-  sample_001/
-    sample_001.pdb
-    sample_001.npz
-```
-
-The NPZ contains `position` and `velocity`. Particle mass and element-index features are derived from the PDB topology. The trajectory loader first applies the configured `frame_start:frame_end` window; inference then applies `--start` and `--end` relative to that window.
-
-### Raw Fluid Msgpack Data
-
-Set `data: fluid` to load compressed msgpack frames:
-
-```text
-DATA_ROOT/
-  train/
-    sample_00100.msgpack.zst
-    ...
-    sample_00115.msgpack.zst
-```
-
-The `--sample` argument is a filename prefix. For example, `--sample sample_001` loads files `sample_00100.msgpack.zst` through `sample_00115.msgpack.zst`. The `train/` directory name is retained for compatibility with the raw fluid data layout.
-
-## Model Path
-
-One model step performs:
-
-1. Physics integration using `gravity`, `timestep`, and an optional external force.
-2. Batched radius searches and continuous convolutions for local particle, obstacle, and optional topology features.
-3. Iterative super-particle construction with `k_partite_soft_matching`.
-4. Particle-to-super-particle decoding with RoPE attention.
-5. Position and, when `velhead: true`, velocity corrections.
-
-The token merge path uses the `k`-partite implementation.
-
-For multi-item batches, radius-search row splits prevent cross-sample neighbors. Tokenization applies the same single-item merge path to every batch item and concatenates the results, preserving the token count and ordering used by batch size one.
-
-With `k_partite: k`, each merge iteration reduces the token count to approximately `floor(N / k)`. Choose `slot_attn_iters` so that the particle count remains nonzero through every iteration.
-
-## Configuration
-
-### Runtime And Data
-
-| Parameter | Meaning |
-| --- | --- |
-| `device` | Preferred inference device. |
-| `data` | Loader and model data type. The checked-in config uses `fancy_fluid`. |
-| `frame_start`, `frame_end` | Frame window for NPZ particle datasets. |
-
-### Physics And Local Features
-
-| Parameter | Meaning |
-| --- | --- |
-| `gravity` | Constant acceleration vector. |
-| `timestep` | Integration time step. |
-| `particle_radius` | Base particle radius. |
-| `radius_scale` | Multiplier used to derive neighbor-search filter extents. |
-| `kernel_size` | Continuous-convolution kernel resolution. |
-| `cconv_embedding_dim` | Per-branch local feature dimension. |
-| `use_topology_conv` | `null` uses the built-in data-type rule; a boolean overrides it. |
-| `topology_search_radius` | `null` uses the data-type default; a number overrides it. |
-| `topology_blend_alpha` | When topology is enabled, `null` concatenates fluid and topology branches, `0` is topology-only, and `1` is fluid-only. |
-
-`coordinate_mapping`, `interpolation`, and `use_window` exist in `config.yaml`, but the `TrajectoryModel` wrapper does not forward them into the model constructor. The active path therefore uses the model defaults: `ball_to_cube_volume_preserving`, `linear`, and `true`.
-
-### Tokenizer And Decoder
-
-| Parameter | Meaning |
-| --- | --- |
-| `slot_compression_ratio` | Legacy constructor value; it does not determine the current token count. |
-| `slot_attn_iters` | Number of iterative `k`-partite merge layers. |
-| `slot_attn_heads` | Attention heads in each token merge layer. |
-| `k_partite` | Merge partition factor; must be at least `2`. |
-| `particle_position_rope_dim` | 3D RoPE dimension; must be divisible by `6`. |
-| `num_decoder_layers` | Number of super-particle decoder layers. |
-| `decoder_attn_heads` | Decoder attention heads. |
-| `decoder_attn_ffn_hidden_dim` | Decoder FFN hidden dimension. |
-| `decoder_attn_dropout` | Decoder attention and FFN dropout. The tokenizer currently uses its constructor default of `0.1`. |
-| `output_hidden_dim` | Output MLP hidden dimension. |
-| `output_layers` | Output MLP depth. |
-| `velhead` | Enables separate learned position and velocity corrections. |
-| `verbose` | Enables timing diagnostics and debugger breaks inside the model. Keep this `false` for normal runs. |
-
-The combined feature dimension is `3 * cconv_embedding_dim` for obstacle data and `local_fluid`, and `2 * cconv_embedding_dim` for other no-obstacle data. It must be divisible by both `slot_attn_heads` and `decoder_attn_heads`. The current implementation also enforces:
-
-```text
-particle_position_rope_dim % 6 == 0
-particle_position_rope_dim <= 3 * cconv_embedding_dim / decoder_attn_heads
-```
-
-## Inference
-
-`inference.bash` is a batch launcher template. Set `DATA_DIR`, `FOLD_DIR`, the actual checkpoint filename, rollout bounds, and sample names. Point `CHECKPOINT` to an existing checkpoint and use its accompanying configuration.
-
-Equivalent direct command:
+## 六个机器人 demo
 
 ```bash
-ATTN_IMPL=flash_attn CUDA_VISIBLE_DEVICES=0 python inference.py \
-    --data_dir /path/to/data \
-    --sample 0 \
-    --config /path/to/checkpoints/run_name/config.yaml \
-    --checkpoint /path/to/checkpoints/run_name/final.ckpt \
-    --num_steps 199 \
-    --dt 1 \
-    --output_dir /path/to/checkpoints/run_name \
-    --start 0 \
-    --end 200
+# 选一个场景，完整 GPU 推理后渲染视频
+python scripts/run_robot_validation.py --scene cloth --render
+# 边推理边开窗（显示速度取决于推理速度）
+python scripts/run_robot_validation.py --scene w1 --window
+# 六例视频集中输出；目录须为新目录
+python scripts/run_robot_demo_suite.py --output outputs/my_robot_suite
 ```
 
-After editing the launcher, run it from the repository root:
+| `--scene` | 内容 | 名义子步/帧 | 已测整体 FPS |
+|---|---|---:|---:|
+| `franka` | 夹软块、抬起、保持 | 3 | 0.74 |
+| `w1` | 左手持柔性袋，右手装块 | 3 | 0.46 |
+| `cloth` | 从上方夹起自由布角 | 3 | 0.92 |
+| `piper` | 抓软块放到自由刚体块上 | 3 | 0.74 |
+| `w1_dual` | 无垫块侧夹刚体圆柱和软球 | 3 | 0.67 |
+| `franka_rigid_cloth` | 抓刚体、搬运、松爪放到布上 | 3 | 0.70 |
 
-```bash
-bash inference.bash
-```
+六例均完成时间线和相应任务/保存帧检查，零拒绝重试。W1 装袋有少量接受步自适应细分，实际网络调用 877 次；其余严格每输出帧三次网络调用。计时包括网络、物理、碰撞、控制、同步和记录，排除离线视频渲染；不是单独神经前向吞吐，也不是隔离负载的性能基准。
 
-Important inference behavior:
+[六例说明和复现](docs/robot_demo_suite.md) · [抓布微调与消融](docs/robot_cloth_finetuning.md) · [Piper](docs/piper_soft_place.md) · [发布验证记录](model_releases/shared_vbd_v24_cloth40/validation_summary.json)
 
-- The initial position and velocity come from frame `start` of the loaded `[start:end]` slice.
-- `num_steps` controls the number of autoregressive predictions and may exceed the available ground-truth length.
-- The model integration step comes from `config.yaml:timestep`. The `--dt` argument samples both predictions and ground truth when computing metrics and is used in XTC output naming; it does not override the model timestep.
-- Feature channel counts are inferred from the loaded sample before model construction.
-- `trajectory` data additionally writes an XTC trajectory using the PDB topology.
+## 研究边界
 
-Predicted NPZ files are written to:
+原生 VBD 仅用于离线教师和独立参考，模型推理不调用 VBD、Featherstone 或原生求解器回退。材料本构、接触、关节、解析预测、约束检查等物理计算仍然存在。当前不宣称纯单次前向替代整个求解器，也没有证明相对原生 VBD 的通用精度或速度优势。
 
-```text
-OUTPUT_DIR/outcomes/npz/<sample>/<sample>_<START>_<END>.npz
-```
+本次布料微调来自 6 条完整训练轨迹、1 条独立材料开发轨迹及既有类型回放，40 次更新。固定开发窗口 loss 下降 15.4%；没有全量重验全部 42 个官方 VBD demo。发布检查点含权重、配置和训练摘要，不含优化器/RNG，不能直接宣称精确续训。
 
-They contain:
+## 代码入口
 
-- `position`: predicted positions with the initial frame first.
-- `velocity`: predicted velocities with the initial frame first.
+- `src/wp_vbd/`：共享网络、解析材料/接触/关节算子、接受历史及 Newton 适配。
+- `scripts/run_robot_validation.py`、`run_robot_demo_suite.py`：单场景和六例批量入口。
+- `scripts/collect_vbd_augmentation.py`、`collect_robot_cloth_substeps.py`：离线 VBD 教师采集。
+- `scripts/train_analytic_corrector.py`、`train_robot_cloth_corrector.py`：共享主干训练与定向微调。
+- `scripts/verify_*.py`：有物理/梯度意义的契约检查；临时日志不入库。
+- `configs/robot_validation_cloth_ft.json`：六例的权重摘要、动作和数值策略。
 
-When ground truth is available, inference also prints position and velocity MSE for the overlapping frames.
+历史 step156 快照说明保留在 `model_releases/shared_vbd_step156/`，其权重可从原有冻结标签恢复。当前默认入口只使用 v24 新权重。

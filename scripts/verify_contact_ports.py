@@ -91,6 +91,20 @@ def main():
     assert not bool(duplicate.relative_jacobian(dj).any())
     assert not bool(duplicate.normal_compliance(dj, normal[:, :1], inv).any())
     assert not bool(duplicate.pullback(dj, torch.stack((-normal[:, :1], normal[:, :1]), 2)).any())
+    # Factorized particle pullback retains padded and repeated real owners,
+    # including exactly the same gradients with lower temporary storage.
+    particle=PointPorts(torch.tensor([[0,1,2,-1],[2,2,1,-1]],device=device),
+        floating([[[1,0,0,0],[0,.4,.6,0]],[[.25,.75,0,0],[0,0,1,0]]]),
+        torch.zeros(2,2,device=device,dtype=torch.bool),x.new_zeros(2,2,3),
+        torch.zeros(4,device=device,dtype=torch.bool))
+    loads=torch.randn(1,2,2,3,device=device,dtype=torch.float64,requires_grad=True)
+    full=particle.owner_wrenches(None,loads)
+    expected=full.new_zeros(1,4,6).index_add(1,particle.ids.flatten(),full.flatten(1,2))
+    actual=particle.pullback(None,loads)
+    torch.testing.assert_close(actual,expected,rtol=0,atol=0)
+    first=torch.autograd.grad(actual.square().sum(),loads,retain_graph=True)[0]
+    second=torch.autograd.grad(expected.square().sum(),loads)[0]
+    torch.testing.assert_close(first,second,rtol=0,atol=0)
     rejected = []
     for name, changed in (('negative_weight', weights.index_fill(2, torch.tensor([0], device=device), -.1)), ('non_affine_weight', weights*2), ('weighted_padding', weights.roll(1, -1))):
         try: PointPorts(owners, changed, rigid, local, body_mask)
@@ -108,6 +122,7 @@ def main():
               'virtual_work_error': work_error, 'net_internal_force_max': float(net_force.abs().max()),
               'net_internal_torque_max': float(net_torque.abs().max()), 'sparse_psd_energy': float(metric_energy),
               'repeated_physical_owner_cancellation_and_compliance_verified': True, 'owned_snapshot_verified': True,
+              'factorized_particle_pullback_values_and_gradients_preserved':True,
               'rigid_frame_equivariance_verified': True, 'native_fp32_barycentric_affinity_restored': True,
               'weighted_squared_mass_compliance_matches_analytic_value': True,
               'invalid_cases_rejected': rejected, 'new_optimizer_updates': 0, 'new_training_admissions': 0,

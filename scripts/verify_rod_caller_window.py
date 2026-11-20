@@ -39,7 +39,7 @@ def main():
         config={'rod_caller_pose_history':True,'rod_prescribed_fresh_inputs':True}
         accepted=True
         calls=0
-        def __call__(self,scene,state,dt,*,force,torque):
+        def __call__(self,scene,state,dt,*,force,torque,learned=True):
             self.calls+=1;self.last_force=force
             assert not HISTORY_KEYS&state.history.keys()
             # Explicit algebraic stub to test data flow only; it is neither
@@ -60,8 +60,16 @@ def main():
     expected=mass[1]*acceleration-(10+mass[1])*2*v[:,1]-mass[1]*scene.gravity
     torch.testing.assert_close(backend.last_force[:,1],expected,rtol=1e-12,atol=1e-12)
     assert torch.count_nonzero(oracle.last.v[:,1])==0
+    boundary_start=attach_memory(physical,CallerMemory(memory.target,torch.tensor([0]),memory.align))
+    long,dl=step(backend,scene,boundary_start,states,0,None,dt=.02)
+    assert dl['caller_target_refreshed'] and int(long.history['caller_phase'])==0
+    calls=backend.calls
+    try:step(backend,scene,current,states,0,None,dt=.02)
+    except ValueError as error:assert 'sample boundary' in str(error)
+    else:raise AssertionError('A long step skipped a caller refresh boundary')
+    assert backend.calls==calls
     second,d1=step(backend,scene,first,states,1,None)
-    assert oracle.queries==2 and backend.calls==2 and not d1['caller_target_refreshed']
+    assert oracle.queries==3 and backend.calls==3 and not d1['caller_target_refreshed']
     assert all(torch.equal(a,current.history[k]) for k,a in snapshot.items())
     objective=second.x.square().sum()+second.q.square().sum()
     gx,gfuture=torch.autograd.grad(objective,(x,canary),allow_unused=True)
