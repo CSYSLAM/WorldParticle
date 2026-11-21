@@ -513,12 +513,20 @@ def protected_update(model, scene, state, metric, raw_coarse, residual, whitenin
                 torch.where(complete[:,None,None],0.,complementary_part[:,ids]))
     update = protected_part + complementary_part
     if model.config.get('analytic_elastic_postsolve',False):
-        from .analytic_material_response import correct
-        update,material_valid=correct(scene,state,metric,coarse,source,update,
-            maximum_columns=int(model.config.get('analytic_material_maximum_columns',96)),
-            maximum_nodes=int(model.config.get('analytic_material_maximum_nodes',4096)),
-            blocked=bool(model.config.get('analytic_material_block_solve',False)))
-        model._analytic_material_total_solves=getattr(model,'_analytic_material_total_solves',0)+scene._analytic_material_last_solves
+        head=getattr(model,'shared_material_head',None)
+        if learned and head is not None and model.config.get('shared_material_use_learned',True):
+            update,material_valid=head.correct(scene,state,metric,coarse,source,update,w,baseline,
+                model.protected_response.last_latent,dt)
+            model._shared_material_calls=getattr(model,'_shared_material_calls',0)+1
+        else:
+            from .analytic_material_response import correct
+            recorder=getattr(model,'material_correction_recorder',None) if learned else None
+            observer=None if recorder is None else recorder.observer(model,scene,state,metric,coarse,source,update,w,baseline,dt)
+            update,material_valid=correct(scene,state,metric,coarse,source,update,
+                maximum_columns=int(model.config.get('analytic_material_maximum_columns',96)),
+                maximum_nodes=int(model.config.get('analytic_material_maximum_nodes',4096)),
+                blocked=bool(model.config.get('analytic_material_block_solve',False)),observer=observer)
+            model._analytic_material_total_solves=getattr(model,'_analytic_material_total_solves',0)+scene._analytic_material_last_solves
         valid=valid&material_valid
     if return_parts:
         return update.to(residual.dtype), coarse_r.to(residual.dtype), coarse.valid & valid, protected_part.to(residual.dtype)

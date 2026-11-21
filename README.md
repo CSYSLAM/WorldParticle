@@ -58,7 +58,9 @@ python scripts/run_robot_demo_suite.py --output outputs/my_robot_suite
 
 最新一轮在图路径合并物理检查与拓扑元数据传输，省去未使用的关系槽位，并接入单步纯运动学缓存。现已默认采用 `auto`：CUDA 的 Franka 软块、单角抓布和 W1 装袋自动选择 `fused_graph`；CPU 和其余三个场景保留 `reference`，显式策略参数优先。同条件七样本短窗对前一版图配置耗时降低约 2.1% / 4.2% / 3.2%（Franka / 抓布 / W1）；Franka 保持段约 2.27 FPS，包含预热的完整计时约 1.19 FPS，仍未实时。实现、测时边界与完整任务结果见 [同步与运动学优化](docs/inference_execution_v30.md) 和 [结果目录](outputs/inference_speed_v30/README.md)。
 
-后续优先评估将材料补偿、重复解析响应与部分近似逆交给共享网络学习；源码审计、GPU 调用计数及分阶段设计见 [可学习物理模块评估](docs/learned_physics_replacement_v31.md)。该方案尚未实现或训练，不属于当前默认推理的能力。
+后续优先评估将材料补偿、重复解析响应与部分近似逆交给共享网络学习；源码审计、GPU 调用计数及分阶段设计见 [可学习物理模块评估](docs/learned_physics_replacement_v31.md)。该审计之后，第一阶段材料补偿读出层已实现并训练；其他替代模块仍为研究设计，当前默认模型未切换。
+
+材料补偿替代的第一阶段现已完成：共享主干冻结，新增读出层在三例完整 GPU 任务中替代最终材料求解，当前仍为 A2+N1、尚未更换默认权重。训练和验证边界见 [共享材料幅值实验](docs/shared_material_correction_v31.md)。
 
 ## 研究边界
 
