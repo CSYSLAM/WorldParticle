@@ -62,6 +62,8 @@ python scripts/run_robot_demo_suite.py --output outputs/my_robot_suite
 
 材料补偿替代的第一阶段现已完成：共享主干冻结，新增读出层在三例完整 GPU 任务中替代最终材料求解，当前仍为 A2+N1、尚未更换默认权重。训练和验证边界见 [共享材料幅值实验](docs/shared_material_correction_v31.md)。
 
+后续 A1+N1 实验已完成 64 次主干/材料读出联合微调，通过三例完整 GPU 任务；同状态交错测量帧率约提高 24%，尚未证明通用整段加速，默认模型保留。省略补偿对照、训练教师和验证范围见 [材料补偿与解析前缀实验](docs/shared_material_prefix_v32.md)。
+
 ## 研究边界
 
 原生 VBD 仅用于离线教师和独立参考，模型推理不调用 VBD、Featherstone 或原生求解器回退。材料本构、接触、关节、解析预测、约束检查等物理计算仍然存在。当前不宣称纯单次前向替代整个求解器，也没有证明相对原生 VBD 的通用精度或速度优势。

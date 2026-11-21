@@ -244,6 +244,7 @@ class MixedSolver(nn.Module):
 
     def _forward_with_execution_settings(self,scene,start,dt,*,learned=True,force=None,torque=None):
         self._elastic_shape_supervision_terms=[]
+        self._shared_material_supervision_terms=[]
         if self.config.get('inference_kinematics_cache',False) and not torch.is_grad_enabled():
             from .inference_kinematics import StepKinematics
             with StepKinematics() as cache:
@@ -266,6 +267,8 @@ class MixedSolver(nn.Module):
         result, diagnostic = self._forward_step(scene,start,dt,learned=learned,force=force,torque=torque)
         if self.training and self._elastic_shape_supervision_terms:
             diagnostic['elastic_shape_supervision']=torch.stack(self._elastic_shape_supervision_terms).mean()
+        if self.training and self._shared_material_supervision_terms:
+            diagnostic['shared_material_supervision']=torch.stack(self._shared_material_supervision_terms).mean()
         if learned and self.terminal_velocity is not None:
             features=self.protected_response.last_latent if shared_velocity else None
             result = self.terminal_velocity(scene,start,result,dt,diagnostic['accepted'],features)

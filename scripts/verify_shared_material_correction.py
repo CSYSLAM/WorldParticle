@@ -10,7 +10,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--report',type=Path,required=True);a=p.parse_args()
     import torch
     from wp_vbd.data import State
-    from wp_vbd.shared_material_correction import SharedMaterialCorrection
+    from wp_vbd.shared_material_correction import SharedMaterialCorrection,teacher_loss,object_inputs
     from wp_vbd.material_correction_data import MaterialCorrectionRecorder
     from wp_vbd.analytic_material_response import correct
     torch.set_num_threads(1);torch.manual_seed(3101)
@@ -58,6 +58,24 @@ def main():
     assert error<1e-10
     prediction.square().sum().backward();assert latent.grad is not None and bool(torch.isfinite(latent.grad).all())
     assert float(head.readout[-1].weight.grad.norm())>0
+    differentiable_state=State(points.clone().requires_grad_(True),state.q,state.v,state.omega)
+    features,frozen_basis,scale=object_inputs(scene,differentiable_state,torch.arange(n-1),latent,
+        source,proposal,w,baseline,1/180)
+    assert not frozen_basis.requires_grad and features.requires_grad
+    teacher_model=SimpleNamespace(training=True,config={})
+    previous=scene._analytic_material_last_solves
+    teacher_metric=Metric(matrix)
+    loss=teacher_loss(teacher_model,scene,state,teacher_metric,coarse,source,proposal,plain)
+    assert float(loss)==0. and teacher_model._material_training_teacher_solves==1
+    assert scene._analytic_material_last_solves==previous
+    head.zero_grad(set_to_none=True)
+    predicted,_=head.correct(scene,state,metric,coarse,source,proposal,w,baseline,latent,1/180)
+    teacher_loss(teacher_model,scene,state,metric,coarse,source,proposal,predicted).backward()
+    assert float(head.readout[-1].weight.grad.norm())>0
+    teacher_model.training=False
+    try:teacher_loss(teacher_model,scene,state,metric,coarse,source,proposal,predicted)
+    except RuntimeError:pass
+    else:raise AssertionError('Eval must never call the training teacher')
     # Real spatial transform of the independent dense system.
     from wp_vbd import math3d as so3
     rotation=so3.matrix(so3.exp(torch.tensor([[.3,-.2,.1]],dtype=torch.float64)))[0]
@@ -75,6 +93,9 @@ def main():
     result={'status':'PASS','observer_preserves_teacher_exactly':True,'independent_mass_metric_oracle_relative_error':float(oracle_error/(norm+1e-12)),
         'zero_initialization_preserves_proposal':True,'runtime_metric_action_columns':[1,1],
         'no_runtime_material_gram_or_reduced_solve':True,'fixed_and_rotational_particle_dofs_preserved':True,
+        'on_policy_teacher_exact_at_target':True,'on_policy_teacher_gradient_nonzero':True,
+        'teacher_eval_forbidden':True,'teacher_counter_isolated_from_inference':True,
+        'material_geometric_basis_frozen_but_shared_features_differentiable':True,
         'coarse_orthogonality_error':error,'shared_latent_gradient_nonzero':float(latent.grad.norm())>0,
         'world_rotation_translation_covariance_error':covariance,'native_solver_calls':0}
     a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result))

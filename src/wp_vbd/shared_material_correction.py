@@ -17,8 +17,13 @@ MODE_COUNT=24
 EXTRA_FEATURES=50
 
 
-def apply_override(config,value):
+def apply_override(config,value,*,omit=False):
+    if omit and value is not None:
+        raise ValueError('Choose either omission or a learned/analytic material override')
+    if omit:
+        config['omit_final_material_correction']=True
     if value is not None:
+        config['omit_final_material_correction']=False
         if value and not config.get('shared_material_correction',False):
             raise ValueError('Learned material deployment requires trained v31 head weights')
         config['shared_material_use_learned']=bool(value)
@@ -26,9 +31,38 @@ def apply_override(config,value):
 
 def statistics(model):
     return dict(enabled=bool(model is not None and getattr(model,'shared_material_head',None) is not None
-            and model.config.get('shared_material_use_learned',True)),
+            and model.config.get('shared_material_use_learned',True)
+            and not model.config.get('omit_final_material_correction',False)),
+        omitted_final_stage_calls=getattr(model,'_omitted_material_calls',0),
+        scoped_analytic_final_stage_calls=getattr(model,'_scoped_analytic_material_calls',0),
+        training_teacher_solves=getattr(model,'_material_training_teacher_solves',0),
         learned_final_stage_calls=getattr(model,'_shared_material_calls',0),
         analytic_reduced_solves=getattr(model,'_analytic_material_total_solves',0))
+
+
+def teacher_loss(model,scene,state,metric,coarse,residual,proposal,predicted):
+    """Training-only on-policy analytic label; never queried by eval/no-grad."""
+    if not model.training or not torch.is_grad_enabled():
+        raise RuntimeError('Material teacher labels are training-only')
+    from .analytic_material_response import correct
+    previous=getattr(scene,'_analytic_material_last_solves',0)
+    with torch.no_grad():
+        target,valid=correct(scene,state,metric,coarse,residual.detach(),proposal.detach(),
+            maximum_columns=int(model.config.get('analytic_material_maximum_columns',96)),
+            maximum_nodes=int(model.config.get('analytic_material_maximum_nodes',4096)),
+            blocked=bool(model.config.get('analytic_material_block_solve',False)))
+        calls=scene._analytic_material_last_solves
+        scene._analytic_material_last_solves=previous
+        if not bool(valid.all()):raise ValueError('Invalid on-policy material teacher')
+        target_delta=target-proposal.detach()
+        weights=scene.mass.double()[:,None]*proposal.new_tensor([1.,1.,1.,*([float(scene.length)**2]*3)])
+        floor=scene.mass.double().sum()*(float(scene.length)*1e-6)**2
+        denominator=(target_delta.square()*weights).sum((1,2))+floor
+    model._material_training_teacher_solves=getattr(model,'_material_training_teacher_solves',0)+calls
+    # Subtract the SAME differentiable proposal: supervision concerns the
+    # learned addition, not the physical prefix that generated the proposal.
+    error=predicted-proposal-target_delta
+    return ((error.square()*weights).sum((1,2))/denominator).mean()
 
 
 def object_inputs(scene,state,ids,latent,effective,update,whitening,baseline,dt):
@@ -37,7 +71,12 @@ def object_inputs(scene,state,ids,latent,effective,update,whitening,baseline,dt)
         raise ValueError('Current shared backbone latent required for material correction')
     mass=scene.mass[ids].double();total=mass.sum()
     if not bool(torch.isfinite(mass).all() & (mass>0).all()):raise ValueError('Positive finite material masses required')
-    basis=material_basis(state.x[:,ids].double(),scene.rest_x[ids].double(),mass)
+    # Freeze the geometric linearization, as in the analytic material solve.
+    # The rigid Gram has repeated translation eigenvalues: differentiating
+    # its arbitrary eigenvectors makes multi-step gradients nonfinite even
+    # though the represented projector and forward result are well defined.
+    with torch.no_grad():
+        basis=material_basis(state.x[:,ids].double(),scene.rest_x[ids].double(),mass)
     inverse=whitening[:,ids].double()@baseline[:,ids].double()@whitening[:,ids].double()
     hint=-(inverse@effective[:,ids,:,None].double())[...,:3,0]
     proposal=update[:,ids,:3].double()

@@ -36,6 +36,7 @@ def main():
     p.add_argument('--disable-learning',action='store_true',help='Use the same physical-round budget with learned responses disabled')
     p.add_argument('--shared-material-correction',action=argparse.BooleanOptionalAction,default=None,
                    help='Override trained v31 material head only; original shared response remains enabled')
+    p.add_argument('--omit-final-material-correction',action='store_true',help='Ablation: omit only the final learned-stage material correction')
     p.add_argument('--contact-aware-warm-start',action=argparse.BooleanOptionalAction,default=True,
                    help='Keep the initial free-flight candidate from closing static particle contacts; inertial targets are unchanged')
     p.add_argument('--analytic-elastic-postsolve',action=argparse.BooleanOptionalAction,default=None,
@@ -238,7 +239,7 @@ def main():
         runtime_config['contact_aware_warm_start']=a.contact_aware_warm_start
         from wp_vbd.inference_policy import configure
         from wp_vbd.shared_material_correction import apply_override
-        apply_override(runtime_config,a.shared_material_correction)
+        apply_override(runtime_config,a.shared_material_correction,omit=a.omit_final_material_correction)
         runtime_config=configure(runtime_config,a.execution_policy)
         network = MixedSolver(runtime_config).to(a.device).eval()
         missing,unexpected=network.load_state_dict(stored['model'],strict=False)

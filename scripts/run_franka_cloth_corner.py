@@ -31,6 +31,8 @@ def main():
     p.add_argument('--disable-learning',action='store_true',
                    help='Matched physical-round ablation; never labeled or rendered as neural inference')
     p.add_argument('--shared-material-correction',action=argparse.BooleanOptionalAction,default=None)
+    p.add_argument('--omit-final-material-correction',action='store_true',help='Ablation: omit only the final learned-stage material correction')
+    p.add_argument('--analytic-predictor-rounds',type=int,choices=(0,1,2,3),help='Override analytic prefix budget for controlled experiments')
     p.add_argument('--tangent-support-scale', type=float, default=64.)
     p.add_argument('--terminal-velocity', action=argparse.BooleanOptionalAction, default=True,
                    help='Use the frozen endpoint-velocity readout; disable for matched diagnosis')
@@ -176,7 +178,8 @@ def main():
     config.update(mimic_metric_tangent=True, contact_aware_warm_start=True, periodic_bending=True)
     from wp_vbd.inference_policy import configure
     from wp_vbd.shared_material_correction import apply_override
-    apply_override(config,a.shared_material_correction)
+    apply_override(config,a.shared_material_correction,omit=a.omit_final_material_correction)
+    if a.analytic_predictor_rounds is not None:config['analytic_predictor_rounds']=a.analytic_predictor_rounds
     config=configure(config,a.execution_policy)
     network=MixedSolver(config).to(device).eval()
     network.load_state_dict(stored['model'], strict=True)
