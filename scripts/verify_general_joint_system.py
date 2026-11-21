@@ -1,9 +1,12 @@
 """Verify actual basic-joint graph and combined contact/joint SPD assembly."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import sys
-ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
+from wp_vbd.newton_source import activate_newton_source
+activate_newton_source()
 import torch
 import warp as wp
 import newton
@@ -19,6 +22,9 @@ from wp_vbd import math3d as so3
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--report',type=Path,default=ROOT/'reports/general_joint_rows_v24/combined_system.json')
+    args=parser.parse_args()
     torch.set_num_threads(1);torch.manual_seed(267)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     example,solvers,_=make_example('basic.example_basic_joints',reference=False)
@@ -51,7 +57,8 @@ def main():
     assert not bool(disabled['pair_residual'].any()) and not bool(disabled['weight'].any())
     scene.update_graph(candidates.owners,result['active'][0]);assert not bool(scene.joint_potential().any())
     report={'status':'PASS','demo':'basic.example_basic_joints','joint_count':len(scene.joint_spec.owners),'general_joint_relation_rows':3*len(scene.joint_spec.owners),'separate_dynamic_mechanisms':3,'physical_residual_finite':bool(torch.isfinite(residual).all()),'relation_features_finite':True,'matrix_free_metric_symmetry_relative_error':error,'joint_energy_gradient_max_error':derivative_error,'disabled_force_metric_and_graph_zero':True,'independent_collision_queries':1,'full_vbd_calls':0,'new_training_admissions':0,'implementation_sha256':{name:hashlib.sha256((ROOT/'src/wp_vbd'/name).read_bytes()).hexdigest() for name in ('general_joint_scene.py','general_joint_system.py','general_joint_rows.py','general_joint_export.py')},'scope':'Actual model graph, combined residual and sparse metric only. Fixed-budget joint step, winding commit/rollback, live model/control updates and native task remain unimplemented. Shared coarse gain must acquire a finite-joint scope before claiming isolated-joint neural training gradients.'}
-    directory=ROOT/'reports/general_joint_rows_v24';(directory/'combined_system.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    args.report.parent.mkdir(parents=True,exist_ok=True)
+    args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
 if __name__=='__main__':main()

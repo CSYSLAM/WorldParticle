@@ -1,11 +1,14 @@
 """Compare isolated contact wrenches/metrics to pinned local Newton kernels."""
+import argparse
 import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+sys.path.insert(0,str(ROOT/'src'))
+from wp_vbd.newton_source import activate_newton_source,newton_revision
+activate_newton_source()
 import numpy as np
 import torch
 import warp as wp
@@ -39,7 +42,10 @@ def weights(parameters:wp.array2d[float],output:wp.array2d[float]):
 
 
 def main():
-    source_sha=subprocess.check_output(['git','-C','/home/oem/code/engine/newton','rev-parse','HEAD'],text=True).strip()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--report',type=Path,default=ROOT/'reports/rigid_contact_rows_v1/verification.json')
+    args=parser.parse_args()
+    source_sha=newton_revision()
     assert source_sha=='25298aea1691e060c86f95e8d2b773c898c006d3','Pinned source changed'
     torch.set_num_threads(2);torch.manual_seed(731)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init()
@@ -119,8 +125,8 @@ def main():
     report['reference_kernel_sha256']=hashlib.sha256(Path(source.__file__).read_bytes()).hexdigest()
     report['verification_script_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     report['comparison_tolerances']={'wrench':{'rtol':5e-5,'atol':5e-5},'self_metric':{'rtol':5e-5,'atol':3e-3}}
-    directory=ROOT/'reports/rigid_contact_rows_v1';directory.mkdir(parents=True,exist_ok=True);(directory/'.gitignore').write_text('*.log\n*.npz\n')
-    (directory/'verification.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+    args.report.parent.mkdir(parents=True,exist_ok=True)
+    args.report.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
 if __name__=='__main__':main()
