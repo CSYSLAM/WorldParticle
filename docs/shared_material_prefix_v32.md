@@ -120,3 +120,5 @@ Franka 最小体积比 0.646，最大机器人/软体重叠约 0.292 mm，保持
 所选模型为 `outputs/material_v32/joint_train/selected.pt`，配套优化器和随机数状态为 `selected.pt.training_state.pt`。本轮临时预检目录、中途权重、重复 latest 权重和临时日志已清理，释放约 765 MB，检查记录集中保留在 `checks/` 和 `provenance/`。
 
 默认模型尚未切换。A1 已在上述三项固定任务上验证；下一阶段需将该预算用于完整数据混训与其余用例回归，再决定扩大默认范围。自适应大步长、未知资产泛化、更多耦合类型的材料头学习仍未完成。机器可读结果见 [验证摘要](validation/shared_material_prefix_v32.json)。
+
+后续已使用同一权重补录并检查其余三例；六例完成各自任务门槛，但 Piper 局部压缩仍需进一步复核。记录与发布模型见 [六例扩展验证](v32_six_scene_validation.md) 和 [v32 推理快照](../model_releases/shared_vbd_v32_a1/README.md)。
