@@ -191,6 +191,15 @@ class MixedSolver(nn.Module):
                 self.protected_response.hierarchy.relation_condition.checkpoint_rows=relation_rows
                 for layer in (*self.protected_response.hierarchy.encoder,*self.protected_response.hierarchy.decoder):
                     layer.checkpoint_block=attention_checkpoint
+        smooth=config.get('smooth_surface_pooling',False)
+        bandwidth=config.get('smooth_surface_pooling_bandwidth',.5)
+        if type(smooth) is not bool or isinstance(bandwidth,bool) or not isinstance(bandwidth,(int,float)) or not math.isfinite(bandwidth) or bandwidth<=0:
+            raise ValueError('Boolean smooth_surface_pooling and positive finite bandwidth required')
+        if smooth:
+            if self.protected_response is None or not hasattr(self.protected_response,'hierarchy'):
+                raise ValueError('Continuous surface pooling requires the shared hierarchy')
+            self.protected_response.hierarchy.smooth_surface_pooling=True
+            self.protected_response.hierarchy.smooth_surface_pooling_bandwidth=float(bandwidth)
         self.register_buffer('trial_alphas',torch.tensor(config.get('line_search',[1.,.5,.25])),persistent=False)
         self.objective=incremental_objective
         self.terminal_velocity = None
@@ -234,11 +243,227 @@ class MixedSolver(nn.Module):
                 hidden=config.get('shared_material_hidden',256))
             self.protected_response.shared_material_features=True
             self.architecture_id='shared_material_corrector_v31'
+        self.direct_response = None
+        if config.get('direct_state_response', False):
+            if not config.get('shared_hierarchy') or config.get('analytic_predictor_rounds') != 1 or config.get('unroll') != 1:
+                raise ValueError('v33 full-seed contract requires one analytic seed and one direct shared response')
+            from .direct_response import DirectResponse
+            self.direct_response = DirectResponse(config.get('protected_width',648),
+                maximum_fraction=config.get('direct_maximum_fraction', .08),
+                excitation_gated=config.get('direct_excitation_gated_basis',False),
+                seed_preconditioned=config.get('direct_seed_preconditioned',False),
+                velocity_ratio=config.get('direct_velocity_ratio',1.),
+                global_gain_limit=config.get('direct_global_gain_limit',2.),
+                actuator_trust=config.get('direct_actuator_trust',False),
+                contact_trust=config.get('direct_contact_friction_trust',False),
+                grasp_mode_projection=config.get('direct_grasp_mode_projection',False),
+                learned_slip_correction=config.get('direct_learned_slip_correction',False),
+                grasp_slip_expert=config.get('direct_grasp_slip_expert',False),
+                grasp_expert_mode=config.get('direct_grasp_expert_mode','interface'),
+                complete_grasp_friction=config.get('direct_complete_grasp_friction',False),
+                incremental_motion=config.get('direct_incremental_motion_basis',False),
+                material_strain=config.get('direct_material_strain_basis',False),
+                material_boundary=config.get('direct_material_contact_boundary',False),
+                contact_increment_projection=config.get('direct_contact_increment_projection',False),
+                independent_velocity=config.get('direct_independent_endpoint_velocity',False),
+                volume_strain=config.get('direct_volume_strain_basis',False),
+                positive_volume=config.get('direct_positive_volume_position',False),
+                volume_deficit_floor=config.get('direct_volume_deficit_floor'),
+                surface_time=config.get('direct_surface_temporal_readout',False),
+                surface_motion_budget=config.get('direct_surface_motion_budget',False),
+                surface_defect_factor=config.get('direct_surface_defect_factor',1.5),
+                surface_motion_version=config.get('direct_surface_motion_version',1),
+                surface_expert=config.get('direct_surface_dynamics_expert',False),
+                surface_material_conditioning=config.get('direct_surface_material_conditioning',False),
+                surface_direction_readout=config.get('direct_surface_direction_readout',False),
+                surface_velocity_budget_factor=config.get('direct_surface_velocity_budget_factor',1.),
+                surface_direction_version=config.get('direct_surface_direction_version',1),
+                surface_direction_boundary=config.get('direct_surface_direction_boundary',False),
+                surface_residual_endpoint=config.get('direct_surface_residual_endpoint',False),
+                surface_residual_endpoint_factor=config.get('direct_surface_residual_endpoint_factor',6.),
+                surface_residual_contact_hops=config.get('direct_surface_residual_contact_hops',-1),
+                surface_residual_contact_authority=config.get('direct_surface_residual_contact_authority',False),
+                surface_material_endpoint_filter=config.get('direct_surface_material_endpoint_filter',False),
+                temporal_dynamics=config.get('direct_temporal_dynamics',False),
+                temporal_width=config.get('direct_temporal_width',128),
+                temporal_slots=config.get('direct_temporal_slots',8),
+                temporal_noise=config.get('direct_temporal_noise',.03))
+            self.direct_response.surface_contact_velocity_factor=float(config.get('direct_surface_contact_velocity_factor',1.))
+            self.direct_response.surface_contact_defect_factor=float(config.get('direct_surface_contact_defect_factor',1.5))
+            self.direct_response.surface_learned_slip_correction=bool(config.get('direct_surface_learned_slip_correction',False))
+            self.direct_response.surface_normal_correction=bool(config.get('direct_surface_normal_correction',False))
+            self.direct_response.surface_residual_normal_authority=bool(config.get('direct_surface_residual_normal_authority',True))
+            self.direct_response.surface_residual_contact_mode=config.get('direct_surface_additive_contact_map','legacy')
+            self.direct_response.surface_gap_tolerance=float(config.get('direct_surface_additive_gap_tolerance',.0015))
+            self.direct_response.surface_legacy_scale=float(config.get('direct_surface_legacy_scale',1.))
+            if not 0<=self.direct_response.surface_legacy_scale<=1:
+                raise ValueError('Surface legacy-prior scale must be in[0,1]')
+            if self.direct_response.surface_legacy_scale!=1 and not config.get('direct_surface_additive_residual',False):
+                raise ValueError('Legacy surface replacement requires its explicit new surface decoder')
+            if self.direct_response.surface_residual_contact_mode not in ('legacy','gap_guard'):
+                raise ValueError('Unknown additive surface contact map')
+            if self.direct_response.surface_residual_contact_mode!='legacy' and not config.get('direct_surface_additive_residual',False):
+                raise ValueError('The learned gap map applies only to the separate additive surface branch')
+            if not 0<self.direct_response.surface_gap_tolerance<=.004:
+                raise ValueError('Surface gap tolerance must be positive and at most4mm')
+            self.direct_response.surface_integrated_residual=bool(config.get('direct_surface_integrated_residual',False))
+            if self.direct_response.surface_integrated_residual and not (self.direct_response.surface_residual_contact_authority and self.direct_response.surface_motion_version==1):
+                raise ValueError('Integrated residual needs separate contact authority and midpoint chart v1')
+            if config.get('direct_surface_residual_trunk',False):
+                if not self.direct_response.surface_integrated_residual or self.direct_response.surface_direction_version!=6:
+                    raise ValueError('Material residual trunk requires integrated mesh endpoints')
+                self.direct_response.surface_direction_head.enable_residual_trunk(geometry=bool(config.get('direct_surface_residual_geometry',False)),
+                    object_scale=bool(config.get('direct_surface_residual_object_scale',False)),
+                    load_support=bool(config.get('direct_surface_residual_load_support',False)))
+            elif config.get('direct_surface_residual_geometry',False):raise ValueError('Residual geometry requires the material feature trunk')
+            if config.get('direct_surface_normal_bending',False):
+                if not config.get('direct_surface_residual_trunk',False) or not self.direct_response.surface_integrated_residual:
+                    raise ValueError('Normal bending requires the integrated material trunk')
+                if config.get('direct_surface_coefficient_weight',0.):
+                    raise ValueError('Normal bending uses native deformation supervision, not the old eight-direction inverse targets')
+                self.direct_response.surface_direction_head.enable_normal_bending()
+            if config.get('direct_surface_contact_response',False):
+                if not config.get('direct_surface_residual_trunk',False) or not self.direct_response.surface_integrated_residual or not self.direct_response.surface_residual_contact_authority:
+                    raise ValueError('Learned contact response requires the existing integrated material residual/contact map')
+                if config.get('direct_surface_coefficient_weight',0.):raise ValueError('Contact response needs native contact supervision, not the old inverse coefficient chart')
+                self.direct_response.surface_direction_head.enable_contact_response(version=config.get('direct_surface_contact_response_version',1))
+                source=config.get('direct_surface_contact_feature_source','material')
+                if source not in ('material','legacy'):raise ValueError('Unknown surface contact feature source')
+                self.direct_response.surface_direction_head.contact_feature_source=source
+            if self.direct_response.surface_residual_contact_authority and (self.direct_response.surface_learned_slip_correction or self.direct_response.surface_normal_correction):
+                raise ValueError('Separate residual authority must preserve the legacy surface contact rule')
+            self.direct_response.surface_causal_warmup=bool(config.get('direct_surface_causal_warmup',False))
+            self.direct_response.surface_coupling_causal_warmup=bool(config.get('direct_surface_coupling_causal_warmup',False))
+            if self.direct_response.surface_coupling_causal_warmup and (
+                    self.direct_response.temporal is None or not config.get('direct_surface_additive_residual',False)):
+                raise ValueError('Coupling warmup requires causal history and the additive material decoder')
+            if config.get('direct_surface_additive_residual',False):
+                if (not self.direct_response.surface_time or not self.direct_response.independent_velocity or
+                    not self.direct_response.contact_increment_projection or self.direct_response.surface_motion_budget or
+                    self.direct_response.surface_direction_head is not None or self.direct_response.surface_expert is not None or
+                    self.direct_response.surface_material_adapter is not None):
+                    raise ValueError('Additive surface branch requires the unchanged legacy typed/contact readout')
+                from .surface_additive_response import SurfaceAdditiveResponse
+                self.direct_response.surface_additive=SurfaceAdditiveResponse(config.get('protected_width',648),
+                    hidden=config.get('direct_surface_additive_width',128),
+                    layers=config.get('direct_surface_additive_layers',3),
+                    budget_factor=config.get('direct_surface_additive_budget_factor',6.),
+                    gated=bool(config.get('direct_surface_additive_gate',False)),
+                    chart_gate=bool(config.get('direct_surface_additive_chart_gate',False)),
+                    contact_features=bool(config.get('direct_surface_additive_contact_features',False)),
+                    contact_proposal_slip=bool(config.get('direct_surface_additive_contact_proposal_slip',False)),
+                    body_contact=bool(config.get('direct_surface_additive_body_contact',False)),
+                    contact_material=bool(config.get('direct_surface_additive_contact_material',False)),
+                    free_adapter=bool(config.get('direct_surface_additive_free_adapter',False)),
+                    coupled_free=bool(config.get('direct_surface_additive_coupled_free',False)),
+                    coupled_free_adapter=bool(config.get('direct_surface_additive_coupled_free_adapter',False)),
+                    coupled_global_context=bool(config.get('direct_surface_additive_coupled_global_context',False)),
+                    coupled_adapter_integrated=bool(config.get('direct_surface_additive_coupled_adapter_integrated',False)),
+                    coupled_adapter_balanced=bool(config.get('direct_surface_additive_coupled_adapter_balanced',False)),
+                    coupled_adapter_contact_slip=bool(config.get('direct_surface_additive_coupled_adapter_contact_slip',False)),
+                    coupled_adapter_contact_transport=bool(config.get('direct_surface_additive_coupled_adapter_contact_transport',False)),
+                    coupled_adapter_contact_post_map=bool(config.get('direct_surface_additive_coupled_adapter_contact_post_map',False)),
+                    coupled_adapter_full_material=bool(config.get('direct_surface_additive_coupled_adapter_full_material',False)),
+                    coupled_legacy_free_scale=config.get('direct_surface_additive_coupled_legacy_free_scale',1.),
+                    coupled_material_contact_hops=config.get('direct_surface_additive_coupled_material_contact_hops',2),
+                    coupled_defect_factor=config.get('direct_surface_additive_coupled_defect_factor',.25),
+                    free_chart=bool(config.get('direct_surface_additive_free_chart',False)),
+                    free_consistent=bool(config.get('direct_surface_additive_free_consistent',False)),
+                    free_candidate_distance=config.get('direct_surface_additive_free_candidate_distance',0.),
+                    chart_mode=config.get('direct_surface_additive_chart_mode','legacy_blend'),
+                    chart_min_fraction=config.get('direct_surface_additive_chart_min_fraction',1/6),
+                    chart_version=config.get('direct_surface_additive_chart_version',1))
+            if config.get('direct_surface_additive_independent_material_residual',False):
+                if self.direct_response.surface_additive is None:raise ValueError('Independent residual requires the material prior')
+                self.direct_response.surface_additive.enable_independent_material_residual(
+                    config.get('direct_surface_additive_independent_residual_fraction',.25),
+                    config.get('direct_surface_additive_independent_residual_quadrature_fraction',.25),
+                    config.get('direct_surface_additive_independent_residual_support_gate',False),
+                    config.get('direct_surface_additive_independent_residual_free_drape_gate',False),
+                    config.get('direct_surface_additive_independent_residual_free_drape_version',1),
+                    config.get('direct_surface_additive_independent_normal_projection',False),
+                    config.get('direct_surface_additive_independent_tangent_fraction',0.),
+                    config.get('direct_surface_additive_independent_terminal_velocity',False))
+            if config.get('direct_surface_additive_coupled_material_quadrature',False):
+                if self.direct_response.surface_additive is None:
+                    raise ValueError('Material quadrature requires the initialized material adapter')
+                self.direct_response.surface_additive.enable_material_quadrature()
+            if config.get('direct_surface_additive_coupled_separate_contact_adapter',False):
+                if self.direct_response.surface_additive is None:
+                    raise ValueError('Separate contact conditioning requires its initialized adapter')
+                self.direct_response.surface_additive.enable_separate_contact_adapter()
+            if config.get('direct_surface_additive_coupled_contact_port_solve',False):
+                if self.direct_response.surface_additive is None:
+                    raise ValueError('Weighted contact response requires its material adapter')
+                self.direct_response.surface_additive.enable_contact_port_solve(
+                    config.get('direct_surface_additive_coupled_contact_port_version',1))
+            material_units=config.get('direct_surface_additive_coupled_material_units',1)
+            if material_units not in (1,2):raise ValueError('Unknown coupled material input version')
+            if material_units==2:
+                if self.direct_response.surface_additive is None:
+                    raise ValueError('Physical material input needs the initialized material adapter')
+                self.direct_response.surface_additive.enable_physical_material_features()
+            if config.get('direct_surface_additive_coupled_contact_normal',False):
+                if self.direct_response.surface_additive is None:
+                    raise ValueError('Learned normal response needs its material/contact adapter')
+                self.direct_response.surface_additive.enable_contact_normal_response(
+                    version=config.get('direct_surface_additive_coupled_contact_normal_version',1))
+            if self.direct_response.surface_causal_warmup and self.direct_response.temporal is None:
+                raise ValueError('Causal surface warm-up requires the shared temporal model')
+            if self.direct_response.surface_normal_correction and not self.direct_response.surface_learned_slip_correction:
+                raise ValueError('Surface normal correction requires native-supervised surface slip authority')
+            if self.direct_response.surface_learned_slip_correction and not self.direct_response.learned_slip_correction:
+                raise ValueError('Surface slip correction requires the trained seed-slip contact map')
+            if (not math.isfinite(self.direct_response.surface_contact_velocity_factor) or
+                not 1<=self.direct_response.surface_contact_velocity_factor<=8 or
+                not math.isfinite(self.direct_response.surface_contact_defect_factor) or
+                self.direct_response.surface_contact_defect_factor<=0):raise ValueError('Invalid preserved surface contact budget')
+            self.architecture_id = ('shared_direct_response_v34' if self.direct_response.excitation_gated
+                                    else 'shared_direct_response_v33')
+            if self.direct_response.seed_preconditioned:self.architecture_id='shared_direct_response_v35'
+            if self.direct_response.incremental_motion:self.architecture_id='shared_direct_response_v36'
+            if self.direct_response.material_strain:self.architecture_id='shared_direct_response_v37'
+            if self.direct_response.material_boundary:self.architecture_id='shared_direct_response_v37_material_boundary'
+            if self.direct_response.actuator_trust:self.architecture_id='shared_direct_response_v35a'
+            if self.direct_response.contact_trust:
+                self.architecture_id='shared_direct_response_v37_contact_trust' if self.direct_response.material_strain else 'shared_direct_response_v35f'
+            if self.direct_response.contact_increment_projection:self.architecture_id='shared_direct_response_v37_contact_increment'
+            if self.direct_response.independent_velocity:self.architecture_id='shared_direct_response_v38_independent_velocity'
+            if self.direct_response.volume_strain:self.architecture_id='shared_direct_response_v39_volume'
+            if self.direct_response.positive_volume:self.architecture_id='shared_direct_response_v39_anti_collapse'
+            if self.direct_response.surface_time:self.architecture_id='shared_direct_response_v40_surface_temporal'
+            if self.direct_response.temporal is not None:self.architecture_id='shared_direct_response_v41_causal_dynamics'
+            if self.direct_response.surface_motion_budget:self.architecture_id='shared_direct_response_v45_surface_motion'
+            if self.direct_response.surface_expert is not None:self.architecture_id='shared_direct_response_v45_surface_dynamics'
+            if self.direct_response.surface_material_adapter is not None:self.architecture_id='shared_direct_response_v46_material_surface'
+            if config.get('direct_experts',0):
+                from .conditional_experts import install
+                install(self.protected_response.hierarchy,experts=config['direct_experts'],
+                    top_k=config.get('direct_expert_top_k',2))
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        if self.direct_response is not None:
+            if not learned or any(self.config.get(k,1)!=1 for k in ('analytic_predictor_rounds','unroll','rod_unroll')):
+                raise ValueError('v33 requires one analytic seed and one direct response; use a declared zero-correction ablation, not extra analytic rounds')
         from .inference_policy import inference_settings
+        response=self.direct_response
+        if response is not None and response.temporal is not None:
+            from .temporal_dynamics import split_history
+            physical,memory=split_history(start)
+            response.temporal_input=memory
+            response.temporal_pending=None
+            try:
+                with inference_settings(self.config):
+                    result,info=self._forward_with_execution_settings(scene,physical,dt,learned=learned,force=force,torque=torque)
+                if response.temporal_pending is None:raise RuntimeError('Missing causal dynamics update')
+                result=response.temporal.commit(result,memory,response.temporal_pending,info['accepted'])
+                info['direct_response_work']['temporal_history_slots']=response.temporal.slots
+                info['direct_response_work']['temporal_history_commit']='accepted_intervals_only'
+                return result,info
+            finally:
+                response.temporal_input={};response.temporal_pending=None
         with inference_settings(self.config):
             return self._forward_with_execution_settings(scene,start,dt,learned=learned,force=force,torque=torque)
 
@@ -269,7 +494,67 @@ class MixedSolver(nn.Module):
             diagnostic['elastic_shape_supervision']=torch.stack(self._elastic_shape_supervision_terms).mean()
         if self.training and self._shared_material_supervision_terms:
             diagnostic['shared_material_supervision']=torch.stack(self._shared_material_supervision_terms).mean()
-        if learned and self.terminal_velocity is not None:
+        if learned and self.direct_response is not None:
+            velocity = self.direct_response.last_velocity
+            if velocity is None:raise RuntimeError('Direct response was not invoked for this scene')
+            valid = diagnostic['accepted'][:, None, None]
+            if self.direct_response.independent_velocity:
+                seed=self.direct_response.last_seed_velocity
+                if seed is None:raise RuntimeError('Independent endpoint velocity requires the accepted analytic seed')
+                result=State(result.x,result.q,torch.where(valid&scene.dof[None,:,:3].bool(),seed[...,:3],result.v),
+                    torch.where(valid&scene.dof[None,:,3:].bool(),seed[...,3:],result.omega),result.history)
+            velocity = velocity * self.direct_response.last_scale[:,None,None]
+            if getattr(scene,'mimic_spec',None) is not None:
+                from .general_joint_system import tangent
+                velocity=tangent(scene,result).primal(velocity)
+            v = result.v + velocity[..., :3] * scene.dof[None, :, :3] * valid
+            omega = result.omega + velocity[..., 3:] * scene.dof[None, :, 3:] * valid
+            result = State(result.x,result.q,v,omega,result.history)
+            if self.direct_response.last_proposal is not None:
+                diagnostic['direct_proposal']=self.direct_response.last_proposal
+                diagnostic['direct_seed_pose']=self.direct_response.last_seed_pose
+            if self.direct_response.last_contact_trust is not None:
+                diagnostic['direct_contact_trust']=self.direct_response.last_contact_trust
+            if self.direct_response.last_material_boundary is not None:
+                diagnostic['direct_material_boundary']=self.direct_response.last_material_boundary
+            diagnostic['direct_response_work'] = {'full_seed_H':1,'network_H':0,'network_gram':0,
+                'network_full_merit':0,'backbone_calls':1,'seed_mode':'full_v32_analytic',
+                'count_scope':'Nominal stages per forward attempt; not profiled kernel or internal seed-assembly counts',
+                'feature_backward':'frozen_first_order_features','input_contract':self.direct_response.input_contract,
+                'seed_local_inverse_reused':self.direct_response.seed_preconditioned,
+                'actuated_output_trust':self.direct_response.actuator_trust,
+                'contact_trust_sweeps':self.direct_response.last_contact_trust['sweeps'] if self.direct_response.last_contact_trust is not None else 0,
+                'contact_increment_projection':self.direct_response.contact_increment_projection,
+                'endpoint_velocity_mode':'analytic_seed_plus_learned' if self.direct_response.independent_velocity else 'corrected_pose_difference_plus_learned',
+                'material_contact_boundary':self.direct_response.material_boundary,
+                'explicit_volume_readout':getattr(self.direct_response,'volume_strain',False),
+                'nonnegative_volume_position':getattr(self.direct_response,'positive_volume',False),
+                'volume_deficit_floor':getattr(self.direct_response,'volume_deficit_floor',None),
+                'surface_temporal_readout':getattr(self.direct_response,'surface_time',False),
+                'surface_motion_budget':self.direct_response.surface_motion_budget,
+                'surface_motion_version':self.direct_response.surface_motion_version,
+                'surface_dynamics_expert':self.direct_response.surface_expert is not None,
+                'normalized_surface_material_conditioning':self.direct_response.surface_material_adapter is not None,
+                'output_contract':('causal_accepted_state_dynamics_v41' if self.direct_response.temporal is not None else
+                    'material_volume_readout_v39' if getattr(self.direct_response,'volume_strain',False) else
+                    'material_strain_readout_v37' if self.direct_response.material_strain else
+                    'incremental_motion_readout_v36' if self.direct_response.incremental_motion else
+                    'excitation_gated_readout_v34' if self.direct_response.excitation_gated else 'free_geometric_readout_v33'),
+                'correction_scale':self.direct_response.last_scale.detach(),
+                'velocity_mimic_tangent':getattr(scene,'mimic_spec',None) is not None}
+            self.direct_response.last_latent = self.direct_response.last_velocity = self.direct_response.last_scale = None
+            self.direct_response.last_proposal=None
+            self.direct_response.last_seed_pose=None
+            self.direct_response.last_unfiltered_update=None
+            self.direct_response.last_contact_trust=None
+            self.direct_response.last_material_boundary=None
+            self.direct_response.last_seed_velocity=None
+            self.direct_response.last_surface_raw_delta=None
+            self.direct_response.last_surface_residual_fields=None
+            self.direct_response.last_surface_original_velocity=None
+            self.direct_response.last_surface_original_raw_delta=None
+            self.direct_response.last_surface_readout_logits=None
+        elif learned and self.terminal_velocity is not None:
             features=self.protected_response.last_latent if shared_velocity else None
             result = self.terminal_velocity(scene,start,result,dt,diagnostic['accepted'],features)
         if shared_features:self.protected_response.last_latent=None
@@ -331,6 +616,8 @@ class MixedSolver(nn.Module):
             from . import self_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)
         if scene.metadata.get('contract') in ('elastic_surface_joint_contact_v38','elastic_surface_joint_dynamic_proxy_v300'):
+            scene.metadata['persistent_rigid_friction']=bool(self.config.get('persistent_rigid_friction',False))
+            scene.metadata['rigid_contact_increment_trust']=bool(self.config.get('rigid_contact_increment_trust',False))
             if scene.metadata.get('contract')=='elastic_surface_joint_dynamic_proxy_v300':
                 if (not hasattr(scene,'proxy_mask') or scene.proxy_mask.shape!=(scene.n,)
                     or not hasattr(scene,'owned_response') or bool((scene.proxy_mask&scene.owned_response).any())):
@@ -433,6 +720,17 @@ class MixedSolver(nn.Module):
         for iteration in range(predictor_rounds+self.config.get('unroll',4)):
             iteration_learned=learned and iteration>=predictor_rounds
             phases.append({'phase':'neural_correction' if iteration_learned else 'analytic_predictor'})
+            if iteration_learned and self.direct_response is not None:
+                from .direct_acceptance import residual_at_seed, choose as direct_choose
+                force_features = residual_at_seed(scene,current,start,tx,tq,dt)
+                update = self.direct_response(self.protected_response.hierarchy,scene,current,start,dt,residual=force_features,
+                    seed_inverse=(w.double()@baseline.double()@w.double()).detach() if self.direct_response.seed_preconditioned else None)
+                self.direct_response.record_proposal(scene,current,update,apply_update)
+                current,good,used = direct_choose(scene,current,start,update,move=apply_update)
+                self.direct_response.last_scale=used
+                accepted = accepted & good
+                minimum = torch.minimum(minimum,used)
+                continue
             assembled=residual_system(scene,current,start,tx,tq,dt,batched=self.config.get('batched_jacobian',True),return_metric_base=bool(self.config.get('coarse_mode')))
             residual,blocks,extras=assembled[:3]
             if self.config.get('frozen_residual_backward',False) and torch.is_grad_enabled():

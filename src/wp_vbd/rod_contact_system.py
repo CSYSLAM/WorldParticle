@@ -107,7 +107,8 @@ def material_rows(scene, state, context):
 def rows(scene, state, start, context):
     result = contact.rows(scene, state, start, context); rod = material_rows(scene, state, context)
     result['residual'] = result['residual'].index_add(1, scene.rod.joints.flatten(), rod['residual'].flatten(1, 2))*scene.dof
-    result['terms'] = [*result['terms'], MetricTerm(scene.rod.joints, rod['jacobian'].detach(), context.rod.terms(rod['coordinates'])[1].detach())]
+    from .linearization_mode import force_only
+    if not force_only():result['terms'] = [*result['terms'], MetricTerm(scene.rod.joints, rod['jacobian'].detach(), context.rod.terms(rod['coordinates'])[1].detach())]
     result['valid'] = torch.cat((result['valid'], rod['in_domain']), -1); result['rod_rows'] = rod
     return result
 

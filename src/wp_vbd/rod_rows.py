@@ -125,7 +125,8 @@ def evaluate(position, rotation, body_com, anchor_p, anchor_c, anchor_qp, anchor
         strain, jacobian = strain.detach(), jacobian.detach()
     stress, weights, energy = context.terms(strain)
     residual = torch.einsum('...csi,...c->...si', jacobian, stress)
-    blocks = torch.einsum('...csi,...c,...csj->...sij', jacobian, weights, jacobian)
+    from .linearization_mode import force_only
+    blocks = None if force_only() else torch.einsum('...csi,...c,...csj->...sij', jacobian, weights, jacobian)
     qa = so3.multiply(rotation[..., 0, :], anchor_qp)
     qb = so3.multiply(rotation[..., 1, :], anchor_qc)
     cosine = (so3.matrix(qa)[..., 2] * so3.matrix(qb)[..., 2]).sum(-1)

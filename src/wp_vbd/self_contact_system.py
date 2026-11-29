@@ -14,16 +14,35 @@ supports_rigid_component_batch = False
 contact_safety = 'BOUNDED_COMPLETE_VF_EE_CANDIDATES_AND_LINEAR_PARTICLE_PATH_CERTIFICATES; ANALYTIC_SHAPE_CCD_NOT_CLAIMED'
 HISTORY_KEYS = base.HISTORY_KEYS
 coarse = base.coarse
-validate_history = base.validate_history
 acceptance_groups = base.acceptance_groups
 inverse_mass = base.inverse_mass
 tangent = base.tangent
 retract = base.retract
-finish = base.finish
+
+def validate_history(scene,start):
+    from .self_contact_memory import enabled,ensure_history,base_view
+    if not enabled(scene):return base.validate_history(scene,start)
+    ensure_history(scene,start)
+    physical=base_view(start);base.validate_history(scene,physical)
+    start.history.update(physical.history)
+
+
+def finish(scene,start,output,context,accepted):
+    from .self_contact_memory import enabled,base_view,HISTORY_KEYS
+    active=enabled(scene)
+    result=base.finish(scene,base_view(start) if active else start,output,context,accepted)
+    if not active:return result
+    if len(accepted)!=1:raise ValueError('One physical self-contact query required')
+    memory=(context.contacts.self_snapshot.side_history if bool(accepted[0]) else
+        {k:start.history[k] for k in HISTORY_KEYS})
+    return State(result.x,result.q,result.v,result.omega,{**result.history,**memory})
 
 
 def begin(scene, start, candidates, dt, *, material_start_override=None):
-    context = base.begin(scene, start, candidates.base, dt,material_start_override=material_start_override)
+    from .self_contact_memory import enabled,base_view
+    active=enabled(scene)
+    if active:validate_history(scene,start)
+    context = base.begin(scene, base_view(start) if active else start, candidates.base, dt,material_start_override=material_start_override)
     n = scene.metadata['particle_count']
     if not torch.equal(context.material_start.x[0, :n].detach(), candidates.self_snapshot.reference):
         raise ValueError('Self query must originate at previous accepted material state, including prior pins')
@@ -58,7 +77,8 @@ def rows(scene, state, start, context):
         sr.update(evaluation_contacts=live,frozen_geometry=frozen,merit_context=merit_context)
     else:sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact)
     result['residual'] = (result['residual']+sr['residual'])*scene.dof
-    result['terms'] = [*result['terms'], sr['metric_term']]
+    from .linearization_mode import force_only
+    if not force_only():result['terms'] = [*result['terms'], sr['metric_term']]
     for key in ('active', 'raw_depth', 'tangent_force', 'valid'):
         result[key] = torch.cat((result[key], sr[key]), 1)
     result['self_rows'] = sr
@@ -83,8 +103,10 @@ def system(scene, state, start, tx, tq, context):
         material = base.rigid.ContactMetric(elastic.local, [*elastic.terms, joint_term], scene.dof)
         joint_residual = state.x.new_zeros(*state.x.shape[:2], 6).index_add(
             1, scene.joint_spec.owners.flatten(), result['joint_rows']['pair_residual'].flatten(1, 2))*scene.dof
+        material_force=(residual+result['residual'] if scene.metadata.get('force_aware_material_anticipation',False)
+            and len(context.contacts.soft.shape) else None)
         anticipated, topology, valid = prepare(scene, state, State(tx, tq, start.v, start.omega),
-                                                material, context.contacts, result, residual+joint_residual)
+            material, context.contacts, result, residual+joint_residual,dt=context.dt,material_residual=material_force)
         result['topology_active'] = topology
         result['valid'] = torch.cat((result['valid'], valid[:, None]), -1)
         context.anticipated_contacts = int((topology & ~result['active']).sum())
@@ -184,7 +206,8 @@ def proposal_scale(scene,state,update):
 
 
 def predictor_domain(scene, start, forecast, config, *, dt=None):
-    valid = base.predictor_domain(scene, start, forecast, config, dt=dt)
+    from .self_contact_memory import enabled,base_view
+    valid = base.predictor_domain(scene, base_view(start) if enabled(scene) else start, forecast, config, dt=dt)
     # The free inertial forecast is only a target. Requiring its path to pass
     # self-contact would incorrectly reject collisions before correction.
     return valid & path_feasible(scene, start, start)

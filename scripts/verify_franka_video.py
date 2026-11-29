@@ -20,7 +20,11 @@ def main():
     seconds=rendering['physical_seconds']
     sampled=[0.,.95,1.6,2.3,3.5,4.3,5.,5.8,seconds] if run['scene'].endswith('rigid_cloth') else [0.,1.3,2.1,3.3,seconds]
     sampled=sorted(set(t for t in sampled if t<=seconds+1e-9))
-    wanted={int(round(rendering['fps']+60*t)):t for t in sampled}
+    speed=rendering.get('playback_speed',.5)
+    initial=rendering.get('initial_hold_frames',rendering['fps'])
+    final=rendering.get('final_hold_frames',2*rendering['fps'])
+    if not 0<speed<=1:raise ValueError('Explicit valid playback speed required')
+    wanted={int(round(initial+rendering['fps']*t/speed)):t for t in sampled}
     reader=imageio_ffmpeg.read_frames(str(a.video),pix_fmt='rgb24')
     meta=next(reader);size=meta['size'];images={};count=0
     try:
@@ -42,7 +46,7 @@ def main():
     result={'status':'PASS','decoded_frames':count,'fps':meta['fps'],'video_seconds':count/meta['fps'],
             'physical_seconds':seconds,'recording_status':run['status'],
             'full_authored_timeline_recorded':run['full_authored_timeline_recorded'],
-            'presentation':'0.5x playback plus 1 s initial / 2 s final holds; not realtime inference',
+            'presentation':f'{speed}x playback plus {initial/rendering["fps"]:g} s initial / {final/rendering["fps"]:g} s final holds; not realtime inference',
             'sha256':hashlib.sha256(a.video.read_bytes()).hexdigest(),
             'sampled_physical_times':sampled,'contact_sheet':str(contact_sheet),
             'scope':'Full codec decode and phase coverage; physical plausibility requires geometry and visual review.'}

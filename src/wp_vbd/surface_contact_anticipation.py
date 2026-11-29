@@ -41,18 +41,7 @@ def _normal_compliance(jacobian, inverse_blocks, ids, *, maximum_rows=16384):
     return torch.cat(values, 1)
 
 
-@torch.no_grad()
-def metric(scene, state, forecast, base, candidates, result, residual, *, force_aware_material=False, dt=None):
-    if not len(candidates.owners):
-        return [], result['active'], torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
-    local = base.diagonal.double()
-    ghost = torch.diag_embed((~scene.dof).double())[None]
-    inverse = torch.linalg.inv_ex(local+ghost, check_errors=False)
-    value = inverse.inverse*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
-    jacobian = candidates.normal_jacobian(scene, state)
-    ids = candidates.owners.clamp_min(0)
-    compliance = _normal_compliance(jacobian, value, ids)
-    support = torch.where(compliance > 0, compliance.clamp_min(1e-300).reciprocal(), 0.)
+def _forecast_depth(scene,state,forecast,candidates,residual,value,*,force_aware_material,dt):
     target = candidates.depth(scene, forecast)
     delta = -(value@residual.double()[..., None])[..., 0]
     travel = delta[..., :3].norm(dim=-1)+scene.body_radius*delta[..., 3:].norm(dim=-1)
@@ -81,6 +70,31 @@ def metric(scene, state, forecast, base, candidates, result, residual, *, force_
         # stiff. Actual force rows and proposal-activation checks stay intact.
         material_rows=candidates.source_kind==1
         target=torch.where(material_rows[None],torch.maximum(local_target,object_target),target)
+    return target
+
+
+@torch.no_grad()
+def metric(scene, state, forecast, base, candidates, result, residual, *, force_aware_material=False, dt=None,material_residual=None):
+    if not len(candidates.owners):
+        return [], result['active'], torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
+    local = base.diagonal.double()
+    ghost = torch.diag_embed((~scene.dof).double())[None]
+    inverse = torch.linalg.inv_ex(local+ghost, check_errors=False)
+    value = inverse.inverse*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
+    jacobian = candidates.normal_jacobian(scene, state)
+    ids = candidates.owners.clamp_min(0)
+    compliance = _normal_compliance(jacobian, value, ids)
+    support = torch.where(compliance > 0, compliance.clamp_min(1e-300).reciprocal(), 0.)
+    target=_forecast_depth(scene,state,forecast,candidates,residual,value,force_aware_material=force_aware_material,dt=dt)
+    if material_residual is not None:
+        # Correct only external material/shape forecasting. Self VF/EE
+        # topology retains its existing forecast and path/repair contract.
+        # Both forecasts reuse the SAME already computed inverse; no H,
+        # factorization, physical iteration or encoder pass is added.
+        external=candidates.base
+        external_target=_forecast_depth(scene,state,forecast,external,material_residual,value,force_aware_material=True,dt=dt)
+        count=len(external.owners);target=target.clone()
+        target[:,:count]=torch.where((external.source_kind==1)[None],external_target,target[:,:count])
     current = result['raw_depth']; gap = (-current).clamp_min(0); closing = (target-current).clamp_min(0)
     weight = secant_weight(candidates.material[None], support, gap, closing)
     weight = torch.where((current < 0) & (target > 0), weight, 0.)

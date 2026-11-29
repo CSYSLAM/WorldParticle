@@ -116,6 +116,7 @@ def main():
         viewer.close()
     a.output.with_suffix('.json').write_text(json.dumps({'recording':str(a.recording.resolve()),'physical_seconds':float(times[-1]),
          'video_frames':count,'fps':fps,'cameras':cameras,
+         'playback_speed':.25,'initial_hold_frames':15,'final_hold_frames':30,
          'inside_bag_camera_switch_s':3.35 if run.get('bag_grip')=='oblique' else None,
          'model_inference_result':not preview,'full_dynamics_calls_during_render':0},indent=2)+'\n')
 

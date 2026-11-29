@@ -46,18 +46,22 @@ def _row_values(scene,c,x,q,previous_x,previous_q,depth0,c0_t,rho_n,rho_t,dual_t
     active=(normal_load>0)&(c.material[None]>0)&scene.movable[c.owners].any(-1)[None]
     approach=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)/dt
     damping=c.damping[None]*(approach<0)*active
+    from .linearization_mode import force_only
+    only_force=force_only()
     normal_weight=(c.material[None]+damping/dt)*active
-    normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
-    eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
-    tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
+    if not only_force:
+        normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
+        eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
+        tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
     residual=state.x.new_zeros(len(state.x),scene.n,6)
     wrench=torch.cat((result['force'],result['torque']),-1)
     residual=residual.index_add(1,c.owners.flatten(),-wrench.flatten(1,2))
     slip=surface[:,:,1]-old_surface[:,:,1]-surface[:,:,0]+old_surface[:,:,0]+c.surface_velocity*dt
     tangent=-(slip-(slip*c.normal).sum(-1,keepdim=True)*c.normal)+(1-alpha)*c0_t
-    result.update(residual=residual*scene.dof,active=active,raw_depth=raw,effective_depth=effective,normal_load=normal_load,tangent_residual=tangent,surface=surface,skeleton=skeleton,damping_active=damping,
-                  _normal_j=normal_j.detach(),_normal_weight=normal_weight[...,None].detach(),
-                  _tangent_j=tangent_j.detach(),_tangent_weight=eigen.clamp_min(0).detach())
+    result.update(residual=residual*scene.dof,active=active,raw_depth=raw,effective_depth=effective,normal_load=normal_load,tangent_residual=tangent,surface=surface,skeleton=skeleton,damping_active=damping)
+    if not only_force:
+        result.update(_normal_j=normal_j.detach(),_normal_weight=normal_weight[...,None].detach(),
+                      _tangent_j=tangent_j.detach(),_tangent_weight=eigen.clamp_min(0).detach())
     return result
 
 
@@ -72,7 +76,9 @@ def rows(scene,state,start,context):
         # context/scene candidates and never repeats an accepted transaction.
         result=checkpoint(_row_values,*arguments,use_reentrant=False,preserve_rng_state=False)
     else:result=_row_values(*arguments)
-    if len(c.owners):
+    from .linearization_mode import force_only
+    if force_only():result['terms']=[]
+    if len(c.owners) and not force_only():
         compact=bool(getattr(scene,'compact_frozen_contact_metric',False))
         result['terms']=[frozen_contact_term(c,result.pop('_normal_j'),result.pop('_normal_weight'),compact=compact,cache_name='_normal_metric_selection'),
                          frozen_contact_term(c,result.pop('_tangent_j'),result.pop('_tangent_weight'),compact=compact,cache_name='_tangent_metric_selection')]

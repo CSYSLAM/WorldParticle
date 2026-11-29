@@ -160,6 +160,7 @@ class HierarchyComponent:
     groups: tuple[torch.Tensor, ...]
     merge_rounds: int
     coarse_count: int
+    group_kinds: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -172,7 +173,7 @@ class HierarchyPlan:
     buckets: tuple[tuple[int, ...], ...] = ()
 
 
-def build_plan(graph, maximum_super_tokens=128):
+def build_plan(graph, maximum_super_tokens=128,*,smooth_surface_pooling=False):
     if maximum_super_tokens < 1:raise ValueError('Positive token budget required')
     components=[];buckets={}
     # Component labels are only partition identifiers, never numeric features.
@@ -188,13 +189,15 @@ def build_plan(graph, maximum_super_tokens=128):
             key=(object_id,kind)
             keys.setdefault(key,[]).append(local)
         groups=tuple(torch.tensor(value,device=ids.device) for _,value in sorted(keys.items()))
+        kinds=tuple(key[1] for key,_ in sorted(keys.items()))
         counts=[len(group) for group in groups];rounds=0
         while sum(counts)>maximum_super_tokens and any(n>1 for n in counts):
             counts=[(n+1)//2 for n in counts];rounds+=1
         # Many single-DOF objects can exceed the soft budget. Retain every
         # object and report the actual count rather than silently dropping it.
-        components.append(HierarchyComponent(ids,groups,rounds,sum(counts)))
+        components.append(HierarchyComponent(ids,groups,rounds,sum(counts),kinds))
         signature=(len(ids),tuple(tuple(value) for _,value in sorted(keys.items())),rounds)
+        if smooth_surface_pooling:signature=(*signature,kinds)
         buckets.setdefault(signature,[]).append(len(components)-1)
     return HierarchyPlan(tuple(components),tuple(torch.where((graph.kind==kind)&graph.movable)[0] for kind in range(4)),int(getattr(graph,'topology_generation',0)),maximum_super_tokens,id(graph),tuple(tuple(indices) for indices in buckets.values()))
 
@@ -227,6 +230,39 @@ def merge_group(value, sizes, rounds):
         value=torch.cat((merged,value[:,2*pairs:]),1)
         sizes=torch.cat((total,sizes[:,2*pairs:]),1)
     return value,sizes
+
+
+def smooth_merge_group(value,sizes,rounds,bandwidth=.5):
+    """Continuous scalar-conditioned pooling at the original token budget.
+
+    Only sorted scalar quantiles define centers; full feature vectors never
+    switch hard partners. Soft assignments preserve input multiplicity and
+    constants. No new learned parameters, attention layers or physical solve.
+    """
+    count=value.shape[1]
+    if not rounds or count<=1:return value,sizes
+    span=2**rounds;bins=(count+span-1)//span
+    projection=torch.sin(torch.arange(1,value.shape[-1]+1,device=value.device,dtype=value.dtype))
+    projection=projection/projection.norm().clamp_min(1e-12)
+    score=(value*projection).sum(-1)
+    order=score.argsort(dim=1,stable=True)
+    mass=sizes.squeeze(-1);sorted_mass=mass.gather(1,order)
+    ordered=score.gather(1,order);pad=bins*span-count
+    target_mass=F.pad(sorted_mass,(0,pad)).reshape(len(value),bins,span).sum(-1)
+    centers=F.pad(ordered*sorted_mass,(0,pad)).reshape(len(value),bins,span).sum(-1)/target_mass.clamp_min(1e-12)
+    total=mass.sum(-1,keepdim=True)
+    mean=(score*mass).sum(-1,keepdim=True)/total.clamp_min(1e-12)
+    variance=((score-mean).square()*mass).sum(-1,keepdim=True)/total.clamp_min(1e-12)
+    sigma=(bandwidth*variance.clamp_min(1e-12).sqrt()/bins).clamp_min(1e-3)
+    distance=(score[:,:,None]-centers[:,None,:])/sigma[:,:,None]
+    assignment=(-.5*distance.square()+target_mass.clamp_min(1e-12).log()[:,None,:]).softmax(-1)
+    weights=assignment*mass[:,:,None]
+    pooled_mass=weights.sum(1)
+    denominator=pooled_mass.clamp_min(1e-12)
+    pooled=(weights.transpose(1,2)@value)/denominator[:,:,None]
+    # Keep attention log-multiplicities finite even for underflowed bins.
+    positive=denominator*(total/denominator.sum(-1,keepdim=True))
+    return pooled,positive[:,:,None]
 
 
 def _relation_member_values(h,slots,row_count,chunk_rows):
@@ -308,6 +344,13 @@ class HeterogeneousBackbone(nn.Module):
         for layer in self.readout:
             nn.init.zeros_(layer.weight);nn.init.zeros_(layer.bias)
         self.width=width
+        self.smooth_surface_pooling=False
+        self.smooth_surface_pooling_bandwidth=.5
+
+    def pool_group(self,value,sizes,rounds,kind):
+        if self.smooth_surface_pooling and kind==1:
+            return smooth_merge_group(value,sizes,rounds,self.smooth_surface_pooling_bandwidth)
+        return merge_group(value,sizes,rounds)
 
     def _relation_chunk(self,h,features,material,mask,active,kinds,slots,movable):
         count=features.shape[1]
@@ -398,9 +441,10 @@ class HeterogeneousBackbone(nn.Module):
                 components=[plan.components[index] for index in bucket]
                 ids=torch.stack([component.ids for component in components]);batch=len(h);count=len(ids);length=ids.shape[1]
                 local=h[:,ids].reshape(batch*count,length,self.width);features=[];counts=[]
-                for group in components[0].groups:
+                for group_index,group in enumerate(components[0].groups):
                     value=local[:,group];size=value.new_ones(len(value),len(group),1)
-                    value,size=merge_group(value,size,components[0].merge_rounds)
+                    kind=components[0].group_kinds[group_index] if self.smooth_surface_pooling else -1
+                    value,size=self.pool_group(value,size,components[0].merge_rounds,kind)
                     features.append(value);counts.append(size)
                 coarse=torch.cat(features,1);sizes=torch.cat(counts,1)
                 for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
@@ -421,9 +465,10 @@ class HeterogeneousBackbone(nn.Module):
             if bucketed:continue
             if fast_singletons and len(component.ids)==1:continue
             local=h[:,component.ids];features=[];counts=[]
-            for group in component.groups:
+            for group_index,group in enumerate(component.groups):
                 value=local[:,group];size=value.new_ones(len(value),len(group),1)
-                value,size=merge_group(value,size,component.merge_rounds)
+                kind=component.group_kinds[group_index] if self.smooth_surface_pooling else -1
+                value,size=self.pool_group(value,size,component.merge_rounds,kind)
                 features.append(value);counts.append(size)
             coarse=torch.cat(features,1);sizes=torch.cat(counts,1)
             for layer in self.encoder:coarse=layer(coarse,coarse,sizes)

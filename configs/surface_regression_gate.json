@@ -1,0 +1,175 @@
+{
+  "schema": "shared_surface_generation_gate_v1",
+  "scope": "Offline qualification of one shared checkpoint; autonomous original twist, flat cloth grasp and W1 flexible-bag full tasks. Numerical pass still requires video review; no model promotion or push.",
+  "newton_root": ".local/newton_pinned_25298",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "cloth_reference": "outputs/cloth_v46/course/native/grasp_06",
+  "cloth_reference_sha256": "514541c222acb77e730e8a6c12c372cd8257f1daff939dc751b915e9e6f75556",
+  "twist_reference": ".local/full_demo_20261119/twist_full11s.npz",
+  "twist_reference_sha256": "944b3795962d53fea5a1c98ddc89cfc54e689368351ec4f4c3a12a705dd3a4e6",
+  "cases": {
+    "twist": {
+      "frames": 660,
+      "seconds": 11.0,
+      "substeps": 3,
+      "similarity_limits": {
+        "maximum_shape_rms_m": 0.043259145921509964,
+        "phase_shape_rms": [
+          {
+            "seconds": [
+              0,
+              2
+            ],
+            "maximum_shape_rms_m": 0.050243819260941625
+          },
+          {
+            "seconds": [
+              2,
+              4
+            ],
+            "maximum_shape_rms_m": 0.03673115728986587
+          },
+          {
+            "seconds": [
+              4,
+              6
+            ],
+            "maximum_shape_rms_m": 0.03889665568143378
+          },
+          {
+            "seconds": [
+              6,
+              8
+            ],
+            "maximum_shape_rms_m": 0.03948188163563414
+          },
+          {
+            "seconds": [
+              8,
+              10
+            ],
+            "maximum_shape_rms_m": 0.047766001933217866
+          },
+          {
+            "seconds": [
+              10,
+              11
+            ],
+            "maximum_shape_rms_m": 0.04610787365721779
+          }
+        ],
+        "maximum_speed_m_s": 1.7989370394055813,
+        "maximum_acceleration_p99_m_s2": 8.77776413821173,
+        "maximum_fold_curve_mae_rad": {
+          "mean_absolute_dihedral_rad": 0.10490710180654944,
+          "per_frame_p95_absolute_dihedral_rad": 0.8367087266297236
+        },
+        "curve_samples": 661
+      },
+      "similarity_limit_provenance": {
+        "baseline_checkpoint_sha256": "b4d5303e2a214b151b23b9d772c8adc379097afdd09cd4ec471c710ed46e3d18",
+        "baseline_audit_sha256": "9f26b9cf8cbb1b96183859fb9fcef022742b5a3e816e5b56b811378a8dddd056",
+        "policy": "Fixed25% regression margin over user-approved complete v49 original-twist replay. Extra shape/fold/jitter screens retain all existing physical checks; these are engineering tolerances, not a physical-accuracy theorem. Never refit these limits to a failing future candidate."
+      }
+    },
+    "cloth": {
+      "frames": 240,
+      "seconds": 4.0,
+      "substeps": 3,
+      "initial_sha256": "3a5df2dbbd73ce0e37bbc2e71552fce5a5a7b65324faa22df0f87f430e211778",
+      "expected": {
+        "grasp_style": "overhead",
+        "fold_profile": "edge",
+        "physical_parameters": {
+          "friction": 2.0,
+          "membrane_stiffness": 700.0,
+          "membrane_damping": 0.006,
+          "bending_damping": 8e-06,
+          "bending_stiffness": 7e-05,
+          "cloth_resolution": 16,
+          "rest_shape": "flat",
+          "table_contact_friction": 2.0,
+          "total_cloth_mass_kg": 0.012149998918175697,
+          "soft_tangent_support_scale": 64.0,
+          "cloth_fixed_particles": 0,
+          "initial_edge_fold_width_m": 0.0225,
+          "robot_motor_targets_only": true,
+          "cloth_attachments": 0,
+          "cloth_self_contact": true,
+          "table_height_m": 0.2
+        },
+        "terminal_velocity_enabled": true,
+        "solver_configuration": {
+          "iterations": 10,
+          "friction_epsilon": 0.01,
+          "dat_conservative_bound_relaxation": 0.85,
+          "integrate_with_external_rigid_solver": false,
+          "particle_enable_self_contact": true,
+          "particle_self_contact_radius": null,
+          "particle_self_contact_margin": 0.002,
+          "particle_self_contact_gap": 0.0015,
+          "particle_conservative_bound_relaxation": null,
+          "particle_vertex_contact_buffer_size": 64,
+          "particle_edge_contact_buffer_size": 128,
+          "particle_collision_detection_interval": null,
+          "particle_edge_parallel_epsilon": 1e-05,
+          "particle_enable_tile_solve": true,
+          "particle_topological_contact_filter_threshold": 2,
+          "particle_rest_shape_contact_exclusion_radius": 0.0,
+          "particle_external_vertex_contact_filtering_map": null,
+          "particle_external_edge_contact_filtering_map": null,
+          "rigid_compliant_alm": true,
+          "rigid_avbd_alpha": null,
+          "rigid_avbd_joint_alpha": null,
+          "rigid_avbd_contact_alpha": null,
+          "rigid_avbd_beta": null,
+          "rigid_avbd_linear_beta": null,
+          "rigid_avbd_angular_beta": null,
+          "rigid_avbd_gamma": 0.999,
+          "rigid_contact_hard": null,
+          "rigid_contact_history": false,
+          "rigid_contact_stick_motion_eps": null,
+          "rigid_contact_stick_freeze_translation_eps": null,
+          "rigid_contact_stick_freeze_angular_eps": null,
+          "rigid_contact_k_start": null,
+          "rigid_body_contact_buffer_size": 64,
+          "rigid_body_particle_contact_buffer_size": 256,
+          "rigid_soft_contact_use_log_barrier": false,
+          "rigid_joint_linear_ke": 100000.0,
+          "rigid_joint_angular_ke": 100000.0,
+          "rigid_joint_linear_k_start": null,
+          "rigid_joint_angular_k_start": null,
+          "rigid_joint_linear_kd": 0.0,
+          "rigid_joint_angular_kd": 0.0,
+          "tendon_max_sweeps": 256,
+          "tendon_settle_tol": 0.001,
+          "tendon_activation_tol": 0.002,
+          "rigid_soft_enable_dat": false,
+          "rigid_soft_dat_use_interval_arithmetic": false,
+          "deterministic": null,
+          "collision_frequency": null,
+          "collision_frequency_type": null
+        }
+      }
+    },
+    "bag": {
+      "frames": 288,
+      "seconds": 4.8,
+      "substeps": 3,
+      "initial_sha256": "d3eb61d3f0bc1a4232b44e150ebcc91c52ebe9a34ff3b1c905dd3869885251d8",
+      "expected": {
+        "asset_sha256": "795d8e346db842bae4823ac5dc1f97591ec963460954429dde99dda7e2ba563f",
+        "friction": 2.5,
+        "bag_profile": "flexible",
+        "bag_grip": "oblique",
+        "periodic_bending": true,
+        "soft_tangent_support_scale": 512.0,
+        "mimic_metric_tangent": true,
+        "surface_tangent_history": true,
+        "contact_aware_warm_start": false
+      },
+      "maximum_physical_substeps": 880,
+      "step_budget_provenance": "Current-source, same-recipe v43 control passed full independent bag audit with 880 actual substeps (864 nominal plus16 adaptive refinements); no increase above this verified baseline."
+    }
+  }
+}

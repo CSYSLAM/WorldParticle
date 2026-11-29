@@ -10,6 +10,7 @@ import torch
 
 
 def repair_positions(snapshot,positions,mass,movable,*,rest_positions,length,sweeps=8,local_fraction=.01,maximum_fraction=.001):
+    if getattr(snapshot,'guard_snapshot',None) is not None:snapshot=snapshot.guard_snapshot
     if positions.dtype!=torch.float64 or positions.shape!=snapshot.reference.shape:
         raise ValueError('Matched F64 particle positions required')
     if type(sweeps) is not int or not 1<=sweeps<=16 or not 0<local_fraction<.1 or not 0<maximum_fraction<.01:
@@ -74,6 +75,8 @@ def repair_positions(snapshot,positions,mass,movable,*,rest_positions,length,swe
 
 def configure(scene,configuration):
     scene.learned_contact_repair=bool(configuration.get('learned_contact_repair',False))
+    scene.contact_repair_sweeps=int(configuration.get('direct_repair_sweeps',8))
+    if not 1<=scene.contact_repair_sweeps<=16:raise ValueError('Bounded repair sweeps required')
 
 
 def tolerances(snapshot,rest_positions,length):
@@ -90,6 +93,7 @@ def tolerances(snapshot,rest_positions,length):
 
 def bounded_path(snapshot,positions,rest_positions,length):
     """Explicit oriented-overlap budget, including the prescribed motion."""
+    if getattr(snapshot,'guard_snapshot',None) is not None:snapshot=snapshot.guard_snapshot
     from .self_contact_rows import safe_norm
     valid=torch.isfinite(positions).all()&(safe_norm(positions-snapshot.reference)<=snapshot.motion_budget).all()
     for owners,geometry,tol in zip(snapshot.owners,snapshot.geometry,tolerances(snapshot,rest_positions,length)):
@@ -106,8 +110,13 @@ def candidate(scene,state,context):
     if not getattr(scene,'learned_contact_repair',False) or not hasattr(context.contacts,'self_snapshot'):return state
     snapshot=context.contacts.self_snapshot;n=len(snapshot.reference);positions=state.x[0,:n]
     if bool(bounded_path(snapshot,positions,scene.rest_x[:n],scene.length)):return state
+    sweeps=getattr(scene,'contact_repair_sweeps',8)
+    if hasattr(context,'direct_repair_remaining'):
+        sweeps=min(sweeps,context.direct_repair_remaining)
+        if not sweeps:return state
+        context.direct_repair_remaining-=sweeps
     repaired,auxiliary,detail=repair_positions(snapshot,positions,scene.mass[:n],scene.movable[:n],
-        rest_positions=scene.rest_x[:n],length=scene.length)
+        rest_positions=scene.rest_x[:n],length=scene.length,sweeps=sweeps)
     context.contact_repair_loss=getattr(context,'contact_repair_loss',positions.new_zeros(()))+auxiliary
     context.contact_repairs=getattr(context,'contact_repairs',[])+[detail]
     x=torch.cat((repaired[None],state.x[:,n:]),1)

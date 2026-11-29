@@ -28,6 +28,8 @@ def main():
     parser.add_argument('--frames', type=int, help='Shorten or extend the recording; omit for the full validated task')
     parser.add_argument('--render', action='store_true')
     parser.add_argument('--window',action='store_true',help='Display the live inference window')
+    parser.add_argument('--state-residency',choices=('native','compatible','fp64'),default=None,
+                        help='Explicit owned-state experiment; default comes from recipe or native round trips')
     parser.add_argument('--shared-material-correction',action=argparse.BooleanOptionalAction,default=None,
                         help='Override trained v31 material head only, for Franka/cloth/W1 ablation')
     parser.add_argument('--omit-final-material-correction',action='store_true',help='Ablation: retain analytic predictors but omit the final material correction')
@@ -68,11 +70,17 @@ def main():
     render_command = [sys.executable, scene['renderer'], '--recording', str(output),
                       '--output', str(output / 'model.mp4')]
     env = dict(os.environ, WP_VBD_NEWTON_ROOT=str(newton_root))
+    env.setdefault('TORCHINDUCTOR_CACHE_DIR', str(ROOT / '.local/p0/torchinductor'))
+    residency=args.state_residency or recipe.get('state_residency','native')
+    env['WP_VBD_STATE_RESIDENCY']={'native':'native','compatible':'native_compatible_quantization',
+                                   'fp64':'resident_fp64'}[residency]
     if args.device == 'cpu':
         env['CUDA_VISIBLE_DEVICES'] = ''
     print('Output:', output, flush=True)
     print('Recipe:',args.recipe.expanduser().resolve(),flush=True)
     print('WP_VBD_NEWTON_ROOT=' + shlex.quote(str(newton_root)), flush=True)
+    print('WP_VBD_STATE_RESIDENCY='+shlex.quote(env['WP_VBD_STATE_RESIDENCY']),flush=True)
+    print('TORCHINDUCTOR_CACHE_DIR='+shlex.quote(env['TORCHINDUCTOR_CACHE_DIR']),flush=True)
     print(shlex.join(command), flush=True)
     if args.render:
         print(shlex.join(render_command), flush=True)

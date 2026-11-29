@@ -44,6 +44,7 @@ class SelfContactSnapshot:
     motion_budget: float
     query_radius: float
     path_subdivision_depth: int = 0
+    guard_snapshot: 'SelfContactSnapshot | None' = None
 
     def path_feasible(self, positions):
         if positions.shape != self.reference.shape or positions.dtype != torch.float64:
@@ -57,7 +58,7 @@ class SelfContactSnapshot:
 
 
 class SelfContactQuery:
-    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None,path_subdivision_depth=0):
+    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None,path_subdivision_depth=0,guard_local_features=False):
         if not configuration['particle_enable_self_contact']:
             raise ValueError('An explicitly enabled self-contact model is required')
         if not math.isfinite(motion_budget) or motion_budget <= 0:
@@ -97,6 +98,20 @@ class SelfContactQuery:
         self.filter_sets = self._filters(model, configuration)
         self.filter_keys = tuple(self._keys(rows, columns) for rows, columns in
                                  zip(self.filter_sets, (len(self.triangles), len(self.edges))))
+        if type(guard_local_features) is not bool:raise ValueError('Explicit Boolean local contact guard required')
+        self.guard_local_features=guard_local_features
+        # The optional repair envelope restores only topology-excluded local
+        # pairs. Explicit user filtering, worlds, shared vertices and rest
+        # exclusion remain authoritative. Force/neural rows keep their exact
+        # original identities and ordering.
+        self.guard_filter_keys=None
+        if guard_local_features:
+            guard_keys=[]
+            for name,count,columns in (('vertex',self.particle_count,len(self.triangles)),
+                                       ('edge',len(self.edges),len(self.edges))):
+                explicit=configuration.get(f'particle_external_{name}_contact_filtering_map') or {}
+                guard_keys.append(self._keys([set(explicit.get(i,())) for i in range(count)],columns))
+            self.guard_filter_keys=tuple(guard_keys)
 
     def _keys(self, sets, columns):
         values = [i*columns+j for i, row in enumerate(sets) for j in row]
@@ -149,13 +164,13 @@ class SelfContactQuery:
                 raise ValueError('Asymmetric EE filtering cannot own a reciprocal self-contact row')
         return vf, ee
 
-    def _query_pairs(self, positions, kind, capacity):
+    def _query_pairs(self, positions, kind, capacity, *, filter_keys=None):
+        keys=(self.filter_keys if filter_keys is None else filter_keys)[0 if kind == 9 else 1]
         if self.broad_phase == 'kdtree':
             from .self_contact_spatial import query_pairs
-            return query_pairs(self, positions, kind, capacity)
+            return query_pairs(self, positions, kind, capacity,excluded_keys=keys)
         left = torch.arange(self.particle_count, device=self.device)[:, None] if kind == 9 else self.edges
         right = self.triangles if kind == 9 else self.edges
-        keys = self.filter_keys[0 if kind == 9 else 1]
         target = positions[right]
         low, high = target.amin(1), target.amax(1)
         right_world = self.world[right[:, 0]]
@@ -201,16 +216,26 @@ class SelfContactQuery:
         return torch.cat((self.edges[pairs[:, 0]], self.edges[pairs[:, 1]]), -1)
 
     @torch.no_grad()
-    def snapshot(self, positions, *, finite_overlap_length=None):
+    def snapshot(self, positions, *, finite_overlap_length=None,side_history=None):
         if positions.shape != (self.particle_count, 3) or positions.dtype != torch.float64 or positions.device != self.device:
             raise ValueError('One matched F64 material position array required')
         if not bool(torch.isfinite(positions).all()):
             raise ValueError('Nonfinite self-contact query positions')
-        pairs_vf = self._query_pairs(positions, 9, self.max_rows)
-        pairs_ee = self._query_pairs(positions, 10, self.max_rows-len(pairs_vf))
+        if self.guard_local_features and finite_overlap_length is None:
+            raise ValueError('Local contact guard requires the finite-overlap repair policy')
+        pairs_vf = self._query_pairs(positions, 9, self.max_rows,filter_keys=self.guard_filter_keys)
+        pairs_ee = self._query_pairs(positions, 10, self.max_rows-len(pairs_vf),filter_keys=self.guard_filter_keys)
         pairs = (pairs_vf, pairs_ee)
         owners = tuple(self._owners(kind, value) for kind, value in zip((9, 10), pairs))
         geometry = tuple(compute(positions[ids]) for compute, ids in zip((vertex_face, edge_edge), owners))
+        memory=None
+        if side_history is not None:
+            if finite_overlap_length is None:raise ValueError('Side memory requires explicit finite-overlap contact')
+            from .self_contact_memory import orient
+            memory,held=orient(pairs,geometry,side_history,particle_count=self.particle_count,
+                triangle_count=len(self.triangles),edge_count=len(self.edges),release_distance=self.margin+self.gap)
+            if not hasattr(self,'side_orientation_holds'):self.side_orientation_holds=held.clone()
+            else:self.side_orientation_holds+=held
         if finite_overlap_length is None:
             if any(bool((value.separation_lower_bound <= 0).any()) for value in geometry):
                 raise ValueError('Initial self-contact candidate lacks a positive separation certificate')
@@ -229,6 +254,26 @@ class SelfContactQuery:
                 if bool((((axis.square().sum(-1)-1).abs()>1e-8)|(gap< -tol)).any()):
                     raise ValueError('Initial feature exceeds the finite oriented-overlap domain')
                 value.normal=torch.where((value.distance>1e-12*finite_overlap_length)[:,None],value.normal,axis)
+        result=self._assemble_snapshot(positions,pairs,owners,geometry,finite_overlap_length)
+        if self.guard_local_features:
+            from .self_contact_geometry import ClosestGeometry
+            masks=[]
+            for pair,keys,columns in zip(pairs,self.filter_keys,(len(self.triangles),len(self.edges))):
+                key=pair[:,0]*columns+pair[:,1]
+                mask=torch.ones(len(pair),dtype=torch.bool,device=positions.device)
+                if len(keys):mask=keys[torch.searchsorted(keys,key).clamp_max(len(keys)-1)]!=key
+                masks.append(mask)
+            filtered_geometry=tuple(ClosestGeometry(g.kind,*(getattr(g,name)[mask] for name in
+                ('reference','weights','distance','normal','separating_axis','separation_lower_bound')))
+                for g,mask in zip(geometry,masks))
+            physical=self._assemble_snapshot(positions,tuple(p[m] for p,m in zip(pairs,masks)),
+                tuple(p[m] for p,m in zip(owners,masks)),filtered_geometry,finite_overlap_length)
+            physical.guard_snapshot=result
+            result=physical
+        if memory is not None:result.side_history=memory
+        return result
+
+    def _assemble_snapshot(self,positions,pairs,owners,geometry,finite_overlap_length):
         all_owners = torch.cat(owners)
         count = len(all_owners)
         body_mask = torch.zeros(self.node_count, device=self.device, dtype=torch.bool)
@@ -241,5 +286,6 @@ class SelfContactQuery:
         contacts = SelfPointContacts(ports, torch.cat([value.normal for value in geometry]),
                                      positions.new_full((count,), self.margin), kinds)
         contacts.allow_finite_overlap=finite_overlap_length is not None
-        return SelfContactSnapshot(contacts, positions.detach().clone(), pairs, owners, geometry,
+        result=SelfContactSnapshot(contacts, positions.detach().clone(), pairs, owners, geometry,
                                    self.motion_budget, self.query_radius,self.path_subdivision_depth)
+        return result

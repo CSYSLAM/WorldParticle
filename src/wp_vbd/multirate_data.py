@@ -17,8 +17,9 @@ def load_reference(row,wp,newton,device,*,validation=False):
         from .rod_contact_data import load_reference as rod
         from .elastic_rod_data import load_reference as elastic_rod
         from .robot_cloth_data import load_reference as robot_cloth
+        from .robot_regression_data import load_reference as robot_regression
         loaders={'rigid':rigid,'joint':joint,'surface':surface,'self':self_contact,
-                 'mixed':mixed,'rod':rod,'elastic_rod':elastic_rod,'robot_cloth':robot_cloth}
+                 'mixed':mixed,'rod':rod,'elastic_rod':elastic_rod,'robot_cloth':robot_cloth,'robot_regression':robot_regression}
         options={'state_device':'cpu'}
         if loader=='self':
             options['compact_reference_constants']=True
@@ -48,6 +49,9 @@ def load_reference(row,wp,newton,device,*,validation=False):
 
 def advance(network,row,scene,current,actions,dt,wp,*,learned=True):
     """Read only exogenous input tensors, with history from the predicted state."""
+    if row['loader']=='robot_regression':
+        from .robot_regression_data import advance as regression
+        return regression(network,row,scene,current,actions,dt,wp,learned=learned)
     from .self_contact_repair import configure
     configure(scene,network.config)
     if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':

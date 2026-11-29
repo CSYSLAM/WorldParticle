@@ -24,6 +24,14 @@ def claim_cuda(device,repository):
             if pid==os.getpid():continue
             try:cwd=Path(f'/proc/{pid}/cwd').resolve(strict=True)
             except (FileNotFoundError,ProcessLookupError):continue
+            except PermissionError:
+                # Display servers owned by another account can appear in
+                # the compute list after a desktop restart. They cannot be
+                # inspected as this user and are outside our job ownership.
+                try:foreign=Path(f'/proc/{pid}').stat().st_uid!=os.geteuid()
+                except (FileNotFoundError,ProcessLookupError):continue
+                if foreign:continue
+                raise
             if cwd.is_relative_to(root):
                 raise RuntimeError(f'WorldParticle CUDA process {pid} is running; use CPU or wait')
         return ownership

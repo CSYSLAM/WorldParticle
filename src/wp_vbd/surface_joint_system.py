@@ -30,6 +30,11 @@ def pin_state(state):
 
 def validate_history(scene, start):
     expected=HISTORY_KEYS | (prescribed.HISTORY_KEYS if prescribed.enabled(scene) else set())
+    if scene.metadata.get('persistent_rigid_friction',False):
+        from .rigid_tangent_memory import HISTORY_KEYS as rigid_keys, ensure_history
+        if start.history is None:raise ValueError('Physical history required for rigid friction memory')
+        ensure_history(start,scene.metadata.get('rigid_tangent_history_capacity',8192))
+        expected |= rigid_keys
     if _tangent_history_enabled(scene):
         from .surface_tangent_memory import HISTORY_KEYS as tangent_keys
         expected |= tangent_keys
@@ -74,6 +79,14 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
         material_start=material_start_override
     candidates.soft.ports.compiled_response_kernels=bool(getattr(scene,'compiled_response_kernels',False))
     rc = rigid.begin(scene, start, candidates.rigid, dt); rc.material_start = material_start
+    if scene.metadata.get('persistent_rigid_friction',False):
+        from .rigid_tangent_memory import HISTORY_KEYS as rigid_keys, match_force
+        rc.accepted_tangent_history={key:start.history[key] for key in rigid_keys}
+        depth=candidates.rigid.geometry(scene,start)[-1]
+        alpha=scene.metadata['contact_alpha']
+        effective=torch.where(depth<0,depth,(1-alpha)*depth)
+        load=candidates.rigid.material[None]*effective.clamp_min(0)
+        rc.dual_t=match_force(candidates.rigid,rc.accepted_tangent_history,load,candidates.rigid.mu)
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
                        candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start,
                        tangent_support_scale=scene.metadata.get('soft_tangent_support_scale',1.))
@@ -108,7 +121,8 @@ def rows(scene, state, start, context):
     ids = scene.joint_spec.owners
     residual = rr['residual']+sr['residual']
     residual = residual.index_add(1, ids.flatten(), jr['pair_residual'].flatten(1, 2))*scene.dof
-    terms = [*rr['terms'], sr['metric_term'], MetricTerm(ids, jr['jacobian'].detach(), jr['weight'].detach())]
+    from .linearization_mode import force_only
+    terms = [] if force_only() else [*rr['terms'], sr['metric_term'], MetricTerm(ids, jr['jacobian'].detach(), jr['weight'].detach())]
     return {'residual': residual, 'terms': terms,
             'active': torch.cat((rr['active'], sr['active']), 1),
             'raw_depth': torch.cat((rr['raw_depth'], sr['raw_depth']), 1),
@@ -268,6 +282,10 @@ def finish(scene, start, output, context, accepted):
     value = scene.joint_coordinates(output, context.previous_angle).axis[..., 3]
     angle = torch.where(scene.joint_spec.angular_mode == 1, value, 0.)
     history = {**output.history, 'joint_angle_prev':torch.where(accepted[:, None], angle, context.previous_angle)}
+    if scene.metadata.get('persistent_rigid_friction',False):
+        from .rigid_tangent_memory import commit
+        history.update(commit(context.contacts.rigid,context.dual_t[:,:context.contacts.rigid_count],
+                              accepted,context.rigid.accepted_tangent_history))
     if _tangent_history_enabled(scene):
         from .surface_tangent_memory import commit
         # rows() synchronizes the child context before evaluating the final

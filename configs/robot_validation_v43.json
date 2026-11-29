@@ -1,0 +1,143 @@
+{
+  "schema": "shared_vbd_v37_incremental_motion_candidate",
+  "checkpoint": "outputs/direct_v43/train_full_network/best.pt",
+  "checkpoint_sha256": "cb92fa082105762e92d40c64c772e1159be49ed1e1bfbcc891019732602068f5",
+  "newton_root": ".local/newton_pinned_25298",
+  "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
+  "scenes": {
+    "franka": {
+      "runner": "scripts/run_franka_vbd_shared.py",
+      "arguments": [
+        "--frames",
+        "270",
+        "--substeps",
+        "3",
+        "--arm-drive-ke",
+        "20000",
+        "--grasp-x",
+        "0",
+        "--grasp-yaw",
+        "-0.7853981633974483",
+        "--grip-closed",
+        ".024",
+        "--grasp-height",
+        ".21",
+        "--motion-budget",
+        ".012",
+        "--material-motion-modes",
+        "--articulation-modes",
+        "--force-aware-anticipation",
+        "--tangent-support-scale",
+        "8",
+        "--compact-diagnostics",
+        "--gpu-memory-gib",
+        "12.0",
+        "--mimic-metric-tangent",
+        "--surface-tangent-history",
+        "--native-mimic-roundoff-repair",
+        "--contact-aware-warm-start"
+      ],
+      "renderer": "scripts/render_franka_model_video.py",
+      "scope": "Grasp, lift and hold; release is not covered by this new-weight regression."
+    },
+    "w1": {
+      "runner": "scripts/run_w1_bag.py",
+      "arguments": [
+        "--frames",
+        "288",
+        "--substeps",
+        "3",
+        "--motion-budget",
+        ".012",
+        "--friction",
+        "2.5",
+        "--bag-profile",
+        "flexible",
+        "--bag-grip",
+        "oblique",
+        "--soft-tangent-support-scale",
+        "512",
+        "--elastic-shape-response",
+        "--analytic-elastic-shape-response",
+        "--mimic-metric-tangent",
+        "--surface-tangent-history",
+        "--periodic-bending",
+        "--no-contact-aware-warm-start"
+      ],
+      "renderer": "scripts/render_w1_bag.py",
+      "scope": "Original flexible/oblique bag task, with the original warm-start policy explicitly retained."
+    },
+    "cloth": {
+      "runner": "scripts/run_franka_cloth_corner.py",
+      "arguments": [
+        "--frames",
+        "168",
+        "--substeps",
+        "3",
+        "--grasp-style",
+        "overhead",
+        "--fold-profile",
+        "edge"
+      ],
+      "renderer": "scripts/render_franka_cloth_corner.py"
+    },
+    "piper": {
+      "runner": "scripts/run_piper_soft_place.py",
+      "arguments": [
+        "--frames",
+        "312",
+        "--substeps",
+        "3",
+        "--friction",
+        "2",
+        "--tangent-support-scale",
+        "8"
+      ],
+      "renderer": "scripts/render_piper_soft_place.py",
+      "scope": "Pick a soft block and place it on a free rigid block."
+    },
+    "w1_dual": {
+      "runner": "scripts/run_w1_dual_grasp.py",
+      "arguments": [
+        "--frames",
+        "180",
+        "--substeps",
+        "3",
+        "--style",
+        "side",
+        "--objects",
+        "cylinder_ball",
+        "--friction",
+        "2.5",
+        "--motion-budget",
+        ".012"
+      ],
+      "renderer": "scripts/render_w1_dual_grasp.py",
+      "scope": "Side grasp, lift and retract a rigid cylinder and a soft ball without supports."
+    },
+    "franka_rigid_cloth": {
+      "runner": "scripts/run_franka_rigid_cloth.py",
+      "arguments": [
+        "--frames",
+        "384",
+        "--substeps",
+        "3",
+        "--rigid-tangent-support-scale",
+        "64",
+        "--gpu-memory-gib",
+        "12.0"
+      ],
+      "renderer": "scripts/render_franka_model_video.py",
+      "scope": "Grasp a free rigid block, transfer and release it onto a deformable cloth."
+    }
+  },
+  "validation_status": "SIX_GPU_TASK_CHECKS_PASSED_SELECTED_FRAMES_REVIEWED",
+  "state_residency": "native",
+  "architecture": "shared_direct_response_v41_causal_dynamics",
+  "selection_policy": "Continuous native causal-context fine-tune, selected update5; plateau stop at update15. Volume-only learned seed-slip authority; rigid force history and N increment trust; explicit friction completion disabled.",
+  "checkpoint_stage": "cached_training",
+  "validation_document": "docs/grasp_slip_v43.md",
+  "accepted_substep_network_calls": 1,
+  "nominal_substeps_per_video_frame": 3,
+  "surface_authority_rule_sha256": "83eb078a4eb902d8d0042d68ab856e55e8fe603d4bd5829d49511e2eb76b8e87"
+}

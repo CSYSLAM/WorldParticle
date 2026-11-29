@@ -50,7 +50,8 @@ def joint_energy(scene,state,context,*,frozen_bound=None):
 def merge(scene,state,result,joint):
     ids=scene.joint_spec.owners
     result['residual']=result['residual'].index_add(1,ids.flatten(),joint['pair_residual'].flatten(1,2))*scene.dof
-    result['terms']=[*result['terms'],MetricTerm(ids,joint['jacobian'].detach(),joint['weight'].detach())]
+    from .linearization_mode import force_only
+    if not force_only():result['terms']=[*result['terms'],MetricTerm(ids,joint['jacobian'].detach(),joint['weight'].detach())]
     result['valid']=torch.cat((result['valid'],joint['valid']),-1);result['joint_rows']=joint
     return result
 

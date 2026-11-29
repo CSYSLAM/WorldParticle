@@ -171,7 +171,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     frozen=evaluate_rows(scene,current,start,context)
     warm=torch.cat((tx-current.x,so3.log(so3.multiply(tq,so3.conjugate(current.q)))),-1)
     warm_diagnostic=None
-    if model.config.get('contact_aware_warm_start',False):
+    if scene.metadata.get('contact_aware_warm_start',model.config.get('contact_aware_warm_start',False)):
         from .contact_warm_start import prepare
         warm,warm_diagnostic=prepare(scene,current,warm,context,frozen)
     current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics,remaining_motion_scale=bool(model.config.get('contact_motion_ray_step',False)))
@@ -198,11 +198,39 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         iteration_learned=learned and iteration>=predictor_rounds
         # The previous evaluated row contributes its tangent dual through
         # context; its other readout/metric arrays have no later consumer.
+        if iteration_learned and model.direct_response is not None:
+            from .direct_acceptance import residual_at_seed,choose as direct_choose
+            if updated is None:
+                raise RuntimeError('Direct response needs an accepted analytic seed row')
+            seed_contact=updated
+            force_features=residual_at_seed(scene,current,getattr(context,'material_start',start),tx,tq,dt,seed_contact)
+            # Pure geometry establishes the graph; no metric term list is read.
+            potential=(seed_contact['raw_depth'][0]+2*scene.geometry_oracle.motion_budget>=0)
+            scene.update_graph(context.contacts.owners,potential)
+            update=model.direct_response(model.protected_response.hierarchy,scene,current,start,dt,
+                residual=force_features,contact=seed_contact,
+                seed_inverse=(w@baseline@w).detach() if model.direct_response.seed_preconditioned else None,
+                mass_inverse=(w@w/dt**2).detach() if model.direct_response.contact_trust else None)
+            model.direct_response.record_proposal(scene,current,update,move)
+            current,good,used=direct_choose(scene,current,start,update,physics=physics,context=context)
+            model.direct_response.last_scale=used
+            valid=valid&good
+            selected=good[:,None].expand_as(roots)|~scene.movable[None]
+            if retain_accepted:progressed=progressed|selected
+            minimum=torch.minimum(minimum,used)
+            from .linearization_mode import first_order_rows
+            with torch.no_grad(), first_order_rows():
+                updated=evaluate_rows(scene,current,start,context)
+            context.dual_t=updated['tangent_force']
+            if physics is not None and hasattr(physics,'update_internal'):physics.update_internal(scene,current,context,updated)
+            iterations.append({'phase':'neural_correction','input_contract':model.direct_response.input_contract,
+                'network_H':0,'network_gram':0,'network_full_merit':0,'geometric_candidates':3,'selected':selected.detach()})
+            continue
         updated=None
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
         blocks=metric.diagonal;white=w@blocks.detach()@w+torch.diag_embed((~scene.dof).to(w.dtype))[None]+1e-6*eye
         inverse=torch.linalg.inv_ex(white,check_errors=False);baseline=inverse.inverse.detach()
-        if model.config.get('mimic_metric_tangent',False) and getattr(scene,'mimic_spec',None) is not None:
+        if scene.metadata.get('mimic_metric_tangent',model.config.get('mimic_metric_tangent',False)) and getattr(scene,'mimic_spec',None) is not None:
             from .mimic_constraint import Tangent
             tangent=Tangent(scene,current,inverse_blocks=w@baseline@w)
         else:tangent=None if physics is None else physics.tangent(scene,current)
@@ -312,7 +340,12 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
             iterations.append({'phase':'neural_correction' if iteration_learned else 'analytic_predictor',
                 'inverse_valid':bool((inverse.info==0).all()),'response_valid':bool(ok.all()),'contact_valid':bool(contact['valid'].all()),'selected':selected.detach().cpu().tolist(),'maximum_physical':float(physical.abs().max()),'maximum_update':float(update.abs().max())})
         current=chosen
-        updated=evaluate_rows(scene,current,start,context)
+        if model.direct_response is not None:
+            from .linearization_mode import first_order_rows
+            with torch.no_grad(), first_order_rows():
+                updated=evaluate_rows(scene,current,start,context)
+        else:
+            updated=evaluate_rows(scene,current,start,context)
         context.dual_t=updated['tangent_force']
         if physics is not None and hasattr(physics,'update_internal'):physics.update_internal(scene,current,context,updated)
         feedback=torch.where(selected,torch.where(used>0,used,1.),0.)

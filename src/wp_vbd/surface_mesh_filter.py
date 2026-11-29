@@ -42,9 +42,34 @@ class MeshForceFilter:
         self.data.contact_max = count
         self.count = count
 
+    def ordering_features(self):
+        """Native primitive provenance, not transient output-buffer slots."""
+        return wp.to_torch(self.owned['features']).long()
+
+    def reordered(self,index):
+        """Return an independent evaluator with identically permuted records."""
+        import copy
+        if index.shape!=(self.count,) or index.dtype!=torch.long:
+            raise ValueError('One permutation index per mesh contact required')
+        result=copy.copy(self)
+        result.owned=dict(self.owned)
+        result.data=_SoftContactFilterData()
+        for name in self.data._cls.vars:
+            setattr(result.data,name,getattr(self.data,name))
+        for name in ('features','contact_shapes','soft_contact_indices'):
+            original=self.owned[name]
+            ordered=wp.to_torch(original).index_select(0,index).contiguous()
+            result.owned[name]=wp.from_torch(ordered,dtype=original.dtype)
+            setattr(result.data,name,result.owned[name])
+        return result
+
     def __call__(self, state, body_com):
         if len(state.x) != 1:
             raise ValueError('Native mesh filtering requires a single physical scene')
+        # Warp's NumPy bridge cannot convert a zero-length CPU allocation.
+        # No candidates means an empty selection, on the physical device.
+        if self.count == 0:
+            return torch.empty((1, 0), dtype=torch.bool, device=state.x.device)
         n, b = self.model.particle_count, self.model.body_count
         # Native collision geometry is FP32. Conversions stay on the same
         # device as the shared physical state and never transport via CPU.
@@ -55,6 +80,5 @@ class MeshForceFilter:
         self.data.particle_q = wp.from_torch(particle, dtype=wp.vec3)
         self.data.body_q = wp.from_torch(pose, dtype=wp.transform)
         result = wp.empty(self.count, dtype=wp.int32, device=self.model.device)
-        if self.count:
-            wp.launch(select_mesh_forces, dim=self.count, inputs=[self.data, result], device=self.model.device)
+        wp.launch(select_mesh_forces, dim=self.count, inputs=[self.data, result], device=self.model.device)
         return wp.to_torch(result).bool()[None]

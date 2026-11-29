@@ -91,6 +91,18 @@ class MixedContactExampleSolver(SolverBase):
         self.oracle = oracle_type(source_model, scene, wp, newton)
         scene.geometry_oracle=self.oracle
         self.history = {'pin_x_prev': scene.rest_x[scene.fixed_particle_ids][None].clone(), 'pin_initialized': torch.zeros(1, device=scene.device, dtype=torch.bool)}
+        import os
+        residency=os.environ.get('WP_VBD_STATE_RESIDENCY')
+        if residency not in (None,'native','native_compatible_quantization','resident_fp64'):
+            raise ValueError('Unknown explicit state residency contract')
+        resident=network.config.get('gpu_resident_state',False) if residency is None else residency!='native'
+        network.config['gpu_resident_state']=bool(resident)
+        self.resident_state=None
+        if resident:
+            from .gpu_state_runtime import GPUState
+            precision=residency if residency not in (None,'native') else network.config.get('resident_state_precision','native_compatible_quantization')
+            network.config['resident_state_precision']=precision
+            self.resident_state=GPUState(scene,precision=precision)
         self._coupling_transaction=CoupledStepTransaction(scene.n)
         self._coupling_active=False;self._coupling_restarts_enabled=False;self.coupling_step_attempts=0
         names = ('particle_flags', 'particle_mass', 'particle_inv_mass', 'particle_radius', 'body_flags', 'body_mass', 'body_inv_mass', 'body_com', 'body_inertia', 'body_inv_inertia', 'shape_body', 'shape_type', 'shape_transform', 'shape_scale', 'shape_world', 'particle_world', 'body_world', 'tri_indices', 'tri_poses', 'tri_materials', 'tet_indices', 'tet_poses', 'tet_materials', 'edge_indices', 'edge_bending_properties')
@@ -150,7 +162,14 @@ class MixedContactExampleSolver(SolverBase):
     def validate_start(self, start):
         validate_history(self.scene, start)
 
+    def invalidate_resident_state(self):
+        if self.resident_state is not None:self.resident_state.invalidate()
+
     def read(self, native):
+        resident=getattr(self,'resident_state',None)
+        if resident is not None:
+            cached=resident.read(native,self.wp,self.history)
+            if cached is not None:return cached
         scene = self.scene; n = scene.metadata['particle_count']; b = scene.metadata['body_count']
         x = scene.rest_x[None].clone(); q = scene.rest_q[None].clone()
         v = torch.zeros_like(x); omega = torch.zeros_like(x)
@@ -206,12 +225,21 @@ class MixedContactExampleSolver(SolverBase):
         from .adaptive_step import AdaptiveStepper
         if self._coupling_active:
             raise ValueError('Adaptive steps require direct ownership of the physical interval')
+        if getattr(self.network,'direct_response',None) is not None:
+            from dataclasses import replace
+            from .adaptive_step import AdaptiveStepConfig
+            configuration=configuration or AdaptiveStepConfig(maximum_dt=self.dt)
+            configuration=replace(configuration,minimum_dt=max(configuration.minimum_dt,self.dt/2),
+                                  maximum_attempts=3,maximum_substeps=2)
         self.adaptive_stepper=AdaptiveStepper(configuration)
         self.scene.metadata['adaptive_time_step_enabled']=True
         self.scene.metadata['adaptive_time_step_max_dt']=self.adaptive_stepper.config.maximum_dt
 
     def _repair_adaptive_proposal(self,current,h,time,info,allowance,solve):
         """Repair the solve at fixed h; never commit a rejected candidate/history."""
+        if getattr(self.network,'direct_response',None) is not None:
+            return current.clone(),{**info,'accepted':False,'adaptive_recovery':{
+                'mode':'direct_budget_exhausted','attempts':[],'internal_dt':h}}
         config=self.network.config
         head=getattr(self.network,'elastic_shape_head',None)
         original=dict(config)
@@ -248,14 +276,24 @@ class MixedContactExampleSolver(SolverBase):
             'attempts':recovery_attempts,'internal_dt':h}
         return last,last_info
 
-    def _adaptive_step(self,state_in,state_out,control,dt,*,observables=None):
+    def _adaptive_step(self,state_in,state_out,control,dt,*,observables=None,return_state=False,input_state=None):
         from .adaptive_step import motion_time_limit,AdaptiveStepFailure
         if self._coupling_active or observables is not None or getattr(self,'query_budget_policy',None) is not None:
             raise ValueError('Adaptive native integration requires owned state without an external query schedule')
         self.validate_static_source()
         self.refresh_control(control)
         start=self.read(state_in)
-        self.validate_start(start)
+        if input_state is not None:
+            # Native values remain authoritative. Carry only the training
+            # graph through this explicitly straight-through I/O boundary.
+            fields=[]
+            for name in ('x','q','v','omega'):
+                native=getattr(start,name);live=getattr(input_state,name)
+                if native.shape!=live.shape:raise ValueError('Mismatched live/native training state')
+                fields.append(native+(live-live.detach()))
+            start=State(*fields,start.history)
+        from .temporal_dynamics import physical_view
+        self.validate_start(physical_view(start))
         ids=self.scene.fixed_particle_ids
         travel=(start.x[:,ids]-self.history['pin_x_prev']).norm(dim=-1)
         if bool(self.history['pin_initialized'].any()) and bool((travel>self.oracle.motion_budget).any()):
@@ -300,7 +338,10 @@ class MixedContactExampleSolver(SolverBase):
             self.last_diagnostic={'accepted':False,'adaptive':{**error.report,'failure':str(error)}}
             raise
         # Publish native output only after the complete requested interval succeeds.
-        self._write_native_output(state_out,result)
+        # Native publication is an I/O boundary, including during optional
+        # gradient-enabled training. Keep the live result separately below.
+        with torch.no_grad():
+            self._write_native_output(state_out,result)
         self.history={} if result.history is None else {k:v.detach().clone() for k,v in result.history.items()}
         self.steps+=report['substeps'];self.physical_time+=dt;self.previous_dt=report['last_dt']
         self.adaptive_requested_intervals+=1
@@ -318,6 +359,7 @@ class MixedContactExampleSolver(SolverBase):
         self.last_diagnostic={**report['diagnostics'][-1],
                               'adaptive':{k:v for k,v in report.items() if k!='diagnostics'}}
         if self.on_substep is not None:self.on_substep(state_out)
+        if return_state:return result
 
     def _write_native_output(self,state_out,result):
         n=self.scene.metadata['particle_count'];b=self.scene.metadata['body_count']
@@ -332,6 +374,8 @@ class MixedContactExampleSolver(SolverBase):
             velocity[:,:3].copy_(result.v[0,n:n+b])
             velocity[:,3:].copy_(result.omega[0,n:n+b])
 
+        if self.resident_state is not None:self.resident_state.publish(state_out,result)
+
     def _step_impl(self, state_in, state_out, control, contacts, dt, *, observables=None):
         if observables is not None: raise ValueError('Mixed contact wrench export needs an explicit native readout contract')
         if not math.isfinite(dt) or dt<=0 or dt != self.dt:
@@ -340,7 +384,9 @@ class MixedContactExampleSolver(SolverBase):
         gravity = self.wp.to_torch(self.source_model.gravity).double()
         if gravity.shape != (1, 3) or not bool(torch.isfinite(gravity).all()): raise ValueError('Invalid mixed gravity layout')
         self.refresh_control(control)
-        start = self.read(state_in); self.validate_start(start)
+        start = self.read(state_in)
+        from .temporal_dynamics import physical_view
+        self.validate_start(physical_view(start))
         ids = self.scene.fixed_particle_ids
         travel = (start.x[:, ids] - self.history['pin_x_prev']).norm(dim=-1)
         if bool(self.history['pin_initialized'].any()) and bool((travel > self.oracle.motion_budget).any()): raise ValueError('Imposed particle motion exceeds detection envelope')
@@ -373,12 +419,7 @@ class MixedContactExampleSolver(SolverBase):
             raise RuntimeError(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
         if self._coupling_active:
             self._coupling_transaction.record(result.history,self.steps+1,dt,packets=diagnostic.get('physical_load_packets'))
-        if n:
-            self.wp.to_torch(state_out.particle_q).copy_(result.x[0, :n]); self.wp.to_torch(state_out.particle_qd).copy_(result.v[0, :n])
-        if b:
-            pose = self.wp.to_torch(state_out.body_q); velocity = self.wp.to_torch(state_out.body_qd)
-            pose[:, :3].copy_(result.x[0, n:n+b] - so3.rotate(result.q[0, n:n+b], self.scene.body_com[n:n+b])); pose[:, 3:].copy_(result.q[0, n:n+b])
-            velocity[:, :3].copy_(result.v[0, n:n+b]); velocity[:, 3:].copy_(result.omega[0, n:n+b])
+        self._write_native_output(state_out,result)
         self.history = {key: value.detach().clone() for key, value in result.history.items()}
         self.steps += 1
         self.physical_time += dt

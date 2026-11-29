@@ -20,23 +20,33 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
         responsive_only=scene.metadata.get('self_contact_responsive_pairs_only',False)
         if type(responsive_only) is not bool:
             raise ValueError('Explicit Boolean self-contact pair eligibility required')
+        local_guard=scene.metadata.get('local_self_contact_guard',False)
+        if local_guard and not getattr(scene,'learned_contact_repair',False):
+            raise ValueError('Local self-contact guard requires finite-overlap repair')
+        if local_guard and not scene.metadata.get('persistent_self_contact_sides',False):
+            raise ValueError('Local self-contact guard requires accepted-only side memory')
         self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
                                            device=scene.device, motion_budget=self.motion_budget,
                                            max_rows=scene.metadata.get('self_contact_max_rows',200000),
                                            broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'),
                                            path_subdivision_depth=scene.metadata.get('self_contact_path_subdivision_depth',0),
+                                           guard_local_features=local_guard,
                                            responsive_particles=scene.movable[:scene.metadata['particle_count']] if responsive_only else None)
         self.self_snapshot = None
 
     def snapshot(self, state):
         scene = self.scene
-        self.validate_snapshot_history(scene, state)
+        from .temporal_dynamics import physical_view
+        self.validate_snapshot_history(scene, physical_view(state))
         # Pins are an authored boundary input, not a new accepted material
         # state. Include their previous accepted positions from step zero.
         reference = self.material_reference(state)
         if not bool(state.history['pin_initialized'].all()):
             raise ValueError('Self-contact must initialize accepted pin history before the first boundary command')
-        snapshot = self.self_query.snapshot(reference,finite_overlap_length=scene.length if getattr(scene,'learned_contact_repair',False) else None)
+        from .self_contact_memory import enabled,HISTORY_KEYS
+        sides={k:state.history[k] for k in HISTORY_KEYS} if enabled(scene) else None
+        snapshot = self.self_query.snapshot(reference,finite_overlap_length=scene.length if getattr(scene,'learned_contact_repair',False) else None,
+            side_history=sides)
         if not getattr(scene,'learned_contact_repair',False) and not bool(snapshot.path_feasible(state.x[0, :len(reference)])):
             raise ValueError('Imposed particle input violates self-contact path or detection envelope')
         base = SurfaceJointContacts.snapshot(self.query_model, self.contacts, self.wp, self.newton)
@@ -63,6 +73,16 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
 
 
 class SelfContactExampleSolver(MixedContactExampleSolver):
+    def read(self,native):
+        state=super().read(native)
+        if self.scene.metadata.get('repair_native_mimic_roundoff',False):
+            from .native_mimic_roundoff import project
+            state,detail=project(self.scene,state)
+            if detail is not None:
+                self.native_roundoff_projection_count+=1
+                self.maximum_native_position_correction=max(self.maximum_native_position_correction,detail['maximum_position_correction'])
+        return state
+
     def refresh_control(self, control):
         if control is not None:
             for name in ('tri_activations', 'tet_activations'):
@@ -78,6 +98,8 @@ class SelfContactExampleSolver(MixedContactExampleSolver):
         self.scene.joint_controls = (empty, empty.clone(), empty.clone())
 
     def __init__(self, network, scene, dt, wp, newton, source_model, initial_native, *, learned=True):
+        self.native_roundoff_projection_count=0
+        self.maximum_native_position_correction=0.
         if scene.metadata.get('contract') != CONTRACT or not network.config.get('particle_self_contact_v58'):
             raise ValueError('An explicitly enabled shared self-contact model and scene are required')
         super().__init__(network, scene, dt, wp, newton, source_model, learned=learned,
@@ -94,7 +116,9 @@ class SelfContactExampleSolver(MixedContactExampleSolver):
         if prescribed.enabled(scene):self.history.update(prescribed.initialize(scene,initial))
         for name in ('body_q', 'shape_margin', 'shape_collision_radius', 'shape_flags', 'edge_rest_angle',
                      'edge_rest_length', 'joint_type', 'joint_parent', 'joint_child', 'joint_X_p', 'joint_X_c',
-                     'joint_axis', 'joint_dof_dim', 'joint_q', 'joint_q_start', 'joint_qd_start', 'joint_target_q_start'):
+                     'joint_axis', 'joint_dof_dim', 'joint_q', 'joint_q_start', 'joint_qd_start', 'joint_target_q_start',
+                     'joint_mimic_joint','joint_mimic_coeffs','joint_enabled','joint_target_mode',
+                     'joint_limit_lower','joint_limit_upper','joint_limit_ke','joint_limit_kd'):
             array = getattr(source_model, name, None)
             if array is not None:
                 self.static_source[name] = native_tensor(wp, array).clone()

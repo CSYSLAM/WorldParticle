@@ -102,10 +102,11 @@ def _row_values(snapshot,x,q,body_com,start_point,dt,stiffness,damping_coefficie
     residual=-snapshot.ports.pullback(jacobian,force)
     nn=normal[:,:,None]*normal[:,None,:]
     projector=torch.eye(3,device=distance.device,dtype=distance.dtype)-nn
-    metric=(hessian+damping/dt)[...,None,None]*nn+friction_weight[...,None,None]*projector
+    from .linearization_mode import force_only
+    metric=None if force_only() else (hessian+damping/dt)[...,None,None]*nn+friction_weight[...,None,None]*projector
     active=physical_active&((stiffness+damping_coefficient)>0)
     return {'point':point,'jacobian':jacobian,'distance':distance,'raw_depth':snapshot.margin-distance,
-            'force':force,'residual':residual,'_metric':metric.detach(),'normal_load':load,'damping_active':damping,
+            'force':force,'residual':residual,'_metric':None if metric is None else metric.detach(),'normal_load':load,'damping_active':damping,
             'tangent_displacement':tangent,'active':active,'normal_energy':energy,
             'valid':torch.isfinite(distance)&torch.where(allowed_overlap[None]>0,distance>=-allowed_overlap[None],distance>0),
             # Native self friction is direct regularized Coulomb, not an ALM
@@ -127,8 +128,9 @@ def rows(snapshot,state,body_com,context):
     else:result=_row_values(*arguments)
     jacobian=result['jacobian']
     metric_ports=getattr(snapshot,'metric_ports',snapshot.ports)
-    result['metric_term']=metric_ports.metric_term(None if jacobian is None else jacobian.detach(),
-                                                    result.pop('_metric'),compact=compact)
+    from .linearization_mode import force_only
+    metric=result.pop('_metric')
+    result['metric_term']=None if force_only() else metric_ports.metric_term(None if jacobian is None else jacobian.detach(),metric,compact=compact)
     return result
 
 

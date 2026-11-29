@@ -37,6 +37,7 @@ def main():
     scene=export_model(e.model,cfg,'research.w1_precision',newton,e.sim_dt,'cpu')
     solver=SurfaceJointExampleSolver(SimpleNamespace(config={}),scene,e.sim_dt,wp,newton,e.model,e.state_0)
     results=[]
+    direct_velocity_checks=[]
     for time in (0.,.65,1.25,2.,2.8):
         controller(e,time,wp);q=e.model.joint_q.numpy();q[:e.robot_coordinates]=e.control.joint_target_q.numpy()[:e.robot_coordinates]
         newton.eval_fk(e.model,wp.array(q,dtype=wp.float32,device='cpu'),e.model.joint_qd,e.state_0)
@@ -48,6 +49,26 @@ def main():
         scene.metadata['repair_native_mimic_roundoff']=True
         routed=solver.read(e.state_0);assert torch.equal(routed.x,fixed.x) and torch.equal(routed.q,fixed.q)
         scene.metadata['repair_native_mimic_roundoff']=False
+        # Exercise the actual v33 endpoint wiring against this real W1
+        # constraint, without running another dynamics or network solve.
+        from wp_vbd.mixed_solver import MixedSolver
+        from wp_vbd.mimic_constraint import Tangent
+        torch.manual_seed(73)
+        proposal=torch.randn(1,scene.n,6,dtype=fixed.x.dtype)*scene.dof[None]
+        expected=Tangent(scene,fixed).primal(proposal)
+        fake=SimpleNamespace(config={'shared_terminal_velocity':True},training=False,
+            shared_material_head=None,protected_response=SimpleNamespace(last_latent=None),
+            direct_response=SimpleNamespace(last_velocity=proposal,last_scale=torch.ones(1),last_latent=None,last_proposal=None),
+            _forward_step=lambda *args,**kw:(fixed.clone(),{'accepted':torch.ones(1,dtype=torch.bool)}))
+        output,_=MixedSolver._step_with_velocity(fake,scene,fixed,e.sim_dt,True,None,None)
+        actual=torch.cat((output.v-fixed.v,output.omega-fixed.omega),-1)
+        assert torch.allclose(actual,expected,rtol=0,atol=1e-12)
+        row=rows(scene,fixed)
+        before=torch.einsum('brsi,brsi->br',row.jacobian,proposal[:,row.owners])
+        after=torch.einsum('brsi,brsi->br',row.jacobian,actual[:,row.owners])
+        assert float(before.abs().max())>1e-4 and float(after.abs().max())<1e-9
+        direct_velocity_checks.append({'time':time,'raw_violation':float(before.abs().max()),
+            'projected_violation':float(after.abs().max())})
         assert torch.equal(solver.read(e.state_0).x,raw.x)
         results.append({'time':time,**detail})
     joint=int(scene.mimic_spec.pairs[0,0]);parent,child=scene.joint_spec.owners[joint]
@@ -59,7 +80,8 @@ def main():
     except ValueError:rejected=True
     assert rejected,'A real one-millimeter violation must not be hidden'
     result={'status':'PASS','cases':results,'particles_and_velocities_unchanged':True,'native_input_unchanged':True,
-            'default_dispatch_preserved':True,'genuine_millimeter_violation_rejected':True,'native_dynamics_calls':0}
+            'default_dispatch_preserved':True,'genuine_millimeter_violation_rejected':True,'native_dynamics_calls':0,
+            'direct_velocity_mimic_projection':direct_velocity_checks}
     a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(result,indent=2)+'\n');print(a.report.read_text())
 
 

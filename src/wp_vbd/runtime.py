@@ -9,6 +9,12 @@ class CapturedStepper:
     def __init__(self, model, scene, state, dt, *, learned=True):
         if scene.device.type != "cuda":
             raise ValueError("Captured inference requires CUDA")
+        temporal=getattr(getattr(model,'direct_response',None),'temporal',None)
+        self.temporal=temporal
+        if temporal is not None:
+            from .temporal_dynamics import split_history
+            _,memory=split_history(state)
+            state=State(state.x,state.q,state.v,state.omega,{**(state.history or {}),**temporal.prepare(state,memory)})
         self.input = state.clone()
         self.force = torch.zeros_like(state.x)
         self.torque = torch.zeros_like(state.omega) if bool((scene.kind >= 2).any()) else None
@@ -26,6 +32,10 @@ class CapturedStepper:
 
     @torch.no_grad()
     def step(self, state, force=None, torque=None):
+        if self.temporal is not None:
+            from .temporal_dynamics import split_history
+            _,memory=split_history(state)
+            state=State(state.x,state.q,state.v,state.omega,{**(state.history or {}),**self.temporal.prepare(state,memory)})
         self.input.copy_(state)
         self.force.zero_() if force is None else self.force.copy_(force)
         if self.torque is not None:

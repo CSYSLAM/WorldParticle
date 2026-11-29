@@ -12,7 +12,7 @@ from .self_contact_geometry import vertex_face, edge_edge
 from .self_contact_rows import safe_norm
 
 
-def query_pairs(query, positions, kind, capacity, *, radius_buckets=8):
+def query_pairs(query, positions, kind, capacity, *, radius_buckets=8,excluded_keys=None):
     if type(radius_buckets) is not int or radius_buckets<1:
         raise ValueError('A positive integer sphere-radius bucket count is required')
     from scipy.spatial import cKDTree
@@ -52,7 +52,7 @@ def query_pairs(query, positions, kind, capacity, *, radius_buckets=8):
         # the global maximum radius by a conservative maximum in this tree.
         bound=query.query_radius+host_radius_a+float(host_radius_b[ids].max())+outward
         trees.append((tree,ids,bound))
-    keys = query.filter_keys[0 if kind == 9 else 1]
+    keys = query.filter_keys[0 if kind == 9 else 1] if excluded_keys is None else excluded_keys
     right_world = query.world[right[:, 0]]
     responsive=getattr(query,'responsive_particles',None)
     found = []

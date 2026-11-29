@@ -59,9 +59,10 @@ def append_rod(scene,state,context,result):
     material=rod.material_rows(scene,state,context)
     result['residual']=(result['residual'].index_add(1,scene.rod.joints.flatten(),
                        material['residual'].flatten(1,2)))*scene.dof
-    term=MetricTerm(scene.rod.joints,material['jacobian'].detach(),
-                    context.rod.terms(material['coordinates'])[1].detach())
-    result['terms']=[*result['terms'],term]
+    from .linearization_mode import force_only
+    if not force_only():
+        term=MetricTerm(scene.rod.joints,material['jacobian'].detach(),context.rod.terms(material['coordinates'])[1].detach())
+        result['terms']=[*result['terms'],term]
     result['valid']=torch.cat((result['valid'],material['in_domain']),-1)
     result['rod_rows']=material
     return result

@@ -41,8 +41,8 @@ def dihedral(points):
     return torch.atan2((torch.linalg.cross(n1,n2)*edge).sum(-1),(n1*n2).sum(-1))
 
 
-def damping_system(scene,x,previous,dt):
-    residual=torch.zeros_like(x);blocks=x.new_zeros(*x.shape,3);terms=[]
+def damping_system(scene,x,previous,dt,*,linearize=True):
+    residual=torch.zeros_like(x);blocks=x.new_zeros(*x.shape,3) if linearize else None;terms=[]
     for enabled,key in zip(scene.material_damping_flags[:2],('tets','triangles')):
         if not enabled:continue
         ids=getattr(scene,key);value,f=metric_coordinate(scene,x,key)
@@ -52,10 +52,11 @@ def damping_system(scene,x,previous,dt):
         coefficient=mat[:,2]*measure/dt
         jacobian=metric_jacobian(scene,f,key)
         force=torch.einsum('brcsi,brc,r->brsi',jacobian,value-old,coefficient)
-        hessian=torch.einsum('brcsi,brcsj,r->brsij',jacobian,jacobian,coefficient)
         residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
-        blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
-        terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian.detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,value.shape[-1])))
+        if linearize:
+            hessian=torch.einsum('brcsi,brcsj,r->brsij',jacobian,jacobian,coefficient)
+            blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
+            terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian.detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,value.shape[-1])))
     if scene.material_damping_flags[2]:
         ids=scene.bend_edges[scene.bending_indices]
         enabled=torch.is_grad_enabled()
@@ -70,10 +71,11 @@ def damping_system(scene,x,previous,dt):
         coefficient=scene.bend_material[selected,1]*scene.bend_length[selected]/dt
         from .bending_angle import difference
         force=jacobian*difference(scene,theta,old)[...,None,None]*coefficient[None,:,None,None]
-        hessian=jacobian[...,None]*jacobian[...,None,:]*coefficient[None,:,None,None,None]
         residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
-        blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
-        terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian[:,:,None].detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,-1)))
+        if linearize:
+            hessian=jacobian[...,None]*jacobian[...,None,:]*coefficient[None,:,None,None,None]
+            blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
+            terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian[:,:,None].detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,-1)))
     return residual,blocks,terms
 
 

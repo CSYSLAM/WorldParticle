@@ -384,7 +384,7 @@ class InvariantPortResponse(nn.Module):
 
 def protected_update(model, scene, state, metric, raw_coarse, residual, whitening, baseline, relation, physical, dt, learned, *, return_parts=False):
     independent=bool(scene.metadata.get('independent_object_motion_modes'))
-    if independent and (scene.metadata.get('contract')!='elastic_surface_joint_contact_v38' or not scene.metadata.get('joint_tree_coarse_modes')):
+    if independent and (scene.metadata.get('contract') not in ('elastic_surface_joint_contact_v38','elastic_surface_joint_self_contact_v58') or not scene.metadata.get('joint_tree_coarse_modes')):
         raise ValueError('Independent object modes require the surface/joint tree contract')
     # The packed six-column factor cannot represent two independent objects
     # plus tree columns. Use the declared 18-column energy embedding even

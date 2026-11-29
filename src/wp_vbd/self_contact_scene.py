@@ -23,7 +23,7 @@ def authored_full_surface(example):
     return flags[0] if flags else False
 
 
-def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000, prescribed_massless_bodies=False,path_subdivision_depth=0):
+def export_model(model, configuration, identifier, newton, dt, device='cpu', *, motion_budget=None, full_surface=False, broad_phase='chunked', max_rows=200000, prescribed_massless_bodies=False,path_subdivision_depth=0,allow_mimic=False):
     if type(prescribed_massless_bodies) is not bool:
         raise ValueError('Explicit Boolean prescribed-body ownership required')
     if type(max_rows) is not int or max_rows<=0:
@@ -32,10 +32,15 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
         raise ValueError('An enabled original self-contact configuration is required')
     allowed = {int(getattr(newton.GeoType, name)) for name in
                ('PLANE', 'SPHERE', 'BOX', 'CAPSULE', 'CYLINDER', 'CONE', 'ELLIPSOID')}
+    if full_surface:allowed.update(int(getattr(newton.GeoType,name)) for name in ('MESH','CONVEX_MESH'))
     if any(int(value) not in allowed for value in model.shape_type.numpy()):
         raise ValueError('Self-contact assembly has no mesh shape force contract')
     interaction_geometry(configuration)
-    spec = export_spec(model, configuration, newton, device)
+    spec = export_spec(model, configuration, newton, device,allow_mimic=allow_mimic)
+    mimic=None
+    if allow_mimic:
+        from .mimic_constraint import export_spec as export_mimic
+        mimic=export_mimic(model,spec,newton,device)
     spec.owners = spec.owners+model.particle_count
     base = export_elastic(model, configuration, identifier, newton, dt, device,
                           finite_joint_export=True, self_contact_export=True)
@@ -61,6 +66,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu', *, 
         metadata.update(prescribed_pose_history='accepted_com_pose_v30',
                         prescribed_rigid_ownership='massless_commands_v122',
                         prescribed_rigid_node_ids=list(range(model.particle_count,model.particle_count+model.body_count)))
-    scene = SurfaceJointScene(base.values, metadata, spec)
+    if mimic is not None and len(mimic.pairs):metadata['ideal_mimic_contract']='scalar_mass_tangent_v27'
+    scene = SurfaceJointScene(base.values, metadata, spec,mimic_spec=mimic if mimic is not None and len(mimic.pairs) else None)
     scene.joint_controls = read_controls(spec, model.control(clone_variables=False))
     return scene

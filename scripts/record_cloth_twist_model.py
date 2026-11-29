@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
+os.environ.setdefault('WP_VBD_NEWTON_ROOT',str(ROOT/'.local/newton_pinned_25298'))
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
@@ -19,7 +20,8 @@ def digest(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'checkpoints/shared_normal_648_v220/shared_strict.pt')
-    parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=360)
+    parser.add_argument('--output',type=Path,required=True);parser.add_argument('--frames',type=int,default=660)
+    parser.add_argument('--window',action='store_true',help='Display accepted model states in a Newton window while recording')
     parser.add_argument('--device',default='cuda:0');parser.add_argument('--gpu-memory-gib',type=float,default=12.)
     parser.add_argument('--physics-device',choices=('cpu',),help='Optional CPU physical operators with CUDA neural blocks')
     parser.add_argument('--resolution',type=int,help='Explicit lower resolution cloth grid preview')
@@ -31,6 +33,11 @@ def main():
     parser.add_argument('--neural-precision',choices=('fp32','bf16'),default='fp32')
     parser.add_argument('--simulation-substeps',type=int,help='Explicit numerical preview; changes h while retaining original60Hz controls')
     parser.add_argument('--self-motion-budget',type=float,default=.005)
+    parser.add_argument('--maximum-self-contact-rows',type=int,default=2000000,help='Complete candidate capacity; does not truncate or change detection geometry')
+    parser.add_argument('--persistent-self-sides',action=argparse.BooleanOptionalAction,default=None,
+        help='Remember accepted interior contact directions; defaults on for finite-overlap frozen-witness models')
+    parser.add_argument('--execution-policy',choices=('reference','assembly'),default='assembly')
+    parser.add_argument('--test-final',action='store_true',help='Run the original official terminal assertions after the requested timeline')
     parser.add_argument('--duty-cycle',type=float,default=.25);args=parser.parse_args()
     if args.frames<1 or not 0<args.duty_cycle<=1:parser.error('Positive frames and duty in(0,1] required')
     if args.simulation_substeps is not None and args.simulation_substeps<1:parser.error('Positive simulation substeps required')
@@ -39,6 +46,8 @@ def main():
     if bool(args.resume_state)!=bool(args.resume_recording):parser.error('Both own-state resume arguments required')
     if args.output.exists():raise FileExistsError(args.output)
     args.output.mkdir(parents=True)
+    from wp_vbd.newton_source import activate_newton_source,source_record
+    activate_newton_source()
     if args.device=='cpu':os.environ['CUDA_VISIBLE_DEVICES']=''
     from wp_vbd.gpu_ownership import claim_cuda
     ownership=claim_cuda(args.device,ROOT)
@@ -60,7 +69,11 @@ def main():
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(physical_device)
     if physical_device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     stored=torch.load(args.checkpoint,weights_only=True,map_location='cpu')
-    config={**stored['config']['model'],'particle_self_contact_v58':True}
+    from wp_vbd.inference_policy import configure
+    model_config=stored['model_config'] if 'model_config' in stored else stored['config']['model']
+    config=configure({**model_config,'particle_self_contact_v58':True},args.execution_policy)
+    if args.persistent_self_sides is None:
+        args.persistent_self_sides=bool(config.get('learned_contact_repair',False) and not config.get('self_contact_refresh_geometry',False))
     network=MixedSolver(config).to(physical_device).eval();network.load_state_dict(stored['model'])
     if args.neural_graphs:enable_attention_replay(network)
     from wp_vbd.neural_precision import NeuralPrecision
@@ -76,6 +89,8 @@ def main():
     if args.resolution is not None:
         from wp_vbd.cloth_twist_preview import resize_example
         preview_asset=resize_example(example,args.resolution,wp,newton)
+    from wp_vbd.live_view import LiveView
+    live=LiveView(example.model,enabled=args.window,position=(2.25,0.,0.),target=(0.,0.,0.))
     original_dt=example.sim_dt
     if args.simulation_substeps is not None:
         example.sim_substeps=args.simulation_substeps;example.sim_dt=example.frame_dt/example.sim_substeps
@@ -89,8 +104,13 @@ def main():
     def forbidden_step(*unused,**kwargs):calls['step']+=1;raise AssertionError('No full VBD step during recording')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden_step
     scene=export_model(example.model,configurations[0][1],'cloth.example_cloth_twist',newton,example.sim_dt,physical_device,
-        motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=1000000,
+        motion_budget=args.self_motion_budget,full_surface=authored_full_surface(example),broad_phase='kdtree',max_rows=args.maximum_self_contact_rows,
         path_subdivision_depth=args.path_subdivision_depth)
+    scene.metadata.update(detection_motion_budget=args.self_motion_budget,bounded_motion_forecast_target_only=True,
+        force_aware_material_anticipation=True,compact_numerical_diagnostics=True)
+    if args.persistent_self_sides:
+        if not config.get('learned_contact_repair',False):raise ValueError('Persistent sides require the finite-overlap contact policy')
+        scene.metadata.update(persistent_self_contact_sides=True,self_side_history_capacity=args.maximum_self_contact_rows)
     solver=SelfContactExampleSolver(network,scene,example.sim_dt,wp,newton,example.model,example.state_0,learned=True)
     original_step=solver.step
     @functools.wraps(original_step)
@@ -105,7 +125,8 @@ def main():
     def after(*unused):
         neural['calls']+=1
         if args.profile:sync();neural['seconds']+=time.perf_counter()-neural_begin.pop()
-    network.protected_response.register_forward_pre_hook(before);network.protected_response.register_forward_hook(after)
+    neural_module=network.protected_response.hierarchy if config.get('direct_state_response',False) else network.protected_response
+    neural_module.register_forward_pre_hook(before);neural_module.register_forward_hook(after)
     original_query=solver.oracle.query
     def measured_query(*a,**kw):
         began_query=time.perf_counter();result=original_query(*a,**kw);query['calls']+=1
@@ -119,6 +140,10 @@ def main():
         pinned=scene.fixed_particle_ids.cpu().numpy())
     began=time.perf_counter();frames=0;failure=None;timings=[]
     result={'status':'RECORDING_INDEPENDENT_MODEL_STATES','demo':'cloth.example_cloth_twist','requested_frames':args.frames,
+        'newton_source':source_record(),'execution_policy':args.execution_policy,'particle_count':example.model.particle_count,
+        'maximum_self_contact_rows':args.maximum_self_contact_rows,
+        'persistent_self_contact_sides':args.persistent_self_sides,
+        'neural_counter_scope':'protected_response.hierarchy' if config.get('direct_state_response',False) else 'protected_response',
         'frames':0,'physical_seconds':0.,'physical_dt':example.sim_dt,'physical_substeps_per_frame':example.sim_substeps,
         'frame_dt':example.frame_dt,'source_fps':example.fps,'device':args.device,'physical_device':physical_device,'checkpoint_step':stored['step'],
         'original_physical_dt':original_dt,'explicit_numerical_preview':original_dt!=example.sim_dt,
@@ -132,12 +157,14 @@ def main():
         'teacher_trajectory_reads':0,'new_optimizer_updates':0,'duty_cycle':args.duty_cycle,
         'source_git_commit':__import__('subprocess').check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'script_sha256':digest(Path(__file__)),'module_sha256':{p.name:digest(p) for p in (ROOT/'src/wp_vbd').glob('*.py')},
-        'scope':'Actual independent shared-model dynamics; source controller and four-round budget. Explicit geometry/time-step preview settings and any own-state continuation are recorded. No rendering during simulation, teacher input or default-asset quality certificate.'}
+        'scope':'Actual independent shared-model dynamics with original official asset/controller unless an explicit geometry preview is requested. Model numerical step count is recorded separately. No rendering during simulation, teacher input or default-asset quality certificate.'}
     if args.resume_state:
         saved=torch.load(args.resume_state,weights_only=True,map_location='cpu')
         parent_raw=(args.resume_recording/'recording.json').read_bytes();parent=json.loads(parent_raw)
         if saved['checkpoint_sha256']!=result['checkpoint_sha256'] or saved['effective_model_configuration']!=config:
             raise ValueError('Own-state continuation must retain the exact checkpoint/configuration')
+        if saved.get('persistent_self_contact_sides',False)!=args.persistent_self_sides:
+            raise ValueError('Own-state continuation must retain its accepted contact-side policy')
         if any(saved[key]!=expected for key,expected in [('frame_dt',example.frame_dt),
             ('preview_asset',preview_asset),('self_motion_budget_m',args.self_motion_budget)]):
             raise ValueError('Own-state continuation must retain asset, timing and detection coverage')
@@ -208,26 +235,37 @@ def main():
             'checkpoint_sha256':result['checkpoint_sha256'],'script_sha256':result['script_sha256'],
             'module_sha256':result['module_sha256'],'effective_model_configuration':config,'preview_asset':preview_asset,
             'self_motion_budget_m':args.self_motion_budget,'static_sha256':digest(args.output/'static.npz'),
+            'persistent_self_contact_sides':args.persistent_self_sides,
             'time_step_schedule':result['time_step_schedule'],
             'scope':'Own independent model accepted state at a complete video-frame boundary, including both native buffers and causal history. No teacher state or model weights included.'}
         target=args.output/f'state_frame_{frames:06d}.pt';temporary=target.with_suffix('.tmp')
         torch.save(saved,temporary);temporary.replace(target)
     persist()
     try:
-        while frames<args.frames:
+        while frames<args.frames and not (args.output/'STOP').exists():
             start=time.perf_counter();example.step();sync();timings.append(time.perf_counter()-start)
             frames+=1;positions[frames]=example.state_0.particle_q.numpy();positions.flush();budget.observe()
             persist();print(json.dumps({'frames':frames,'physical_seconds':result['physical_seconds'],'frame_compute_seconds':timings[-1],'wall_seconds':result['wall_seconds']}),flush=True)
+            if not live.present(example.state_0,example.sim_time):
+                if frames<args.frames:failure='Viewer closed before the requested timeline completed'
+                break
             if args.state_interval and frames%args.state_interval==0:save_state()
             if args.device.startswith('cuda'):
                 remaining=(time.perf_counter()-start)*(1/args.duty_cycle-1)
                 while remaining>0:delay=min(.25,remaining);time.sleep(delay);remaining-=delay
+        if args.test_final and frames==args.frames:
+            result['authored_final_check']='RUNNING'
+            example.test_final();result['authored_final_check']='PASS'
+    except KeyboardInterrupt:failure='Interrupted owned recording; saved prefix is not a complete-task qualification'
     except (RuntimeError,ValueError,AssertionError) as error:failure=repr(error)
     finally:
-        viewer.close();precision.close()
+        live.close();viewer.close();precision.close()
         if bridge is not None:bridge.close()
     unchanged=all(torch.equal(v,network.state_dict()[k].detach().cpu()) for k,v in stored['model'].items())
     assert unchanged and calls=={'construct':0,'step':0}
+    np.save(args.output/'final_particle_velocity.npy',example.state_0.particle_qd.numpy())
+    result['final_controller_time']=float(example.t.numpy()[0])
+    result['side_orientation_holds']=int(solver.oracle.self_query.side_orientation_holds) if hasattr(solver.oracle.self_query,'side_orientation_holds') else 0
     result.update(status='MODEL_RECORDING_COMPLETE' if frames==args.frames and failure is None else 'MODEL_RECORDING_INCOMPLETE',
         failure=failure,all_model_tensor_values_unchanged=unchanged,frame_compute_seconds=timings,
         static_sha256=digest(args.output/'static.npz'))

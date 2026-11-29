@@ -63,6 +63,9 @@ class ContactContext:
 
 
 def evaluate(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context):
+    from .linearization_mode import force_only
+    if force_only():
+        return _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context)
     if getattr(context,'compiled_rows',False) and not torch.is_grad_enabled() and position.is_cuda and depth.numel():
         from .compiled_contact import evaluate as compiled
         return compiled(_evaluate_reference,position,rotation,previous_position,previous_rotation,body_com,
@@ -153,3 +156,45 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
         'normal_solve_metric':torch.where(active[...,None,None],kn,0.),
         'tangent_solve_metric':torch.where(active[...,None,None],kt,0.),
         'normal_load_before_damping':load,'tangent_force':torch.where(active[...,None],ft,0.),'valid':valid}
+
+
+def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,ctx):
+    """Same physical wrench, without tangent metrics, Jacobians or blocks."""
+    if ctx.mode != 'compliant':raise ValueError('Force-only direct path requires the compliant contact law')
+    n=normal;dt=ctx.dt
+    skeleton=position+rotate_pinned(rotation,point_local)
+    previous_skeleton=previous_position+rotate_pinned(previous_rotation,point_local)
+    surface=position+rotate_pinned(rotation,point_local+offset_local)
+    previous_surface=previous_position+rotate_pinned(previous_rotation,point_local+offset_local)
+    center=position+rotate_pinned(rotation,body_com)
+    relative=(skeleton[...,1,:]-previous_skeleton[...,1,:]-skeleton[...,0,:]+previous_skeleton[...,0,:])/dt
+    approach=(relative*n).sum(-1)
+    relative_surface=(surface[...,1,:]-previous_surface[...,1,:]-surface[...,0,:]+previous_surface[...,0,:])/dt+surface_velocity
+    tangent_velocity=relative_surface-(relative_surface*n).sum(-1,keepdim=True)*n
+    slip=tangent_velocity*dt
+    old_normal=(ctx.dual*n).sum(-1)
+    old_tangent=ctx.dual-old_normal[...,None]*n
+    scale,k,_=compliant_coefficients(ctx.material,ctx.rho_n)
+    effective=n*(scale*old_normal)[...,None]+old_tangent
+    lam_n=(effective*n).sum(-1)
+    lam_t=effective-lam_n[...,None]*n
+    load=(k*depth+lam_n).clamp_min(0)
+    active=(k>0)&((depth>1e-9)|(lam_n>0))&(load>0)
+    fn=load[...,None]*n
+    trial=ctx.rho_t[...,None]*(-slip+ctx.friction_c0)+lam_t
+    ft=project_disk(trial,ctx.mu*load)
+    ft=torch.where(((ctx.mu>0)&(load>0))[...,None],ft,0.)
+    kd=torch.where((ctx.damping>0)&(approach<0)&(load>0),ctx.damping,0.)
+    fn=fn-(kd*approach)[...,None]*n
+    sign=n.new_tensor([-1.,1.])
+    force=torch.where(active[...,None,None],(fn+ft)[...,None,:]*sign[:,None],0.)
+    torque=(torch.linalg.cross(skeleton-center,fn[...,None,:])+torch.linalg.cross(surface-center,ft[...,None,:]))*sign[:,None]
+    torque=torch.where(active[...,None,None],torque,0.)
+    values=(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,n,depth,surface_velocity,ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.dual,ctx.friction_c0,ctx.friction_epsilon,force,torque)
+    finite=torch.stack([torch.isfinite(v).reshape(*depth.shape,-1).all(-1) for v in values]).all(0)
+    valid=finite&((n.square().sum(-1)-1).abs()<1e-5)
+    valid=valid&((rotation.square().sum(-1)-1).abs()<1e-5).all(-1)&((previous_rotation.square().sum(-1)-1).abs()<1e-5).all(-1)
+    valid=valid&((ctx.friction_c0*n).sum(-1).abs()<=1e-5*ctx.friction_c0.norm(dim=-1).clamp_min(1e-8))
+    for v in (ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.friction_epsilon):valid=valid&(v>=0)
+    return {'force':force,'torque':torque,'normal_load_before_damping':load,
+            'tangent_force':torch.where(active[...,None],ft,0.),'valid':valid}

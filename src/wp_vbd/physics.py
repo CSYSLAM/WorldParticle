@@ -17,10 +17,10 @@ def scatter(values, indices, count):
     return result.index_add(1, indices.flatten(), values.flatten(1, 2))
 
 
-def elastic_nodes(scene, x):
+def elastic_nodes(scene, x, *, linearize=True):
     b, n, _ = x.shape
     gradient = torch.zeros_like(x)
-    blocks = x.new_zeros(b, n, 3, 3)
+    blocks = x.new_zeros(b, n, 3, 3) if linearize else None
     eye = torch.eye(3, device=x.device, dtype=x.dtype)
     if "tets" in scene.values and len(scene.tets):
         ids, dm = scene.tets, scene.tet_Dm
@@ -33,10 +33,11 @@ def elastic_nodes(scene, x):
         p = mu[None, :, None, None]*f + (lam[None]*(jac-1)-mu[None])[..., None, None]*cof
         m = torch.cat((-dm.sum(-2, keepdim=True), dm), -2)
         d = (p[:, :, None] @ m[None, ..., None]).squeeze(-1)*volume[None, :, None, None]
-        cj = (cof[:, :, None] @ m[None, ..., None]).squeeze(-1)
-        h = volume[None, :, None, None, None]*(mu[None, :, None, None, None]*m.square().sum(-1)[None, :, :, None, None]*eye + lam[None, :, None, None, None]*cj[..., :, None]*cj[..., None, :])
         gradient = gradient + scatter(d, ids, n)
-        blocks = blocks + scatter(h, ids, n)
+        if linearize:
+            cj = (cof[:, :, None] @ m[None, ..., None]).squeeze(-1)
+            h = volume[None, :, None, None, None]*(mu[None, :, None, None, None]*m.square().sum(-1)[None, :, :, None, None]*eye + lam[None, :, None, None, None]*cj[..., :, None]*cj[..., None, :])
+            blocks = blocks + scatter(h, ids, n)
     if "triangles" in scene.values and len(scene.triangles):
         ids, dm = scene.triangles, scene.tri_Dm
         points = x[:, ids]
@@ -54,13 +55,14 @@ def elastic_nodes(scene, x):
         a, c = m[..., 0], m[..., 1]
         area = scene.tri_area
         grad = (p0[:, :, None]*a[None, ..., None]+p1[:, :, None]*c[None, ..., None])*area[None, :, None, None]
-        dj = j0[:, :, None]*a[None, ..., None]+j1[:, :, None]*c[None, ..., None]
-        w = f1[:, :, None]*a[None, ..., None]-f0[:, :, None]*c[None, ..., None]
-        r = s.clamp_min(0)/js
-        icoeff = mu[None, :, None]*(a*a+c*c)[None]+r[..., None]*w.square().sum(-1)
-        h = icoeff[..., None, None]*eye + (lam[None]-r)[..., None, None, None]*dj[..., :, None]*dj[..., None, :] - r[..., None, None, None]*w[..., :, None]*w[..., None, :]
         gradient = gradient+scatter(grad, ids, n)
-        blocks = blocks+scatter(h*area[None, :, None, None, None], ids, n)
+        if linearize:
+            dj = j0[:, :, None]*a[None, ..., None]+j1[:, :, None]*c[None, ..., None]
+            w = f1[:, :, None]*a[None, ..., None]-f0[:, :, None]*c[None, ..., None]
+            r = s.clamp_min(0)/js
+            icoeff = mu[None, :, None]*(a*a+c*c)[None]+r[..., None]*w.square().sum(-1)
+            h = icoeff[..., None, None]*eye + (lam[None]-r)[..., None, None, None]*dj[..., :, None]*dj[..., None, :] - r[..., None, None, None]*w[..., :, None]*w[..., None, :]
+            blocks = blocks+scatter(h*area[None, :, None, None, None], ids, n)
     # Bending uses a differentiable scalar energy. Its metric is a deliberately
     # conservative diagonal approximation; it is not a colored VBD sweep.
     if "bend_edges" in scene.values and len(scene.bend_edges):
@@ -79,9 +81,10 @@ def elastic_nodes(scene, x):
                 energy = 0.5*(k*difference(scene,theta,scene.bend_angle[valid]).square()).sum()
                 d = torch.autograd.grad(energy, xx, create_graph=x.requires_grad)[0]
             gradient = gradient+d
-            metric = (scene.bend_material[valid, 0]/scene.bend_length[valid].clamp_min(1e-6)).repeat_interleave(4)
-            diagonal = x.new_zeros(n).index_add(0, ids.flatten(), metric)
-            blocks = blocks + diagonal[None, :, None, None]*eye
+            if linearize:
+                metric = (scene.bend_material[valid, 0]/scene.bend_length[valid].clamp_min(1e-6)).repeat_interleave(4)
+                diagonal = x.new_zeros(n).index_add(0, ids.flatten(), metric)
+                blocks = blocks + diagonal[None, :, None, None]*eye
     return gradient, blocks
 
 

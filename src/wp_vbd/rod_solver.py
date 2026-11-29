@@ -447,6 +447,31 @@ def step(model, scene, start, dt, learned, force, torque):
             interval_w=so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt
             current=State(current.x,current.q,torch.where(scene.movable[None,:,None],interval_v,start.v),
                           torch.where(scene.movable[None,:,None],interval_w,start.omega))
+        if iteration_learned and model.direct_response is not None:
+            from .direct_acceptance import choose as direct_choose
+            # Rod forces are first-order rows. The prefix's last row cache is
+            # refreshed below; no global H/coarse/Gram is built in this branch.
+            from .linearization_mode import first_order_rows
+            with torch.no_grad(),first_order_rows():
+                evaluation = physical_rows(scene,current,context)
+            with torch.no_grad():
+                displacement=current.x-target.x+rotate_pinned(current.q,scene.body_com)-rotate_pinned(target.q,scene.body_com)
+                rotation=so3.matrix(current.q)
+                angular_mass=rotation@scene.inertia@rotation.transpose(-1,-2)/dt**2
+                angle=so3.log(so3.multiply(current.q,so3.conjugate(target.q)))
+                source=torch.cat((scene.mass[None,:,None]/dt**2*displacement,(angular_mass@angle[...,None])[...,0]),-1)
+                source=source.to(evaluation['residual'].dtype).index_add(1,scene.joints.flatten(),evaluation['residual'].flatten(1,2)).to(start.x.dtype)*scene.dof
+            update=model.direct_response(model.protected_response.hierarchy,scene,current,start,dt,residual=source,
+                seed_inverse=(w.double()@baseline64@w.double()).detach() if model.direct_response.seed_preconditioned else None)
+            model.direct_response.record_proposal(scene,current,update,move)
+            current,good,used=direct_choose(scene,current,start,update,move=move)
+            model.direct_response.last_scale=used
+            accepted=accepted&good
+            rejected=rejected|(~good[:,None]&scene.movable[None])
+            minimum=torch.minimum(minimum,used)
+            context=context.numeric_trial(strain(scene,current,precise=precise))
+            phases[-1].update(input_contract='direct_response_v33',network_H=0,network_gram=0,network_full_merit=0)
+            continue
         evaluation = physical_rows(scene,current,context)
         displacement = current.x - target.x + (rotate_pinned(current.q, scene.body_com) - rotate_pinned(target.q, scene.body_com))
         rotation = so3.matrix(current.q)

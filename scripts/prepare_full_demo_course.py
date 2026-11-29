@@ -26,6 +26,7 @@ def main():
     p.add_argument('--replacements',type=Path)
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--hops',type=int,default=2)
+    p.add_argument('--target-dts',type=float,nargs='+',help='Use real recorded endpoints near these physical intervals')
     a=p.parse_args()
     scope=json.loads((ROOT/'configs/pure_vbd_demo_scope.json').read_text())
     source=json.loads(a.manifest.read_text())
@@ -74,7 +75,7 @@ def main():
             # explicit; it is not counted as a successful macro-step demo.
             native_only=demo=='cloth.example_cloth_rollers'
             catalog=timeline_catalog(grid,events=events,hops=a.hops,
-                **({'target_dts':(float(metadata['dt']),)} if native_only else {}))
+                **({'target_dts':(float(metadata['dt']),)} if native_only else {'target_dts':tuple(a.target_dts)} if a.target_dts else {}))
             if catalog['missing_phase_splits']:
                 reasons.append('Incomplete timeline train/development coverage');continue
             selected={**row,'path':str(path.resolve()),'reference_dt':metadata['dt'],

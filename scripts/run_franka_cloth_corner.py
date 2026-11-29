@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import inspect
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -22,12 +23,31 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--device', choices=('cpu', 'cuda:0'), default='cuda:0')
     p.add_argument('--frames', type=int, help='Defaults to the full control timeline')
+    p.add_argument('--release-at',type=float,help='Optional motor-only opening phase after the lifted hold')
+    p.add_argument('--release-duration',type=float,default=.3)
     p.add_argument('--grasp-style',choices=('overhead','side'),default='overhead')
     p.add_argument('--fold-profile',choices=('corner','edge'),default='edge')
     p.add_argument('--substeps', type=int, default=3)
     p.add_argument('--friction', type=float, default=2.)
+    p.add_argument('--table-friction',type=float,help='Effective cloth/table coefficient; defaults to --friction')
+    p.add_argument('--cloth-resolution',type=int,choices=(8,16,24,32),default=8)
+    p.add_argument('--membrane-stiffness',type=float,default=300.)
+    p.add_argument('--bending-stiffness',type=float,default=.0015)
+    p.add_argument('--membrane-damping',type=float,default=.03)
+    p.add_argument('--bending-damping',type=float,default=.0002)
+    p.add_argument('--rest-shape',choices=('folded','flat'),default='folded')
     p.add_argument('--geometry-only', action='store_true')
     p.add_argument('--window',action='store_true',help='Display accepted states while inference advances')
+    p.add_argument('--record-substeps',action='store_true',help='Diagnostic GPU buffer of each requested substep; transferred once when saving')
+    p.add_argument('--deterministic-algorithms',action=argparse.BooleanOptionalAction,default=None,
+                   help='Explicit Torch reduction arithmetic for reproducibility comparisons')
+    p.add_argument('--self-contact',action='store_true',help='Enable the composed cloth self-contact and ideal gripper mimic path')
+    p.add_argument('--self-contact-topology-rings',type=int,choices=(1,2,3),default=2,
+                   help='Self-contact exclusion rings; 1 retains only shared-vertex exclusion, 2 preserves the original Newton default')
+    p.add_argument('--local-self-contact-guard',action='store_true',
+                   help='Restore local candidates only for bounded repair/path checks; preserve original forces and neural relations')
+    p.add_argument('--persistent-self-sides',action=argparse.BooleanOptionalAction,default=False,
+                   help='Retain accepted interior self-contact sides across finite overlap; same mechanism as the original twist recorder')
     p.add_argument('--disable-learning',action='store_true',
                    help='Matched physical-round ablation; never labeled or rendered as neural inference')
     p.add_argument('--shared-material-correction',action=argparse.BooleanOptionalAction,default=None)
@@ -40,6 +60,14 @@ def main():
     a.execution_policy=resolve_policy(a.execution_policy,scene='cloth',device='cpu' if a.geometry_only else a.device)
     if (a.frames is not None and a.frames < 1) or a.substeps < 1:
         p.error('Positive frames and substeps required')
+    if a.release_at is not None and (not math.isfinite(a.release_at) or a.release_at<2
+            or not math.isfinite(a.release_duration) or a.release_duration<=0
+            or a.frames is None or a.frames/60<=a.release_at+a.release_duration+.2):
+        p.error('Release requires explicit frames covering a lifted hold, opening and at least0.2seconds after opening')
+    if a.persistent_self_sides and not a.self_contact:p.error('Persistent self sides require --self-contact')
+    if a.self_contact_topology_rings!=2 and not a.self_contact:p.error('Self-contact topology requires --self-contact')
+    if a.local_self_contact_guard and not a.self_contact:p.error('Local self-contact guard requires --self-contact')
+    if a.local_self_contact_guard and not a.persistent_self_sides:p.error('Local self-contact guard requires --persistent-self-sides')
     a.output = a.output.expanduser().resolve()
     if (a.output / 'run.json').exists():
         raise FileExistsError(a.output)
@@ -55,7 +83,7 @@ def main():
     from wp_vbd.franka_cloth_corner_scene import build, controller, command, DURATION, TABLE_TOP, TABLE_BOUNDS, TOOL_OFFSET
     from wp_vbd.w1_table_clearance import TableClearance
     torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
+    torch.use_deterministic_algorithms(True if a.deterministic_algorithms is None else a.deterministic_algorithms)
     wp.config.kernel_cache_dir = str(ROOT / '.local/p0/warp-cache')
     wp.init()
     device = 'cpu' if a.geometry_only else a.device
@@ -63,9 +91,12 @@ def main():
     if device.startswith('cuda'):
         wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
     options = dict(iterations=10, integrate_with_external_rigid_solver=False,
-        particle_enable_self_contact=False, rigid_joint_linear_ke=1e5,
+        particle_enable_self_contact=a.self_contact, rigid_joint_linear_ke=1e5,
         rigid_joint_angular_ke=1e5, rigid_joint_linear_kd=0., rigid_joint_angular_kd=0.,
         rigid_body_contact_buffer_size=64, rigid_body_particle_contact_buffer_size=256)
+    if a.self_contact:options.update(particle_self_contact_margin=.002,particle_self_contact_gap=.0015,
+        particle_topological_contact_filter_threshold=a.self_contact_topology_rings,
+        particle_vertex_contact_buffer_size=64,particle_edge_contact_buffer_size=128)
     signature = inspect.signature(newton.solvers.SolverVBD).bind(None, **options)
     signature.apply_defaults()
     configuration = {k: v for k, v in signature.arguments.items() if k not in ('model', 'collision_pipeline')}
@@ -78,10 +109,19 @@ def main():
     for cls, prefix in [(newton.solvers.SolverVBD, 'vbd'), (newton.solvers.SolverFeatherstone, 'featherstone')]:
         cls.__init__ = forbid(prefix + '_construct')
         cls.step = forbid(prefix + '_step')
-    e = build(wp, newton, device=device, substeps=a.substeps, friction=a.friction,grasp_style=a.grasp_style,fold_profile=a.fold_profile)
+    e = build(wp, newton, device=device, substeps=a.substeps, friction=a.friction,
+        grasp_style=a.grasp_style,fold_profile=a.fold_profile,resolution=a.cloth_resolution,
+        rest_shape=a.rest_shape,membrane=a.membrane_stiffness,bending=a.bending_stiffness,
+        table_friction=a.table_friction,membrane_damping=a.membrane_damping,bending_damping=a.bending_damping)
     if a.frames is None:a.frames=round(e.duration*60)
     clearance = TableClearance(e.model, payload_id=-999, bounds=TABLE_BOUNDS, top=TABLE_TOP)
     positions, velocities, bodies, body_velocities, times, targets, phases, gaps = [], [], [], [], [], [], [], []
+    substep_x,substep_v,substep_time=[],[],[]
+    def record_substep(now):
+        if a.record_substeps:
+            substep_x.append(wp.to_torch(e.state_0.particle_q).detach().clone())
+            substep_v.append(wp.to_torch(e.state_0.particle_qd).detach().clone())
+            substep_time.append(float(now))
     nn_calls = 0
     network = solver = scene = None
     completed = 0
@@ -96,11 +136,16 @@ def main():
         gaps.append(dict(time=float(now), **clearance.measure(bodies[-1])))
     def save():
         tmp = a.output / 'trajectory.tmp'
+        diagnostic={}
+        if substep_x:
+            diagnostic=dict(substep_particle_position=torch.stack(substep_x).cpu().numpy(),
+                substep_particle_velocity=torch.stack(substep_v).cpu().numpy(),substep_physical_time=substep_time)
         with tmp.open('wb') as file:
             np.savez_compressed(file, particle_position=positions, particle_velocity=velocities,
                 body_pose=bodies, body_velocity=body_velocities, physical_time=times,
                 motor_target=targets, phase=phases, faces=e.model.tri_indices.numpy(),
-                particle_rest=e.model.particle_q.numpy(), corner_id=e.corner_id, patch_ids=e.patch_ids)
+                particle_rest=e.model.particle_q.numpy(), particle_material_rest=e.material_rest,
+                corner_id=e.corner_id, patch_ids=e.patch_ids,particle_mass=e.model.particle_mass.numpy(),**diagnostic)
         tmp.replace(a.output / 'trajectory.npz')
     def plain(value):
         if isinstance(value, torch.Tensor):
@@ -116,12 +161,17 @@ def main():
             grasp_style=a.grasp_style,authored_duration_s=e.duration,
             fold_profile=a.fold_profile,
             terminal_velocity_enabled=bool(a.terminal_velocity and not a.geometry_only and not a.disable_learning),
+            diagnostic_substep_recording=a.record_substeps,
             newton_source=source_record(), device=device,
+            deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
             checkpoint=None if a.geometry_only else str(a.checkpoint.resolve()),
             checkpoint_sha256=None if a.geometry_only else checkpoint_sha,
             checkpoint_step=None if a.geometry_only else stored['step'],
             model_architecture=None if network is None else network.architecture_id,
             frames_completed=completed, frames_requested=a.frames, physical_seconds=times[-1] if times else 0.,
+            release_control=None if a.release_at is None else dict(start_time_s=a.release_at,
+                duration_s=a.release_duration,closed_motor_target_m=.0003,open_motor_target_m=.025,
+                physical_motor_targets_only=True),
             physical_dt=e.sim_dt, substeps=a.substeps,
             physical_substeps=0 if solver is None else solver.steps, nn_backbone_calls=nn_calls,
             wall_seconds=time.perf_counter()-begin, forbidden_solver_calls=forbidden_calls,
@@ -129,6 +179,10 @@ def main():
             analytic_predictor_rounds=None if network is None else network.config.get('analytic_predictor_rounds', 0),
             model_unroll=None if network is None else network.config.get('unroll'),
             analytic_elastic_postsolve=False if network is None else network.config.get('analytic_elastic_postsolve', False),
+            persistent_self_contact_sides=a.persistent_self_sides,
+            local_self_contact_guard=a.local_self_contact_guard,
+            surface_legacy_scale=None if network is None else network.direct_response.surface_legacy_scale,
+            surface_residual_contact_mode=None if network is None else network.direct_response.surface_residual_contact_mode,
             adaptive_retries=0 if solver is None else solver.adaptive_retries,
             adaptive_recovery_modes={} if solver is None else solver.adaptive_recovery_counts,
             adaptive_response_rounds=0 if solver is None else solver.adaptive_network_rounds,
@@ -137,12 +191,17 @@ def main():
             particle_count=e.model.particle_count, triangle_count=e.model.tri_count,
             corner_id=e.corner_id, grasp_patch_ids=e.patch_ids.tolist(),
             minimum_robot_visual_table_clearance_m=min((g['minimum_robot_visual_table_clearance_m'] for g in gaps if g['minimum_robot_visual_table_clearance_m'] is not None), default=None),
-            physical_parameters=dict(friction=a.friction, membrane_stiffness=300., bending_stiffness=.0015,
+            physical_parameters=dict(friction=a.friction, membrane_stiffness=a.membrane_stiffness,
+                membrane_damping=a.membrane_damping,bending_damping=a.bending_damping,
+                bending_stiffness=a.bending_stiffness,cloth_resolution=a.cloth_resolution,rest_shape=a.rest_shape,
+                table_contact_friction=a.friction if a.table_friction is None else a.table_friction,
+                total_cloth_mass_kg=float(e.model.particle_mass.numpy().sum()),
                 soft_tangent_support_scale=a.tangent_support_scale, cloth_fixed_particles=0,
                 initial_edge_fold_width_m=.0225 if a.grasp_style=='overhead' else 0.,
-                robot_motor_targets_only=True, cloth_attachments=0, cloth_self_contact=False, table_height_m=TABLE_TOP),
+                robot_motor_targets_only=True, cloth_attachments=0, cloth_self_contact=a.self_contact, table_height_m=TABLE_TOP),
             solver_configuration=configuration,
-            scope='Dynamic FR3, free square cloth, frictional single-corner pinch. No pins, attachments, native dynamics, teacher trajectory or cloth pose override. Self-contact is not enabled in this simple drape.',
+            scope=('Dynamic FR3, free square cloth, frictional single-corner pinch. No pins, attachments, native dynamics, teacher trajectory or runtime cloth pose override. particle_rest is the initial pose; particle_material_rest stores the stress-free sheet geometry. '
+                   +('Cloth self-contact is enabled.' if a.self_contact else 'Cloth self-contact is disabled.')),
             failure=failure)
         from wp_vbd.shared_material_correction import statistics as material_statistics
         result['material_correction']=material_statistics(network)
@@ -153,9 +212,10 @@ def main():
         tmp.write_text(json.dumps(to_plain(result), ensure_ascii=False, indent=2, default=plain)+'\n')
         tmp.replace(a.output / 'run.json')
     record(0.)
+    record_substep(0.)
     if a.geometry_only:
         for now in np.linspace(0., e.duration, 105)[1:]:
-            controller(e, float(now), wp)
+            controller(e, float(now), wp,release_at=a.release_at,release_duration=a.release_duration)
             q=e.model.joint_q.numpy()
             q[:9]=e.control.joint_target_q.numpy()[:9]
             newton.eval_fk(e.model, wp.array(q, dtype=wp.float32, device='cpu'), e.model.joint_qd, e.state_0)
@@ -184,14 +244,24 @@ def main():
     network=MixedSolver(config).to(device).eval()
     network.load_state_dict(stored['model'], strict=True)
     if not a.terminal_velocity or a.disable_learning:network.terminal_velocity=None
-    scene=export_model(e.model, configuration, 'research.franka_cloth_corner', newton, e.sim_dt, device)
+    if a.self_contact:
+        from wp_vbd.self_contact_scene import export_model as export_self
+        from wp_vbd.self_contact_runtime import SelfContactExampleSolver
+        scene=export_self(e.model,configuration,'research.franka_cloth_corner',newton,e.sim_dt,device,
+            motion_budget=.012,full_surface=True,allow_mimic=True,broad_phase='kdtree',max_rows=200000)
+    else:scene=export_model(e.model, configuration, 'research.franka_cloth_corner', newton, e.sim_dt, device)
     scene.metadata.update(detection_motion_budget=.012, bounded_motion_forecast_target_only=True,
+        local_self_contact_guard=a.local_self_contact_guard,
         joint_tree_coarse_modes='scalar_tree_twelve_columns_v307',
         articulation_material_motion_modes=True, independent_object_motion_modes=True,
         soft_tangent_support_scale=a.tangent_support_scale, force_aware_material_anticipation=True,
         compact_numerical_diagnostics=True, repair_native_mimic_roundoff=True,
         surface_tangent_memory=True, surface_tangent_history_capacity=8192, record_grasp_forces=True)
-    solver=SurfaceJointExampleSolver(network, scene, e.sim_dt, wp, newton, e.model, e.state_0)
+    if a.persistent_self_sides:
+        if not config.get('learned_contact_repair',False) or config.get('self_contact_refresh_geometry',False):
+            raise ValueError('Persistent sides require the existing finite-overlap contact policy')
+        scene.metadata.update(persistent_self_contact_sides=True,self_side_history_capacity=200000)
+    solver=(SelfContactExampleSolver if a.self_contact else SurfaceJointExampleSolver)(network, scene, e.sim_dt, wp, newton, e.model, e.state_0)
     solver.learned=not a.disable_learning
     solver.enable_adaptive_steps(AdaptiveStepConfig(maximum_dt=e.sim_dt, minimum_dt=1/600,
         maximum_attempts=256, maximum_substeps=128, motion_safety=.8, relative_update_limit=.15))
@@ -216,12 +286,13 @@ def main():
     try:
         with torch.no_grad():
             while completed<a.frames:
-                name=controller(e, completed*e.frame_dt, wp)
+                name=controller(e, completed*e.frame_dt, wp,release_at=a.release_at,release_duration=a.release_duration)
                 for _ in range(e.sim_substeps):
                     e.state_0.clear_forces()
                     e.state_1.clear_forces()
                     solver.step(e.state_0, e.state_1, e.control, None, e.sim_dt)
                     e.state_0, e.state_1=e.state_1, e.state_0
+                    record_substep(solver.physical_time)
                 completed+=1
                 phases.append(name)
                 record(solver.physical_time)

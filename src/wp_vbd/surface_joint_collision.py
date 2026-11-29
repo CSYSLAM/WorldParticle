@@ -26,9 +26,10 @@ class SurfaceJointContacts:
 
     @classmethod
     def snapshot(cls, model, contacts, wp, newton):
-        rigid = RigidContacts.snapshot(model, contacts, wp)
+        from .contact_order import canonical_contacts,canonical_surface_contacts
+        rigid = canonical_contacts(RigidContacts.snapshot(model, contacts, wp))
         rigid.owners = rigid.owners+model.particle_count
-        soft = SoftSurfacePorts.snapshot(model, contacts, wp)
+        soft = canonical_surface_contacts(SoftSurfacePorts.snapshot(model, contacts, wp))
         material = export_material(model, soft, wp, newton)
         return cls(rigid, soft, material, model.particle_count)
 

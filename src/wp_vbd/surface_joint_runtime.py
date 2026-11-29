@@ -72,7 +72,8 @@ class SurfaceJointExampleSolver(MixedContactExampleSolver):
         values = read_controls(spec, control)
         if any(not bool(torch.isfinite(value).all()) for value in values):
             raise ValueError('Nonfinite mixed joint controls')
-        effort = self.wp.to_torch(control.joint_f)
+        effort = (self.wp.to_torch(control.joint_f) if control.joint_f is not None else
+                  scene.rest_x.new_empty(0))
         used = torch.zeros(len(effort), device=effort.device, dtype=torch.bool)
         index = spec.dof_index[spec.dof_index >= 0]
         if len(index): used[index.to(used.device)] = True

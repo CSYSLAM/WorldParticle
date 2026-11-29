@@ -76,7 +76,9 @@ class RodContactExampleSolver(ContactExampleSolver):
         if not self.native_float64_state:
             return State(state.x, state.q, state.v, state.omega, self.history)
         keys=history_keys(self.scene)
-        if set(self.history)!=keys|{'rod_native_v','rod_native_omega'}:
+        from .temporal_dynamics import split_history
+        _,memory=split_history(State(state.x,state.q,state.v,state.omega,self.history))
+        if set(self.history)-set(memory)!=keys|{'rod_native_v','rod_native_omega'}:
             raise ValueError('Complete restartable native float64 rod state required')
         history={key:value for key,value in self.history.items() if key in keys}
         validate_history(self.scene,State(state.x,state.q,state.v,state.omega,history))
@@ -94,7 +96,7 @@ class RodContactExampleSolver(ContactExampleSolver):
             return torch.cat((equal,equal.new_ones(1)))[None,:,None]&h['rod_initialized'][:,None,None]
         same_pose=mask((pose==projected_pose).all(-1));same_velocity=mask((velocity==projected_velocity).all(-1))
         return State(torch.where(same_pose,previous_x,state.x),torch.where(same_pose,previous_q,state.q),
-                     torch.where(same_velocity,h['rod_native_v'],state.v),torch.where(same_velocity,h['rod_native_omega'],state.omega),history)
+                     torch.where(same_velocity,h['rod_native_v'],state.v),torch.where(same_velocity,h['rod_native_omega'],state.omega),{**history,**memory})
 
     def refresh(self, control):
         model = self.source_model; spec = self.scene.rod
@@ -133,7 +135,9 @@ class RodContactExampleSolver(ContactExampleSolver):
     def step(self, state_in, state_out, control, contacts, dt, *, observables=None):
         if dt != self.dt: raise ValueError('Authored rod/contact physical timestep changed')
         if observables is not None: raise ValueError('Rod/contact wrench export requires its explicit readout contract')
-        self.refresh(control); start = self.read(state_in); validate_history(self.scene, start)
+        self.refresh(control); start = self.read(state_in)
+        from .temporal_dynamics import physical_view
+        validate_history(self.scene, physical_view(start))
         removed=()
         if self.prescribed_event_provider is not None:
             removed=self.prescribed_event_provider(state_in,start)

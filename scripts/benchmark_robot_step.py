@@ -153,6 +153,9 @@ def main():
     initial_history={k:v.clone() for k,v in initial_history.items()}
     command_targets=[];controller_calls=[0]
     def reset(variant):
+        # Restoring native buffers is an external dynamic-state reset. Never
+        # reuse a resident cache from the preceding benchmark variant.
+        solver.invalidate_resident_state()
         if a.material_ablation:
             model.config.update(analytic_predictor_rounds=1 if variant=='prefix_one_learned' else 2,
                 shared_material_use_learned=variant!='material_analytic',
