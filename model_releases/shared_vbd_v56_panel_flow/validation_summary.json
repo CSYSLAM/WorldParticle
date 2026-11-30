@@ -1,0 +1,86 @@
+{
+  "checkpoint_sha256": "f2f34c8b8755bdf5616fbe0ddda759552493b689aafc87c14a0fe5ec1a8b1e7f",
+  "robot_scenes": {
+    "franka": {
+      "complete_gpu_recording": true,
+      "frames": 270,
+      "physical_seconds": 4.5,
+      "nominal_substeps": 3,
+      "physical_substeps": 810,
+      "network_calls": 810
+    },
+    "w1": {
+      "complete_gpu_recording": true,
+      "frames": 288,
+      "physical_seconds": 4.8,
+      "nominal_substeps": 3,
+      "physical_substeps": 880,
+      "network_calls": 880
+    },
+    "cloth": {
+      "complete_gpu_recording": true,
+      "frames": 240,
+      "physical_seconds": 4.0,
+      "nominal_substeps": 3,
+      "physical_substeps": 720,
+      "network_calls": 720,
+      "drape_audit": {
+        "status": "FAIL",
+        "reasons": [
+          "too many sharp late folds relative to VBD",
+          "late cloth panel has excessive conflicting folds"
+        ],
+        "bilateral_corner_contact_fraction_during_hold": 1.0,
+        "minimum_late_panel_width_ratio": 0.5826845981132962,
+        "maximum_late_panel_width_ratio": 0.5990084470381415,
+        "final_cloth_vertical_span_m": 0.23107850551605225,
+        "final_severe_panel_hinges": 31,
+        "self_crossing_saved_frames_checked": 241,
+        "maximum_sampled_self_crossing_depth_m": 0.0
+      }
+    },
+    "piper": {
+      "complete_gpu_recording": true,
+      "frames": 312,
+      "physical_seconds": 5.2,
+      "nominal_substeps": 3,
+      "physical_substeps": 936,
+      "network_calls": 936
+    },
+    "w1_dual": {
+      "complete_gpu_recording": true,
+      "frames": 180,
+      "physical_seconds": 3.0,
+      "nominal_substeps": 3,
+      "physical_substeps": 540,
+      "network_calls": 540
+    },
+    "franka_rigid_cloth": {
+      "complete_gpu_recording": true,
+      "frames": 384,
+      "physical_seconds": 6.4,
+      "nominal_substeps": 3,
+      "physical_substeps": 1152,
+      "network_calls": 1152
+    }
+  },
+  "cloth_twist": {
+    "physical_seconds": 11.0,
+    "frames": 660,
+    "particles": 2500,
+    "original_substeps": 10,
+    "archived_checkpoint_sha256": "6a04faca94e1a6f2ca5b89ce3630c753fa12c8137cb5e9f1b532e7f93847bd86",
+    "current_weight_prefix_gpu_frames": 24,
+    "prefix_positions_bitwise_equal": true,
+    "geometry_audit": "PASS",
+    "maximum_sampled_crossing_m": 0.013683952458857066
+  },
+  "panel_flow_training": {
+    "horizon_seconds": 0.1,
+    "updates": 500,
+    "train_state_nodes": 89590,
+    "validation_state_nodes": 33524,
+    "best_validation_rms_m_s": 0.06838737428188324,
+    "zero_velocity_validation_rms_m_s": 0.07596229761838913
+  }
+}

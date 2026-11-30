@@ -76,6 +76,9 @@ def main():
     start=run['source_start_frame'];count=(len(arrays['physical_time'])-1)//3
     with np.load(source/'trajectory.npz') as z:
         rest=z['particle_position'][0].copy()
+        source_start=float(z['physical_time'][start])
+        require(np.isclose(source_start,run['source_start_time_s'],rtol=0.,atol=1e-9),
+                'Native start time differs from actual source clock')
         for key in ('particle_position','particle_velocity','body_pose','body_velocity'):
             require(np.array_equal(arrays[key][0],z[key][start]),'Native start differs from actual own state: '+key)
         require(np.array_equal(arrays['particle_material_rest'],z['particle_material_rest']),'Material rest reference changed')
@@ -91,7 +94,8 @@ def main():
         require(corner_excursion<.04,'Held corner left its stationary grasp region')
         require(clearance>.005,'Cloth dropped back onto the table')
     else:
-        require(run['source_start_time_s']<.8 and float(t[-1])>=2.,'Acquisition must cover approach through the held phase')
+        require(source_start<.8 and source_start+float(t[-1])>=2.-1e-9,
+                'Acquisition must cover approach through the held phase')
         late=t>=t[-1]-.4
         clearance=float(x[late,:,2].min()-.2-.0015)
         require(clearance>.005,'Acquisition did not finish with the whole cloth off the table')
@@ -123,6 +127,7 @@ def main():
     require(last['panel_width_ratio']<.8*first['panel_width_ratio'],'Continuation does not demonstrate substantial draping')
     report=dict(status='FAIL' if reasons else 'PASS',reasons=reasons,split=a.split,source_material_id=a.source_id,
         source_model_trajectory=str(source),recording=str(a.recording),physical_seconds=float(t[-1]),
+        source_time_range_s=[source_start,source_start+float(t[-1])],
         phase=a.phase,held_corner_tool_gap_m=held_gap,
         contact_geometry=contact,
         exact_own_initial_state_and_control=True if not any('differs' in r or 'schedule' in r for r in reasons) else False,

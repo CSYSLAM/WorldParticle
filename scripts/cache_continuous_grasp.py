@@ -222,9 +222,12 @@ with torch.no_grad():
                 motion_budget=.03 if a.case=='twist' else .012,broad_phase='kdtree',max_rows=200000,
                 full_surface=a.case=='cloth',allow_mimic=a.case=='cloth')
         else:scene=export_model(e.model,run['solver_configuration'],run['scene'],newton,1/180,a.device)
+        # Standalone cloth teachers do not necessarily record learned-runtime settings.
+        # Match the deployment runner's default when extracting their A1 features.
+        support_scale=params.get('soft_tangent_support_scale',64. if a.case=='cloth' else 8.)
         scene.metadata.update(detection_motion_budget=.03 if a.case=='twist' else .012,bounded_motion_forecast_target_only=True,
             joint_tree_coarse_modes='scalar_tree_twelve_columns_v307',articulation_material_motion_modes=not with_self or a.case=='cloth',
-            independent_object_motion_modes=not with_self or a.case=='cloth',soft_tangent_support_scale=params.get('soft_tangent_support_scale',8.),force_aware_material_anticipation=True,
+            independent_object_motion_modes=not with_self or a.case=='cloth',soft_tangent_support_scale=support_scale,force_aware_material_anticipation=True,
             compact_numerical_diagnostics=True,repair_native_mimic_roundoff=True,surface_tangent_memory=True,
             surface_tangent_history_capacity=8192)
         if a.case=='w1':

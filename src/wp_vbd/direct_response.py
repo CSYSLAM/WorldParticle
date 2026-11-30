@@ -49,6 +49,8 @@ class DirectResponse(nn.Module):
         self.surface_residual_contact_mode='legacy'
         self.surface_gap_tolerance=.0015
         self.surface_legacy_scale=1.
+        self.panel_flow = None
+        self.panel_flow_fraction = 0.
         self.surface_material_endpoint_filter=bool(surface_material_endpoint_filter)
         self.surface_integrated_residual=False
         if self.surface_material_endpoint_filter and not self.surface_residual_endpoint:
@@ -566,6 +568,11 @@ class DirectResponse(nn.Module):
             delta=delta+extra_position
             self.last_velocity=self.last_velocity+extra_velocity
             if self.training and torch.is_grad_enabled():self.last_unfiltered_update=delta*scene.dof[None]
+        if (self.panel_flow is not None and apply_contact and surface_ids is not None and len(surface_ids)
+                and self.maximum_fraction > 0):
+            delta, self.last_velocity = self.panel_flow.correction(
+                scene, state, start, dt, contact, surface_ids, delta, self.last_velocity,
+                self.last_seed_velocity, self.panel_flow_fraction)
         if apply_contact and self.contact_trust and contact is not None:
             if mass_inverse is None:raise ValueError('Contact trust requires the existing inertial whitening cache')
             from .contact_response_trust import filter_fields_with_surface_residual

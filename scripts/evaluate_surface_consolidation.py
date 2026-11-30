@@ -31,6 +31,8 @@ def main():
                         default=ROOT/'outputs/cloth_v46/course/native/grasp_06')
     parser.add_argument('--cloth-appearance-reference',type=Path,
                         help='Optional additional pure VBD appearance envelope; only tightens the matched physical reference')
+    parser.add_argument('--cloth-drape-fidelity', action='store_true',
+                        help='Enable the tighter matched-VBD cloth appearance gate')
     parser.add_argument('--render', action='store_true')
     args = parser.parse_args()
     if len(set(args.cases)) != len(args.cases):
@@ -68,6 +70,8 @@ def main():
                  if name == 'cloth' else ['scripts/verify_w1_bag_recording.py'])
         if name=='cloth' and args.cloth_appearance_reference:
             audit+=['--appearance-reference',str(args.cloth_appearance_reference)]
+        if name=='cloth' and args.cloth_drape_fidelity:
+            audit.append('--drape-fidelity')
         code = call([*audit, '--recording', str(recording), '--report', str(audit_path)],
                     args.output/(name+'_audit.log'), cpu_env)
         result = dict(audit_exit_code=code,

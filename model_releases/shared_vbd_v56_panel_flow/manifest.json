@@ -1,0 +1,68 @@
+{
+  "schema": "wp_shared_model_snapshot_v2",
+  "architecture": "shared_direct_response_v41_causal_dynamics",
+  "model_class": "wp_vbd.mixed_solver.MixedSolver",
+  "source_branch": "research/20261126-cloth-grasp-v56",
+  "active_neural_parameters": 48172022,
+  "active_parameter_prefixes": [
+    "protected_response.",
+    "direct_response."
+  ],
+  "total_stored_neural_parameters": 48536052,
+  "model_config_file": "model_config.json",
+  "checkpoint": {
+    "file": "model.pt",
+    "bytes": 194312251,
+    "sha256": "f2f34c8b8755bdf5616fbe0ddda759552493b689aafc87c14a0fe5ec1a8b1e7f",
+    "step": 0,
+    "format": "torch.save inference checkpoint with exact demonstration weights and configuration",
+    "optimizer_included": false,
+    "rng_included": false
+  },
+  "environment": {
+    "newton_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "python": "3.12.13",
+    "torch": "2.7.1+cu128",
+    "warp": "1.17.0"
+  },
+  "qualification": "SIX_COMPLETE_GPU_RECORDINGS_AND_EQUIVALENT_ORIGINAL_TWIST_WITH_CLOTH_APPEARANCE_LIMITATIONS",
+  "download": {
+    "storage": "ordinary_git_parts_with_source",
+    "branch": "research/20261126-cloth-grasp-v56",
+    "base_url": "https://raw.githubusercontent.com/CSYSLAM/WorldParticle/refs/heads/research/20261126-cloth-grasp-v56/model_releases/shared_vbd_v56_panel_flow",
+    "parts": [
+      {
+        "file": "model.pt.part000",
+        "bytes": 33554432,
+        "sha256": "ad5ad99422c3357f4e512084d36937393b646fcf1b03f8a899f9d012739cfd7d"
+      },
+      {
+        "file": "model.pt.part001",
+        "bytes": 33554432,
+        "sha256": "9baf3b66f8a375a4c5937782debc47a68a436371b2fe64add36e9eefc1c78fdd"
+      },
+      {
+        "file": "model.pt.part002",
+        "bytes": 33554432,
+        "sha256": "459ea6cbbf88b1ca46d26397bddaf48457caeb6aa00d719b521c2ed3fe10240d"
+      },
+      {
+        "file": "model.pt.part003",
+        "bytes": 33554432,
+        "sha256": "0ca7fe3672114cea5a4b1d6939669e22a95ab0962cbc1864216cb9bc5edbd771"
+      },
+      {
+        "file": "model.pt.part004",
+        "bytes": 33554432,
+        "sha256": "586756c4c009b28866416e7481c3c1d3de995c077f1adc0ab2c18ee12c989f95"
+      },
+      {
+        "file": "model.pt.part005",
+        "bytes": 26540091,
+        "sha256": "bbd2e6c26f07b1d3dc18a6cd4bb1afd619834168e55eb5d9108826b4352c0af6"
+      }
+    ]
+  },
+  "robot_recipe": "configs/robot_validation_panel_flow.json",
+  "validation_summary": "validation_summary.json"
+}

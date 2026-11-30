@@ -8,6 +8,7 @@ active sets and physical history still prevent an exact physics adjoint.
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -32,7 +33,7 @@ def main():
     p.add_argument('--acquisition-reference', type=Path)
     p.add_argument('--acquisition-validation-reference', type=Path)
     p.add_argument('--extra-training-reference',type=Path,action='append',default=[],
-                   help='Additional complete task-audited pure VBD cloth trajectory, training only')
+                   help='Additional audited pure VBD cloth trajectory or held recovery, training only')
     p.add_argument('--updates', type=int, default=24)
     p.add_argument('--steps-per-update', type=int, default=6)
     p.add_argument('--state-gradient-horizon', type=int, default=1)
@@ -52,6 +53,12 @@ def main():
                    help='Optional Native pose-derived velocity loss labels, radius1..6; positions and all forward inputs remain unchanged')
     p.add_argument('--native-drape-weight',type=float,default=0.,
                    help='Native-relative panel spectrum/normal-coherence loss after lift; training and selection only')
+    p.add_argument('--drape-focused-objective', action='store_true',
+                   help='Select suspended material weights by panel shape on held windows')
+    p.add_argument('--native-fold-weight', type=float, default=0.,
+                   help='Penalize extreme hinges beyond the VBD reference in held windows')
+    p.add_argument('--native-suspension-depth-weight', type=float, default=0.,
+                   help='Match panel depth below the grasped corner in held windows')
     p.add_argument('--native-bending-weight',type=float,default=0.,
                    help='Additional weight on the existing signed Native hinge-angle objective; no runtime change')
     p.add_argument('--recovery-initial-history',type=Path,nargs=2,action='append',default=[],
@@ -69,6 +76,9 @@ def main():
     p.add_argument('--patience', type=int, default=2)
     p.add_argument('--learning-rate', type=float, default=1e-4)
     p.add_argument('--persistent-self-sides', action='store_true')
+    p.add_argument('--local-self-contact-guard', action='store_true')
+    p.add_argument('--held-window-start', type=float,
+                   help='Begin training windows and the held-out validation window at or after this source time')
     p.add_argument('--grasp-retention-guard', action=argparse.BooleanOptionalAction, default=True,
                    help='Reject selections that lose tool tracking after the native reference has lifted the corner')
     p.add_argument('--body-only', action='store_true',
@@ -109,6 +119,8 @@ def main():
                    help='Fit only normal-projected material velocity/quadrature and optionally its conditioning')
     p.add_argument('--material-free-frame-only',action='store_true',
                    help='Jointly fit the bounded normal/tangent free-material complement, retaining old robot/contact outputs')
+    p.add_argument('--material-suspended-only',action='store_true',
+                   help='Train only the additional readout on lifted sheets')
     p.add_argument('--material-tangent-only',action='store_true',
                    help='Within free-frame mode, fit only the new tangent head; preserve the complete trained normal law')
     p.add_argument('--adapter-feature-learning-rate',type=float,
@@ -132,15 +144,21 @@ def main():
                    help='Cover this fraction of acquisition window starts; held windows still cover their full trajectory')
     p.add_argument('--device', default='cuda:0')
     a = p.parse_args()
+    if a.local_self_contact_guard and not a.persistent_self_sides:
+        p.error('The local self-contact guard requires persistent sides')
+    if a.held_window_start is not None and (not a.fixed_training_windows or not a.complete_native_references
+            or not math.isfinite(a.held_window_start) or a.held_window_start < 0):
+        p.error('Use a nonnegative held-window start with fixed full-reference windows')
     if a.material_tangent_only and (not a.material_free_frame_only or a.adapter_feature_learning_rate is not None):
         p.error('Tangent-only fitting requires free-frame mode and frozen conditioning')
-    if sum((a.material_velocity_only,a.material_fields_only,a.material_quadrature_only,a.material_normal_fields_only,a.material_free_frame_only))>1:p.error('Choose one material output scope')
+    if sum((a.material_velocity_only,a.material_fields_only,a.material_quadrature_only,a.material_normal_fields_only,a.material_free_frame_only,a.material_suspended_only))>1:p.error('Choose one material output scope')
     if a.adapter_feature_learning_rate is not None and (not (a.material_normal_fields_only or a.material_free_frame_only) or not 0<a.adapter_feature_learning_rate<=3e-4):
         p.error('A bounded conditioning rate requires normal material fitting')
-    if a.learn_contact_fraction and (not a.coupled_free_adapter_only or a.material_velocity_only or a.material_fields_only or a.material_quadrature_only or a.material_normal_fields_only or a.material_free_frame_only
+    if a.learn_contact_fraction and (not a.coupled_free_adapter_only or a.material_velocity_only or a.material_fields_only
+            or a.material_quadrature_only or a.material_normal_fields_only or a.material_free_frame_only or a.material_suspended_only
             or not 0<a.contact_fraction_learning_rate<=1e-3):
         p.error('Joint tangent training needs the full material adapter scope and a bounded separate contact rate')
-    if (a.material_velocity_only or a.material_fields_only or a.material_quadrature_only or a.material_normal_fields_only or a.material_free_frame_only) and not a.coupled_free_adapter_only:
+    if (a.material_velocity_only or a.material_fields_only or a.material_quadrature_only or a.material_normal_fields_only or a.material_free_frame_only or a.material_suspended_only) and not a.coupled_free_adapter_only:
         p.error('Material velocity fitting requires adapter-only scope')
     if (a.freeze_coupled_body or a.freeze_base_surface) and not a.full_surface_coupling:
         p.error('The explicit freezing flags require full surface coupling')
@@ -152,6 +170,17 @@ def main():
         p.error('Use a Native motion target radius of0..6')
     if not 0<=a.native_drape_weight<=10 or (a.native_drape_weight and a.body_only):
         p.error('Use a Native panel weight in[0,10] with a material readout scope')
+    if a.drape_focused_objective and not (
+            a.material_suspended_only and a.held_window_start is not None and a.native_drape_weight
+            and a.surface_shape_guard and a.grasp_retention_guard):
+        p.error('Drape-focused fitting requires a suspended head, held windows, panel loss and shape/grasp guards')
+    if a.drape_focused_objective and (a.native_bending_weight or a.raw_surface_shape_weight):
+        p.error('Drape-focused fitting uses panel loss and the optional accepted-state shape penalty')
+    if not 0 <= a.native_fold_weight <= 10 or (a.native_fold_weight and not a.drape_focused_objective):
+        p.error('Use a fold weight in [0,10] with the drape-focused objective')
+    if not 0 <= a.native_suspension_depth_weight <= 10 or (
+            a.native_suspension_depth_weight and not a.drape_focused_objective):
+        p.error('Use a suspension depth weight in [0,10] with the drape-focused objective')
     if not 0<=a.native_bending_weight<=10 or (a.native_bending_weight and a.body_only):
         p.error('Use a Native bending weight in[0,10] with a material readout scope')
     if a.extra_training_reference and not a.complete_native_references:
@@ -201,9 +230,12 @@ def main():
     for reference, split in reference_splits:
         if a.complete_native_references:
             run=json.loads((reference/'run.json').read_text())
-            if str(reference.resolve()) in history_sources:
+            if run['mode']=='continuous_pure_vbd_continuation':
                 audit=json.loads((reference/'continuation_audit.json').read_text())
-                if (split!='extra_training' or run['mode']!='continuous_pure_vbd_continuation'
+                has_history=str(reference.resolve()) in history_sources
+                held_window=(a.held_window_start is not None and a.window_warmup>0
+                    and audit.get('phase')=='held')
+                if (split!='extra_training' or not (has_history or held_window)
                         or run['status']!='COMPLETE' or audit['status']!='PASS' or audit['split']!='training'
                         or not audit['exact_own_initial_state_and_control'] or not audit['original_rest_reference_unchanged']):
                     raise ValueError('An exact-source, training-only audited own recovery is required')
@@ -296,6 +328,10 @@ def main():
         if model.direct_response.surface_additive.coupled_free_adapter is None:
             raise ValueError('Nonlinear adapter refinement requires its initialized checkpoint branch')
         prefixes = ('direct_response.surface_additive.coupled_free_adapter.',)
+    if a.material_suspended_only:
+        if model.direct_response.surface_additive.coupled_free_adapter.suspended_output is None:
+            raise ValueError('Initialize the suspended material head before fitting')
+        prefixes = ('direct_response.surface_additive.coupled_free_adapter.suspended_output.',)
     if a.full_surface_coupling:
         prefixes=('direct_response.surface_additive.','direct_response.surface_position.','direct_response.surface_velocity.')
     velocity_scope = None
@@ -354,14 +390,17 @@ def main():
         cls.step = forbid
     train = ClothReferenceWindow(a.training_reference, model, wp, newton, a.device,
                                 motion_target_radius=a.motion_target_radius,
-                                persistent_self_sides=a.persistent_self_sides)
+                                persistent_self_sides=a.persistent_self_sides,
+                                local_self_contact_guard=a.local_self_contact_guard)
     validation = ClothReferenceWindow(a.validation_reference, model, wp, newton, a.device,
                                      motion_target_radius=a.motion_target_radius,
-                                     persistent_self_sides=a.persistent_self_sides)
+                                     persistent_self_sides=a.persistent_self_sides,
+                                     local_self_contact_guard=a.local_self_contact_guard)
     training_episodes = [train]
     validation_episodes = [validation]
     training_episodes.extend(ClothReferenceWindow(reference,model,wp,newton,a.device,
-        motion_target_radius=a.motion_target_radius,persistent_self_sides=a.persistent_self_sides)
+        motion_target_radius=a.motion_target_radius,persistent_self_sides=a.persistent_self_sides,
+        local_self_contact_guard=a.local_self_contact_guard)
         for reference in a.extra_training_reference)
     if a.acquisition_reference:
         for reference, held, episodes in ((a.acquisition_reference, train, training_episodes),
@@ -374,7 +413,8 @@ def main():
                 raise ValueError('Acquisition and held references must use the same declared material in each split')
             episodes.append(ClothReferenceWindow(reference, model, wp, newton, a.device,
                                                 motion_target_radius=a.motion_target_radius,
-                                                persistent_self_sides=a.persistent_self_sides))
+                                                persistent_self_sides=a.persistent_self_sides,
+                                                local_self_contact_guard=a.local_self_contact_guard))
     for episode in training_episodes:
         episode.deployment_training_stepper=a.deployment_training_stepper
         if str(episode.reference.resolve()) in history_sources:
@@ -385,12 +425,18 @@ def main():
                 raise ValueError('Warm recovery exceeds its authored control schedule')
     required_training_steps = (a.window_warmup+a.steps_per_update if a.fixed_training_windows
                                else a.updates*a.steps_per_update)
-    if any(required_training_steps >= len(e.arrays['physical_time']) for e in training_episodes):
+    def window_start(episode):
+        if a.held_window_start is None:
+            return 0
+        local_time = a.held_window_start - episode.run.get('source_start_time_s', 0.)
+        return max(0, math.ceil(180 * local_time - 1e-8))
+
+    if any(window_start(e)+required_training_steps >= len(e.arrays['physical_time']) for e in training_episodes):
         raise ValueError('Continuous student episode exceeds its authored control schedule')
     cold_episode=train if a.complete_native_references else training_episodes[-1]
     if a.cold_acquisition_steps and a.cold_acquisition_steps >= len(cold_episode.arrays['physical_time']):
         raise ValueError('Cold acquisition exceeds its authored control schedule')
-    if any(a.validation_steps >= len(e.arrays['physical_time']) for e in validation_episodes):
+    if any(window_start(e)+a.validation_steps >= len(e.arrays['physical_time']) for e in validation_episodes):
         raise ValueError('Validation exceeds its authored control schedule')
     shapes = {id(e): IntrinsicClothShape(e) for e in training_episodes+validation_episodes} if (
         a.surface_shape_weight or a.raw_surface_shape_weight or a.surface_shape_guard) else {}
@@ -580,7 +626,12 @@ def main():
         surface_shape_weight=a.surface_shape_weight,
         material_position_tolerance=a.material_position_tolerance,
         motion_target_radius=a.motion_target_radius,
-        native_drape_weight=a.native_drape_weight,
+        native_drape_weight=a.native_drape_weight, held_window_start_s=a.held_window_start,
+        drape_focused_objective=a.drape_focused_objective, native_fold_weight=a.native_fold_weight,
+        native_suspension_depth_weight=a.native_suspension_depth_weight,
+        held_recoveries_with_student_warmup=[str(e.reference) for e in training_episodes
+            if e.run['mode']=='continuous_pure_vbd_continuation' and e.initial_history is None],
+        local_self_contact_guard=a.local_self_contact_guard, material_suspended_only=a.material_suspended_only,
         native_bending_weight=a.native_bending_weight,
         velocity_loss_labels='native_pose_quadratic_motion' if a.motion_target_radius else 'native_microstep_endpoint',
         motion_target_scope='Loss targets only; Native poses, forward states, controls and causal history unchanged',
@@ -645,6 +696,15 @@ def main():
         if a.native_drape_weight:
             panel=panels[id(episode)]
             panel_loss=a.native_drape_weight*panel.lifted_weight(target.x)*panel.penalty(prediction.x,target.x)
+        if a.drape_focused_objective:
+            if a.native_fold_weight:
+                panel_loss=panel_loss+a.native_fold_weight*panel.fold_penalty(prediction.x,target.x)
+            if a.native_suspension_depth_weight:
+                panel_loss=panel_loss+a.native_suspension_depth_weight*panel.suspension_depth_penalty(
+                    prediction.x, target.x)
+            if training and a.surface_shape_weight:
+                panel_loss=panel_loss+a.surface_shape_weight*shapes[id(episode)].penalty(prediction,target)
+            return panel_loss
         if a.freeze_coupled_body or not (a.body_only or a.coupled_only or a.coupled_all or a.full_surface_coupling):
             value,terms = window_objective(episode, prediction, target, previous,
                                     elapsed=episode.student_steps/180, material_only=True,
@@ -693,7 +753,7 @@ def main():
         shape_rows = []
         with torch.no_grad():
             for episode in validation_episodes:
-                episode.reset(0)
+                episode.reset(window_start(episode))
                 distances=[]
                 calls_before=calls[0]
                 maximum_stretch = 0.
@@ -809,14 +869,15 @@ def main():
         for episode, segment_steps, cold in segments:
             first_loss = len(values)
             if a.fixed_training_windows:
-                available = len(episode.arrays['physical_time'])-1-a.window_warmup-a.steps_per_update
+                earliest = window_start(episode)
+                available = len(episode.arrays['physical_time'])-1-a.window_warmup-a.steps_per_update-earliest
                 # Deterministic phase coverage; validation materials are
                 # never used to choose training starts or states.
                 focused=a.complete_native_references or (a.acquisition_reference and episode is training_episodes[-1])
                 fraction = a.acquisition_start_fraction if focused else 1.
                 phase_count=min(a.updates,8)
                 phase=((update-1)%phase_count)/(phase_count-1) if phase_count>1 else 0.
-                start = 0 if cold else round(available*fraction*phase)
+                start = 0 if cold else earliest+round(available*fraction*phase)
                 episode.reset(start)
                 window_starts.append(dict(reference=str(episode.reference), index=start,
                     warmup_steps=0 if cold else a.window_warmup, training_steps=segment_steps, cold=cold))

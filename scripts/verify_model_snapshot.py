@@ -27,9 +27,11 @@ def main():
     stored=torch.load(path,map_location='cpu',weights_only=True)
     config=json.loads((folder/'model_config.json').read_text())
     if stored['model_config']!=config:raise ValueError('Model configuration mismatch')
-    if stored['step']!=manifest['checkpoint']['step'] or stored['architecture']!=manifest['architecture']:
+    network=MixedSolver(config).eval()
+    architecture=stored.get('architecture',network.architecture_id)
+    if stored['step']!=manifest['checkpoint']['step'] or architecture!=manifest['architecture']:
         raise ValueError('Model identity mismatch')
-    network=MixedSolver(config).eval();network.load_state_dict(stored['model'],strict=True)
+    network.load_state_dict(stored['model'],strict=True)
     prefixes=tuple(manifest.get('active_parameter_prefixes',['protected_response.']))
     count=sum(p.numel() for name,p in network.named_parameters() if name.startswith(prefixes))
     if count!=manifest['active_neural_parameters']:raise ValueError('Active parameter count mismatch')

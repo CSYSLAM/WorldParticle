@@ -49,6 +49,8 @@ class CoupledMaterialAdapter(nn.Module):
         self.tangent_output=None
         self.terminal_normal_output=None
         self.terminal_tangent_output=None
+        self.suspended_output = None
+        self.suspended_lift_ratio = .8
 
     def enable_tangent_output(self):
         self.tangent_output=nn.Linear(self.output.in_features,20).to(self.output.weight)
@@ -61,6 +63,14 @@ class CoupledMaterialAdapter(nn.Module):
         # Copy again after loading a parent checkpoint when migrating.
         self.terminal_normal_output=deepcopy(self.output)
         self.terminal_tangent_output=deepcopy(self.tangent_output)
+
+    def enable_suspended_output(self, lift_ratio):
+        if not 0 <= lift_ratio <= 4:
+            raise ValueError('Suspended lift threshold must be in [0, 4] rest radii')
+        self.suspended_lift_ratio = lift_ratio
+        self.suspended_output = nn.Linear(self.output.in_features, 40).to(self.output.weight)
+        nn.init.zeros_(self.suspended_output.weight)
+        nn.init.zeros_(self.suspended_output.bias)
 
     def enable_physical_material(self):
         self.physical_material=nn.Linear(4,self.output.in_features,bias=False).to(self.output.weight)
@@ -257,7 +267,7 @@ class SurfaceAdditiveResponse(nn.Module):
         self.coupled_free_adapter.enable_physical_material()
         self.coupled_material_unit_version=2
 
-    def enable_independent_material_residual(self,fraction=.25,quadrature_fraction=.25,support_gate=False,free_drape_gate=False,free_drape_version=1,normal_projection=False,tangent_fraction=0.,terminal_velocity=False):
+    def enable_independent_material_residual(self,fraction=.25,quadrature_fraction=.25,support_gate=False,free_drape_gate=False,free_drape_version=1,normal_projection=False,tangent_fraction=0.,terminal_velocity=False,suspended_output=False,suspended_lift_ratio=.8):
         if self.coupled_free_adapter is None or self.coupled_adapter_full_material or self.coupled_adapter_integrated:
             raise ValueError('Independent residual requires a fresh adapter over an unchanged material prior')
         if self.coupled_adapter_contact_slip or self.coupled_legacy_free_scale!=1:
@@ -282,6 +292,10 @@ class SurfaceAdditiveResponse(nn.Module):
             if not normal_projection or not tangent_fraction or not quadrature_fraction:
                 raise ValueError('Independent terminal velocity requires the full material frame and nonzero quadrature budget')
             self.coupled_free_adapter.enable_terminal_outputs()
+        if suspended_output:
+            if terminal_velocity or not (support_gate and free_drape_gate and normal_projection and tangent_fraction):
+                raise ValueError('Suspended refinement requires the complete bounded free-drape frame')
+            self.coupled_free_adapter.enable_suspended_output(suspended_lift_ratio)
 
     def enable_contact_normal_response(self,version=1):
         if not self.coupled_contact_port_solve or self.coupled_contact_adapter is None:
@@ -655,10 +669,21 @@ class SurfaceAdditiveResponse(nn.Module):
                 gain=gain*free_drape_confidence(scene,contact,output_ids,state.x,
                     version=self.independent_residual_free_drape_version)
             self.last_independent_gain=gain.detach()
+            suspended = self.coupled_free_adapter.suspended_output
+            adjustment = None
+            if suspended is not None:
+                from .surface_residual_activation import suspended_grasp_confidence
+                confidence = suspended_grasp_confidence(scene, contact, output_ids, start.x,
+                    lift_ratio=self.coupled_free_adapter.suspended_lift_ratio).to(condition)
+                adjustment = suspended(condition).tanh() * confidence
+                logits = logits + torch.cat((adjustment[..., :10], torch.zeros_like(logits[..., 10:11]),
+                                             adjustment[..., 10:20]), -1)
             kick_field=field(logits[...,:10])
             defect_field=field(logits[...,11:21])
             if self.coupled_free_adapter.tangent_output is not None:
                 tangent=self.coupled_free_adapter.tangent_output(condition)
+                if adjustment is not None:
+                    tangent = tangent + adjustment[..., 20:]
                 def complement(normal,values):
                     extra=field(values,tangent=True)
                     # The orthogonal complement shares one total trust

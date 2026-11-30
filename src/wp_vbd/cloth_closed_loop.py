@@ -37,7 +37,7 @@ def boundary_state(scene,value,*,straight_through=True):
 class ClothReferenceWindow:
     """One immutable material asset; resets choose a reference start only."""
     def __init__(self,reference,network,wp,newton,device='cuda:0',*,motion_target_radius=0,persistent_self_sides=False,
-                 deployment_training_stepper=False):
+                 deployment_training_stepper=False, local_self_contact_guard=False):
         from .franka_cloth_corner_scene import build,recorded_build_options
         self.reference=Path(reference);self.run=json.loads((self.reference/'run.json').read_text())
         if self.run['mode'] not in ('continuous_pure_vbd_teacher','continuous_pure_vbd_continuation') or self.run['status']!='COMPLETE':
@@ -66,6 +66,9 @@ class ClothReferenceWindow:
         self.initial_history=None
         self.initial_history_metadata=None
         self.persistent_self_sides=bool(persistent_self_sides)
+        if local_self_contact_guard and not self.persistent_self_sides:
+            raise ValueError('The local self-contact guard requires persistent sides')
+        self.local_self_contact_guard = local_self_contact_guard
         if self.persistent_self_sides and (not network.config.get('learned_contact_repair',False)
                 or network.config.get('self_contact_refresh_geometry',False)):
             raise ValueError('Persistent sides require the existing finite-overlap contact policy')
@@ -104,6 +107,8 @@ class ClothReferenceWindow:
             surface_tangent_memory=True,surface_tangent_history_capacity=8192)
         if self.persistent_self_sides:
             self.scene.metadata.update(persistent_self_contact_sides=True,self_side_history_capacity=200000)
+        if self.local_self_contact_guard:
+            self.scene.metadata['local_self_contact_guard'] = True
         self.runtime=SelfContactExampleSolver(self.network,self.scene,1/180,wp,self.newton,e.model,e.state_0)
         if index==0 and self.initial_history is not None:
             # Clone on every reset, including CPU, so a rollout cannot
@@ -331,6 +336,13 @@ class NativePanelMoments:
         selected=faces[panel];ids=np.unique(selected)
         self.ids=torch.as_tensor(ids,device=device)
         self.faces=torch.as_tensor(selected,device=device)
+        incident = {}
+        for index, vertices in enumerate(selected):
+            for first, second in zip(vertices, np.roll(vertices, -1)):
+                incident.setdefault(tuple(sorted((first, second))), []).append(index)
+        self.hinges = torch.as_tensor(
+            [pair for pair in incident.values() if len(pair) == 2], device=device, dtype=torch.long
+        ).reshape(-1, 2)
         reference=np.linalg.svd(initial[ids]-initial[ids].mean(0),compute_uv=False)
         self.scale=float(reference[1])
         if self.scale<=1e-15:raise ValueError('A two-dimensional rest panel is required')
@@ -357,6 +369,34 @@ class NativePanelMoments:
         own=self.values(position)
         with torch.no_grad():reference=self.values(target)
         return robust(own-reference,.1).mean()
+
+    def suspension_depth_penalty(self, position, target):
+        """Compare the panel's mean depth below its grasped corner."""
+        from .multirate_objective import robust
+
+        def depth(value):
+            return value[:, self.corner_id, 2] - value[:, self.ids, 2].mean(-1)
+
+        return robust(depth(position) - depth(target).detach(), .02).mean()
+
+    def fold_penalty(self, position, target):
+        """Discourage extreme local folds beyond the teacher's own curvature."""
+        from .multirate_objective import robust
+        if not self.hinges.numel():
+            return position.sum() * 0
+
+        def hinge_cosine(value):
+            points = value[:, self.faces]
+            normal = torch.linalg.cross(points[:, :, 1] - points[:, :, 0],
+                                        points[:, :, 2] - points[:, :, 0])
+            normal = torch.nn.functional.normalize(normal, dim=-1, eps=1e-15)
+            return (normal[:, self.hinges[:, 0]] * normal[:, self.hinges[:, 1]]).sum(-1)
+
+        with torch.no_grad():
+            floor = (hinge_cosine(target) - .1).clamp_max(0.)
+        excess = (floor - hinge_cosine(position)).clamp_min(0.)
+        count = max(1, (self.hinges.shape[0] + 19) // 20)
+        return robust(excess, .1).topk(count, dim=-1).values.mean()
 
 
 def window_objective(environment,predicted,target,previous,*,elapsed=None,material_only=False,material_position_tolerance=None):

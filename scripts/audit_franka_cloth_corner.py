@@ -16,11 +16,15 @@ def main():
     p.add_argument('--reference',type=Path,help='Matched pure VBD reference for descriptive/appearance comparisons, audit only')
     p.add_argument('--appearance-reference',type=Path,
                    help='Additional pure VBD appearance baseline; intersects, never relaxes, the matched-reference envelope')
+    p.add_argument('--drape-fidelity', action='store_true',
+                   help='Require the settled drape to stay close to the matched VBD reference')
     p.add_argument('--native-reference',action='store_true',help='Audit a declared continuous pure-VBD teacher; never certify it as model inference')
     p.add_argument('--acquisition-only',action='store_true',help='Screen a short pickup prefix; passing never certifies the full grasp/drape task')
     a=p.parse_args()
     if a.acquisition_only and a.reference:p.error('Acquisition-only screening has no late-drape reference comparison')
     if a.appearance_reference and not a.reference:p.error('An extra appearance baseline requires the matched physical reference')
+    if a.drape_fidelity and not a.reference:
+        p.error('Drape fidelity requires a matched pure VBD reference')
     run=json.loads((a.recording/'run.json').read_text())
     if a.native_reference:
         if (run['mode']!='continuous_pure_vbd_teacher' or run.get('learning_enabled',True)
@@ -120,6 +124,7 @@ def main():
     drape_width=min((drape[i]['panel_width_ratio'] for i in np.flatnonzero(settled)),default=None)
     drape_coherence=min((drape[i]['panel_normal_coherence'] for i in np.flatnonzero(settled)),default=None)
     width_lower=.55;width_upper=None;coherence_lower=.60;reference_summary=None
+    fidelity=None
     if a.reference:
         ref_run=json.loads((a.reference/'run.json').read_text())
         if ref_run['mode']!='continuous_pure_vbd_teacher' or ref_run['status']!='COMPLETE':raise ValueError('Complete pure VBD reference required')
@@ -144,6 +149,22 @@ def main():
         width_lower=.6*min(widths);width_upper=1.8*max(widths);coherence_lower=max(0.,min(coherence)-.2)
         reference_summary=dict(recording=str(a.reference.resolve()),late_width_range=[min(widths),max(widths)],
             late_normal_coherence_range=[min(coherence),max(coherence)],comparison_is_offline_only=True)
+        if a.drape_fidelity:
+            late=np.flatnonzero(settled)
+            native_hinges=max(d['severe_panel_hinges']/max(1,d['panel_hinges']) for d in rd)
+            own_hinges=max(drape[i]['severe_panel_hinges']/max(1,drape[i]['panel_hinges']) for i in late)
+            native_span=float(np.ptp(rx[ri,:,2],axis=1).min())
+            own_span=float(np.ptp(x[late,:,2],axis=1).min())
+            width_lower=max(width_lower,.7*min(widths))
+            width_upper=min(width_upper,1.35*max(widths))
+            coherence_lower=max(coherence_lower,min(coherence)-.10)
+            fidelity=dict(maximum_severe_hinge_fraction=1.75*native_hinges+.003,
+                          minimum_vertical_span_m=.8*native_span,
+                          observed_severe_hinge_fraction=own_hinges, observed_minimum_vertical_span_m=own_span)
+            if own_hinges>fidelity['maximum_severe_hinge_fraction']:
+                reasons.append('too many sharp late folds relative to VBD')
+            if own_span<fidelity['minimum_vertical_span_m']:
+                reasons.append('cloth does not extend downward like the matched VBD panel')
     if a.appearance_reference:
         prior_run=json.loads((a.appearance_reference/'run.json').read_text())
         if prior_run['mode']!='continuous_pure_vbd_teacher' or prior_run['status']!='COMPLETE':
@@ -171,11 +192,12 @@ def main():
         reasons.append('late cloth panel remains too broad relative to the matched soft VBD reference')
     if not a.acquisition_only and drape_coherence is not None and drape_coherence<coherence_lower:reasons.append('late cloth panel has excessive conflicting folds')
     self_depth=None
+    crossing_index=None
     if run['solver_configuration'].get('particle_enable_self_contact'):
         from audit_cloth_twist import crossings
-        stride=max(1,round(1/(6*np.median(np.diff(times)))))
-        self_depth=max(crossings(x[i],faces)[1] for i in range(0,len(times),stride))
-        if self_depth>.002:reasons.append('large sampled nonadjacent cloth self-crossing')
+        crossing_index,self_depth=max(
+            ((i,crossings(points,faces)[1]) for i,points in enumerate(x)), key=lambda row:row[1])
+        if self_depth>.002:reasons.append('large saved-frame nonadjacent cloth self-crossing')
     peak_index=np.unravel_index(np.argmax(stretch),stretch.shape)
     distorted=(stretch.max(axis=(1,2))>1.6)|(area_ratio.min(axis=1)<.25)
     first_distorted=np.flatnonzero(distorted)
@@ -203,11 +225,14 @@ def main():
         drape_appearance_thresholds=dict(minimum_width_ratio=width_lower,maximum_width_ratio=width_upper,minimum_normal_coherence=coherence_lower,
             interval='last 0.4 seconds after the authored lift; excludes initial fold and immediate grip patch'),
         reference_comparison=reference_summary,maximum_sampled_self_crossing_depth_m=self_depth,
+        drape_fidelity=fidelity,
+        self_crossing_saved_frames_checked=len(x) if crossing_index is not None else 0,
+        peak_self_crossing_time_s=float(times[crossing_index]) if self_depth else None,
         trajectory_sha256=hashlib.sha256((a.recording/'trajectory.npz').read_bytes()).hexdigest(),
         native_dynamics_calls=0,teacher_reads=0,optimizer_updates=0,
         recording_backend='pure_vbd_reference' if a.native_reference else 'shared_model',
         recording_native_dynamics_calls=run.get('native_dynamics_calls',0),
-        scope='Saved-state task/shape geometry, optional sampled self-crossing and offline matched-VBD comparison. Not a continuous intersection-free guarantee.',samples=rows)
+        scope='Saved-state task/shape geometry, all saved self-contact frames and offline matched-VBD comparison. No between-frame intersection guarantee.',samples=rows)
     a.report.parent.mkdir(parents=True,exist_ok=True)
     a.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps({k:v for k,v in result.items() if k!='samples'},indent=2))

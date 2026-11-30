@@ -46,3 +46,45 @@ def free_drape_confidence(scene,contact,output_ids,like,*,version=1):
         clear=(1-proximity.clamp(0,1))
         confidence=confidence*clear.square()*(3-2*clear)
     return confidence[:,object_groups,None]
+
+
+def suspended_grasp_confidence(scene, contact, output_ids, start_x, *, lift_ratio=.8):
+    """Activate an extra material field only on already lifted, loaded sheets."""
+    from .actuated_response import actuated_nodes
+
+    candidates = getattr(scene, 'candidates', None)
+    while candidates is not None and not hasattr(candidates, 'soft'):
+        candidates = getattr(candidates, 'base', None)
+    if candidates is None or contact is None or 'soft_rows' not in contact:
+        return start_x.new_zeros(len(start_x), len(output_ids), 1)
+
+    _, mapping, count, radius = scene._surface_residual_object_groups_scaled
+    groups = mapping[output_ids]
+    gravity = scene.gravity.to(start_x)
+    if gravity.ndim == 2:
+        gravity = gravity.mean(0)
+    gravity_norm = gravity.norm()
+    up = -gravity / gravity_norm.clamp_min(1e-12)
+    rise = ((start_x[:, output_ids] - scene.rest_x[output_ids]) * up).sum(-1)
+    lift = start_x.new_full((len(start_x), count), float('inf')).scatter_reduce(
+        1, groups[None].expand_as(rise), rise, 'amin')
+    lift = ((lift / radius.to(lift) - lift_ratio) / .4).clamp(0, 1)
+
+    soft = candidates.soft
+    row = contact['soft_rows']
+    ports = soft.ports
+    participants = (ports.owners >= 0) & (scene.kind[ports.ids] == 1)
+    weights = ports.weights[:, 1].to(start_x).clamp_min(0) * participants
+    owner = ports.ids.gather(1, weights.argmax(-1, keepdim=True))[:, 0]
+    row_group = mapping[owner].clamp_min(0)
+    eligible = row.get('force_eligible', torch.ones_like(row['raw_depth'], dtype=torch.bool))
+    active = eligible & (row['raw_depth'] > 1e-7) & actuated_nodes(scene)[ports.ids[:, 0]][None]
+    load = row['normal_load'].to(start_x).clamp_min(0) * active * weights.sum(-1)[None]
+    total = start_x.new_zeros(len(start_x), count).index_add(1, row_group, load)
+    resultant = start_x.new_zeros(len(start_x), count, 3).index_add(
+        1, row_group, load[..., None] * soft.normal.to(start_x)[None])
+    mass = start_x.new_zeros(count).index_add(0, groups, scene.mass[output_ids].to(start_x))
+    opposed_load = (total - resultant.norm(dim=-1)).clamp_min(0)
+    grip = (opposed_load / (2 * mass * gravity_norm).clamp_min(1e-12)).clamp(0, 1)
+    confidence = lift.square() * (3 - 2 * lift) * grip.square() * (3 - 2 * grip)
+    return confidence[:, groups, None] * (gravity_norm > 1e-6)

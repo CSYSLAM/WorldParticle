@@ -383,7 +383,23 @@ class MixedSolver(nn.Module):
                     config.get('direct_surface_additive_independent_residual_free_drape_version',1),
                     config.get('direct_surface_additive_independent_normal_projection',False),
                     config.get('direct_surface_additive_independent_tangent_fraction',0.),
-                    config.get('direct_surface_additive_independent_terminal_velocity',False))
+                    config.get('direct_surface_additive_independent_terminal_velocity',False),
+                    suspended_output=config.get('direct_surface_additive_suspended_output',False),
+                    suspended_lift_ratio=config.get('direct_surface_additive_suspended_lift_ratio', .8))
+            fraction = float(config.get('direct_surface_panel_flow_fraction', 0.))
+            if fraction:
+                if not (0 < fraction <= 1 and self.direct_response.independent_velocity
+                        and self.direct_response.contact_trust
+                        and config.get('direct_surface_additive_independent_material_residual', False)):
+                    raise ValueError('Panel flow requires a bounded fraction and existing surface/contact transport')
+                from .panel_flow import PanelFlow
+                bulk_motion = config.get('direct_surface_panel_flow_bulk_motion')
+                if bulk_motion is not None and (len(bulk_motion) != 3 or not all(
+                        math.isfinite(value) and value >= 0 for value in bulk_motion)
+                        or not 0 < bulk_motion[0] <= .5):
+                    raise ValueError('Invalid VBD-calibrated panel bulk-motion coefficients')
+                self.direct_response.panel_flow = PanelFlow(bulk_motion)
+                self.direct_response.panel_flow_fraction = fraction
             if config.get('direct_surface_additive_coupled_material_quadrature',False):
                 if self.direct_response.surface_additive is None:
                     raise ValueError('Material quadrature requires the initialized material adapter')
