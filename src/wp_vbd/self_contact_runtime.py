@@ -45,8 +45,10 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
             raise ValueError('Self-contact must initialize accepted pin history before the first boundary command')
         from .self_contact_memory import enabled,HISTORY_KEYS
         sides={k:state.history[k] for k in HISTORY_KEYS} if enabled(scene) else None
+        compact_capacity=(scene.metadata['self_side_history_capacity']
+            if sides is not None and scene.metadata.get('compact_self_contact_history',False) else None)
         snapshot = self.self_query.snapshot(reference,finite_overlap_length=scene.length if getattr(scene,'learned_contact_repair',False) else None,
-            side_history=sides)
+            side_history=sides,compact_side_capacity=compact_capacity)
         if not getattr(scene,'learned_contact_repair',False) and not bool(snapshot.path_feasible(state.x[0, :len(reference)])):
             raise ValueError('Imposed particle input violates self-contact path or detection envelope')
         base = SurfaceJointContacts.snapshot(self.query_model, self.contacts, self.wp, self.newton)

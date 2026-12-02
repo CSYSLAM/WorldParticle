@@ -24,29 +24,40 @@ def enabled(scene):
     return value
 
 
-def initial_history(state,capacity):
+def initial_history(state,capacity,*,compact=False):
     if len(state.x)!=1 or type(capacity) is not int or capacity<1:
         raise ValueError('One physical query and a positive side-history capacity required')
-    return {KEY:torch.full((1,capacity),EMPTY,dtype=torch.long,device=state.x.device),
-        NORMAL:state.x.new_zeros(1,capacity,3),
-        INTERIOR:torch.zeros(1,capacity,dtype=torch.bool,device=state.x.device)}
+    slots=0 if compact else capacity
+    return {KEY:torch.full((1,slots),EMPTY,dtype=torch.long,device=state.x.device),
+        NORMAL:state.x.new_zeros(1,slots,3),
+        INTERIOR:torch.zeros(1,slots,dtype=torch.bool,device=state.x.device)}
 
 
 def ensure_history(scene,state):
     if state.history is None:raise ValueError('Accepted physical history required')
     capacity=scene.metadata['self_side_history_capacity']
+    compact=scene.metadata.get('compact_self_contact_history',False)
     present=HISTORY_KEYS&state.history.keys()
-    if not present:state.history.update(initial_history(state,capacity))
+    if not present:state.history.update(initial_history(state,capacity,compact=compact))
     elif present!=HISTORY_KEYS:raise ValueError('Partial self-contact side history')
     keys,normals,interior=(state.history[k] for k in (KEY,NORMAL,INTERIOR))
-    if (keys.shape!=(1,capacity) or keys.dtype!=torch.long or normals.shape!=(1,capacity,3)
-            or normals.dtype!=state.x.dtype or interior.shape!=(1,capacity) or interior.dtype!=torch.bool):
+    if keys.ndim!=2:raise ValueError('Self-contact side-history layout changed')
+    slots=keys.shape[1]
+    if ((slots>capacity if compact else slots!=capacity) or keys.shape!=(1,slots)
+            or keys.dtype!=torch.long or normals.shape!=(1,slots,3)
+            or normals.dtype!=state.x.dtype or interior.shape!=(1,slots) or interior.dtype!=torch.bool):
         raise ValueError('Self-contact side-history layout changed')
     valid=keys!=EMPTY
     ordered=(keys[:,1:]>keys[:,:-1])|((keys[:,1:]==EMPTY)&(keys[:,:-1]==EMPTY))
     unit=(normals.square().sum(-1)-1).abs()<=1e-8
     if not bool(torch.isfinite(normals).all()&ordered.all()&((keys>=0)|~valid).all()&((~valid)|unit).all()):
         raise ValueError('Invalid canonical self-contact side history')
+
+
+def compact_history(history):
+    """Discard rows that cannot participate in next-step side continuity."""
+    keep=history[INTERIOR][0]&(history[KEY][0]!=EMPTY)
+    return {name:history[name][:,keep] for name in HISTORY_KEYS}
 
 
 def base_view(state):
@@ -60,18 +71,19 @@ def interior_features(geometry):
 
 
 @torch.no_grad()
-def orient(pairs,geometry,history,*,particle_count,triangle_count,edge_count,release_distance):
+def orient(pairs,geometry,history,*,particle_count,triangle_count,edge_count,release_distance,compact_capacity=None):
     """Prepare new history; the backend commits it only on accepted steps."""
-    previous=history[KEY][0];capacity=len(previous)
+    previous=history[KEY][0]
+    capacity=len(previous) if compact_capacity is None else compact_capacity
     all_keys=[];all_normals=[];all_interior=[];held_count=previous.new_zeros(())
     for pair,g in zip(pairs,geometry):
         keys=(pair[:,0]*triangle_count+pair[:,1] if g.kind==9 else
             particle_count*triangle_count+pair[:,0]*edge_count+pair[:,1])
-        if len(keys):
-            indices=torch.searchsorted(previous,keys).clamp_max(capacity-1)
+        inside=interior_features(g)
+        if len(keys) and len(previous):
+            indices=torch.searchsorted(previous,keys).clamp_max(len(previous)-1)
             matched=previous[indices]==keys
             old=history[NORMAL][0,indices]
-            inside=interior_features(g)
             persistent=matched&inside&history[INTERIOR][0,indices]&(g.distance<=release_distance)
             reversed_normal=(g.normal*old).sum(-1)<-.5
             touching=g.distance<=1e-12
@@ -84,12 +96,15 @@ def orient(pairs,geometry,history,*,particle_count,triangle_count,edge_count,rel
             slack=64*torch.finfo(g.reference.dtype).eps*g.reference.abs().amax((-1,-2)).clamp_min(1.)
             g.separation_lower_bound=torch.where(held,(gap-slack).clamp_min(0),g.separation_lower_bound)
             held_count+=held.sum()
-        else:inside=previous.new_zeros((0,),dtype=torch.bool)
         all_keys.append(keys);all_normals.append(g.separating_axis);all_interior.append(inside)
     keys=torch.cat(all_keys);normals=torch.cat(all_normals);inside=torch.cat(all_interior)
     if len(keys)>capacity:raise ValueError('Side-history capacity exceeded; no partial history is admissible')
     order=keys.argsort();keys=keys[order]
     if len(keys)>1 and bool((keys[1:]<=keys[:-1]).any()):raise ValueError('Duplicate self-contact side keys')
+    if compact_capacity is not None:
+        retained=torch.where(inside[order])[0]
+        return {KEY:keys[retained][None],NORMAL:normals[order[retained]][None],
+            INTERIOR:torch.ones_like(retained,dtype=torch.bool)[None]},held_count
     result={KEY:torch.full_like(history[KEY],EMPTY),NORMAL:torch.zeros_like(history[NORMAL]),
         INTERIOR:torch.zeros_like(history[INTERIOR])}
     result[KEY][0,:len(keys)]=keys

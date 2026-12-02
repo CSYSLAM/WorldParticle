@@ -1,14 +1,19 @@
 """Continuous causal queries inside disjoint official-twist time blocks."""
 
 
-def dense_sequences(row,split,context,windows,supervised):
+DEFAULT_STRIDES = ((3, 3, 4), (4, 3, 3), (1,), (3, 4, 3), (4,))
+
+
+def dense_sequences(row,split,context,windows,supervised,*,patterns=DEFAULT_STRIDES):
     if min(windows,supervised)<1 or context<0:
         raise ValueError('Positive dense sampling budgets required')
     if row['demo']!='cloth.example_cloth_twist':
         raise ValueError('This dense sampler is qualified only for official cloth_twist')
     blocks=sorted(row['multirate']['reserved_development_blocks'],key=lambda b:(b['segment'],b['phase_bin']))
     dt=float(row['reference_dt']);result=[];previous={}
-    patterns=((3,3,4),(4,3,3),(1,),(3,4,3),(4,))
+    if not patterns or any(not pattern or any(type(stride) is not int or stride<1 for stride in pattern)
+                           for pattern in patterns):
+        raise ValueError('Dense patterns require nonempty, positive native strides')
     for block in blocks:
         segment,phase=block['segment'],block['phase_bin']
         first=previous.get(segment,0);previous[segment]=block['last']+1

@@ -24,7 +24,7 @@ STATIC=('rest_x','rest_q','mass','inertia','dof','kind','movable','body','body_c
 
 def corpus_digest(manifest):
     """Bind resume to ordered data, not mutable cache-run telemetry."""
-    keys=('dataset','family','source','split','path','sha256','frames','sequences','nodes','length')
+    keys=('dataset','family','source','split','path','sha256','frames','sequences','nodes','length','seed_stage')
     identity=dict(schema=manifest['schema'],newton_sha=manifest['newton_sha'],settings=manifest.get('settings'),
         items=[{key:row[key] for key in keys if key in row} for row in manifest['items']])
     return hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(',',':')).encode()).hexdigest()
@@ -159,6 +159,19 @@ def cache_frame(backbone,scene,seed,start,dt,target,provenance,kwargs,config):
     record=dict(schema=SCHEMA,provenance=provenance,dt=float(dt),scene=snapshot_scene(scene,layout),motion=snapshot_motion(scene,seed),features=cpu(vars(features)),
                 raw_relation_count=raw_count,raw_relation_ids=cpu(raw_ids),
                 seed=pack_state(seed),start=pack_state(start),target=pack_state(target))
+    if getattr(scene,'capture_incremental_joint_carrier',False):
+        from .contact_port_supervision import capture
+        record['contact_ports']=cpu(capture(scene,start,target,response=getattr(scene,'capture_port_response',False)))
+    packet=(kwargs.get('contact') or {}).get('direct_drive_packet')
+    if packet is not None:
+        from .joint_drive_readout import coordinates
+        position,rate,_=coordinates(scene,target,start.history['joint_angle_prev'],packet['plan'])
+        impulse=dt*(packet['stiffness']*(packet['target']-position)
+                     +packet['damping']*(packet['target_rate']-rate)+packet['effort'])
+        if not all(bool(torch.isfinite(value).all()) for value in (position,rate,impulse,packet['features'])):
+            raise ValueError('Nonfinite native joint supervision')
+        record['joint_drive']={'inputs':cpu(packet),'native_position':cpu(position),
+                               'native_rate':cpu(rate),'native_drive_impulse_proxy':cpu(impulse)}
     for values in (record['features'],record['seed'],record['start'],record['target']):
         if any(not bool(torch.isfinite(v).all()) for v in values.values()):raise ValueError('Nonfinite native cache sample')
     def finite(value):
@@ -191,18 +204,36 @@ class CapturedPrefix(Exception):
     pass
 
 
-def capture_prefix(model,advance,target,provenance):
-    """Stop immediately before the neural stage, without consulting its weights."""
+def capture_prefix(model,advance,target,provenance,*,stage_inputs=None):
+    """Stop before the network and optionally retain the input to analytic A1."""
     response=model.direct_response;original=response.forward;captured=[]
+    stages=[]
+    def observe(warm,target_x,target_q):
+        values=dict(warm=pack_state(warm),inertial_x=cpu(target_x),inertial_q=cpu(target_q),
+                    exogenous=cpu(stage_inputs))
+        if any(not bool(torch.isfinite(value).all()) for value in (
+                *values['warm'].values(),values['inertial_x'],values['inertial_q'],*values['exogenous'].values())):
+            raise ValueError('Nonfinite analytic seed-stage label')
+        stages.append(values)
     def capture(backbone,scene,seed,start,dt,**kwargs):
-        captured.append(cache_frame(backbone,scene,seed,start,dt,target,provenance,kwargs,model.config))
+        frame=cache_frame(backbone,scene,seed,start,dt,target,provenance,kwargs,model.config)
+        if stage_inputs is not None:
+            if len(stages)!=1:raise RuntimeError('Exactly one pre-A1 stage required per target')
+            frame['analytic_seed_stages']=stages[0]
+        captured.append(frame)
         raise CapturedPrefix()
+    if stage_inputs is not None:
+        if hasattr(model,'_seed_stage_observer'):raise ValueError('Analytic seed-stage observer is already active')
+        if model.config.get('analytic_predictor_rounds')!=1:raise ValueError('Paired stages require one analytic predictor round')
+        model._seed_stage_observer=observe
     response.forward=capture
     try:
         try:advance()
         except CapturedPrefix:pass
         else:raise RuntimeError('The native sample did not reach its A1/direct-response boundary')
-    finally:response.forward=original
+    finally:
+        response.forward=original
+        if stage_inputs is not None:del model._seed_stage_observer
     if len(captured)!=1:raise RuntimeError('Exactly one physical prefix per cached transition required')
     return captured[0]
 
@@ -214,14 +245,14 @@ def frame_group_key(frame):
     gravity=s['values']['gravity']
     # Exporters use [3], [1,3], or per-node [N,3] gravity. Retain per-node
     # values/shape while making the discrete grouping key fully hashable.
-    return (s['metadata']['contract'],s['length'],round(frame['dt'],12),
+    return (s['metadata']['contract'],frame.get('seed_stage'),s['length'],round(frame['dt'],12),
             tuple(gravity.shape[:-1]) if gravity.numel()!=3 else (),tuple(gravity.reshape(-1).tolist()))
 
 
 def pack_graphs(frames,device='cpu',*,bucketed=False):
     """Offset topology/partition IDs so frames can never attend to each other."""
     if not frames:raise ValueError('Nonempty cache batch required')
-    if len({frame_group_key(f) for f in frames})!=1:raise ValueError('Readout batch must share contract, scale, gravity and dt')
+    if len({frame_group_key(f) for f in frames})!=1:raise ValueError('Readout batch must share contract, seed stage, scale, gravity and dt')
     if max(f['dt'] for f in frames)-min(f['dt'] for f in frames)>1e-12:raise ValueError('Actual interval mismatch')
     records=[f['scene'] for f in frames];counts=[r['n'] for r in records]
     offsets=[0]
@@ -270,6 +301,8 @@ def pack_graphs(frames,device='cpu',*,bucketed=False):
                 base+=len(r['values']['bend_edges'])
         values['bending_indices']=torch.cat(parts)
     scene,plans=scene_from_record(packed,device,bucketed=bucketed)
+    scene.cached_seed_stage=frames[0].get('seed_stage')
+    scene.inertial_response_features=scene.cached_seed_stage=='inertial'
     features=NS(**{k:torch.cat([f['features'][k] for f in frames],1).to(device) for k in frames[0]['features']})
     states={key:State(*(torch.cat([f[key][field] for f in frames],1).to(device) for field in ('x','q','v','omega'))) for key in ('seed','start','target')}
     motions=[]
@@ -284,34 +317,124 @@ def pack_graphs(frames,device='cpu',*,bucketed=False):
 
 
 def encode(model,batch):
+    if batch.scene.cached_seed_stage is None:
+        batch.scene.inertial_response_features=model.config.get('direct_inertial_prediction',False)
     return model.direct_response.encode_features(model.protected_response.hierarchy,batch.scene,batch.features)
 
 
-def predict(model,batch,*,latent=None,history=None,readout_contact=None,final_latent=None):
+def predict(model,batch,*,latent=None,history=None,readout_contact=None,final_latent=None,contact_rollout=None):
     response=model.direct_response;response.temporal_input=history or {}
+    stage=batch.scene.cached_seed_stage
+    batch.scene.inertial_response_features=(stage=='inertial' if stage is not None else
+                                            model.config.get('direct_inertial_prediction',False))
+    batch.scene.inertial_coupled_readout=batch.scene.inertial_response_features and model.config.get('inertial_coupled_readout',False)
+    batch.drive_loss=[]
     try:
         delta=response(model.protected_response.hierarchy,batch.scene,batch.seed,batch.start,batch.frames[0]['dt'],
             prepared_features=batch.features,prepared_latent=latent,prepared_final_latent=final_latent,geometric_plans=batch.plans,apply_contact=False,
             contact=readout_contact)
-        pieces=[]
+        pieces=[];joint_parts=[]
         for i,motion in enumerate(batch.motions):
             first,last=batch.offsets[i:i+2]
             sc=NS(mass=batch.scene.mass[first:last],body_com=batch.scene.body_com[first:last],dof=batch.scene.dof[first:last])
             seed=State(*(getattr(batch.seed,k)[:,first:last] for k in ('x','q','v','omega')))
-            pieces.append(move_proposal(sc,seed,delta[:,first:last],motion))
+            x,q=move_proposal(sc,seed,delta[:,first:last],motion)
+            drive=batch.frames[i].get('joint_drive')
+            if drive is not None and hasattr(response,'joint_drive'):
+                from .joint_drive_readout import apply
+                from .multirate_objective import robust
+                drive=device_values(drive,x.device)
+                packet=drive['inputs'];plan=packet['plan'];dt=batch.frames[i]['dt']
+                coordinate,rate,impulse=response.joint_drive(packet,response.last_latent[:,first:last],dt)
+                carrier=None
+                if packet.get('incremental_carrier',False):
+                    incoming=State(*(getattr(batch.start,k)[:,first:last] for k in ('x','q','v','omega')))
+                    carrier=(apply(plan,packet['position'],incoming),incoming)
+                predicted=apply(plan,coordinate,State(x,q,seed.v,seed.omega),carrier=carrier)
+                x,q=predicted.x,predicted.q
+                bodies=plan['owners'][:,1]
+                begin=batch.start.x[:,first:last][:,bodies];rotation=batch.start.q[:,first:last][:,bodies]
+                actual=torch.cat(((x[:,bodies]-begin)/dt,
+                    so3.log(so3.multiply(q[:,bodies],so3.conjugate(rotation)))/dt),-1)
+                joint_parts.append((first+bodies,actual))
+                mask=plan['driven'];speed=packet['speed'][mask]
+                dx=robust(coordinate[:,mask]-drive['native_position'][:,mask],.1*dt*speed)
+                dv=robust(rate[:,mask]-drive['native_rate'][:,mask],.1*speed)
+                scale=(dt*(dt*packet['stiffness'][mask]+packet['damping'][mask])*.1*speed).clamp_min(1e-5)
+                di=robust(impulse[:,mask]-drive['native_drive_impulse_proxy'][:,mask],scale)
+                batch.drive_loss.append((dx.mean(),dv.mean(),di.mean()))
+            pieces.append((x,q))
         x=torch.cat([p[0] for p in pieces],1);q=torch.cat([p[1] for p in pieces],1)
         base=response.last_seed_velocity
         if base is None:raise ValueError('Cached endpoint supervision requires independent A1 endpoint velocity')
         old=torch.cat((batch.seed.v,batch.seed.omega),-1)
         velocity=torch.where(batch.scene.dof[None].bool(),base+response.last_velocity,old)
+        for ids,actual in joint_parts:
+            velocity=velocity.index_copy(1,ids,actual)
+        port_head=getattr(response,'contact_port_readout',None)
+        if port_head is not None:
+            positions=[];rates=[]
+            for i,(first,last) in enumerate(zip(batch.offsets,batch.offsets[1:])):
+                sl=slice(first,last)
+                frame=batch.frames[i]
+                packet=frame.get('contact_ports') or {}
+                px,pv=x[:,sl],velocity[:,sl,:3]
+                packet=(device_values({key:value[packet['causal']] for key,value in packet.items()},x.device)
+                        if packet and bool(packet['causal'].any()) else {})
+                if packet or contact_rollout is not None:
+                    incoming=State(*(getattr(batch.start,k)[:,sl] for k in ('x','q','v','omega')))
+                    candidate=State(px,q[:,sl],pv,velocity[:,sl,3:])
+                    latent_slice=response.last_latent[:,sl]
+                    if contact_rollout is not None:
+                        contact_rollout[id(frame)]=(incoming.detach(),candidate.detach(),latent_slice.detach(),packet)
+                if packet:
+                    shift,rate=port_head(incoming,candidate,latent_slice,batch.scene.movable[sl],packet,frame['dt'])
+                    px,pv=px+shift,pv+rate
+                positions.append(px);rates.append(pv)
+            x=torch.cat(positions,1)
+            velocity=torch.cat((torch.cat(rates,1),velocity[...,3:]),-1)
         return State(x,q,velocity[...,:3],velocity[...,3:]),delta,response.last_velocity
     finally:response.temporal_input={};response.temporal_pending=None
 
 
-def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_latent=None,surface_dynamics_weight=0.):
+def recovery_volume_loss(predicted,batch):
+    from .multirate_objective import robust
+    values=[]
+    for offset,frame in zip(batch.offsets,batch.frames):
+        if frame['provenance'].get('source')!='recovery':continue
+        material=frame['scene']['values']
+        tets=material['tets'].to(predicted.x.device)+offset
+        inverse=material['tet_Dm'].to(predicted.x)
+
+        def gradient(value):
+            points=value[:,tets]
+            return (points[:,:,1:]-points[:,:,:1]).transpose(-1,-2)@inverse
+
+        def volume_rate(position,velocity):
+            a,b,c=position.unbind(-1)
+            cofactor=torch.stack((torch.linalg.cross(b,c),torch.linalg.cross(c,a),torch.linalg.cross(a,b)),-1)
+            return (cofactor*velocity).sum((-1,-2))
+
+        own=gradient(predicted.x)
+        target=gradient(batch.target.x)
+        initial=torch.linalg.det(gradient(batch.start.x))
+        # Emphasize the elements that actually entered this native recovery
+        # interval compressed. The target remains the signed VBD response.
+        weights=(1.-initial).clamp(0.,.8)+.05
+        weights=weights/weights.sum()
+        volume=robust(torch.linalg.det(own)-torch.linalg.det(target),.04)
+        own_rate=volume_rate(own,gradient(predicted.v))
+        native_rate=volume_rate(target,gradient(batch.target.v))
+        rate=robust((own_rate-native_rate)*frame['dt'],.04)
+        values.append(torch.stack(((weights*volume).sum(),(weights*rate).sum())))
+    return torch.stack(values).mean(0) if values else None
+
+
+def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_latent=None,surface_dynamics_weight=0.,contact_rollout=None):
     from .direct_objective import DirectObjective
     from .multirate_objective import robust
-    predicted,delta,velocity=predict(model,batch,latent=latent,history=history,final_latent=final_latent)
+    predicted,delta,velocity=predict(model,batch,latent=latent,history=history,final_latent=final_latent,
+                                    contact_rollout=contact_rollout)
     # Cached pre-contact proposal supervision, not a fresh collision merit.
     objective=DirectObjective(batch.scene,volume_worst_weight=1.)
     value,terms,metrics=objective(predicted,batch.target,{})
@@ -321,6 +444,52 @@ def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_l
     consistency=objective.temporal_consistency(predicted,batch.target,batch.start,batch.start,batch.frames[0]['dt'])
     value=value+model.config.get('direct_temporal_consistency_weight',.25)*consistency
     terms['endpoint_quadrature_defect']=consistency
+    angular_weight=model.config.get('material_angular_supervision_weight',0.)
+    if angular_weight:
+        transport,momentum=objective.material_angular_motion(predicted,batch.target,batch.start,batch.frames[0]['dt'])
+        terms.update(material_angular_transport=transport,material_angular_momentum=momentum)
+        value=value+angular_weight*(transport+momentum)
+    contact_weight=model.config.get('moving_contact_supervision_weight',0.)
+    if contact_weight:
+        position,speed=objective.moving_contact_motion(predicted,batch.target,batch.features.active)
+        terms.update(moving_contact_relative_position=position,moving_contact_relative_velocity=speed)
+        value=value+contact_weight*(position+speed)
+    recovery_weight=model.config.get('recovery_volume_supervision_weight',0.)
+    recovery=recovery_volume_loss(predicted,batch) if recovery_weight else None
+    if recovery is not None:
+        volume,rate=recovery.unbind()
+        terms.update(recovery_volume_ratio=volume,recovery_volume_rate=rate)
+        value=value+recovery_weight*(volume+.25*rate)
+    port_weight=model.config.get('contact_port_supervision_weight',0.)
+    if port_weight:
+        from .contact_port_supervision import loss as contact_port_loss
+        ports=contact_port_loss(predicted,batch)
+        if ports is not None:
+            gap,slip=ports.unbind()
+            terms.update(contact_port_gap=gap,contact_port_slip=slip)
+            value=value+port_weight*(gap+slip)
+    response_weight=model.config.get('contact_port_response_weight',0.)
+    if response_weight:
+        from .contact_port_supervision import response_loss
+        correction=response_loss(predicted,batch)
+        if correction is not None:
+            gap,transport,slip=correction.unbind()
+            terms.update(contact_response_gap=gap,contact_response_transport=transport,contact_response_slip=slip)
+            value=value+response_weight*(gap+transport+.5*slip)
+    if batch.drive_loss:
+        joint_terms=torch.stack([torch.stack(row) for row in batch.drive_loss]).mean(0)
+        for name,term in zip(('driven_joint_position','driven_joint_rate','drive_impulse_proxy'),joint_terms):
+            terms[name]=term
+        value=value+.35*joint_terms[0]+.20*joint_terms[1]+.05*joint_terms[2]
+    auxiliary=model.config.get('inertial_analytic_target_weight',0.)
+    if auxiliary:
+        x,q=(torch.cat([f['analytic_seed_target'][k] for f in batch.frames],1).to(predicted.x) for k in ('x','q'))
+        errors=[robust(predicted.x[:,ids]-x[:,ids],.02*length).mean() for ids,length in objective.groups]
+        errors.extend(robust(so3.log(so3.multiply(predicted.q[:,ids],so3.conjugate(q[:,ids]))),.1).mean()
+                      for ids,_ in objective.rotating)
+        terms['auxiliary_a1_pose_training_only']=torch.stack(errors).mean()
+        if torch.is_grad_enabled():
+            value=value+auxiliary*terms['auxiliary_a1_pose_training_only']
     if surface_dynamics_weight:
         dynamics,dynamics_terms=objective.surface_dynamics(predicted,batch.target,batch.start,batch.frames[0]['dt'],
             relative_membrane_rate=True)
@@ -375,6 +544,8 @@ def sequence_loss(model,items,device,*,backward=False,bucketed=True,balance=0.,m
 
     Spatial latents are recomputed with the CURRENT trainable weights.
     Temporal memory retains the same detached-past derivative as deployment.
+    Optional contact rollout supervision reuses detached carrier increments
+    and propagates only local material position and velocity errors.
     """
     from .temporal_dynamics import PREFIX
     temporal=model.direct_response.temporal
@@ -393,6 +564,8 @@ def sequence_loss(model,items,device,*,backward=False,bucketed=True,balance=0.,m
     groups={}
     for frame,past,ages in queries:groups.setdefault((frame_group_key(frame),ages),[]).append((frame,past,ages))
     result=[];weighted=[]
+    rollout_weight=model.config.get('contact_rollout_supervision_weight',0.)
+    contact_rollout={} if rollout_weight else None
     chunks=[]
     for members in groups.values():
         by_id={id(q[0]):q for q in members}
@@ -410,17 +583,35 @@ def sequence_loss(model,items,device,*,backward=False,bucketed=True,balance=0.,m
             ages=tokens.new_tensor([[0.]*padding+list(age)])
             valid=torch.tensor([[False]*padding+[True]*len(age)],device=device)
         history={PREFIX+'tokens':tokens,PREFIX+'age':ages,PREFIX+'valid':valid}
-        value,detail=loss(model,batch,latent=current,history=history,self_clearance_weight=self_clearance_weight)
+        value,detail=loss(model,batch,latent=current,history=history,self_clearance_weight=self_clearance_weight,
+                          contact_rollout=contact_rollout)
         weight=len(members)/len(queries)
         if backward:
             gradient_weight=1/(1+value.detach()/balance) if balance else 1.
-            (value*weight*gradient_weight).backward()
+            # A typed head has no gradient on windows outside its domain.
+            specialized=(model.config.get('inertial_contact_port_readout',False)
+                         or model.config.get('inertial_rigid_contact_readout',False))
+            if value.requires_grad or not specialized:
+                (value*weight*gradient_weight).backward()
             weighted.append(value.detach()*weight)
         else:weighted.append(value*weight)
         result.append(dict(frames=len(members),nodes=batch.scene.n,loss=value.detach(),
             terms={key:value.detach() for key,value in detail['terms'].items()}))
+    extra_terms={}
+    if contact_rollout:
+        from .contact_port_supervision import rollout_loss
+        extra=rollout_loss(model.direct_response.contact_port_readout,items,contact_rollout,device)
+        if extra is not None:
+            motion,volume,handoff=extra.unbind()
+            value=rollout_weight*(motion+volume+handoff)
+            if backward and value.requires_grad:
+                gradient_weight=1/(1+value.detach()/balance) if balance else 1.
+                (value*gradient_weight).backward()
+            weighted.append(value.detach() if backward else value)
+            extra_terms=dict(contact_rollout_motion=motion.detach(),contact_rollout_volume=volume.detach(),
+                             contact_handoff_volume=handoff.detach())
     return sum(weighted),dict(groups=result,supervised_frames=len(queries),
-        reference_context_frames=len(all_frames),physical_steps_in_optimizer_loop=0)
+        reference_context_frames=len(all_frames),physical_steps_in_optimizer_loop=0,extra_terms=extra_terms)
 
 
 def loss_breakdown(detail):
@@ -428,4 +619,7 @@ def loss_breakdown(detail):
     names=sorted({name for group in detail['groups'] for name in group['terms']})
     values=[sum(group['terms'][name]*group['frames']/detail['supervised_frames']
                 for group in detail['groups'] if name in group['terms']) for name in names]
+    extras=detail.get('extra_terms',{})
+    names.extend(extras)
+    values.extend(extras.values())
     return dict(zip(names,torch.stack(values).detach().cpu().tolist()))

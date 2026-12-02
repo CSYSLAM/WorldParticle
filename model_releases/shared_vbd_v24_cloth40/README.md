@@ -1,5 +1,7 @@
 # Shared VBD v24 / cloth fine-tune step40
 
+> 历史快照。权重可从冻结标签 `shared-vbd-v24-cloth40-20261120` 恢复。当前版本见 [v56 发布](../shared_vbd_v56_panel_flow/README.md)。
+
 This is the exact shared checkpoint used by all six validated robot demos.
 The model code lives in `src/wp_vbd/`; `model_config.json` freezes the
 architecture and numerical options. The six-demo recipe is
@@ -23,8 +25,8 @@ The checkpoint is committed as six ordinary Git binary parts, at most 32 MiB
 each. After cloning this branch, reconstruct the original bytes:
 
 ```bash
-python scripts/fetch_model_snapshot.py
-python scripts/verify_model_snapshot.py
+python scripts/fetch_model_snapshot.py --snapshot model_releases/shared_vbd_v24_cloth40
+python scripts/verify_model_snapshot.py --snapshot model_releases/shared_vbd_v24_cloth40
 ```
 
 The joiner uses local committed parts first and validates every part and the

@@ -27,10 +27,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--execution-policy',choices=CLI_POLICIES,default='auto')
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--checkpoint', type=Path, default=ROOT/'model_releases/shared_vbd_v24_cloth40/model.pt')
+    p.add_argument('--checkpoint', type=Path, default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
     p.add_argument('--device', choices=('cuda:0','cpu'), default='cuda:0')
     p.add_argument('--gpu-memory-gib',type=float,default=12.,help='CUDA process budget including a two GiB native allocation reserve')
     p.add_argument('--frames', type=int, default=240)
+    p.add_argument('--capture-state-frames', nargs='+', type=int, default=(),
+                   help='Save accepted model runtime state and causal history after these one-based frames')
     p.add_argument('--substeps', type=int, help='Defaults to 3 for model inference, 10 for the offline VBD reference')
     p.add_argument('--request-dt',type=float,help='Model-only single physical step per output frame, e.g. 1/60 or 1/30 as a decimal')
     p.add_argument('--disable-learning',action='store_true',help='Use the same physical-round budget with learned responses disabled')
@@ -45,6 +47,42 @@ def main():
                    help='Explicit analytic budget override; neural response count is unchanged')
     p.add_argument('--auto-retry-rejected-steps',action=argparse.BooleanOptionalAction,default=True,
                    help='Rollback a rejected physical proposal, subdivide the requested interval and retry')
+    p.add_argument('--inertial-fallback',type=Path,help='Explicit analytic-seed checkpoint for guarded inertial experiments')
+    p.add_argument('--inertial-support-angular-balance',action='store_true',
+                   help='Bound inertial readout torque injection on distributed static volumetric contacts')
+    p.add_argument('--inertial-conservative-admission',action='store_true',
+                   help='Use the tighter material volume band and near-contact guard in the hybrid experiment')
+    p.add_argument('--inertial-steady-contact',action='store_true',
+                   help='Experiment with a learned proposal on already established, low-travel material contacts')
+    p.add_argument('--inertial-steady-contact-only',action='store_true',
+                   help='Use the inertial path only for approximately stationary two-finger grasps away from supports')
+    p.add_argument('--inertial-contact-load-guard',action='store_true',
+                   help='In steady grasps preserve the normal compression proxy on each finger')
+    p.add_argument('--inertial-relative-contact-gate',action='store_true',
+                   help='Admit stable co-moving grasps using contact-relative velocity')
+    p.add_argument('--inertial-contact-refresh-steps',type=int,default=0,
+                   help='Limit consecutive inertial contact steps before one analytic refresh')
+    p.add_argument('--inertial-grasp-drift-limit',type=float,default=0.,
+                   help='Bound cumulative material displacement in the acquired grasp frame, in meters')
+    p.add_argument('--inertial-contact-volume-floor',type=float,default=.60,
+                   help='Minimum tetrahedron volume ratio for an inertial contact proposal')
+    p.add_argument('--inertial-contact-minimum-lift',type=float,default=0.,
+                   help='Minimum vertical clearance above the material rest height for contact-only routing, in meters')
+    p.add_argument('--trace-inertial-substeps',action='store_true',
+                   help='Save committed contact route and tetrahedron compression at each requested interval')
+    p.add_argument('--inertial-port-all-phases',action='store_true',
+                   help='Apply a trained inertial contact head whenever its moving contact rows are present')
+    p.add_argument('--contact-impulse-force-features',type=Path,
+                   help='Experiment with learned soft contact forces in the inertial network input')
+    p.add_argument('--contact-impulse-force-scope',choices=('moving_tangent','full'),default='moving_tangent')
+    p.add_argument('--material-momentum-checkpoint',type=Path,help='Use the 120 Hz material momentum readout')
+    p.add_argument('--material-strain-checkpoint',type=Path,help='Use the 120 Hz local deformation readout')
+    p.add_argument('--omit-analytic-strain-seed',action=argparse.BooleanOptionalAction,default=None,
+                   help='Omit analytic material forces from the backbone input (default for the full strain route)')
+    p.add_argument('--learned-material-support',action=argparse.BooleanOptionalAction,default=None,
+                   help='Use the learned material endpoint without the legacy volume/support projection')
+    p.add_argument('--material-momentum-bilateral-support',action='store_true',
+                   help='Require opposing jaw proximity for the airborne vertical readout')
     p.add_argument('--start-time', type=float, default=0., help='Independently initialize at an authored command pose; never restore teacher state')
     p.add_argument('--release-after',type=float,help='Smoothly open the hand after this authored time; preserve approach/pinch/lift controls before it')
     p.add_argument('--release-duration',type=float,default=.15,help='Smooth gripper opening duration for a release teacher')
@@ -114,6 +152,29 @@ def main():
         p.error('Model-frame continuation requires rigid/cloth model mode with the original zero command origin')
     newton_provenance = source_record()
     if a.frames<1 or a.substeps<1: p.error('Positive frames/substeps required')
+    if a.capture_state_frames and (a.reference or a.request_dt is not None or a.resume_recording
+            or len(set(a.capture_state_frames)) != len(a.capture_state_frames)
+            or any(not 1 <= frame <= a.frames for frame in a.capture_state_frames)):
+        p.error('Runtime captures require unique frame indices in a fresh model frame-loop run')
+    if a.contact_impulse_force_features and (a.reference or a.disable_learning or a.soft_asset!='block'):
+        p.error('Learned contact force features require the inertial volumetric network')
+    if a.material_momentum_checkpoint and (a.reference or a.disable_learning or a.soft_asset!='block'
+                                           or a.substeps!=2 or a.request_dt is not None):
+        p.error('Material momentum weights require the 120 Hz learned block-grasp run')
+    if a.material_momentum_bilateral_support and not a.material_momentum_checkpoint:
+        p.error('Bilateral support requires material momentum weights')
+    if a.material_strain_checkpoint and not a.material_momentum_checkpoint:
+        p.error('Local strain weights require the corresponding material momentum weights')
+    full_strain_route=bool(a.material_strain_checkpoint and a.inertial_port_all_phases)
+    if a.omit_analytic_strain_seed is None:
+        a.omit_analytic_strain_seed=full_strain_route
+    if a.learned_material_support is None:
+        a.learned_material_support=full_strain_route and not a.inertial_support_angular_balance
+    if a.omit_analytic_strain_seed and not full_strain_route:
+        p.error('Omitting analytic strain features requires the full-timeline learned strain route')
+    if a.learned_material_support and (not full_strain_route or a.inertial_support_angular_balance):
+        p.error('Learned support requires the full strain route and replaces the optional angular support projection')
+    capture_frames=set(a.capture_state_frames)
     if a.request_dt is not None and (a.reference or not math.isfinite(a.request_dt) or a.request_dt<=0):
         p.error('Positive finite --request-dt is available in model mode')
     if a.release_after is not None and (not math.isfinite(a.release_after)
@@ -121,6 +182,31 @@ def main():
         p.error('--release-after requires a finite event after start_time and a positive duration')
     if a.release_after is None and a.release_duration!=.15:p.error('--release-duration requires --release-after')
     if a.disable_learning and a.reference:p.error('--disable-learning is available in model mode')
+    if a.inertial_fallback and (a.reference or a.disable_learning or a.soft_asset!='block' or not a.auto_retry_rejected_steps):
+        p.error('Inertial fallback requires an adaptive learned block-grasp run')
+    if (a.inertial_conservative_admission or a.inertial_steady_contact or a.inertial_steady_contact_only) and not a.inertial_fallback:
+        p.error('Inertial admission policies require an explicit fallback checkpoint')
+    if a.inertial_contact_load_guard and not a.inertial_steady_contact_only:
+        p.error('The normal compression guard requires steady contact-only routing')
+    if a.inertial_relative_contact_gate and not a.inertial_steady_contact_only:
+        p.error('The relative contact gate requires steady contact-only routing')
+    if a.inertial_contact_refresh_steps<0 or (a.inertial_contact_refresh_steps and not a.inertial_relative_contact_gate):
+        p.error('A positive contact refresh interval requires the relative contact gate')
+    if not math.isfinite(a.inertial_grasp_drift_limit) or a.inertial_grasp_drift_limit<0 or (
+            a.inertial_grasp_drift_limit and not a.inertial_relative_contact_gate):
+        p.error('A positive finite grasp drift limit requires the relative contact gate')
+    if not .60 <= a.inertial_contact_volume_floor <= 1. or (
+            a.inertial_contact_volume_floor != .60 and not a.inertial_steady_contact_only):
+        p.error('A custom contact volume floor in [.60, 1] requires steady contact-only routing')
+    if not math.isfinite(a.inertial_contact_minimum_lift) or a.inertial_contact_minimum_lift < 0. or (
+            a.inertial_contact_minimum_lift and not a.inertial_steady_contact_only):
+        p.error('A finite positive material lift threshold requires steady contact-only routing')
+    if a.trace_inertial_substeps and (not (a.inertial_fallback or a.inertial_port_all_phases) or a.request_dt is not None):
+        p.error('Inertial substep tracing requires a guarded or full-timeline contact frame-loop run')
+    if a.inertial_port_all_phases and (a.reference or a.disable_learning or a.soft_asset!='block'):
+        p.error('Full-timeline contact readout requires a learned block-grasp run')
+    if a.inertial_support_angular_balance and a.reference:
+        p.error('Inertial angular balance requires a learned readout')
     if a.request_dt is not None and a.resume_recording:p.error('Macro-step recordings require a fresh independent run')
     if not math.isfinite(a.gpu_memory_gib) or a.gpu_memory_gib<=2:
         p.error('GPU budget must be finite and exceed the two GiB native reserve')
@@ -214,6 +300,7 @@ def main():
     (a.output/'implementation_snapshot_manifest.json').write_text(json.dumps(implementation,indent=2)+'\n')
     checkpoint_sha = None; checkpoint_step = None; reference_adaptation = None; precision = None; resume = None
     from wp_vbd.neural_cuda_graph import enable_attention_replay,attention_replay_report
+    fallback=None
     if a.reference:
         if a.reference_mimic_relaxation!=1. or a.reference_mimic_final_only:
             from wp_vbd.reference_mimic_relaxation import ReferenceMimicRelaxation
@@ -237,7 +324,15 @@ def main():
         if a.analytic_predictor_rounds is not None:runtime_config['analytic_predictor_rounds']=a.analytic_predictor_rounds
         if a.mimic_metric_tangent is not None:runtime_config['mimic_metric_tangent']=a.mimic_metric_tangent
         runtime_config['contact_aware_warm_start']=a.contact_aware_warm_start
+        if a.inertial_support_angular_balance:
+            if not runtime_config.get('inertial_volume_support'):
+                p.error('Angular support balance requires an inertial volume-support checkpoint')
+            runtime_config['inertial_support_angular_balance']=True
         from wp_vbd.inference_policy import configure
+        if a.inertial_port_all_phases:
+            if not runtime_config.get('direct_inertial_prediction') or not runtime_config.get('inertial_contact_port_readout'):
+                p.error('Full-timeline contact readout requires a checkpoint trained with the inertial contact head')
+            runtime_config['inertial_contact_port_all_phases']=True
         from wp_vbd.shared_material_correction import apply_override
         apply_override(runtime_config,a.shared_material_correction,omit=a.omit_final_material_correction)
         runtime_config=configure(runtime_config,a.execution_policy)
@@ -317,6 +412,49 @@ def main():
         from wp_vbd.neural_precision import NeuralPrecision
         precision=NeuralPrecision(network.protected_response,a.neural_precision,a.device)
         scene = export_model(e.model, configuration, 'research.franka_vbd_'+a.soft_asset, newton, e.sim_dt, a.device)
+        if a.material_momentum_checkpoint:
+            from wp_vbd.material_momentum_readout import DT,MaterialMomentumReadout,setup
+            if not (runtime_config.get('direct_inertial_prediction') and runtime_config.get('inertial_coupled_readout')):
+                p.error('Material momentum weights require coupled inertial inference')
+            trained=torch.load(a.material_momentum_checkpoint,map_location='cpu',weights_only=True)
+            if trained.get('schema')!='material_momentum_120hz_v1' or trained.get('dt')!=DT:
+                p.error('Invalid 120 Hz material momentum checkpoint')
+            scene.material_momentum_readout=MaterialMomentumReadout().to(a.device).eval()
+            scene.material_momentum_readout.load_state_dict(trained['model'])
+            keys=('particle_radius','shape_body','shape_type','shape_flags','shape_transform','shape_scale','shape_margin')
+            values={f'source__{key}':wp.to_torch(getattr(e.model,key)) for key in keys}
+            values.update(joint__owners=scene.joint_spec.owners,mimic__pairs=scene.mimic_spec.pairs,
+                          mass=scene.mass,body_com=scene.body_com,movable=scene.movable,gravity=scene.gravity)
+            tet=wp.to_torch(e.model.tet_materials)[0]
+            values['condition']=torch.log1p(torch.cat((tet[:2]/1000,tet.new_tensor([e.model.soft_contact_mu]))))
+            scene.material_momentum_geometry=setup(values,box_type=int(newton.GeoType.BOX),
+                                                     collision_flag=int(newton.ShapeFlags.COLLIDE_PARTICLES))
+            scene.metadata['material_momentum_checkpoint_sha256']=hashlib.sha256(a.material_momentum_checkpoint.read_bytes()).hexdigest()
+            scene.metadata['material_momentum_bilateral_support']=a.material_momentum_bilateral_support
+            if a.material_strain_checkpoint:
+                from wp_vbd.material_strain_readout import MaterialStrainReadout,build_topology
+                local=torch.load(a.material_strain_checkpoint,map_location='cpu',weights_only=True)
+                if (local.get('schema')!='material_strain_120hz_v1' or local.get('dt')!=DT
+                        or local.get('bulk_sha256')!=scene.metadata['material_momentum_checkpoint_sha256']):
+                    p.error('Local strain weights and the momentum readout do not match')
+                scene.material_strain_readout=MaterialStrainReadout().to(a.device).eval()
+                scene.material_strain_readout.load_state_dict(local['model'])
+                scene.material_strain_topology=build_topology(scene.rest_x[:e.model.particle_count],scene.tets,
+                    scene.tet_Dm,scene.material_momentum_geometry)
+                scene.metadata['material_strain_checkpoint_sha256']=hashlib.sha256(a.material_strain_checkpoint.read_bytes()).hexdigest()
+                scene.metadata['omit_analytic_strain_seed']=a.omit_analytic_strain_seed
+                scene.metadata['learned_material_support']=a.learned_material_support
+        if a.contact_impulse_force_features:
+            if not runtime_config.get('direct_inertial_prediction'):
+                p.error('Learned contact force features require an inertial checkpoint')
+            from wp_vbd.contact_impulse import ContactImpulse
+            impulse_weights=torch.load(a.contact_impulse_force_features,map_location='cpu',weights_only=True)
+            if impulse_weights.get('schema')!='shared_contact_impulse_v2':
+                p.error('Invalid shared contact impulse checkpoint')
+            scene.contact_impulse_force_readout=ContactImpulse().to(a.device).eval()
+            scene.contact_impulse_force_readout.load_state_dict(impulse_weights['model'])
+            scene.metadata['contact_impulse_force_features_sha256']=hashlib.sha256(a.contact_impulse_force_features.read_bytes()).hexdigest()
+            scene.metadata['contact_impulse_force_scope']=a.contact_impulse_force_scope
         scene.metadata['detection_motion_budget']=a.motion_budget
         scene.metadata['evaluate_all_line_search_rays']=a.exhaustive_line_search
         if a.compact_diagnostics:scene.metadata['compact_numerical_diagnostics']=True
@@ -350,6 +488,26 @@ def main():
                 maximum_substeps=128,motion_safety=.8,relative_update_limit=.15))
         elif a.auto_retry_rejected_steps:
             scene.metadata['adaptive_retry_bypassed_below_floor']=True
+        if a.inertial_fallback:
+            from wp_vbd.inertial_fallback import InertialFallback
+            if solver.adaptive_stepper is None:raise ValueError('Inertial fallback requires adaptive integration')
+            baseline=torch.load(a.inertial_fallback,map_location='cpu',weights_only=True)
+            base_config=configure(baseline['model_config'],a.execution_policy)
+            base_config.update(mimic_metric_tangent=a.mimic_metric_tangent,
+                               contact_aware_warm_start=a.contact_aware_warm_start,
+                               elastic_shape_local_heads=a.elastic_local_heads,
+                               learned_contact_tangent_seed=bool(a.learned_contact_memory))
+            fallback=MixedSolver(base_config).to(a.device).eval()
+            fallback.load_state_dict(baseline['model'],strict=True)
+            if not a.terminal_velocity:fallback.terminal_velocity=None
+            solver.inertial_fallback=InertialFallback(network,fallback,
+                conservative=a.inertial_conservative_admission,steady_contact=a.inertial_steady_contact,
+                contact_only=a.inertial_steady_contact_only,contact_load_guard=a.inertial_contact_load_guard,
+                relative_contact_gate=a.inertial_relative_contact_gate,refresh_steps=a.inertial_contact_refresh_steps,
+                grasp_drift_limit=a.inertial_grasp_drift_limit,minimum_contact_volume=a.inertial_contact_volume_floor,
+                minimum_contact_lift=a.inertial_contact_minimum_lift)
+            fallback_sha=hashlib.sha256(a.inertial_fallback.read_bytes()).hexdigest()
+            del baseline
         if resume:
             if bool((scene.rest_x[scene.fixed_particle_ids]-solver.read(e.state_0).x[0,scene.fixed_particle_ids]).abs().max()>1e-8):
                 raise ValueError('Model-frame continuation admits unchanged static cloth clamps only')
@@ -439,11 +597,34 @@ def main():
     force_peaks={'upward_friction_n':0.,'coulomb_capacity_n':0.,'coulomb_ratio':0.}
     max_contacts=resume['report']['max_contact_counts'].copy() if resume else {'rigid':0,'soft':0}
     nn_calls=resume['report']['nn_backbone_calls'] if resume else 0
+    contact_readout_calls=0
+    substep_trace=[]
+    if a.trace_inertial_substeps:
+        # Copy committed positions on the simulation stream and reduce the
+        # diagnostic values in batches to avoid two host waits per interval.
+        trace_positions=wp.to_torch(e.state_0.particle_q).new_empty((32,scene.metadata['particle_count'],3))
+        trace_shape_scales=trace_positions.new_empty(32)
+
+        def flush_inertial_trace(count):
+            tetra=trace_positions[:count].double()[:,scene.tets]
+            gradient=(tetra[:,:,1:]-tetra[:,:,:1]).transpose(-1,-2)@scene.tet_Dm
+            values,indices=torch.linalg.det(gradient).min(-1)
+            packets=torch.stack((values,indices.to(values),trace_shape_scales[:count].to(values)),dim=-1).tolist()
+            for row,(value,index,scale) in zip(substep_trace[-count:],packets):
+                row.update(minimum_tet_volume_ratio=value,minimum_tet_index=int(index),
+                           material_momentum_shape_scale=scale if scale>=0. else None)
     if network:
         def count_nn(*unused):
             nonlocal nn_calls
             nn_calls+=1
         hook=network.protected_response.hierarchy.register_forward_hook(count_nn)
+        if fallback is not None:fallback.protected_response.hierarchy.register_forward_hook(count_nn)
+        contact_readout=getattr(network.direct_response,'contact_port_readout',None)
+        if contact_readout is not None:
+            def count_contact_readout(*unused):
+                nonlocal contact_readout_calls
+                contact_readout_calls+=1
+            contact_readout.register_forward_hook(count_contact_readout)
     def record():
         particle.append(e.state_0.particle_q.numpy().copy())
         physical_time=(solver.physical_time if network and solver.adaptive_stepper is not None else steps*e.sim_dt)
@@ -452,6 +633,14 @@ def main():
         joint_positions.append(q_readout.numpy().copy());joint_targets.append(e.control.joint_target_q.numpy().copy())
         particle_velocities.append(e.state_0.particle_qd.numpy().copy())
         body_velocities.append(e.state_0.body_qd.numpy().copy())
+
+    def save_runtime_state(path):
+        values={name:getattr(e.state_0,name).numpy().copy() for name in ('particle_q','particle_qd','body_q','body_qd')}
+        values.update({'history__'+name:value.detach().cpu().numpy() for name,value in solver.history.items()})
+        values.update(ik_joint_q=e.helper.ik_joint_q.numpy().copy(),joint_target_q=e.control.joint_target_q.numpy().copy(),
+                      frame=frames,physical_time=getattr(solver,'physical_time',steps*e.sim_dt),
+                      previous_dt=getattr(solver,'previous_dt',None) or e.sim_dt)
+        np.savez_compressed(path,**values)
     if resume:
         tape=resume['tape'];frames=resume['frames'];steps=frames*a.substeps
         for target,key in ((particle,'particle_position'),(body,'body_pose'),(times,'physical_time'),
@@ -503,8 +692,18 @@ def main():
              'compact_numerical_diagnostics':a.compact_diagnostics,
              'checkpoint':str(a.checkpoint) if network else None,'checkpoint_sha256':checkpoint_sha,'checkpoint_step':checkpoint_step,
              'model_architecture':network.architecture_id if network else None,
-             'analytic_predictor_rounds':network.config.get('analytic_predictor_rounds',0) if network else 0,
+             'analytic_predictor_rounds':(0 if not network or network.config.get('direct_inertial_prediction')
+                                          else network.config.get('analytic_predictor_rounds',0)),
              'analytic_elastic_postsolve':bool(network.config.get('analytic_elastic_postsolve',False)) if network else False,
+             'inertial_support_angular_balance':bool(network.config.get('inertial_support_angular_balance',False)) if network else False,
+             'inertial_port_all_phases':a.inertial_port_all_phases,
+             'contact_impulse_force_features_sha256':scene.metadata.get('contact_impulse_force_features_sha256') if scene is not None else None,
+             'contact_impulse_force_scope':a.contact_impulse_force_scope if a.contact_impulse_force_features else None,
+             'material_momentum_checkpoint_sha256':scene.metadata.get('material_momentum_checkpoint_sha256') if scene is not None else None,
+             'material_momentum_bilateral_support':a.material_momentum_bilateral_support,
+             'material_strain_checkpoint_sha256':scene.metadata.get('material_strain_checkpoint_sha256') if scene is not None else None,
+             'omit_analytic_strain_seed':a.omit_analytic_strain_seed,
+             'learned_material_support':a.learned_material_support,
              'device':a.device,'physics_device':str(e.model.device),'physical_dt':e.sim_dt,'frame_dt':e.frame_dt,
              'learning_enabled':not a.disable_learning,'requested_single_step_dt':a.request_dt,
              'recording_stride_substeps':1 if a.reference_record_substeps else e.sim_substeps,
@@ -547,7 +746,8 @@ def main():
                   'friction_override':a.friction,
                   'soft_contact_mu':e.model.soft_contact_mu,'shape_friction':e.model.shape_material_mu.numpy().tolist()},
              'implementation_sha256':implementation,'newton_source':newton_provenance,
-             'max_contact_counts':max_contacts,'nn_backbone_calls':nn_calls,'failure':failure,
+             'max_contact_counts':max_contacts,'nn_backbone_calls':nn_calls,
+             'contact_readout_calls':contact_readout_calls,'failure':failure,
              'wall_seconds':time.perf_counter()-run_start+(resume['report']['wall_seconds'] if resume else 0.),'gpu_budget':budget.report(),
              'scope':'New dynamic grasp test; original URDF/inertia/collision geometry, native per-configuration mesh force filtering, low-resolution elastic block or original duck. IK produces drive targets only. No trained-demo or realtime claim.'}
         if network and solver.last_diagnostic:
@@ -555,6 +755,30 @@ def main():
             out['articulation_coarse']=getattr(scene,'articulation_coarse_diagnostic',None)
             cache=getattr(scene,'_response_index_workspace',None)
             if cache is not None:out['response_index_cache']=cache.report()
+        if fallback is not None:
+            from wp_vbd.inertial_fallback import CONTACT_OVERLAP_FRACTION, CONTACT_RETRY_INTERVAL, SETTLED_TRAVEL_FRACTION
+            out['inertial_fallback']={'checkpoint':str(a.inertial_fallback),'checkpoint_sha256':fallback_sha,
+                                     'history_policy':'preserve_within_branch_reset_on_transition',
+                                     'volume_interval':solver.inertial_fallback.volume_interval,
+                                     'reentry_volume_interval':solver.inertial_fallback.reentry_interval,
+                                     'contact_lookahead_m':solver.inertial_fallback.approach_fraction*a.motion_budget,
+                                     'steady_contact_admission':solver.inertial_fallback.steady_contact,
+                                     'steady_contact_only':solver.inertial_fallback.contact_only,
+                                     'steady_contact_velocity_gate':('relative' if a.inertial_relative_contact_gate else 'rigid_point'),
+                                     'steady_contact_analytic_refresh_steps':a.inertial_contact_refresh_steps,
+                                     'steady_contact_grasp_drift_limit_m':a.inertial_grasp_drift_limit,
+                                     'steady_contact_minimum_tet_volume_ratio':a.inertial_contact_volume_floor,
+                                     'steady_contact_minimum_lift_m':a.inertial_contact_minimum_lift,
+                                     'steady_contact_retention':('per_body_compression' if a.inertial_contact_load_guard
+                                                                 else 'contact_row_count'),
+                                     'additional_contact_overlap_fraction':CONTACT_OVERLAP_FRACTION,
+                                     'settled_contact_travel_fraction':SETTLED_TRAVEL_FRACTION,
+                                     'steady_contact_retry_intervals':(CONTACT_RETRY_INTERVAL
+                                         if solver.inertial_fallback.steady_contact else None),
+                                     'steady_failed_checks':dict(solver.inertial_fallback.steady_failed_checks),
+                                     'steady_contact_rejections':dict(solver.inertial_fallback.contact_rejections),
+                                     'attempts':dict(solver.inertial_fallback.counts),
+                                     'committed_substeps':dict(solver.inertial_fallback.committed)}
         if particle:
             out['soft_center_lift_m']=float((particle[-1]-initial_particle).mean(0)[2])
             out['body_origin_max_motion_m']=float(np.linalg.norm(body[-1][:,:3]-initial_body[:,:3],axis=-1).max())
@@ -633,6 +857,22 @@ def main():
                         precision.verify_physical_boundary()
                         c=scene.candidates
                         d=solver.last_diagnostic
+                        if a.trace_inertial_substeps:
+                            index=len(substep_trace)%len(trace_positions)
+                            trace_positions[index].copy_(wp.to_torch(e.state_1.particle_q)[:trace_positions.shape[1]])
+                            shape_scale=d.get('material_momentum_shape_scale')
+                            if shape_scale is None:trace_shape_scales[index].fill_(-1.)
+                            else:trace_shape_scales[index].copy_(shape_scale)
+                            predictor_rounds=d.get('analytic_predictor_rounds_executed')
+                            substep_trace.append(dict(frame=frame+1,substep=sub+1,physical_time_s=solver.physical_time,
+                                phase=phase,route=d.get('inertial_route','inertial' if predictor_rounds==0 else 'analytic'),
+                                reason=d.get('inertial_route_reason'),analytic_predictor_rounds=predictor_rounds,
+                                material_momentum_readout=d.get('material_momentum_readout_applied',False),
+                                analytic_strain_seed_omitted=d.get('analytic_strain_seed_omitted',False),
+                                legacy_material_support_omitted=d.get('legacy_material_support_omitted',False),
+                                accepted_physical_substeps=d['adaptive']['substeps']))
+                            if index+1==len(trace_positions):
+                                flush_inertial_trace(len(trace_positions))
                         if 'dynamic_soft_tangent_force_world' in d:
                             force_peaks['upward_friction_n']=max(force_peaks['upward_friction_n'],d['dynamic_soft_tangent_force_world'][0][2])
                             force_peaks['coulomb_capacity_n']=max(force_peaks['coulomb_capacity_n'],d['dynamic_soft_coulomb_capacity_sum'][0])
@@ -658,6 +898,8 @@ def main():
                             native_audit['max_mimic_coordinate_error']=max(native_audit['max_mimic_coordinate_error'],float(error.abs().max()))
                 frames+=1
                 if not a.reference_record_substeps:record()
+                if frames in capture_frames:
+                    save_runtime_state(a.output/f'runtime_state_{frames:06d}.npz')
                 budget.observe()
                 write('RUNNING')
                 if viewer:
@@ -679,6 +921,11 @@ def main():
         if profiler:profiler.finish()
         budget.observe(force=True)
         if viewer:viewer.close()
+        if a.trace_inertial_substeps:
+            pending=len(substep_trace)%len(trace_positions)
+            if pending:
+                flush_inertial_trace(pending)
+            (a.output/'inertial_substeps.json').write_text(json.dumps(substep_trace,indent=2)+'\n')
         np.savez_compressed(a.output/'trajectory.npz',particle_position=np.asarray(particle),body_pose=np.asarray(body),
                             physical_time=np.asarray(times),phase=np.asarray(phases),faces=e.model.tri_indices.numpy(),
                             joint_position=np.asarray(joint_positions),joint_target=np.asarray(joint_targets),
@@ -687,11 +934,7 @@ def main():
                             input_joint_effort_raw=np.asarray(input_efforts),
                             tets=e.model.tet_indices.numpy() if e.model.tet_count else np.empty((0,4),dtype=np.int32),particle_rest=initial_particle)
         if network:
-            final={name:getattr(e.state_0,name).numpy().copy() for name in ('particle_q','particle_qd','body_q','body_qd')}
-            final.update({'history__'+name:value.detach().cpu().numpy() for name,value in solver.history.items()})
-            final['ik_joint_q']=e.helper.ik_joint_q.numpy().copy()
-            final['joint_target_q']=e.control.joint_target_q.numpy().copy()
-            np.savez_compressed(a.output/'final_runtime_state.npz',**final)
+            save_runtime_state(a.output/'final_runtime_state.npz')
         write('FAILED' if failure else 'COMPLETE' if frames==a.frames else 'INTERRUPTED')
         if precision:precision.close()
         if reference_adaptation:reference_adaptation.restore()

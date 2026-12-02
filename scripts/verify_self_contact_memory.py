@@ -10,7 +10,7 @@ import torch
 from wp_vbd import math3d
 from wp_vbd.data import State
 from wp_vbd.self_contact_geometry import vertex_face,edge_edge
-from wp_vbd.self_contact_memory import initial_history,ensure_history,orient,KEY,NORMAL,INTERIOR
+from wp_vbd.self_contact_memory import compact_history,initial_history,ensure_history,orient,KEY,NORMAL,INTERIOR
 from wp_vbd.self_contact_repair import bounded_path
 
 
@@ -25,12 +25,17 @@ def features(points,kind):
     return (none,torch.tensor([[0,1]])),(vertex_face(empty),edge_edge(points[None]))
 
 
-def run(kind,points):
-    scene=NS(metadata={'persistent_self_contact_sides':True,'self_side_history_capacity':4})
-    old=initial_history(state(points),4)
+def run(kind,points,*,compact):
+    scene=NS(metadata={'persistent_self_contact_sides':True,'self_side_history_capacity':4,
+        'compact_self_contact_history':compact})
+    old=initial_history(state(points),4,compact=compact)
     kwargs=dict(particle_count=4,triangle_count=1,edge_count=2,release_distance=.0035)
+    dense,_=orient(*features(points,kind),initial_history(state(points),4),**kwargs)
+    if compact:kwargs['compact_capacity']=4
     pairs,g=features(points,kind);accepted,held=orient(pairs,g,old,**kwargs);assert int(held)==0
     ensure_history(scene,state(points,accepted))
+    expected=compact_history(dense) if compact else dense
+    assert all(torch.equal(accepted[k],value) for k,value in expected.items())
     original={k:v.clone() for k,v in accepted.items()}
     candidate=points.clone();candidate[3 if kind==9 else 2:,2]=-.0001
     pairs,new=features(candidate,kind)
@@ -64,11 +69,25 @@ def run(kind,points):
     finally:backend.base.finish=previous_finish
     if kind==9:
         boundary=candidate.clone();boundary[3,1]=-.002
-        _,held=orient(*features(boundary,kind),accepted,**kwargs);assert int(held)==0
+        exterior,held=orient(*features(boundary,kind),accepted,**kwargs);assert int(held)==0
+        if compact:
+            assert exterior[KEY].numel()==0
+            # Capacity still bounds every queried pair, including two rows
+            # whose witnesses would both be omitted from the history.
+            pairs,geometry=features(boundary,kind)
+            pairs=(torch.tensor([[3,0],[4,0]]),pairs[1])
+            geometry=(vertex_face(boundary[None].expand(2,-1,-1)),geometry[1])
+            try:
+                orient(pairs,geometry,old,**{**kwargs,'particle_count':5,'compact_capacity':1})
+            except ValueError as error:
+                assert 'capacity exceeded' in str(error)
+            else:
+                raise AssertionError('Compaction bypassed the complete candidate budget')
 
 
 if __name__=='__main__':
     torch.set_num_threads(1)
-    run(9,torch.tensor([[0.,0,0],[.02,0,0],[0,.02,0],[.004,.004,.0001]],dtype=torch.float64))
-    run(10,torch.tensor([[-.01,0,0],[.01,0,0],[0,-.01,.0001],[0,.01,.0001]],dtype=torch.float64))
-    print('PASS: VF/EE side continuity, no wrong-side deepening, expiry/endpoint release, coordinate equivariance, accepted-only commit')
+    for compact in (False,True):
+        run(9,torch.tensor([[0.,0,0],[.02,0,0],[0,.02,0],[.004,.004,.0001]],dtype=torch.float64),compact=compact)
+        run(10,torch.tensor([[-.01,0,0],[.01,0,0],[0,-.01,.0001],[0,.01,.0001]],dtype=torch.float64),compact=compact)
+    print('PASS: dense and compact VF/EE continuity, overlap bounds, expiry, endpoint release, coordinate equivariance, accepted-only commit')

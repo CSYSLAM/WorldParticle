@@ -4,6 +4,7 @@
   "newton_root": ".local/newton_pinned_25298",
   "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
   "state_residency": "native",
+  "execution_policy": "assembly",
   "scenes": {
     "franka": {
       "runner": "scripts/run_franka_vbd_shared.py",
@@ -11,7 +12,7 @@
         "--frames",
         "270",
         "--substeps",
-        "3",
+        "2",
         "--arm-drive-ke",
         "20000",
         "--grasp-x",
@@ -38,7 +39,7 @@
         "--contact-aware-warm-start"
       ],
       "renderer": "scripts/render_franka_model_video.py",
-      "scope": "Grasp, lift and hold; release is not covered by this new-weight regression."
+      "scope": "Franka soft-block grasp, lift and hold with two substeps per frame."
     },
     "w1": {
       "runner": "scripts/run_w1_bag.py",

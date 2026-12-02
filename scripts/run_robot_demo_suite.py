@@ -16,13 +16,13 @@ CASES=('franka','w1','cloth','piper','w1_dual','franka_rigid_cloth')
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--execution-policy',choices=CLI_POLICIES,default='auto',
-                   help='Auto enables fused_graph for validated CUDA Franka/cloth/W1 scenes')
+    p.add_argument('--execution-policy',choices=CLI_POLICIES,
+                   help='Override the execution policy selected by the recipe')
     p.add_argument('--output',type=Path)
     p.add_argument('--cases',nargs='+',choices=CASES,default=list(CASES))
     p.add_argument('--device',choices=('cpu','cuda:0'),default='cuda:0')
     p.add_argument('--window',action='store_true')
-    p.add_argument('--recipe',type=Path,default=ROOT/'configs/robot_validation_cloth_ft.json')
+    p.add_argument('--recipe',type=Path,default=ROOT/'configs/robot_validation_panel_flow.json')
     p.add_argument('--dry-run',action='store_true')
     p.add_argument('--parallel-render',action='store_true',help='Queue software rendering on one CPU worker while GPU inference remains sequential')
     a=p.parse_args();recipe=json.loads(a.recipe.read_text())
@@ -32,7 +32,7 @@ def main():
         row=recipe['scenes'][name];recording=output/'recordings'/name;video=output/'videos'/f'{i:02d}_{name}.mp4'
         infer=[sys.executable,'-u',str(ROOT/'scripts/run_robot_validation.py'),'--scene',name,
                '--recipe',str(a.recipe.resolve()),'--device',a.device,'--output',str(recording)]
-        policy=resolve_policy(a.execution_policy,scene=name,device=a.device)
+        policy=resolve_policy(a.execution_policy or recipe.get('execution_policy','auto'),scene=name,device=a.device)
         infer += ['--execution-policy',policy]
         if a.window:infer.append('--window')
         render=[sys.executable,'-u',str(ROOT/row['renderer']),'--recording',str(recording),'--output',str(video)]
@@ -47,7 +47,8 @@ def main():
     def write():
         tmp=output/'manifest.tmp';tmp.write_text(json.dumps(report,indent=2)+'\n');tmp.replace(output/'manifest.json')
     write();print('Output:',output,flush=True)
-    env=dict(os.environ,WP_VBD_NEWTON_ROOT=str(ROOT/recipe['newton_root']))
+    env=dict(os.environ)
+    env.setdefault('WP_VBD_NEWTON_ROOT',str(ROOT/recipe['newton_root']))
     render_env=dict(env,CUDA_VISIBLE_DEVICES='',LIBGL_ALWAYS_SOFTWARE='1',MESA_LOADER_DRIVER_OVERRIDE='llvmpipe',
                     __GLX_VENDOR_LIBRARY_NAME='mesa',LP_NUM_THREADS='2')
     def render(row):

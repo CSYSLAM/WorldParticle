@@ -1,0 +1,80 @@
+{
+  "schema": "wp_shared_model_snapshot_v2",
+  "architecture": "shared_direct_response_v41_causal_dynamics",
+  "model_class": "wp_vbd.mixed_solver.MixedSolver",
+  "source_branch": "research/20261126-cloth-grasp-v56",
+  "active_neural_parameters": 48203174,
+  "active_parameter_prefixes": [
+    "protected_response.",
+    "direct_response."
+  ],
+  "total_stored_neural_parameters": 48567204,
+  "model_config_file": "model_config.json",
+  "checkpoint": {
+    "file": "model.pt",
+    "bytes": 194437619,
+    "sha256": "2ea448b1f310a2914bb18c94c3f9bbb19da4f17aa29b1f998513b64f64af4689",
+    "step": 114,
+    "format": "torch.save inference checkpoint",
+    "optimizer_included": false,
+    "rng_included": false
+  },
+  "readouts": {
+    "static_support": {
+      "file": "rigid_support.pt",
+      "bytes": 3545,
+      "sha256": "78061a642ad5fa6e66ab5c30a55e835b8ada864b86923a559b7a603d7923f4e6",
+      "schema": "rigid_support_readout_v1"
+    },
+    "tangent": {
+      "file": "rigid_tangent.pt",
+      "bytes": 2845,
+      "sha256": "f35c911ef962e57a938ef1a08493dbcd9b8d433a4feec5f73d658624d562ae92",
+      "schema": "rigid_tangent_readout_v1"
+    }
+  },
+  "environment": {
+    "newton_commit": "25298aea1691e060c86f95e8d2b773c898c006d3",
+    "python": "3.12.13",
+    "torch": "2.7.1+cu128",
+    "warp": "1.17.0"
+  },
+  "download": {
+    "storage": "ordinary_git_parts_with_source",
+    "branch": "research/20261126-cloth-grasp-v56",
+    "base_url": "https://raw.githubusercontent.com/CSYSLAM/WorldParticle/refs/heads/research/20261126-cloth-grasp-v56/model_releases/shared_vbd_v56_panel_flow/rigid_contact",
+    "parts": [
+      {
+        "file": "model.pt.part000",
+        "bytes": 33554432,
+        "sha256": "b90df4711aa2428152d0f859b170cc81657d29c33f9a37663c0f2ccb02c3a7d4"
+      },
+      {
+        "file": "model.pt.part001",
+        "bytes": 33554432,
+        "sha256": "a5c0e337e743b37605e06259ea895bf9242d26cf8296362d43d83b373ed37f3c"
+      },
+      {
+        "file": "model.pt.part002",
+        "bytes": 33554432,
+        "sha256": "edc451faba827f7332297ab1ed1298605483d2c27be61e891f27952ec5360313"
+      },
+      {
+        "file": "model.pt.part003",
+        "bytes": 33554432,
+        "sha256": "40e2f76ca196f0213026ad8441d6ccd448a6fe1c24a2075aff4fb058fa95bb8a"
+      },
+      {
+        "file": "model.pt.part004",
+        "bytes": 33554432,
+        "sha256": "87d3700ffcacab8ce7fdcf3408e64041d811d614dc9dfa72704a558efde2eb10"
+      },
+      {
+        "file": "model.pt.part005",
+        "bytes": 26665459,
+        "sha256": "a6f31e6ca840a48699c45e546f00498a474193675bff9a88f8f374816231c65b"
+      }
+    ]
+  },
+  "validation_summary": "../validation_summary.json"
+}

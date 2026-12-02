@@ -102,18 +102,23 @@ class MixedContactScene(MixedScene):
         enabled = torch.cat((torch.ones(len(self.structural_kind), device=self.device, dtype=torch.bool), active))
         return incidence, kinds, enabled
 
-    def update_graph(self, owners, active):
-        previous=getattr(self,'_graph_device_signature',None)
-        values=(owners,active,self.candidate_kind)
-        if self._graph_signature is not None and previous is not None and all(a.shape==b.shape for a,b in zip(values,previous)):
-            same=all(torch.equal(a,b) for a,b in zip(values,previous))
-            if same:return
-        signature = (tuple(map(tuple, owners.tolist())), tuple(active.tolist()), tuple(self.candidate_kind.tolist()))
-        if self._graph_signature == signature: return
-        self._graph_device_signature=tuple(value.detach().clone() for value in values)
-        self._graph_signature = signature; self.topology_generation += 1
+    def update_graph(self, owners, active, *, joint_active=None):
+        values = (owners, active, self.candidate_kind)
+        if joint_active is not None:
+            values += (joint_active,)
+        previous = self._graph_signature
+        if previous is not None and len(values) == len(previous) and all(a.shape == b.shape for a, b in zip(values, previous)):
+            if owners.is_cuda:
+                same = bool(torch.cat([(a == b).flatten() for a, b in zip(values, previous)]).all())
+            else:
+                same = all(torch.equal(a, b) for a, b in zip(values, previous))
+            if same:
+                return False
         incidence, kinds, enabled = self.all_relations(owners, active)
-        graph = build_topology(self.kind, self.movable, self.object_id, incidence, kinds, potential_active=enabled, generation=self.topology_generation)
+        graph = build_topology(self.kind, self.movable, self.object_id, incidence, kinds, potential_active=enabled,
+                               generation=self.topology_generation + 1, fused_host=owners.is_cuda)
+        self._graph_signature = tuple(value.detach().clone() for value in values)
+        self.topology_generation = graph.topology_generation
         self.layout = graph.layout
         self.layout.legacy_kind = torch.where(kinds >= 7, 6, kinds)
         # Activity/layout changes need a fresh generation, but not fresh
@@ -126,3 +131,4 @@ class MixedContactScene(MixedScene):
             self.interaction_entities = [torch.where(self.interaction_id == label)[0] for label in torch.unique(self.interaction_id).tolist()]
         for key in ('_protected_topology', '_hierarchy_plans', '_transport_plans', '_vector_active_components', '_hierarchy_material_masks'):
             if hasattr(self, key): delattr(self, key)
+        return True

@@ -46,7 +46,7 @@ class ExecutionProfile:
         # Instrument coarse stages, not every tensor operator. Nested times
         # are explicitly inclusive and must not be added together.
         from . import surface_joint_system,protected_response,articulation_coarse,analytic_material_response
-        from . import rigid_contact_solver,mixed_contact_runtime
+        from . import direct_acceptance,direct_response,rigid_contact_solver,mixed_contact_runtime
         for owner,name,label in [
             (surface_joint_system,'system','wp.physical_assembly'),
             (surface_joint_system,'relation_features','wp.relation_features'),
@@ -57,16 +57,24 @@ class ExecutionProfile:
             (articulation_coarse,'augment','wp.articulation_modes'),
             (analytic_material_response,'correct','wp.analytic_material_correction'),
             (rigid_contact_solver,'choose','wp.line_search'),
+            (direct_response.DirectResponse,'forward','wp.direct_response_including_contact_filter'),
+            (direct_acceptance,'residual_at_seed','wp.direct_seed_residual'),
+            (direct_acceptance,'choose','wp.direct_geometric_acceptance'),
             (mixed_contact_runtime.MixedCollisionOracle,'query','wp.collision_query'),
             (mixed_contact_runtime.MixedContactExampleSolver,'read','wp.native_state_read'),
             (mixed_contact_runtime.MixedContactExampleSolver,'_write_native_output','wp.native_state_write')]:
-            original=getattr(owner,name)
-            def wrap(function,category):
-                @functools.wraps(function)
-                def measured(*args,**kwargs):
-                    with self.measure(category):return function(*args,**kwargs)
-                return measured
-            setattr(owner,name,wrap(original,label));self.patches.append((owner,name,original))
+            self.wrap(owner,name,label)
+
+    def wrap(self, owner, name, label):
+        original = getattr(owner, name)
+
+        @functools.wraps(original)
+        def measured(*args, **kwargs):
+            with self.measure(label):
+                return original(*args, **kwargs)
+
+        setattr(owner, name, measured)
+        self.patches.append((owner, name, original))
 
     @contextmanager
     def measure(self, name):
@@ -114,7 +122,7 @@ class ExecutionProfile:
                   'ranges': ranges, 'retained_intervals': len(self.intervals),
                   'scope': 'Instrumented simulation only, excluding initialization. CUDA-stream intervals include '
                            'CPU submission gaps and stream idle time; these are not sums of kernel busy time. '
-                           'Ranges are nested/inclusive: backbone is inside learned response; material/basis/line-search '
+                           'Ranges are nested/inclusive: backbone is inside protected or direct response; material/basis/line-search '
                            'and collision are inside solver. Do not add inclusive ranges. The response includes physical '
                            'projection, so it is not pure network latency. No per-operator event trace is retained; '
                            'profiler overhead invalidates speedup claims.'}

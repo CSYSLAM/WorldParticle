@@ -17,7 +17,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--execution-policy',choices=('reference','assembly','fused','fused_search','fused_fast','fused_device','fused_graph'),default='reference')
     p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40/model.pt')
+    p.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
     p.add_argument('--device',choices=('cuda:0','cpu'),default='cuda:0')
     p.add_argument('--gpu-memory-gib',type=float,default=12.)
     p.add_argument('--frames',type=int,default=384)

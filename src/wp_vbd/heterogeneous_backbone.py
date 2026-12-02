@@ -148,7 +148,8 @@ class AttentionBlock(nn.Module):
         q = heads(self.query(self.query_norm(query)))
         k, v = self.key_value(self.context_norm(context)).chunk(2,-1)
         # Multiplicity is retained after merging; no scene-wide normalization.
-        value = F.scaled_dot_product_attention(q, heads(k), heads(v), attn_mask=sizes.log().transpose(1,2)[:,None])
+        from .attention import scaled_attention
+        value = scaled_attention(q, heads(k), heads(v), sizes.log().transpose(1,2)[:,None])
         value = value.transpose(1,2).reshape_as(query)
         updated = query + self.output(value)
         return updated + self.ffn(self.ffn_norm(updated))

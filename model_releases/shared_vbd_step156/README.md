@@ -1,5 +1,7 @@
 # Shared VBD research snapshot: step 156
 
+> 历史快照。权重可从冻结标签 `shared-vbd-step156-20261117` 恢复。当前版本见 [v56 发布](../shared_vbd_v56_panel_flow/README.md)。
+
 This directory freezes the model used for the recent Franka and W1 task
 recordings, including the oblique flexible-bag packing video. It is a research
 checkpoint with task evidence, not an all-demo, convergence or speed certificate.
@@ -29,8 +31,8 @@ needed:
 git clone --single-branch --branch research/shared-vbd-648-20261115 \
   https://github.com/CSYSLAM/WorldParticle.git
 cd WorldParticle
-python scripts/fetch_model_snapshot.py
-python scripts/verify_model_snapshot.py
+python scripts/fetch_model_snapshot.py --snapshot model_releases/shared_vbd_step156
+python scripts/verify_model_snapshot.py --snapshot model_releases/shared_vbd_step156
 ```
 
 The standard-library downloader retrieves parts from the frozen tag, verifies
@@ -39,7 +41,7 @@ each part and reconstructs `model.pt`, checking its final SHA-256. The resulting
 checks exact configuration, strict CPU model loading, finite weights and
 optimizer/RNG presence. These commands do not simulate or train the model.
 If the parts are already available locally, use
-`python scripts/fetch_model_snapshot.py --parts-dir /path/to/parts`.
+`python scripts/fetch_model_snapshot.py --snapshot model_releases/shared_vbd_step156 --parts-dir /path/to/parts`.
 
 Prepare the Torch/Warp environment described in the repository README, install
 the asset dependencies, and point `WP_VBD_NEWTON_ROOT` at a separate Newton

@@ -1,6 +1,7 @@
 """Object-balanced direct-response supervision, including local shape tails."""
 import torch
 
+from . import math3d as so3
 from .multirate_objective import RolloutObjective, WEIGHTS, robust
 
 
@@ -61,6 +62,59 @@ class DirectObjective(RolloutObjective):
             reference=(target.x[:,ids]-previous_target.x[:,ids])/dt-.5*(target.v[:,ids]+previous_target.v[:,ids])
             values.append(robust(own-reference,.1*length).mean())
         return torch.stack(values).mean() if values else predicted.x.sum()*0
+
+    def material_angular_motion(self,predicted,target,start,dt):
+        """Match VBD angular transport and endpoint momentum for soft volumes."""
+        values=[]
+        for ids,_ in self.groups:
+            ids=ids[self.scene.kind[ids]==0]
+            if not len(ids):continue
+            mass=self.scene.mass[ids]
+            weights=(mass/mass.sum().clamp_min(1e-30))[None,:,None]
+            x=start.x[:,ids]
+            radius=x-(x*weights).sum(1,keepdim=True)
+            scale=(radius.square()*weights).sum((1,2)).clamp_min(1e-12)[:,None]
+
+            def angular_error(error):
+                return (torch.linalg.cross(radius,error)*weights).sum(1)/scale
+
+            transport=angular_error((predicted.x[:,ids]-target.x[:,ids])/dt)
+            momentum=angular_error(predicted.v[:,ids]-target.v[:,ids])
+            values.append(torch.stack((robust(transport,.1).mean(),robust(momentum,.2).mean())))
+        zero=predicted.x.sum()*0
+        return torch.stack(values).mean(0) if values else torch.stack((zero,zero))
+
+    def moving_contact_motion(self,predicted,target,active):
+        """Measure VBD material motion in the frame of the contacting body."""
+        scene=self.scene
+        surface=scene.layout.relation_kind==8
+        contacts=scene.layout.incidence[surface]
+        body=contacts[:,:1].expand_as(contacts[:,1:])
+        particle=contacts[:,1:]
+        valid=(body>=0)&(particle>=0)&scene.body[body.clamp_min(0)]
+        valid=valid&scene.movable[body.clamp_min(0)]&scene.movable[particle.clamp_min(0)]
+        valid=valid&(scene.kind[particle.clamp_min(0)]<2)
+        pairs,by_pair=torch.unique(torch.stack((body[valid],particle[valid]),-1),dim=0,return_inverse=True)
+        if not len(pairs):
+            zero=predicted.x.sum()*0
+            return zero,zero
+        active=active[:,surface,None].expand(-1,*valid.shape)[:,valid].to(predicted.x)
+        mask=active.new_zeros(len(active),len(pairs)).scatter_reduce(
+            1,by_pair[None].expand_as(active),active,reduce='amax')
+        body,particle=pairs.unbind(-1)
+
+        def local(state):
+            offset=state.x[:,particle]-state.x[:,body]
+            velocity=state.v[:,particle]-state.v[:,body]-torch.linalg.cross(state.omega[:,body],offset)
+            inverse=so3.conjugate(state.q[:,body])
+            return so3.rotate(inverse,offset),so3.rotate(inverse,velocity)
+
+        x,v=local(predicted)
+        reference_x,reference_v=local(target)
+        count=mask.sum().clamp_min(1.)
+        position=(robust(x-reference_x,.001).mean(-1)*mask).sum()/count
+        velocity=(robust(v-reference_v,.035).mean(-1)*mask).sum()/count
+        return position,velocity
 
     def surface_curvature(self,states,targets,intervals,*,include_volume=False):
         """Teacher-relative deformation acceleration on three causal states.

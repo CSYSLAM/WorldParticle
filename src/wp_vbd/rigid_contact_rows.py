@@ -62,10 +62,10 @@ class ContactContext:
     compiled_rows:bool=False
 
 
-def evaluate(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context):
+def evaluate(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,*,previous_force_points=None):
     from .linearization_mode import force_only
     if force_only():
-        return _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context)
+        return _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,previous_force_points)
     if getattr(context,'compiled_rows',False) and not torch.is_grad_enabled() and position.is_cuda and depth.numel():
         from .compiled_contact import evaluate as compiled
         return compiled(_evaluate_reference,position,rotation,previous_position,previous_rotation,body_com,
@@ -158,14 +158,18 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
         'normal_load_before_damping':load,'tangent_force':torch.where(active[...,None],ft,0.),'valid':valid}
 
 
-def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,ctx):
+def force_points(position, rotation, point_local, offset_local):
+    return (position + rotate_pinned(rotation, point_local),
+            position + rotate_pinned(rotation, point_local + offset_local))
+
+
+def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,ctx,previous_points=None):
     """Same physical wrench, without tangent metrics, Jacobians or blocks."""
     if ctx.mode != 'compliant':raise ValueError('Force-only direct path requires the compliant contact law')
     n=normal;dt=ctx.dt
-    skeleton=position+rotate_pinned(rotation,point_local)
-    previous_skeleton=previous_position+rotate_pinned(previous_rotation,point_local)
-    surface=position+rotate_pinned(rotation,point_local+offset_local)
-    previous_surface=previous_position+rotate_pinned(previous_rotation,point_local+offset_local)
+    skeleton,surface=force_points(position,rotation,point_local,offset_local)
+    previous_skeleton,previous_surface=(force_points(previous_position,previous_rotation,point_local,offset_local)
+                                        if previous_points is None else previous_points)
     center=position+rotate_pinned(rotation,body_com)
     relative=(skeleton[...,1,:]-previous_skeleton[...,1,:]-skeleton[...,0,:]+previous_skeleton[...,0,:])/dt
     approach=(relative*n).sum(-1)

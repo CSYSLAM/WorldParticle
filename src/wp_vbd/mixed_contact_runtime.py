@@ -13,6 +13,10 @@ from .native_array import native_tensor
 from .coupled_history import CoupledStepTransaction
 
 
+class MixedStepRejected(RuntimeError):
+    """A finite physical interval whose checked proposal was rejected."""
+
+
 class MixedCollisionOracle:
     def __init__(self, model, scene, wp, newton, *, motion_budget=None, full_surface=False):
         self.wp = wp; self.scene = scene; self.source_model = model
@@ -315,13 +319,14 @@ class MixedContactExampleSolver(SolverBase):
         def solve(current,h,time,learned):
             if self.adaptive_control_callback is not None:
                 self.adaptive_control_callback(time)
-            self.refresh_control(control)
+                self.refresh_control(control)
             # Every solve owns its state/history, including recovery candidates.
             proposal=current.clone()
             self.scene.candidates=self.oracle.query(proposal)
             self.scene.candidate_kind=self.scene.candidates.relation_kind
             self.scene.geometry_oracle=self.oracle
-            return self.network(self.scene,proposal,h,learned=learned,force=force,torque=torque)
+            advance=getattr(self,'inertial_fallback',self.network)
+            return advance(self.scene,proposal,h,learned=learned,force=force,torque=torque)
         def attempt(current,h,time):
             return solve(current,h,time,self.learned)
         def repair(current,h,time,info,allowance):
@@ -353,9 +358,11 @@ class MixedContactExampleSolver(SolverBase):
         accepted_dt=[row['dt'] for row in report['attempts'] if row['accepted']]
         self.adaptive_min_accepted_dt=min(accepted_dt+[self.adaptive_min_accepted_dt or float('inf')])
         self.adaptive_max_accepted_dt=max(accepted_dt+[self.adaptive_max_accepted_dt or 0.])
+        fallback=getattr(self,'inertial_fallback',None)
         for info in report['diagnostics']:
             mode=info.get('adaptive_recovery',{}).get('mode')
             if mode:self.adaptive_recovery_counts[mode]=self.adaptive_recovery_counts.get(mode,0)+1
+            if fallback is not None:fallback.committed[info['inertial_route']]+=1
         self.last_diagnostic={**report['diagnostics'][-1],
                               'adaptive':{k:v for k,v in report.items() if k!='diagnostics'}}
         if self.on_substep is not None:self.on_substep(state_out)
@@ -416,7 +423,7 @@ class MixedContactExampleSolver(SolverBase):
             for row in diagnostic['iterations']:
                 selected=torch.as_tensor(row['selected'],device=self.scene.device)
                 summary.append({**{k:v for k,v in row.items() if k!='selected'},'rejected_mobile_entities':int((~selected&self.scene.movable[None]).sum())})
-            raise RuntimeError(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
+            raise MixedStepRejected(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
         if self._coupling_active:
             self._coupling_transaction.record(result.history,self.steps+1,dt,packets=diagnostic.get('physical_load_packets'))
         self._write_native_output(state_out,result)

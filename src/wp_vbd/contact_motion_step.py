@@ -4,7 +4,7 @@ import math
 import torch
 
 
-def proposal_scale(scene,start,current,update,*,safety=.99):
+def proposal_scale(scene,start,current,update,*,safety=.99,record_detail=True):
     """One scalar per batch for an affine translation / Exp rotation ray.
 
     The oracle measures translation plus radius times shortest rotation.
@@ -28,6 +28,7 @@ def proposal_scale(scene,start,current,update,*,safety=.99):
         cap,valid,stats,radius_valid=compiled(_cap_tensor,update,scene.dof,radius,scene.movable,
                                             current_valid,used,budget,safety)
         if not bool(radius_valid):raise ValueError('Finite nonnegative physical surface radii required')
+        if not record_detail:return cap,valid,None
         # Diagnostic tensors are serialized by the existing recorder. They
         # never influence acceptance; keep them on device inside iterations.
         detail={'scale':cap.detach(),'valid':valid.detach(),'motion_budget':budget,'safety':safety,
@@ -51,6 +52,7 @@ def proposal_scale(scene,start,current,update,*,safety=.99):
         bounded=(bound[:,scene.movable]<=budget).all(-1)
         valid=valid&bounded
         cap=torch.where(valid,cap,0.)
+        if not record_detail:return cap,valid,None
         detail={'scale':cap.cpu().tolist(),'valid':valid.cpu().tolist(),
                 'motion_budget':budget,'safety':safety,
                 'maximum_current_surface_travel':used[:,scene.movable].amax(-1).cpu().tolist() if bool(scene.movable.any()) else [0.]*len(update),

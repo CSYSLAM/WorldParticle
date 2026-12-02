@@ -12,7 +12,12 @@ def load_reference(path,wp,newton,device='cuda:0',*,state_device=None):
     with np.load(path,allow_pickle=False) as archive:
         values={key:archive[key].copy() for key in archive.files if key!='metadata'}
         metadata=json.loads(str(archive['metadata']))
-    if metadata['reference_final_check']!='PASS' or metadata['cross_step_contact_history'] or metadata['contact_alpha']!=0:raise ValueError('Stateless accepted reference contract required')
+    recovery=(metadata.get('recovery_schema')=='own_state_rigid_recovery_v1'
+              and metadata['reference_final_check']=='NOT_APPLICABLE_TO_RECOVERY'
+              and metadata.get('recovery_qualification',{}).get('status')=='PASS')
+    if (not recovery and metadata['reference_final_check']!='PASS'
+            or metadata['cross_step_contact_history'] or metadata['contact_alpha']!=0):
+        raise ValueError('Stateless accepted reference contract required')
     example,solvers,_=make_example(metadata['official_demo'],reference=False,preserve_defaults=metadata.get('native_preserve_defaults',False))
     static,exported=export_model(example.model,solvers[0][1],metadata['official_demo'],newton,example.sim_dt)
     # Mesh mass properties can differ at float32 reduction roundoff between

@@ -439,6 +439,8 @@ def step(model, scene, start, dt, learned, force, torque):
         current=State(torch.where(velocity_seed_used[...,None],candidate.x,current.x),torch.where(velocity_seed_used[...,None],candidate.q,current.q),start.v,start.omega)
     predictor_rounds=int(model.config.get('analytic_predictor_rounds',0))
     phases=[]
+    observe_seed=getattr(model,'_seed_stage_observer',None)
+    if observe_seed is not None:observe_seed(current,target.x,target.q)
     for iteration in range(predictor_rounds+model.config.get('rod_unroll', model.config.get('unroll', 4))):
         iteration_learned=learned and iteration>=predictor_rounds
         phases.append({'phase':'neural_correction' if iteration_learned else 'analytic_predictor'})

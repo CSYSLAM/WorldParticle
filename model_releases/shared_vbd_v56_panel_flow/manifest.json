@@ -25,7 +25,7 @@
     "torch": "2.7.1+cu128",
     "warp": "1.17.0"
   },
-  "qualification": "SIX_COMPLETE_GPU_RECORDINGS_AND_EQUIVALENT_ORIGINAL_TWIST_WITH_CLOTH_APPEARANCE_LIMITATIONS",
+  "qualification": "SIX_COMPLETE_GPU_ROBOT_RECORDINGS_AND_OFFICIAL_ADAPTIVE_TWIST_WITH_DOCUMENTED_CLOTH_APPEARANCE_LIMITATIONS",
   "download": {
     "storage": "ordinary_git_parts_with_source",
     "branch": "research/20261126-cloth-grasp-v56",
@@ -64,5 +64,6 @@
     ]
   },
   "robot_recipe": "configs/robot_validation_panel_flow.json",
-  "validation_summary": "validation_summary.json"
+  "validation_summary": "validation_summary.json",
+  "rigid_contact_snapshot": "rigid_contact/manifest.json"
 }

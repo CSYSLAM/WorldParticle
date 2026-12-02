@@ -7,12 +7,17 @@ import math
 
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 from .data import State
 
 PREFIX = '_learned_time_'
 KEYS = frozenset(PREFIX + name for name in ('tokens', 'age', 'valid'))
+ANALYTIC_BRANCH = '_learned_route_analytic'
+CONTACT_RETRY_STEPS = '_learned_route_contact_retry'
+CONTACT_STREAK = '_learned_route_contact_streak'
+GRASP_OWNER = '_learned_route_grasp_owner'
+GRASP_LOCAL_CENTER = '_learned_route_grasp_center'
+ROUTE_KEYS = frozenset((ANALYTIC_BRANCH, CONTACT_RETRY_STEPS, CONTACT_STREAK, GRASP_OWNER, GRASP_LOCAL_CENTER))
 
 
 def split_history(state):
@@ -20,10 +25,10 @@ def split_history(state):
     found = {key for key in history if key.startswith(PREFIX)}
     if found and found != KEYS:
         raise ValueError('Complete learned temporal history must be restored; partial/unknown fields are invalid')
-    if not found:
+    if not found and not ROUTE_KEYS.intersection(history):
         return state, {}
-    physical = {key: value for key, value in history.items() if key not in KEYS}
-    return State(state.x, state.q, state.v, state.omega, physical or None), {key: history[key] for key in KEYS}
+    physical = {key: value for key, value in history.items() if key not in KEYS and key not in ROUTE_KEYS}
+    return State(state.x, state.q, state.v, state.omega, physical or None), {key: history[key] for key in found}
 
 
 def physical_view(state):
@@ -46,7 +51,8 @@ class CausalRead(nn.Module):
         rows, slots, width = past.shape
         q = self.query(self.norm(query)).reshape(rows, 1, self.heads, width // self.heads).transpose(1, 2)
         k, v = self.key_value(self.norm(past)).reshape(rows, slots, 2, self.heads, width // self.heads).permute(2, 0, 3, 1, 4).unbind(0)
-        value = F.scaled_dot_product_attention(q, k, v, attn_mask=mask[:, None, None, :], dropout_p=0.)
+        from .attention import scaled_attention
+        value = scaled_attention(q, k, v, mask[:, None, None, :])
         query = query + self.out(value.transpose(1, 2).reshape(rows, width))
         return query + self.ff(query)
 

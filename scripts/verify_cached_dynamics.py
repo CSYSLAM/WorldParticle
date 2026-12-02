@@ -69,7 +69,13 @@ def main():
             grad=dict(model.named_parameters())[name].grad
             assert grad is not None and torch.isfinite(grad).all() and grad.norm()>0,name
         assert detail['physical_steps_in_optimizer_loop']==0
-        bad=dict(items[1]);bad['frames']=list(bad['frames']);position=bad['context']-1
+        causal=next((item for item in items if item['context']>0),None)
+        if causal is None:
+            # Initial VBD windows have no past context. A contiguous later
+            # query in the same sequence can still test the causality guard.
+            causal=next((dict(item,context=1) for item in items if len(item['frames'])>1),None)
+        if causal is None:raise ValueError('Causality audit needs at least two recorded transitions')
+        bad=dict(causal);bad['frames']=list(bad['frames']);position=bad['context']-1
         bad['frames'][position]={**bad['frames'][position], 'provenance':{**bad['frames'][position]['provenance'],'time_end':1e6}}
         try:sequence_queries([bad],model.direct_response.temporal.slots)
         except ValueError:pass

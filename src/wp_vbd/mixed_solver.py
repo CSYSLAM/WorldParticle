@@ -456,6 +456,26 @@ class MixedSolver(nn.Module):
                 from .conditional_experts import install
                 install(self.protected_response.hierarchy,experts=config['direct_experts'],
                     top_k=config.get('direct_expert_top_k',2))
+            if config.get('inertial_joint_coordinates',False):
+                from .joint_drive_readout import JointDriveReadout
+                if not config.get('direct_inertial_prediction') or not config.get('inertial_coupled_readout'):
+                    raise ValueError('Joint-coordinate readout requires bounded inertial integration')
+                self.direct_response.joint_drive=JointDriveReadout(self.protected_response.hierarchy.width)
+            if config.get('inertial_contact_port_readout',False):
+                from .contact_port_readout import ContactPortReadout
+                if not config.get('inertial_joint_coordinates'):
+                    raise ValueError('Contact port correction requires the inertial joint carrier')
+                self.direct_response.contact_port_readout=ContactPortReadout(self.protected_response.hierarchy.width,
+                    support_seed=bool(self.config.get('inertial_contact_support_seed',False)))
+            if config.get('inertial_rigid_contact_readout',False):
+                if not config.get('direct_inertial_prediction') or not config.get('inertial_coupled_readout'):
+                    raise ValueError('Rigid contact readout requires inertial pose and velocity prediction')
+                from .rigid_contact_readout import RigidContactReadout
+                self.direct_response.rigid_contact_readout=RigidContactReadout(
+                    self.protected_response.hierarchy.width,
+                    interval_transition=config.get('inertial_rigid_interval_transition'))
+            if config.get('mixed_seed_inputs',False):
+                self.direct_response.analytic_seed_bias=nn.Parameter(torch.zeros(self.protected_response.hierarchy.width))
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
 
@@ -511,12 +531,17 @@ class MixedSolver(nn.Module):
         if self.training and self._shared_material_supervision_terms:
             diagnostic['shared_material_supervision']=torch.stack(self._shared_material_supervision_terms).mean()
         if learned and self.direct_response is not None:
+            inertial = scene.inertial_response_features
+            coupled = inertial and self.config.get('inertial_coupled_readout',False)
             velocity = self.direct_response.last_velocity
             if velocity is None:raise RuntimeError('Direct response was not invoked for this scene')
             valid = diagnostic['accepted'][:, None, None]
-            if self.direct_response.independent_velocity:
+            if self.direct_response.independent_velocity and not coupled:
                 seed=self.direct_response.last_seed_velocity
                 if seed is None:raise RuntimeError('Independent endpoint velocity requires the accepted analytic seed')
+                if inertial:
+                    previous=torch.cat((start.v,start.omega),-1)
+                    seed=previous+(seed-previous)*self.direct_response.last_scale[:,None,None]
                 result=State(result.x,result.q,torch.where(valid&scene.dof[None,:,:3].bool(),seed[...,:3],result.v),
                     torch.where(valid&scene.dof[None,:,3:].bool(),seed[...,3:],result.omega),result.history)
             velocity = velocity * self.direct_response.last_scale[:,None,None]
@@ -533,15 +558,18 @@ class MixedSolver(nn.Module):
                 diagnostic['direct_contact_trust']=self.direct_response.last_contact_trust
             if self.direct_response.last_material_boundary is not None:
                 diagnostic['direct_material_boundary']=self.direct_response.last_material_boundary
-            diagnostic['direct_response_work'] = {'full_seed_H':1,'network_H':0,'network_gram':0,
-                'network_full_merit':0,'backbone_calls':1,'seed_mode':'full_v32_analytic',
+            diagnostic['direct_response_work'] = {'full_seed_H':0 if inertial else 1,'network_H':0,'network_gram':0,
+                'network_full_merit':0,'backbone_calls':1,'seed_mode':'inertial_first_order' if inertial else 'full_v32_analytic',
                 'count_scope':'Nominal stages per forward attempt; not profiled kernel or internal seed-assembly counts',
                 'feature_backward':'frozen_first_order_features','input_contract':self.direct_response.input_contract,
-                'seed_local_inverse_reused':self.direct_response.seed_preconditioned,
+                'seed_local_inverse_reused':self.direct_response.seed_preconditioned and not inertial,
                 'actuated_output_trust':self.direct_response.actuator_trust,
                 'contact_trust_sweeps':self.direct_response.last_contact_trust['sweeps'] if self.direct_response.last_contact_trust is not None else 0,
                 'contact_increment_projection':self.direct_response.contact_increment_projection,
-                'endpoint_velocity_mode':'analytic_seed_plus_learned' if self.direct_response.independent_velocity else 'corrected_pose_difference_plus_learned',
+                'endpoint_velocity_mode':('accepted_pose_plus_learned_quadrature' if coupled else
+                    'inertial_seed_plus_learned' if inertial and self.direct_response.independent_velocity else
+                    'analytic_seed_plus_learned' if self.direct_response.independent_velocity else
+                    'corrected_pose_difference_plus_learned'),
                 'material_contact_boundary':self.direct_response.material_boundary,
                 'explicit_volume_readout':getattr(self.direct_response,'volume_strain',False),
                 'nonnegative_volume_position':getattr(self.direct_response,'positive_volume',False),
@@ -577,6 +605,18 @@ class MixedSolver(nn.Module):
         return result, diagnostic
 
     def _forward_step(self,scene,start,dt,*,learned=True,force=None,torque=None):
+        scene.inertial_response_features=False
+        if self.config.get('direct_inertial_prediction',False):
+            from .rigid_contact_solver import INERTIAL_CONTRACTS
+            contract=scene.metadata.get('contract')
+            admitted_analytic=(self.config.get('mixed_seed_inputs',False) and
+                               contract in ('official_objective_materials_v5','rod_compliant_alm_v1'))
+            if self.direct_response is None or (contract not in INERTIAL_CONTRACTS and not admitted_analytic):
+                raise ValueError('Inertial direct prediction requires a supported first-order native contact backend')
+            if self.config.get('inertial_coupled_readout',False) and not self.direct_response.independent_velocity:
+                raise ValueError('Coupled inertial prediction requires an endpoint velocity head')
+            scene.inertial_response_features=contract in INERTIAL_CONTRACTS
+        scene.inertial_coupled_readout=scene.inertial_response_features and self.config.get('inertial_coupled_readout',False)
         from .inference_policy import apply_scene
         apply_scene(scene,self.config)
         from .self_contact_repair import configure
@@ -733,6 +773,8 @@ class MixedSolver(nn.Module):
         eye=torch.eye(6,device=start.x.device)
         predictor_rounds=int(self.config.get('analytic_predictor_rounds',0))
         phases=[]
+        observe_seed=getattr(self,'_seed_stage_observer',None)
+        if observe_seed is not None:observe_seed(current,tx,tq)
         for iteration in range(predictor_rounds+self.config.get('unroll',4)):
             iteration_learned=learned and iteration>=predictor_rounds
             phases.append({'phase':'neural_correction' if iteration_learned else 'analytic_predictor'})

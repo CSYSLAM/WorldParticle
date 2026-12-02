@@ -219,8 +219,12 @@ class DirectResponse(nn.Module):
         if self.volume_strain:
             nodes=nodes+self.volume_node_adapter(features.volume_nodes)
             relation=relation+self.volume_relation_adapter(features.volume_relation)
-        return backbone(scene, nodes, relation,
+        encoded=backbone(scene, nodes, relation,
             features.material, features.mask, features.active, plan=scene._direct_hierarchy_plans[key])
+        stage_bias=getattr(self,'analytic_seed_bias',None)
+        if stage_bias is not None and not getattr(scene,'inertial_response_features',False):
+            encoded=encoded+stage_bias.to(encoded)
+        return encoded
 
     def forward(self, backbone, scene, state, start, dt, *, residual=None, contact=None, seed_inverse=None, mass_inverse=None,
                 prepared_features=None,prepared_latent=None,prepared_final_latent=None,geometric_plans=None,apply_contact=True):
@@ -243,7 +247,7 @@ class DirectResponse(nn.Module):
         if self.training and torch.is_grad_enabled():
             self.last_seed_pose = {'x':state.x.detach(), 'q':state.q.detach()}
         if self.seed_preconditioned and seed_inverse is None and prepared_features is None:
-            raise ValueError('The accepted analytic seed must supply its existing local inverse cache')
+            raise ValueError('The direct seed must supply its local preconditioner')
         features = prepared_features if prepared_features is not None else inputs(scene, state, start, dt, seed_residual=residual, contact=contact,
                           seed_inverse=seed_inverse if self.seed_preconditioned else None,
                           incremental_motion=self.incremental_motion,material_strain=self.material_strain,volume_strain=self.volume_strain,
@@ -328,6 +332,14 @@ class DirectResponse(nn.Module):
                 linear_scale=linear_scale.index_copy(1,surface_ids,
                     linear_scale[:,surface_ids]*self.surface_velocity_budget_factor)
             angular_scale = (seed_w-start.omega).norm(dim=-1,keepdim=True) + 1e-6/dt
+            if getattr(scene,'inertial_response_features',False):
+                # The A1 readout only corrects velocity left over after the
+                # solve. Direct integration must also express the impulse
+                # from a collision or an actuated joint in this interval.
+                force_motion=features.polar[...,0,:].norm(dim=-1,keepdim=True).to(linear_scale)
+                torque_motion=features.axial[...,0,:].norm(dim=-1,keepdim=True).to(angular_scale)
+                linear_scale=linear_scale+force_motion.clamp_max(.05)*scene.length/dt
+                angular_scale=angular_scale+torque_motion.clamp_max(.15)/dt
         surface_input=(torch.cat((latent[:,surface_ids],features.strain_nodes[:,surface_ids]),-1)
                        if surface_ids is not None and len(surface_ids) else None)
         if self.surface_material_adapter is not None and surface_input is not None:
@@ -607,6 +619,14 @@ class DirectResponse(nn.Module):
             if expert_audit is not None and self.last_contact_trust is not None:
                 self.last_contact_trust['grasp_slip_expert']=expert_audit
             delta=fields[...,0,:];self.last_velocity=fields[...,1,:]/dt
+        if getattr(scene,'inertial_coupled_readout',False):
+            from .inertial_motion_readout import couple
+            rigid_head=getattr(self,'rigid_contact_readout',None)
+            if rigid_head is not None and scene.metadata.get('contract')=='rigid_contact_primal_dual_v21':
+                rigid_delta,rigid_rate=rigid_head(scene,latent,features,dt)
+                delta=delta+rigid_delta
+                self.last_velocity=self.last_velocity+rigid_rate
+            delta,self.last_velocity=couple(scene,delta,self.last_velocity,dt)
         return delta * scene.dof[None]
 
     def record_proposal(self, scene, current, update, move):

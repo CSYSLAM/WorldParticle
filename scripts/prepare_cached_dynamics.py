@@ -6,8 +6,8 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 
-def official_sequences(row,split,context):
-    """One macro-step window per authored phase, with causal same-split past."""
+def official_sequences(row,split,context,windows_per_duration=0):
+    """Sample authored phases with causal same-split past."""
     groups=defaultdict(list)
     for plan in row['multirate'][split]['windows']:
         groups[(plan['segment'],plan['phase_bin'])].append(plan)
@@ -15,9 +15,17 @@ def official_sequences(row,split,context):
     for number,(phase,plans) in enumerate(sorted(groups.items())):
         by_duration=defaultdict(list)
         for plan in plans:by_duration[round(plan['durations'][0],10)].append(plan)
-        durations=sorted(by_duration);options=by_duration[durations[number%len(durations)]]
-        options=sorted(options,key=lambda p:p['start'])
-        chosen=options[0 if number==0 else -1 if number==len(groups)-1 else len(options)//2]
+        durations=sorted(by_duration)
+        if windows_per_duration:
+            selected=[]
+            for duration in durations:
+                options=sorted(by_duration[duration],key=lambda p:p['start'])
+                count=min(windows_per_duration,len(options))
+                if count==1:selected.append(options[len(options)//2]);continue
+                selected.extend(options[round(i*(len(options)-1)/(count-1))] for i in range(count))
+        else:
+            options=sorted(by_duration[durations[number%len(durations)]],key=lambda p:p['start'])
+            selected=[options[0 if number==0 else -1 if number==len(groups)-1 else len(options)//2]]
         def transitions(plan):
             edges=[plan['start'],*plan['endpoint_indices']];times=[plan['start_time'],*plan['endpoint_times']]
             cursor=0;out=[]
@@ -25,31 +33,35 @@ def official_sequences(row,split,context):
                 span=last-first;native=plan['teacher_durations'][cursor:cursor+span];cursor+=span
                 out.append(dict(index=first,stride=span,dt=plan['durations'][i],time_start=times[i],time_end=times[i+1],native=native))
             return out
-        queries=transitions(chosen);candidates={}
+        candidates={}
         for plan in plans:
             for transition in transitions(plan):candidates[(transition['index'],transition['stride'])]=transition
-        past=[];cursor=queries[0]['time_start']
-        for _ in range(context):
-            eligible=[t for t in candidates.values() if t['time_end']<=cursor+1e-10]
-            if not eligible:break
-            found=max(eligible,key=lambda t:(t['time_end'],t['time_start']))
-            past.append(found);cursor=found['time_start']
-        result.append(dict(transitions=list(reversed(past))+queries,context=len(past),phase=list(phase)))
+        for chosen in selected:
+            queries=transitions(chosen);past=[];cursor=queries[0]['time_start']
+            for _ in range(context):
+                eligible=[t for t in candidates.values() if t['time_end']<=cursor+1e-10]
+                if not eligible:break
+                found=max(eligible,key=lambda t:(t['time_end'],t['time_start']))
+                past.append(found);cursor=found['time_start']
+            result.append(dict(transitions=list(reversed(past))+queries,context=len(past),phase=list(phase)))
     return result
 
 
-def augmentation_sequences(row,count,dt,context,supervised,windows):
+def augmentation_sequences(count,dt,context,supervised,windows,strides,include_initial=False,align=False):
     out=[]
     fractions=[.5] if windows==1 else [.2+i*.6/(windows-1) for i in range(windows)]
+    if include_initial:fractions.insert(0,0.)
     for number,fraction in enumerate(fractions):
-        stride=1+number%3
-        query=max(0,min(count-supervised*stride-1,int((count-1)*fraction)))
-        first=max(0,query-context*stride)
-        # Align the oldest interval so every stored past endpoint is causal.
-        first=query-min(context,query//stride)*stride
-        indices=list(range(first,query+supervised*stride,stride))
-        out.append(dict(context=(query-first)//stride,phase=[0,number],transitions=[dict(index=i,stride=stride,dt=dt*stride,
-            time_start=i*dt,time_end=(i+stride)*dt,native=[dt]*stride) for i in indices]))
+        interior_phase=max(0,number-int(include_initial))
+        for stride in strides or (1+interior_phase%3,):
+            if count<=supervised*stride:raise ValueError('Native trajectory is too short for the requested stride')
+            query=min(count-supervised*stride-1,int((count-1)*fraction))
+            if align:query-=query%stride
+            # Align the oldest interval so every stored past endpoint is causal.
+            first=query-min(context,query//stride)*stride
+            indices=range(first,query+supervised*stride,stride)
+            out.append(dict(context=(query-first)//stride,phase=[0,number],transitions=[dict(index=i,stride=stride,dt=dt*stride,
+                time_start=i*dt,time_end=(i+stride)*dt,native=[dt]*stride) for i in indices]))
     return out
 
 
@@ -58,19 +70,61 @@ def main():
     p.add_argument('--collection',type=Path,required=True);p.add_argument('--checkpoint',type=Path,required=True)
     p.add_argument('--official-manifest',type=Path);p.add_argument('--official-limit',type=int,default=0)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--device',default='cuda:0')
+    p.add_argument('--cpu-threads',type=int,default=1)
     p.add_argument('--families',nargs='+',default=['rigid','soft','cloth','rigid_soft'])
     p.add_argument('--items-per-family',type=int,default=1)
     p.add_argument('--context',type=int,default=16);p.add_argument('--supervised',type=int,default=4)
     p.add_argument('--windows-per-trajectory',type=int,default=1)
+    p.add_argument('--augmentation-strides',type=int,nargs='+',
+        help='Sample each requested stride at each augmentation phase, in native sampling intervals')
+    p.add_argument('--augmentation-include-initial',action='store_true',
+        help='Supervise the initial recovery interval as well as the interior augmentation phases')
     p.add_argument('--split',choices=('training','development','both'),default='training')
+    p.add_argument('--capture-seed-stages',action='store_true',
+        help='Save pre-A1 warm state, inertial target and held inputs beside the A1 and VBD endpoints')
+    p.add_argument('--inertial-inputs',action='store_true',help='Cache the learned step inputs before any analytic solve')
+    p.add_argument('--joint-coordinate-readout',action='store_true',help='Cache the driven joint carrier and native joint observations')
+    p.add_argument('--contact-port-labels',action='store_true',
+        help='Cache VBD gap and slip at moving material ports with the incremental joint carrier')
+    p.add_argument('--contact-response-labels',action='store_true',
+        help='Include the causal moving-port set and VBD tangential displacement for the explicit response head')
+    p.add_argument('--analytic-targets',type=Path,help='Optional same-span native cache containing auxiliary A1 poses')
     p.add_argument('--official-dense-windows',type=int,default=0,help='Official cloth_twist continuous windows per phase; 0 retains the legacy sparse sampler')
+    p.add_argument('--official-dense-step-strides',nargs='+',
+        help='Optional cyclic native stride patterns, for example 3,3,4 5 for exact 60 Hz frames at nominal 3 or 2 substeps')
+    p.add_argument('--native-windows-per-duration',type=int,default=0,
+        help='Sample this many native windows for each duration in every phase')
     p.add_argument('--official-dense-queries',type=int,default=10)
     p.add_argument('--official-development-windows',type=int,default=2)
     p.add_argument('--official-development-queries',type=int,default=5)
     p.add_argument('--resume',action='store_true');p.add_argument('--cache-limit-gib',type=float,default=48.)
     p.add_argument('--maximum-self-contact-rows',type=int,default=4000000,
         help='Allow a complete query to grow its storage capacity; no geometry/filter/radius changes or candidate truncation')
-    a=p.parse_args();a.output.mkdir(parents=True,exist_ok=a.resume)
+    a=p.parse_args()
+    if a.cpu_threads<1:p.error('Positive CPU thread count required')
+    from official_twist_dense import DEFAULT_STRIDES
+    dense_patterns=DEFAULT_STRIDES
+    if a.official_dense_step_strides:
+        if not a.official_dense_windows:p.error('Custom dense stride patterns require --official-dense-windows')
+        try:
+            dense_patterns=tuple(tuple(int(value) for value in pattern.split(','))
+                                 for pattern in a.official_dense_step_strides)
+        except ValueError:
+            p.error('Use comma-separated positive integer native strides')
+        if any(not pattern or min(pattern)<1 for pattern in dense_patterns):
+            p.error('Dense stride patterns require positive native strides')
+    if a.augmentation_strides and (min(a.augmentation_strides)<1 or len(set(a.augmentation_strides))!=len(a.augmentation_strides)):
+        p.error('Unique positive augmentation strides required')
+    if a.inertial_inputs and a.capture_seed_stages or a.analytic_targets and not a.inertial_inputs:
+        p.error('A1 stage capture and inertial input capture use separate passes')
+    if a.joint_coordinate_readout and not a.inertial_inputs:p.error('Joint coordinates require inertial inputs')
+    if a.contact_port_labels and not a.joint_coordinate_readout:
+        p.error('Contact port labels require the inertial joint-coordinate cache')
+    if a.contact_response_labels and not a.contact_port_labels:
+        p.error('Contact response labels require --contact-port-labels')
+    if a.native_windows_per_duration<0 or (a.native_windows_per_duration and a.official_dense_windows):
+        p.error('Use one positive dense native sampling mode')
+    a.output.mkdir(parents=True,exist_ok=a.resume)
     from wp_vbd.newton_source import activate_newton_source,newton_revision
     activate_newton_source()
     from wp_vbd.gpu_ownership import claim_cuda
@@ -85,7 +139,7 @@ def main():
     from wp_vbd.cached_dynamics import capture_prefix,SCHEMA
     from wp_vbd.gpu_budget import GpuBudget
     from checkpoint_storage import atomic_save
-    torch.set_num_threads(1);torch.manual_seed(42);torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(a.cpu_threads);torch.manual_seed(42);torch.use_deterministic_algorithms(True)
     budget=GpuBudget(a.device,12.);budget.trim_unused_cache=True
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device(a.device)
     if a.device.startswith('cuda'):wp.set_stream(wp.stream_from_torch(torch.cuda.current_stream()))
@@ -96,21 +150,41 @@ def main():
         def guarded(*args,**kw):return forbid()
         cls.__init__=guarded;cls.step=forbid
     saved=torch.load(a.checkpoint,map_location='cpu',weights_only=True)
-    model=MixedSolver(saved['model_config']).to(a.device).eval();model.load_state_dict(saved['model'],strict=True)
+    config=dict(saved['model_config'])
+    if a.inertial_inputs:config['direct_inertial_prediction']=True
+    elif config.get('direct_inertial_prediction'):raise ValueError('Inertial checkpoint requires --inertial-inputs')
+    if a.joint_coordinate_readout:config.update(inertial_joint_coordinates=True,inertial_coupled_readout=True)
+    if config.get('inertial_joint_coordinates') and not a.joint_coordinate_readout:
+        raise ValueError('Joint-coordinate checkpoint requires its corresponding cache contract')
+    from wp_vbd.joint_drive_readout import load_checkpoint
+    model=MixedSolver(config).to(a.device).eval();load_checkpoint(model,saved['model'])
+    if a.analytic_targets:
+        from train_cached_dynamics import Shards
+        teacher=json.loads(a.analytic_targets.read_text())
+        if teacher['status']!='COMPLETED' or teacher['newton_sha']!=newton_revision() or teacher['settings'].get('inertial_inputs'):
+            raise ValueError('A complete analytic A1 cache from the same native revision is required')
+        analytic_rows={(row['dataset'],row['split']):row for row in teacher['items']}
+        analytic_shards=Shards(128*2**20)
     # Raw A1 feature extraction is forbidden from consulting trainable layers.
     hooks=[module.register_forward_pre_hook(forbid) for module in model.modules() if isinstance(module,(torch.nn.Linear,torch.nn.LayerNorm))]
     source=json.loads(a.collection.read_text())
     if source['newton_sha']!=newton_revision():raise ValueError('Native reference revision changed')
+    recovery=source.get('schema')=='franka_native_recovery_v1'
+    if recovery and source.get('status')!='COMPLETE':raise ValueError('Complete recovery collection required')
+    if a.contact_port_labels and (not recovery or a.official_manifest):
+        p.error('Contact port labels currently require a qualified Franka recovery collection')
     splits=['training','development'] if a.split=='both' else [a.split];rows=[]
     for split in splits:
         for family in a.families:
             options=[r for r in source['scenes'] if r['family']==family and r['split']==split]
-            rows.extend((r,split,'augmentation') for r in (options if a.items_per_family==0 else options[:a.items_per_family]))
+            rows.extend((r,split,'recovery' if recovery else 'augmentation')
+                        for r in (options if a.items_per_family==0 else options[:a.items_per_family]))
     if a.official_manifest:
         official=json.loads(a.official_manifest.read_text())
         if official['newton_sha']!=newton_revision():raise ValueError('Official reference revision changed')
         for split in splits:
-            options=official['scenes'];options=options[:a.official_limit] if a.official_limit else options
+            options=[row for row in official['scenes'] if row.get('cache_split',split)==split]
+            options=options[:a.official_limit] if a.official_limit else options
             rows.extend((r,split,'official') for r in options)
     if not rows:raise ValueError('No native source rows selected')
     settings=dict(context=a.context,supervised=a.supervised,windows_per_trajectory=a.windows_per_trajectory,
@@ -121,6 +195,18 @@ def main():
         settings.update(official_dense_windows=a.official_dense_windows,official_dense_queries=a.official_dense_queries,
             official_development_windows=a.official_development_windows,official_development_queries=a.official_development_queries,
             official_dense_sampler_sha256=hashlib.sha256((ROOT/'scripts/official_twist_dense.py').read_bytes()).hexdigest())
+    if a.official_dense_step_strides:
+        settings['official_dense_step_strides']=dense_patterns
+    if a.capture_seed_stages:settings['analytic_seed_stages']='warm_forecast_held_inputs_v1'
+    if a.inertial_inputs:settings['inertial_inputs']=True
+    if a.native_windows_per_duration:settings['native_windows_per_duration']=a.native_windows_per_duration
+    if a.joint_coordinate_readout:settings['inertial_joint_coordinates']=True
+    if a.contact_port_labels:
+        settings.update(contact_port_labels='franka_incremental_carrier_v1',port_motion_budget_m=.012)
+    if a.contact_response_labels:settings['contact_response_labels']='causal_tangent_transport_v1'
+    if a.analytic_targets:settings['analytic_targets_sha256']=hashlib.sha256(a.analytic_targets.read_bytes()).hexdigest()
+    if a.augmentation_strides:settings['augmentation_strides']=a.augmentation_strides
+    if a.augmentation_include_initial:settings['augmentation_include_initial']=True
     # JSON canonicalization makes tuple/list roundtrips comparable on resume.
     settings=json.loads(json.dumps(settings))
     manifest=dict(schema=SCHEMA,status='RUNNING',newton_sha=newton_revision(),settings=settings,
@@ -153,17 +239,30 @@ def main():
             if row.get('sha256') and digest!=row['sha256']:raise ValueError('Native source changed')
             scene,states=(aug_load(row['path'],wp,newton,a.device,state_device='cpu') if kind=='augmentation'
                 else official_load(row,wp,newton,a.device))
+            if a.contact_port_labels:
+                from wp_vbd.surface_joint_runtime import SurfaceJointCollisionOracle
+                scene.metadata['detection_motion_budget']=settings['port_motion_budget_m']
+                scene.geometry_oracle=SurfaceJointCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+                scene.capture_incremental_joint_carrier=True
+                scene.capture_port_response=a.contact_response_labels
             if kind=='official' and a.official_dense_windows:
                 from official_twist_dense import dense_sequences
                 sequences=dense_sequences(row,split,a.context,
                     a.official_dense_windows if split=='training' else a.official_development_windows,
-                    a.official_dense_queries if split=='training' else a.official_development_queries)
+                    a.official_dense_queries if split=='training' else a.official_development_queries,
+                    patterns=dense_patterns)
                 scene.metadata.update(bounded_motion_forecast_target_only=True,force_aware_material_anticipation=True,
                     compact_numerical_diagnostics=True)
             else:
-                sequences=(augmentation_sequences(row,len(states['x']),row['reference_dt'],a.context,a.supervised,a.windows_per_trajectory)
-                    if kind=='augmentation' else official_sequences(row,split,a.context))
+                sequences=(augmentation_sequences(len(states['x']),row['reference_dt'],a.context,a.supervised,
+                            a.windows_per_trajectory,a.augmentation_strides,a.augmentation_include_initial,
+                            align=kind=='recovery')
+                            if kind in ('augmentation','recovery') else official_sequences(row,split,a.context,a.native_windows_per_duration))
             frames=[];stored=[];lookup={}
+            analytic={}
+            if a.analytic_targets:
+                shard=analytic_shards.get(analytic_rows[row['dataset_id'],split])
+                analytic={(f['provenance']['index'],f['provenance']['stride'],round(f['dt'],12)):f for f in shard['frames']}
             for seq in sequences:
                 ids=[]
                 for transition in seq['transitions']:
@@ -173,11 +272,14 @@ def main():
                         actions=inputs_for_span(window,0,stride,durations=transition['native'])
                         proof=dict(dataset=row['dataset_id'],family=row.get('family',row['loader']),split=split,source=kind,source_sha256=digest,
                             index=index,stride=stride,time_start=transition['time_start'],time_end=transition['time_end'],label='native_VBD_endpoint')
+                        if kind=='recovery':
+                            proof.update(source_model_frame=row['source_model_frame'],authored_phase=row['phase'])
                         with torch.no_grad():
                             call=(lambda:aug_advance(model,scene,initial.clone(),actions,dt,wp)) if kind=='augmentation' else (lambda:official_advance(model,row,scene,initial.clone(),actions,dt,wp))
                             while True:
                                 try:
-                                    record=capture_prefix(model,call,target,proof);break
+                                    record=capture_prefix(model,call,target,proof,
+                                        stage_inputs=actions if a.capture_seed_stages else None);break
                                 except ValueError as error:
                                     query=getattr(getattr(scene,'geometry_oracle',None),'self_query',None)
                                     if (str(error)!='Self-contact candidate capacity exceeded; no partial snapshot is admissible'
@@ -188,6 +290,13 @@ def main():
                                         query_radius=query.query_radius,source_state_and_controls_unchanged=True)
                                     manifest.setdefault('capacity_expansions',[]).append(event);write()
                                     print(json.dumps(dict(capacity_expansion=event)),flush=True)
+                        if a.analytic_targets:
+                            paired=analytic[key]
+                            if (paired['provenance']['source_sha256']!=digest
+                                    or any(not torch.equal(v,paired[field][k]) for field in ('start','target')
+                                           for k,v in record[field].items())):
+                                raise ValueError('Auxiliary A1 pose does not share the exact input and VBD endpoint')
+                            record['analytic_seed_target']={k:paired['seed'][k] for k in ('x','q')}
                         lookup[key]=len(frames);frames.append(record);budget.observe()
                         if len(frames)%8==0:
                             manifest['current'].update(cached_frames=len(frames),window=len(stored)+1,

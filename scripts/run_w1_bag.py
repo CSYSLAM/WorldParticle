@@ -17,7 +17,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--asset',type=Path,default=Path.home()/'下载/assets/w1-030/robot.urdf')
-    parser.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40/model.pt')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
     parser.add_argument('--execution-policy',choices=CLI_POLICIES,default='auto')
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--frames',type=int,default=288)

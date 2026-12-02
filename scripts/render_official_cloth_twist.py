@@ -86,7 +86,11 @@ def main():
         comparison_camera={'front':(2.25,0.,0.),'oblique':(2.0,1.7,.9),'closeup':(.55,0.,0.)}[args.comparison_view]
         panes=[(reference[index],comparison_camera if model is not None else (2.25,0.,0.),'Original VBD reference: 10 substeps / 4 iterations')]
         if model is None:panes.append((reference[index],(2.0,1.7,.9),'Original VBD reference: oblique view'))
-        else:panes.append((model[index],comparison_camera,f'Independent model: {record["physical_substeps_per_frame"]} nominal substeps'+(' | INCOMPLETE' if partial else ' | CHECKS FAILED' if unqualified else '')))
+        else:
+            nominal=record['physical_substeps_per_frame']
+            steps=f'{nominal} nominal substeps' if nominal is not None else 'adaptive 2–3 substeps'
+            panes.append((model[index],comparison_camera,f'Independent model: {steps}'+
+                          (' | INCOMPLETE' if partial else ' | CHECKS FAILED' if unqualified else '')))
         for column,(points,camera,label) in enumerate(panes):
             mesh.assign(points);normal.assign(vertex_normals(points,faces))
             viewer.set_camera(wp.vec3(*camera));viewer.camera.look_at(np.zeros(3))

@@ -28,7 +28,10 @@ def load_reference(row,wp,newton,device,*,validation=False):
         from .self_contact_runtime import SelfContactCollisionOracle
         from .elastic_rod_runtime import ElasticRodCollisionOracle
         for key in ('self_contact_max_rows','self_contact_motion_budget',
-                    'self_contact_responsive_pairs_only'):
+                    'self_contact_responsive_pairs_only','self_contact_broad_phase',
+                    'persistent_self_contact_sides','self_side_history_capacity',
+                    'bounded_motion_forecast_target_only','force_aware_material_anticipation',
+                    'compact_numerical_diagnostics'):
             if key in row:
                 scene.metadata[key]=row[key]
         oracle=ElasticRodCollisionOracle if loader=='elastic_rod' else SelfContactCollisionOracle

@@ -7,6 +7,13 @@ from .protected_response import protected_update
 from .rigid_contact_system import begin,rows,system,coarse,relation_features,merit
 from .unified_graph import build_topology
 
+INERTIAL_CONTRACTS = frozenset((
+    'rigid_contact_primal_dual_v21', 'rigid_joint_contact_finite_v26',
+    'elastic_shape_contact_v33', 'elastic_surface_joint_contact_v38',
+    'elastic_surface_joint_self_contact_v58', 'rod_shape_contact_com_v40',
+    'rod_finite_joint_contact_com_v143', 'elastic_rod_surface_joint_self_contact_v222',
+))
+
 
 def move(scene,state,update,alpha):
     function=_move_tensor
@@ -54,6 +61,9 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     # so retain its full schedule even after the selected states are final.
     completed_surface_search=(scene.metadata.get('contract')=='elastic_surface_joint_contact_v38'
         and not (getattr(scene,'learned_contact_repair',False) and hasattr(c,'self_snapshot'))
+        and not scene.metadata.get('evaluate_all_line_search_rays',False))
+    completed_self_search=(scene.metadata.get('skip_consumed_self_contact_rays',False)
+        and hasattr(c,'self_snapshot') and not torch.is_grad_enabled()
         and not scene.metadata.get('evaluate_all_line_search_rays',False))
     used=torch.zeros_like(current.x[...,0])
     scaled=prepared_geometric
@@ -112,7 +122,8 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
         # every movable group has accepted a ray, later rays cannot replace
         # any chosen state or feedback. Keep their full budget for groups
         # which still need a smaller admissible step.
-        if (scene.metadata.get('contract')=='elastic_rod_surface_joint_self_contact_v222' or completed_surface_search) and bool((selected|~scene.movable[None]).all()):
+        if (scene.metadata.get('contract')=='elastic_rod_surface_joint_self_contact_v222'
+                or completed_surface_search or completed_self_search) and bool((selected|~scene.movable[None]).all()):
             break
     selected=selected|~scene.movable[None]
     return chosen,selected,used
@@ -125,6 +136,13 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     evaluate_system=system if physics is None else physics.system
     make_coarse=coarse if physics is None else physics.coarse
     encode_relations=relation_features if physics is None else physics.relation_features
+    inertial=model.config.get('direct_inertial_prediction',False)
+    scene.inertial_response_features=inertial
+    scene.inertial_coupled_readout=inertial and model.config.get('inertial_coupled_readout',False)
+    scene.inertial_volume_support=(scene.inertial_coupled_readout and model.config.get('inertial_volume_support',False)
+        and scene.metadata.get('contract')=='elastic_surface_joint_contact_v38' and len(scene.tets)>0)
+    scene.inertial_support_angular_balance=(scene.inertial_volume_support
+        and model.config.get('inertial_support_angular_balance',False))
     if not hasattr(scene,'geometry_oracle') or not hasattr(scene,'candidates'):raise ValueError('Fresh collision snapshot and motion envelope are required')
     scene.use_exact_inertia=True
     scene.component_batch=bool(model.config.get('rigid_component_batch',False))
@@ -152,7 +170,13 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if physics is not None and not repair_enabled:
         predictor_physics_valid=physics.predictor_domain(scene,start,forecast,model.config,dt=dt)
         valid=valid&predictor_physics_valid
-    context=begin_rows(scene,start,scene.candidates,dt)
+    compact_direct_rows=(physics is None and inertial and learned and model.direct_response is not None
+                         and model.config.get('unroll',4)==1 and not torch.is_grad_enabled()
+                         and scene.metadata.get('compact_rigid_direct_rows',False))
+    if compact_direct_rows:
+        context=begin_rows(scene,start,scene.candidates,dt,reuse_direct_geometry=True)
+    else:
+        context=begin_rows(scene,start,scene.candidates,dt)
     if (physics is not None and physics.__name__.endswith('surface_joint_system')
             and scene.metadata.get('surface_tangent_memory',False)):
         from .surface_tangent_memory import seed_learned
@@ -168,19 +192,42 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         # Free-flight is an inertial target. Only accepted/repaired geometry
         # spends the query envelope; a distant target is not itself a step.
         valid=torch.isfinite(tx).all((1,2))&torch.isfinite(tq).all((1,2))&predictor_physics_valid
-    frozen=evaluate_rows(scene,current,start,context)
-    warm=torch.cat((tx-current.x,so3.log(so3.multiply(tq,so3.conjugate(current.q)))),-1)
     warm_diagnostic=None
-    if scene.metadata.get('contact_aware_warm_start',model.config.get('contact_aware_warm_start',False)):
-        from .contact_warm_start import prepare
-        warm,warm_diagnostic=prepare(scene,current,warm,context,frozen)
-    current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics,remaining_motion_scale=bool(model.config.get('contact_motion_ray_step',False)))
-    # Only the chosen state survives the predictor line search. Keeping its
-    # initial row dictionary also keeps every unused dense contact Jacobian
-    # and metric factor alive for the complete differentiable unroll.
-    del frozen
+    if inertial:
+        from .linearization_mode import first_order_rows
+        contact_port_active=(getattr(scene,'inertial_steady_admission',None) is not None
+                             or model.config.get('inertial_contact_port_all_phases',False))
+        anchor=current
+        # Read features inside the current collision envelope. A distant
+        # inertial target still contributes its first-order forcing.
+        in_range=predictor_motion_valid[:,None,None]
+        current=State(torch.where(in_range,tx,anchor.x),torch.where(in_range,tq,anchor.q),start.v,start.omega)
+        joint_head=getattr(model.direct_response,'joint_drive',None)
+        joint_packet=None
+        joint_carrier=None
+        if joint_head is not None:
+            from . import joint_drive_readout as drive
+            joint_packet=drive.prepare(scene,start,dt)
+            if joint_packet is not None:
+                prior,_,_=joint_head(joint_packet,None,dt)
+                if contact_port_active or getattr(scene,'capture_incremental_joint_carrier',False):
+                    fitted=drive.apply(joint_packet['plan'],joint_packet['position'],start)
+                    joint_carrier=(fitted,start)
+                    joint_packet['incremental_carrier']=True
+                current=drive.apply(joint_packet['plan'],prior,current,carrier=joint_carrier)
+        with torch.no_grad(),first_order_rows():
+            updated=evaluate_rows(scene,current,start,context)
+        if joint_packet is not None:updated['direct_drive_packet']=joint_packet
+    else:
+        frozen=evaluate_rows(scene,current,start,context)
+        warm=torch.cat((tx-current.x,so3.log(so3.multiply(tq,so3.conjugate(current.q)))),-1)
+        if scene.metadata.get('contact_aware_warm_start',model.config.get('contact_aware_warm_start',False)):
+            from .contact_warm_start import prepare
+            warm,warm_diagnostic=prepare(scene,current,warm,context,frozen)
+        current,_,_=choose(scene,current,start,warm,tx,tq,context,frozen,model.config.get('line_search',[1.,.5,.25,.125,.0625]),physics=physics,remaining_motion_scale=bool(model.config.get('contact_motion_ray_step',False)))
+        del frozen
     minimum=torch.ones(len(start.x),device=scene.device,dtype=start.x.dtype)
-    dual_only=torch.zeros_like(roots);last_physical=torch.zeros_like(warm)
+    dual_only=torch.zeros_like(roots);last_physical=start.x.new_zeros(*start.x.shape[:2],6)
     rod_retention=scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143','elastic_rod_surface_joint_self_contact_v222') and bool(model.config.get('rod_retain_accepted_primal_iterate',False))
     self_retention=scene.metadata.get('contract') in ('elastic_surface_joint_self_contact_v58','elastic_rod_surface_joint_self_contact_v222') and bool(model.config.get('self_retain_accepted_primal_iterate',False))
     allow_stall=(scene.metadata.get('contract') in ('elastic_shape_contact_v33','elastic_surface_joint_contact_v38','elastic_surface_joint_dynamic_proxy_v300') and bool(model.config.get('allow_internal_stall',False))) or rod_retention or self_retention
@@ -189,9 +236,22 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if repair_enabled and retain_accepted:progressed[:]=True
     w=mass_whitening(scene,start,dt).detach();eye=torch.eye(6,device=scene.device,dtype=start.x.dtype)
     iterations=[];metric_ray_scales=[];activation_ray_scales=[];separate_ray_scales=[]
-    predictor_rounds=int(model.config.get('analytic_predictor_rounds',0))
+    plane_mask=None
+    bulk_readout_applied=False
+    bulk_head=getattr(scene,'material_momentum_readout',None)
+    use_bulk=False
+    if scene.inertial_coupled_readout and bulk_head is not None:
+        from .material_momentum_readout import DT,attach
+        use_bulk=abs(dt-DT)<1e-10
+    replaces_port_material=use_bulk and getattr(scene,'material_strain_readout',None) is not None
+    omit_material_seed=replaces_port_material and scene.metadata.get('omit_analytic_strain_seed',False)
+    skip_legacy_support=(replaces_port_material and scene.inertial_volume_support
+                         and scene.metadata.get('learned_material_support',False))
+    predictor_rounds=0 if inertial else int(model.config.get('analytic_predictor_rounds',0))
     correction_rounds=model.config.get('unroll',4)
     if predictor_rounds<0 or predictor_rounds>3:raise ValueError('Bounded analytic predictor budget required')
+    observe_seed=getattr(model,'_seed_stage_observer',None)
+    if observe_seed is not None:observe_seed(current,tx,tq)
     for iteration in range(predictor_rounds+correction_rounds):
         # Advance the actual state/contact iterate before the shared network.
         # All stages own one physical interval, with no native I/O between them.
@@ -201,30 +261,113 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
         if iteration_learned and model.direct_response is not None:
             from .direct_acceptance import residual_at_seed,choose as direct_choose
             if updated is None:
-                raise RuntimeError('Direct response needs an accepted analytic seed row')
+                raise RuntimeError('Direct response needs its first-order seed rows')
             seed_contact=updated
-            force_features=residual_at_seed(scene,current,getattr(context,'material_start',start),tx,tq,dt,seed_contact)
+            impulse_head=getattr(scene,'contact_impulse_force_readout',None)
+            if inertial and impulse_head is not None:
+                from .contact_impulse import moving_tangent_residual,soft_seed_residual
+                soft=updated['soft_rows']
+                if scene.metadata.get('contact_impulse_force_scope')=='full':
+                    learned_soft=soft_seed_residual(scene,start,context.contacts,impulse_head)
+                    residual=updated['residual']-soft['residual']*scene.dof+learned_soft
+                else:
+                    residual=updated['residual']+moving_tangent_residual(scene,start,context.contacts,impulse_head,soft)
+                seed_contact={**updated,'residual':residual}
+            force_features=residual_at_seed(scene,current,getattr(context,'material_start',start),tx,tq,dt,seed_contact,
+                                            include_material=not omit_material_seed)
             # Pure geometry establishes the graph; no metric term list is read.
             potential=(seed_contact['raw_depth'][0]+2*scene.geometry_oracle.motion_budget>=0)
             scene.update_graph(context.contacts.owners,potential)
+            response=model.direct_response
+            mass_compliance=(w@w).detach() if response.contact_trust or (inertial and response.seed_preconditioned) else None
+            seed_inverse=None
+            if response.seed_preconditioned:
+                seed_inverse=mass_compliance if inertial else (w@baseline@w).detach()
             update=model.direct_response(model.protected_response.hierarchy,scene,current,start,dt,
-                residual=force_features,contact=seed_contact,
-                seed_inverse=(w@baseline@w).detach() if model.direct_response.seed_preconditioned else None,
-                mass_inverse=(w@w/dt**2).detach() if model.direct_response.contact_trust else None)
+                residual=force_features,contact=seed_contact,seed_inverse=seed_inverse,
+                mass_inverse=mass_compliance/dt**2 if response.contact_trust else None)
             model.direct_response.record_proposal(scene,current,update,move)
-            current,good,used=direct_choose(scene,current,start,update,physics=physics,context=context)
-            model.direct_response.last_scale=used
+            articulated_path=None
+            if inertial:
+                endpoint=move(scene,current,update,torch.ones_like(current.x[...,0]))
+                plane=getattr(scene,'rigid_plane_geometry',None)
+                if plane is not None:
+                    endpoint,plane_velocity,plane_mask,plane_impact=plane.propose(scene.rigid_plane_readout,start,endpoint,
+                        force,torque,dt,context.contacts,context.depth0)
+                if joint_packet is not None:
+                    joint_value,_,_=joint_head(joint_packet,response.last_latent,dt)
+                    plan=joint_packet['plan']
+                    endpoint=drive.apply(plan,joint_value,endpoint,carrier=joint_carrier)
+                    articulated_path=(plan,joint_packet['position'],joint_value,joint_carrier)
+                # The port head writes only soft particles. Both position
+                # and terminal velocity are replaced by the strain readout.
+                port_head=getattr(response,'contact_port_readout',None)
+                if port_head is not None and contact_port_active and not replaces_port_material:
+                    from .contact_port_supervision import readout_ports
+                    packet=readout_ports(scene,start)
+                    if packet:
+                        pose_velocity=(endpoint.x-start.x)/dt
+                        pose_omega=so3.log(so3.multiply(endpoint.q,so3.conjugate(start.q)))/dt
+                        base=response.last_seed_velocity+response.last_velocity
+                        velocities=torch.where(scene.body[None,:,None],pose_velocity,base[...,:3])
+                        spins=torch.where(scene.body[None,:,None],pose_omega,base[...,3:])
+                        candidate=State(endpoint.x,endpoint.q,velocities,spins)
+                        shift,rate=port_head(start,candidate,response.last_latent,scene.movable,packet,dt)
+                        endpoint=State(endpoint.x+shift,endpoint.q,endpoint.v,endpoint.omega,endpoint.history)
+                        response.last_velocity=response.last_velocity+torch.cat((rate,torch.zeros_like(rate)),-1)
+                if scene.inertial_coupled_readout:
+                    predicted_rate=response.last_seed_velocity+response.last_velocity
+                    if use_bulk:
+                        endpoint,predicted_rate,bulk_shape_scale=attach(
+                            bulk_head,scene.material_momentum_geometry,scene,start,endpoint,predicted_rate,dt)
+                        bulk_readout_applied=True
+                    # Keep the learned velocity/pose quadrature, while the
+                    # transport comes from the actual accepted, repaired pose.
+                    pose_rate=torch.cat(((endpoint.x-start.x)/dt,
+                        so3.log(so3.multiply(endpoint.q,so3.conjugate(start.q)))/dt),-1)
+                    if plane_mask is not None:
+                        predicted_rate=torch.where(plane_mask[...,None],plane_velocity,predicted_rate)
+                    response.last_velocity=predicted_rate-pose_rate
+                    if articulated_path is not None:
+                        response.last_velocity=response.last_velocity.index_fill(1,plan['owners'][:,1],0.)
+                update=torch.cat((endpoint.x-anchor.x,so3.log(so3.multiply(endpoint.q,so3.conjugate(anchor.q)))),-1)
+                current=anchor
+            repair_inverse=(mass_compliance/dt**2 if scene.inertial_coupled_readout and response.contact_trust
+                            and scene.metadata.get('contract')=='elastic_surface_joint_contact_v38' else None)
+            rigid_repair=(mass_compliance/dt**2 if mass_compliance is not None and scene.inertial_coupled_readout
+                          and physics is None and scene.metadata.get('repair_rigid_overlap',False)
+                          and not torch.is_grad_enabled() else None)
+            if repair_inverse is not None and articulated_path is not None:
+                repair_inverse=repair_inverse.index_fill(1,plan['owners'][:,1],0.)
+            current,good,used=direct_choose(scene,current,start,update,physics=physics,context=context,
+                stop_after_acceptance=(
+                    scene.metadata.get('contract')=='elastic_surface_joint_contact_v38'
+                    or scene.metadata.get('skip_consumed_self_contact_rays',False)
+                    or rigid_repair is not None
+                ) and model.config.get('direct_short_circuit_inference',True),has_advanced_seed=not inertial,
+                repair_inverse_mass=repair_inverse,rigid_repair_inverse_mass=rigid_repair,
+                articulated_path=articulated_path,
+                support_target=tx if scene.inertial_volume_support and not skip_legacy_support else None,
+                admit=getattr(scene,'inertial_steady_admission',None) if inertial else None)
+            model.direct_response.last_scale=context.direct_advance_scale if inertial else used
             valid=valid&good
             selected=good[:,None].expand_as(roots)|~scene.movable[None]
             if retain_accepted:progressed=progressed|selected
             minimum=torch.minimum(minimum,used)
             from .linearization_mode import first_order_rows
             with torch.no_grad(), first_order_rows():
-                updated=evaluate_rows(scene,current,start,context)
-            context.dual_t=updated['tangent_force']
+                updated=(evaluate_rows(scene,current,start,context,terminal=True) if compact_direct_rows
+                         else evaluate_rows(scene,current,start,context))
+            if scene.inertial_volume_support and not skip_legacy_support:
+                from .inertial_motion_readout import support_velocity
+                response.last_velocity=support_velocity(
+                    scene,context.contacts,updated['soft_rows']['raw_depth'],response.last_velocity,current)
+            if inertial:valid=valid&updated['valid'].all(-1)
+            if not compact_direct_rows:context.dual_t=updated['tangent_force']
             if physics is not None and hasattr(physics,'update_internal'):physics.update_internal(scene,current,context,updated)
             iterations.append({'phase':'neural_correction','input_contract':model.direct_response.input_contract,
-                'network_H':0,'network_gram':0,'network_full_merit':0,'geometric_candidates':3,'selected':selected.detach()})
+                'network_H':0,'network_gram':0,'network_full_merit':0,
+                'geometric_candidates':context.direct_geometric_trials,'selected':selected.detach()})
             continue
         updated=None
         residual,metric,contact=evaluate_system(scene,current,start,tx,tq,context)
@@ -354,7 +497,13 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if allow_stall:valid=valid&(progressed if retain_accepted else selected).all(-1)
     if hasattr(context,'geometric_step_valid'):valid=valid&context.geometric_step_valid
     if hasattr(context,'motion_step_valid'):valid=valid&context.motion_step_valid
-    finite=all(bool(torch.isfinite(value).all()) for value in (result.x,result.q,result.v,result.omega))
+    pack_step_checks=(compact_direct_rows and result.x.is_cuda
+                      and scene.metadata.get('packed_rigid_step_checks',False))
+    state_fields=(result.x,result.q,result.v,result.omega)
+    if pack_step_checks:
+        finite=torch.isfinite(torch.cat(state_fields,dim=-1)).all()
+    else:
+        finite=all(bool(torch.isfinite(value).all()) for value in state_fields)
     valid=valid&finite
     if bounded_target:
         final_motion_valid,final_travel=oracle.motion(start,result)
@@ -367,14 +516,37 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     output=State(*(torch.where(valid[:,None,None],getattr(result,key),getattr(start,key)) for key in ('x','q','v','omega')))
     if physics is not None:output=physics.finish(scene,start,output,context,valid)
     physical_gap=context.contacts.physical_margin[None]-updated['raw_depth']
-    diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':float(physical_gap.min()) if physical_gap.numel() else None,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    minimum_gap=physical_gap.min() if physical_gap.numel() else None
+    if minimum_gap is not None and not pack_step_checks:minimum_gap=float(minimum_gap)
+    diagnostic={'accepted':valid,'iterations':iterations,'finite':finite,'min_alpha':minimum,'rejected_entities':~selected,'rejected_physical_step':last_physical,'numerical_root_entities':roots,'dual_only_iterations':dual_only,'minimum_contact_normal_physical_separation':minimum_gap,'contacts':len(context.contacts.owners),'collision_generation':context.contacts.generation,'full_vbd_calls':0,'contact_safety':'BOUNDED_MOTION_WITH_EXPANDED_DETECTION_GAP; FINITE_MATERIAL_PENETRATION_ALLOWED','architecture':model.architecture_id}
+    if pack_step_checks:diagnostic['_rigid_step_checks_on_device']=True
     if model.config.get('terminal_velocity_correction', False):
         diagnostic['physical_contact_gap'] = physical_gap
     diagnostic.update(predictor_motion_valid=predictor_motion_valid.detach(),
         predictor_physics_domain_valid=predictor_physics_valid.detach(),
         predictor_maximum_surface_travel=forecast_travel.detach().amax(-1),
+        analytic_predictor_rounds_executed=predictor_rounds,
+        analytic_warm_search_executed=not inertial,
         final_physics_domain_valid=final_physics_valid.detach())
+    if plane_mask is not None:
+        plane_count,impact_count=plane_mask.sum(),plane_impact.sum()
+        diagnostic['rigid_plane_readout_bodies']=plane_count if pack_step_checks else int(plane_count)
+        diagnostic['rigid_plane_impact_bodies']=impact_count if pack_step_checks else int(impact_count)
+    if bulk_readout_applied:
+        diagnostic['material_momentum_readout_applied']=True
+        diagnostic['material_momentum_shape_scale']=bulk_shape_scale.detach()
+        diagnostic['analytic_strain_seed_omitted']=omit_material_seed
+        diagnostic['legacy_material_support_omitted']=skip_legacy_support
     if warm_diagnostic is not None:diagnostic['contact_aware_warm_start']=warm_diagnostic
+    if inertial:
+        diagnostic['direct_trial_checks']=context.direct_trial_checks
+        diagnostic['rigid_overlap_repair_sweeps']=context.rigid_overlap_repair_sweeps
+        diagnostic['compact_rigid_direct_rows']=compact_direct_rows
+        diagnostic['rigid_accepted_geometry_reused']=hasattr(context,'rigid_accepted_geometry')
+        if physics is None and scene.metadata.get('rigid_static_support_velocity',False):
+            diagnostic['rigid_support_contact']={'start_depth':context.depth0,
+                **{key:updated[key] for key in ('active','normal_load','surface')}}
+        if joint_packet is not None:diagnostic['inertial_joint_chart_bodies']=len(joint_packet['plan']['rows'])
     if bounded_target:
         diagnostic.update(inertial_forecast_is_target_only=True,
             final_motion_domain_valid=final_motion_valid.detach(),

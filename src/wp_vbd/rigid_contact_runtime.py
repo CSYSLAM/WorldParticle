@@ -8,6 +8,27 @@ from .data import State
 from .rigid_collision import RigidContacts
 
 
+def read_step_checks(diagnostic):
+    """Read the commit predicate and requested scalar diagnostics together."""
+    if not diagnostic.pop('_rigid_step_checks_on_device',False):
+        return bool(diagnostic['accepted'].all())
+    values={
+        'finite': diagnostic['finite'],
+        'min_alpha_host': diagnostic['min_alpha'].reshape(()),
+    }
+    for key in ('minimum_contact_normal_physical_separation','rigid_plane_readout_bodies','rigid_plane_impact_bodies'):
+        if diagnostic.get(key) is not None:
+            values[key]=diagnostic[key]
+    # The stateless rigid step owns exactly one physical batch.
+    accepted,*scalars=torch.stack([diagnostic['accepted'].reshape(()),*values.values()]).tolist()
+    diagnostic.update(zip(values,scalars))
+    diagnostic['finite']=bool(diagnostic['finite'])
+    for key in ('rigid_plane_readout_bodies','rigid_plane_impact_bodies'):
+        if key in values:
+            diagnostic[key]=int(diagnostic[key])
+    return bool(accepted)
+
+
 class CollisionOracle:
     def __init__(self,model,scene,wp,newton,*,motion_budget=None):
         self.wp=wp;self.scene=scene;self.source_model=model
@@ -92,9 +113,35 @@ class CollisionOracle:
 
 class ContactExampleSolver(SolverBase):
     """Native State I/O with geometry queries, never a VBD constructor/step."""
-    def __init__(self,model,scene,initial,dt,wp,newton,source_model,*,learned=True):
+    def __init__(self,model,scene,initial,dt,wp,newton,source_model,*,learned=True,analytic_fallback=None,
+                 plane_readout=None,causal_history=False,support_readout=None):
         super().__init__(source_model)
         self.network=model;self.source_model=source_model;self.scene=scene;self.dt=dt;self.wp=wp;self.learned=learned
+        if analytic_fallback is not None and (not learned or not model.config.get('direct_inertial_prediction')
+                or analytic_fallback.config.get('direct_inertial_prediction') or scene.metadata.get('cross_step_contact_history')):
+            raise ValueError('Rigid fallback requires learned inertial prediction and an analytic model without retained contacts')
+        self.analytic_fallback=analytic_fallback
+        self.analytic_fallback_attempts=0
+        self.analytic_tangent_fallback_attempts=0
+        self.support_readout=support_readout
+        if (support_readout is not None or scene.metadata.get('packed_rigid_static_support',False)):
+            if not learned or not model.config.get('direct_inertial_prediction'):
+                raise ValueError('Packed support requires learned inertial rigid dynamics')
+            scene.metadata['rigid_static_support_velocity']=True
+        if causal_history and (not learned or getattr(getattr(model,'direct_response',None),'temporal',None) is None
+                or scene.metadata.get('cross_step_contact_history')):
+            raise ValueError('Causal history requires a temporal readout and fresh rigid geometry')
+        self.causal_history=causal_history
+        self._accepted_history=None
+        self._history_model=None
+        self.causal_history_commits=0
+        if plane_readout is not None:
+            if not learned or not model.config.get('inertial_coupled_readout') or scene.metadata.get('cross_step_contact_history'):
+                raise ValueError('Plane readout requires coupled inertial inference without retained rigid contacts')
+            from .rigid_plane_readout import RigidPlaneGeometry
+            if RigidPlaneGeometry.static_plane(source_model,newton) is not None:
+                scene.rigid_plane_geometry=RigidPlaneGeometry(source_model,scene,newton)
+                scene.rigid_plane_readout=plane_readout
         budget=model.config.get('native_contact_motion_budget') if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143') else None
         self.oracle=CollisionOracle(source_model,scene,wp,newton,motion_budget=budget)
         self.steps=0;self.on_substep=None;self.last_diagnostic=None;self.contact_exports=0
@@ -126,12 +173,44 @@ class ContactExampleSolver(SolverBase):
         self.scene.candidates=candidates;self.scene.geometry_oracle=self.oracle
         wrench=self.wp.to_torch(state_in.body_f).double();zero=start.x.new_zeros(1,1,3)
         force=torch.cat((wrench[:,:3][None],zero),1);torque=torch.cat((wrench[:,3:][None],zero),1)
-        result,diagnostic=self.network(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
+        active_model=self.network
+        if self.causal_history and self._history_model is active_model:
+            start.history=self._accepted_history
+        result,diagnostic=active_model(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
+        accepted=read_step_checks(diagnostic)
+        if not accepted and (tangent:=getattr(self.scene,'rigid_tangent_readout',None)) is not None:
+            # Retry the same witnesses and accepted input history before any
+            # native state, contact export or history commit.
+            self.analytic_tangent_fallback_attempts+=1
+            self.scene.rigid_tangent_readout=None
+            try:
+                result,diagnostic=active_model(self.scene,start,dt,learned=self.learned,force=force,torque=torque)
+            finally:
+                self.scene.rigid_tangent_readout=tangent
+            accepted=read_step_checks(diagnostic)
+        if not accepted and self.analytic_fallback is not None:
+            self.analytic_fallback_attempts+=1
+            active_model=self.analytic_fallback
+            start.history=self._accepted_history if self.causal_history and self._history_model is active_model else None
+            result,diagnostic=active_model(self.scene,start,dt,learned=True,force=force,torque=torque)
+            accepted=read_step_checks(diagnostic)
         self.last_diagnostic=diagnostic
-        if not bool(diagnostic['accepted'].all()):raise RuntimeError(f'Contact proposal rejected at substep {self.steps}: {diagnostic["iterations"]}; finite={diagnostic["finite"]}')
+        if not accepted:raise RuntimeError(f'Contact proposal rejected at substep {self.steps}: {diagnostic["iterations"]}; finite={diagnostic["finite"]}')
+        if (support:=diagnostic.pop('rigid_support_contact',None)) is not None:
+            if self.support_readout is not None or self.scene.metadata.get('packed_rigid_static_support',False):
+                from .rigid_support_readout import apply
+                result,count=apply(self.scene,start,result,candidates,support,dt,self.support_readout)
+            else:
+                from .rigid_static_support import stabilize
+                result,count=stabilize(self.scene,result,candidates,support,dt)
+            diagnostic['rigid_static_support_bodies']=count
         prepared=readout.prepare(self,diagnostic,contacts,observables)
         n=self.scene.world;pose=self.wp.to_torch(state_out.body_q);velocity=self.wp.to_torch(state_out.body_qd)
         pose[:,:3].copy_(result.x[0,:n]-so3.rotate(result.q[0,:n],self.scene.body_com[:n]));pose[:,3:].copy_(result.q[0,:n])
         velocity[:,:3].copy_(result.v[0,:n]);velocity[:,3:].copy_(result.omega[0,:n])
         readout.commit(self,prepared,contacts,observables);self.steps+=1
+        if self.causal_history:
+            self._accepted_history=result.history
+            self._history_model=active_model
+            self.causal_history_commits+=int(result.history is not None)
         if self.on_substep is not None:self.on_substep(state_out)

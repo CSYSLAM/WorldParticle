@@ -197,6 +197,14 @@ def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_in
                 if len(selected) == len(target):
                     material[:, selected, 6] = target.norm(dim=-1)
                     material[:, selected, 7] = rate.norm(dim=-1) * dt
+        rod = getattr(scene, 'rod', None)
+        if rod is not None and getattr(scene, 'inertial_response_features', False):
+            selected=torch.where(scene.layout.relation_kind==4)[0]
+            if len(selected)!=len(rod.joints):raise ValueError('Inertial rod material must align with physical relation rows')
+            material[:,selected,:6]=torch.log1p(rod.joint_stiffness*dt**2)/10
+            material[:,selected,6]=torch.log1p(rod.rod_damping.reshape(len(selected),-1).mean(-1)*dt)/10
+            material[:,selected,7]=torch.log1p(rod.rod_dahl_eps.reshape(len(selected),-1).mean(-1))
+            material[:,selected,8]=torch.log1p(rod.rod_dahl_tau.reshape(len(selected),-1).mean(-1)*dt)
         active = x.new_ones(b, len(ids))
         relation = torch.stack((extent, old_extent, change, (extent - old_extent),
             torch.log1p(count)[None].expand(b, -1),

@@ -1,0 +1,46 @@
+"""Bounded normal repair for rigid endpoint proposals on existing witnesses."""
+import torch
+
+
+def correct_overlap(scene, trial, contacts, overlap, bound, inverse_mass, *, maximum_travel, skeleton=None,
+                    target_fraction=.8, selected_rows=None):
+    """Distribute the separating displacement by each body's normal compliance."""
+    from .rigid_contact_solver import move
+    owners = contacts.owners
+    if skeleton is None:
+        skeleton = contacts.geometry(scene, trial)[2]
+    lever = skeleton - trial.x[:, owners]
+    normal = contacts.normal[None, :, None].expand_as(lever)
+    side = lever.new_tensor([-1., 1.])[None, None, :, None]
+    jacobian = torch.cat((normal, torch.linalg.cross(lever, normal)), -1) * side
+    direction = (inverse_mass[:, owners] @ jacobian[..., None])[..., 0]
+    compliance = (jacobian * direction).sum((-1, -2))
+    active = (overlap > bound) & (compliance > 1e-12) & (contacts.material > 0)
+    if selected_rows is not None:
+        active = active & selected_rows
+    excess = torch.where(active, overlap - target_fraction * bound, 0.)
+    correction = direction * (excess / compliance.clamp_min(1e-12))[..., None, None]
+    update = trial.x.new_zeros(*trial.x.shape[:2], 6)
+    update = update.index_add(1, owners.flatten(), correction.flatten(1, 2))
+    participation = active[..., None] & (direction != 0.).any(-1)
+    count = trial.x.new_zeros(trial.x.shape[:2]).index_add(
+        1, owners.flatten(), participation.flatten(1, 2).to(trial.x.dtype))
+    update = update / count.clamp_min(1.)[..., None]
+    travel = update[..., :3].norm(dim=-1) + scene.body_radius * update[..., 3:].norm(dim=-1)
+    scale = maximum_travel / travel.clamp_min(maximum_travel)
+    return move(scene, trial, update, scale)
+
+
+def repair_near_bound(scene, trial, contacts, geometry, overlap, bound, inverse_mass, tolerance):
+    """Project the most violated witness when the original ray misses narrowly."""
+    rows = torch.arange(len(contacts.owners), device=overlap.device)
+    for sweeps in range(1, 5):
+        selected = rows == (overlap - bound).argmax(-1, keepdim=True)
+        trial = correct_overlap(scene, trial, contacts, overlap, bound, inverse_mass,
+                                maximum_travel=.05 * tolerance, skeleton=geometry[2],
+                                target_fraction=.999, selected_rows=selected)
+        geometry = contacts.geometry(scene, trial)
+        overlap = (geometry[-1] - contacts.physical_margin[None]).clamp_min(0.)
+        if bool((overlap <= bound).all()):
+            break
+    return trial, geometry, overlap, sweeps

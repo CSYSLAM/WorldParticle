@@ -17,7 +17,7 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--asset', type=Path, default=Path.home() / '下载/assets/scene/松灵 Piper 机械臂-urdf/piper/piper.urdf')
-    p.add_argument('--checkpoint', type=Path, default=ROOT / 'model_releases/shared_vbd_v24_cloth40/model.pt')
+    p.add_argument('--checkpoint', type=Path, default=ROOT / 'model_releases/shared_vbd_v56_panel_flow/model.pt')
     p.add_argument('--execution-policy',choices=('reference','assembly','fused','fused_search','fused_fast','fused_device','fused_graph'),default='reference')
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--device', choices=('cpu', 'cuda:0'), default='cuda:0')

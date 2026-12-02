@@ -5,12 +5,36 @@ for saved contact rows, not a feasible six-dimensional grasp wrench bound.
 """
 
 import argparse
+from collections import Counter
 import json
+import math
 from pathlib import Path
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
+
+
+def substep_quality(recording, run):
+    path = recording / 'inertial_substeps.json'
+    if not path.exists():
+        return None
+    rows = json.loads(path.read_text())
+    if (len(rows) != run['adaptive_requested_intervals'] or not rows
+            or sum(row['accepted_physical_substeps'] for row in rows) != run['adaptive_accepted_substeps']):
+        raise ValueError(f'Incomplete requested-interval trace: {path}')
+    field = 'minimum_tet_volume_ratio'
+    if not all(math.isfinite(row[field]) for row in rows):
+        raise ValueError(f'Nonfinite tetrahedron volume in {path}')
+    phases = dict.fromkeys(row['phase'] for row in rows)
+    return {
+        'all_accepted_substeps_sampled': all(row['accepted_physical_substeps'] == 1 for row in rows),
+        'requested_interval_endpoints': len(rows),
+        'route_counts': dict(Counter(row['route'] for row in rows)),
+        'minimum_volume_endpoint': min(rows, key=lambda row: row[field]),
+        'minimum_volume_by_phase': {phase: min(row[field] for row in rows if row['phase'] == phase)
+                                    for phase in phases},
+    }
 
 
 def main():
@@ -54,6 +78,7 @@ def main():
             x=archive['particle_position'].astype(np.float64);poses=archive['body_pose'].astype(np.float64)
             times=archive['physical_time'].astype(np.float64);rest=archive['particle_rest'].astype(np.float64)
             tets=archive['tets'];vel=archive['particle_velocity'].astype(np.float64)
+            phases=archive['phase'] if 'phase' in archive else None
         center=(x*mass[None,:,None]).sum(1)/mass.sum()
         from wp_vbd.franka_lift_metrics import table_height,whole_object_lift
         lift=whole_object_lift(x,times,table_height(e.model,newton))
@@ -91,15 +116,30 @@ def main():
                          'downward_com_motion_relative_to_hand_m':creep,
                          'mean_relative_creep_m_s':creep/(times[b]-times[a]),
                          'world_com_vertical_change_m':float(center[b,2]-center[a,2])})
-        origin=rest-(rest*mass[:,None]).sum(0)/mass.sum();rms=[]
+        origin=rest-(rest*mass[:,None]).sum(0)/mass.sum();rms=[];orientation=[]
         for points in x:
             centered=points-(points*mass[:,None]).sum(0)/mass.sum()
             u,_,vt=np.linalg.svd((origin*mass[:,None]).T@centered)
             frame=u@np.diag([1.,1.,np.linalg.det(u@vt)])@vt
+            orientation.append(float(np.degrees(np.arccos(np.clip((np.trace(frame)-1)*.5,-1.,1.)))))
             displacement=centered-origin@frame
             rms.append(float(np.sqrt(((displacement**2).sum(-1)*mass).sum()/mass.sum())))
         shape=x[:,tets];rest_shape=rest[tets]
         volume=np.linalg.det((shape[:,:,1:]-shape[:,:,:1])@np.linalg.inv(rest_shape[:,1:]-rest_shape[:,:1]))
+        phase_quality={}
+        if phases is not None:
+            if len(phases)==len(x)-1:
+                # Inference stores one phase per transition and includes
+                # the initial condition as its first saved state.
+                phases=np.concatenate((['initial'],phases))
+            for phase in dict.fromkeys(phases.tolist()):
+                ids=np.flatnonzero(phases==phase)
+                minimum=int(np.unravel_index(volume[ids].argmin(),volume[ids].shape)[0])
+                phase_quality[str(phase)]={
+                    'lowest_volume_ratio':float(volume[ids[minimum]].min()),
+                    'lowest_volume_time_s':float(global_times[ids[minimum]]),
+                    'peak_rotation_from_rest_deg':max(orientation[i] for i in ids),
+                    'peak_nonrigid_mass_rms_m':max(rms[i] for i in ids)}
         diagnostic=run['last_diagnostic']
         cases.append({'recording':str(recording.resolve()),'hand_body_id':hand_id,
             'integration_completed':run['status']=='COMPLETE',
@@ -113,6 +153,8 @@ def main():
             'friction_coefficient':p['soft_contact_mu'],'slip_intervals':rows,
             'peak_nonrigid_mass_rms_m':max(rms),'minimum_tet_volume_ratio':float(volume.min()),
             'maximum_tet_volume_ratio':float(volume.max()),
+            'deformation_by_phase':phase_quality,
+            'requested_interval_deformation':substep_quality(recording,run),
             'final_coulomb_row_max_utilization':diagnostic.get('maximum_dynamic_soft_coulomb_ratio'),
             'final_reported_dynamic_normal_load_N':diagnostic.get('dynamic_soft_normal_load_sum'),
             'final_reported_dynamic_tangent_force_world_N':diagnostic.get('dynamic_soft_tangent_force_world'),

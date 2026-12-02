@@ -1,4 +1,5 @@
 """Rigid COM scene and active-contact graph for the shared neural response."""
+from collections import defaultdict
 from types import SimpleNamespace
 import numpy as np
 import torch
@@ -45,18 +46,44 @@ class RigidContactScene:
         self.update_graph(torch.empty(0,2,device=device,dtype=torch.long),torch.empty(0,device=device,dtype=torch.bool))
 
     def update_graph(self,owners,active):
-        signature=(tuple(map(tuple,owners.tolist())),tuple(active.tolist()))
-        if self._graph_signature==signature:return
-        self._graph_signature=signature;self.topology_generation+=1
+        packed=self.metadata.get('packed_rigid_graph',False)
+        if packed:
+            signature=(owners,active)
+            previous=self._graph_signature
+            if previous is not None and all(a.shape==b.shape for a,b in zip(signature,previous)):
+                if bool(torch.cat([(a==b).flatten() for a,b in zip(signature,previous)]).all()):
+                    return
+            self._graph_signature=tuple(value.detach().clone() for value in signature)
+        else:
+            signature=(tuple(map(tuple,owners.tolist())),tuple(active.tolist()))
+            if self._graph_signature==signature:return
+            self._graph_signature=signature
+        self.topology_generation+=1
         kinds=torch.full((len(owners),),7,device=self.device,dtype=torch.long)
         padded=torch.nn.functional.pad(owners,(0,2),value=-1)
-        graph=build_topology(self.kind,self.movable,self.object_id,padded,kinds,potential_active=active,generation=self.topology_generation)
+        graph=build_topology(self.kind,self.movable,self.object_id,padded,kinds,potential_active=active,
+                             generation=self.topology_generation,make_slots=not packed,fused_host=packed)
         self.layout=graph.layout
+        if packed:
+            # Rigid pairs always populate the first two slots. Reuse ordered
+            # row IDs and avoid a device-to-host length discovery per slot.
+            rows=torch.arange(len(owners),device=self.device)
+            empty=rows[:0]
+            self.layout.slots=((rows,owners[:,0]),(rows,owners[:,1]),(empty,empty),(empty,empty))
         # Generic contact codec retained for the inherited seven-family MLP;
         # the hierarchy sees the distinct rigid-contact kind7 embedding.
         self.layout.legacy_kind=torch.full_like(kinds,6)
-        self.interaction_id=graph.interaction_id
-        self.interaction_entities=[torch.where(self.interaction_id==i)[0] for i in torch.unique(self.interaction_id).tolist()]
+        if not packed:
+            self.interaction_id=graph.interaction_id
+            self.interaction_entities=[torch.where(self.interaction_id==i)[0] for i in torch.unique(self.interaction_id).tolist()]
+        elif not hasattr(self,'interaction_id') or not torch.equal(self.interaction_id,graph.interaction_id):
+            self.interaction_id=graph.interaction_id
+            by_label=defaultdict(list)
+            for entity,label in enumerate(self.interaction_id.tolist()):
+                by_label[label].append(entity)
+            members=[by_label[label] for label in sorted(by_label)]
+            flat=torch.tensor([entity for group in members for entity in group],device=self.device,dtype=torch.long)
+            self.interaction_entities=list(flat.split([len(group) for group in members]))
         for key in ('_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
             if hasattr(self,key):delattr(self,key)
 

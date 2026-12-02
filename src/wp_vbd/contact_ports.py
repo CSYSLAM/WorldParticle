@@ -20,7 +20,7 @@ class PointPorts:
     its positive metric uses a separate frozen port set.
     """
     def __init__(self, owners, weights, rigid, local_points, body_mask, *, differentiable_weights=False):
-        if type(differentiable_weights) is not bool or differentiable_weights and bool(rigid.any()):
+        if type(differentiable_weights) is not bool:
             raise ValueError('Differentiable weights require explicit particle-only ports')
         if owners.dtype != torch.long or owners.ndim != 2 or not 1 <= owners.shape[1] <= 4:
             raise ValueError('One to four integer physical owner slots required')
@@ -35,35 +35,50 @@ class PointPorts:
             raise ValueError('Physical node ownership mask required')
         if any(value.device != owners.device for value in (weights, rigid, local_points, body_mask)):
             raise ValueError('Port arrays must share a device')
-        if bool(((owners < -1) | (owners >= len(body_mask))).any()):
-            raise ValueError('Contact owner is outside the physical scene')
-        if not bool(torch.isfinite(weights).all() & torch.isfinite(local_points).all()):
-            raise ValueError('Nonfinite contact port data')
         total = weights.double().sum(-1, keepdim=True)
         tolerance = max(1e-12, 8*torch.finfo(weights.dtype).eps)
-        if bool((weights < 0).any()) or bool(((total-1).abs() > tolerance).any()):
-            raise ValueError('Nonnegative endpoint weights must sum to one')
-        if bool(((owners[:, None] < 0) & (weights != 0)).any()):
-            raise ValueError('Padding cannot carry a contact weight')
         active = weights > 0
-        if bool((active & (body_mask[owners.clamp_min(0)][:, None] != rigid[..., None])).any()):
-            raise ValueError('A port cannot mix body and material ownership')
-        if bool((rigid & (active.sum(-1) != 1)).any()):
-            raise ValueError('A rigid point has exactly one physical body')
+        # Clamp for the ownership query only. The original index is checked
+        # independently before any physical state can use it.
+        ids = owners.clamp(0, len(body_mask)-1)
+        same = (owners[:, :, None] == owners[:, None, :]) & (owners[:, :, None] >= 0)
+        checks = torch.stack((
+            ((owners < -1) | (owners >= len(body_mask))).any(),
+            ~(torch.isfinite(weights).all() & torch.isfinite(local_points).all()),
+            (weights < 0).any() | ((total-1).abs() > tolerance).any(),
+            ((owners[:, None] < 0) & (weights != 0)).any(),
+            (active & (body_mask[ids][:, None] != rigid[..., None])).any(),
+            (rigid & (active.sum(-1) != 1)).any(),
+            rigid.any(),
+            torch.tril(same, diagonal=-1).any(),
+        )).tolist()
+        has_rigid, has_repeated_owners = checks[-2:]
+        if differentiable_weights and has_rigid:
+            raise ValueError('Differentiable weights require explicit particle-only ports')
+        errors = (
+            'Contact owner is outside the physical scene',
+            'Nonfinite contact port data',
+            'Nonnegative endpoint weights must sum to one',
+            'Padding cannot carry a contact weight',
+            'A port cannot mix body and material ownership',
+            'A rigid point has exactly one physical body',
+        )
+        for failed, message in zip(checks, errors):
+            if failed:
+                raise ValueError(message)
         self.owners = owners.detach().clone()
-        self.ids = self.owners.clamp_min(0)
+        self.ids = ids
         # Native barycentric weights are FP32. Restore affine partition in
         # FP64 within their representation error, so common translation and
         # reciprocal forces do not inherit a sum-of-weights drift.
         affine=weights.double()/total
         self.weights = affine.clone() if differentiable_weights else affine.detach().clone()
         self.rigid = rigid.detach().clone()
-        self.has_rigid = bool(self.rigid.any())
+        self.has_rigid = has_rigid
         self.local_points = local_points.detach().clone()
         self.body_mask = body_mask.detach().clone()
         self.node_count = len(body_mask)
-        same=(self.owners[:,:,None]==self.owners[:,None,:])&(self.owners[:,:,None]>=0)
-        self.has_repeated_owners=bool(torch.tril(same,diagonal=-1).any())
+        self.has_repeated_owners = has_repeated_owners
 
     def _validate_state(self, state, body_com):
         from .inference_kinematics import memoize
@@ -76,15 +91,16 @@ class PointPorts:
             raise ValueError('Physical state shape does not match ports')
         if body_com.shape != (self.node_count, 3):
             raise ValueError('COM offsets must use physical owner indexing')
+        args = (state.x, state.q, body_com, self.body_mask)
         if getattr(self,'compiled_response_kernels',False) and not torch.is_grad_enabled() and state.x.is_cuda:
             from .compiled_contact import evaluate as compiled
-            finite,orientation=compiled(_state_validity_tensor,state.x,state.q,body_com,self.body_mask).cpu().tolist()
-            if not finite:raise ValueError('Nonfinite physical port state')
-            if not orientation:raise ValueError('Degenerate body orientation')
-            return
-        if not bool(torch.isfinite(state.x).all() & torch.isfinite(state.q).all() & torch.isfinite(body_com).all()):
+            validity = compiled(_state_validity_tensor, *args)
+        else:
+            validity = _state_validity_tensor(*args)
+        finite, orientation = validity.tolist()
+        if not finite:
             raise ValueError('Nonfinite physical port state')
-        if bool((state.q[:, self.body_mask].norm(dim=-1) < 1e-12).any()):
+        if not orientation:
             raise ValueError('Degenerate body orientation')
 
     def geometry(self, state, body_com, *, jacobian=True, point_chunk_rows=65536):

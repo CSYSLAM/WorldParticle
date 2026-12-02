@@ -189,13 +189,26 @@ def relation_features(scene, state, start, context, result, feedback):
     return torch.cat((previous[:, :split], encoded, previous[:, split:]), 1)
 
 
-def path_feasible(scene, start, end):
+def _endpoint_self_contact(scene, end):
     n = scene.metadata['particle_count']
     snapshot = scene.candidates.self_snapshot
     if getattr(scene,'learned_contact_repair',False):
         from .self_contact_repair import bounded_path
-        return base.path_feasible(scene,start,end)&bounded_path(snapshot,end.x[0,:n],scene.rest_x[:n],scene.length)[None]
-    return base.path_feasible(scene, start, end) & snapshot.path_feasible(end.x[0, :n])[None]
+        return bounded_path(snapshot,end.x[0,:n],scene.rest_x[:n],scene.length)[None]
+    return snapshot.path_feasible(end.x[0, :n])[None]
+
+
+def path_feasible(scene, start, end):
+    return base.path_feasible(scene, start, end) & _endpoint_self_contact(scene, end)
+
+
+def proposal_domain(scene, start, end):
+    # Both checks use the same immutable self-contact reference and end
+    # pose. Preserve the base path and endpoint checks independently.
+    contact = _endpoint_self_contact(scene, end)
+    path = base.path_feasible(scene, start, end) & contact
+    endpoint = base.valid_state(scene, end) & base.path_feasible(scene, end, end) & contact
+    return path, endpoint
 
 
 def proposal_scale(scene,state,update):

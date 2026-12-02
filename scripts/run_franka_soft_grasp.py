@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--device',choices=('cpu','cuda:0'),default='cuda:0')
     parser.add_argument('--gpu-memory-gib',type=float,default=16.)
-    parser.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40/model.pt')
+    parser.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
     parser.add_argument('--window',action='store_true')
     parser.add_argument('--frames',type=int,default=270)
     parser.add_argument('--substeps',type=int,default=3)

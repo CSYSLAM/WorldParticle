@@ -5,9 +5,17 @@
       "complete_gpu_recording": true,
       "frames": 270,
       "physical_seconds": 4.5,
-      "nominal_substeps": 3,
-      "physical_substeps": 810,
-      "network_calls": 810
+      "nominal_substeps": 2,
+      "physical_substeps": 540,
+      "network_calls": 540,
+      "adaptive_retries": 0,
+      "minimum_tet_volume_ratio": 0.7486294265288274,
+      "minimum_held_table_clearance_m": 0.10197292268276215,
+      "previous_three_substep_validation": {
+        "physical_substeps": 810,
+        "network_calls": 810,
+        "minimum_tet_volume_ratio": 0.7015512699893967
+      }
     },
     "w1": {
       "complete_gpu_recording": true,
@@ -73,7 +81,28 @@
     "current_weight_prefix_gpu_frames": 24,
     "prefix_positions_bitwise_equal": true,
     "geometry_audit": "PASS",
-    "maximum_sampled_crossing_m": 0.013683952458857066
+    "maximum_sampled_crossing_m": 0.013683952458857066,
+    "current_weight_adaptive_gpu_validation": {
+      "frames": 660,
+      "physical_seconds": 11.0,
+      "two_substep_frames": 620,
+      "three_substep_frames": 40,
+      "retried_frames": 0,
+      "network_calls": 1360,
+      "analytic_predictor_rounds": 1360,
+      "native_solver_calls": 0,
+      "compute_frames_per_second": 0.8170894376484534,
+      "geometry_audit": "PASS",
+      "authored_final_check": "PASS",
+      "shape_rms_m": 0.036153267830336504,
+      "maximum_sampled_crossing_m": 0.016504309038625844,
+      "sampled_edge_triangle_intersections": 3436,
+      "comparison_fixed_three_substeps": {
+        "network_calls": 1980,
+        "compute_frames_per_second": 0.5627244650402183,
+        "sampled_edge_triangle_intersections": 5604
+      }
+    }
   },
   "panel_flow_training": {
     "horizon_seconds": 0.1,
@@ -82,5 +111,47 @@
     "validation_state_nodes": 33524,
     "best_validation_rms_m_s": 0.06838737428188324,
     "zero_velocity_validation_rms_m_s": 0.07596229761838913
+  },
+  "rigid_contact": {
+    "nominal": {
+      "friction_override": null,
+      "frames": 300,
+      "physical_seconds": 5.0,
+      "substeps_per_frame": 5,
+      "network_calls": {
+        "shared": 1500,
+        "analytic_fallback": 0,
+        "static_support_readout": 1500,
+        "rigid_tangent_readout": 1500
+      },
+      "native_vbd_calls": 0,
+      "analytic_tangent_fallback_attempts": 0,
+      "model_toppled": 30,
+      "native_toppled": 30,
+      "model_last_45_degree_crossing_seconds": 3.903333,
+      "native_last_45_degree_crossing_seconds": 2.815,
+      "compute_frames_per_second": 8.393754169997054,
+      "full_rollout_gate": "PASS"
+    },
+    "low_friction": {
+      "friction_override": 0.65,
+      "frames": 300,
+      "physical_seconds": 5.0,
+      "substeps_per_frame": 5,
+      "network_calls": {
+        "shared": 1500,
+        "analytic_fallback": 0,
+        "static_support_readout": 1500,
+        "rigid_tangent_readout": 1500
+      },
+      "native_vbd_calls": 0,
+      "analytic_tangent_fallback_attempts": 0,
+      "model_toppled": 30,
+      "native_toppled": 30,
+      "model_last_45_degree_crossing_seconds": 3.93,
+      "native_last_45_degree_crossing_seconds": 2.413333,
+      "compute_frames_per_second": 7.032233839179479,
+      "full_rollout_gate": "PASS"
+    }
   }
 }

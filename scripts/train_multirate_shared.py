@@ -71,8 +71,8 @@ def main():
                         help='Add learned material-local response columns alongside the pretrained global column')
     parser.add_argument('--learned-contact-memory',action=argparse.BooleanOptionalAction,default=True,
                         help='Train a Coulomb-bounded tangent force seed with accepted surface-contact memory')
-    parser.add_argument('--trainable-scope',choices=('shared','elastic-direction','learned-physics-heads'),default='learned-physics-heads',
-                        help='Train only learned elastic/contact heads, only the elastic head, or the shared backbone too')
+    parser.add_argument('--trainable-scope',choices=('shared','elastic-direction','learned-physics-heads','direct-readouts'),default='learned-physics-heads',
+                        help='Select the trainable network blocks for accepted-state rollout supervision')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--datasets',nargs='*',help='Limit to exact dataset IDs in the prepared manifest')
     parser.add_argument('--rounds',type=int,choices=(1,2,3),default=3,help='Physical response rounds per student step')
@@ -129,7 +129,11 @@ def main():
     checkpoint_step=int(stored.get('step',0))
     parent_step=checkpoint_step if args.optimizer_checkpoint else 0
     starting_model=stored['model']
-    config = {**(stored.get('model_config') or stored['config']['model']),
+    parent_config=stored.get('model_config') or stored['config']['model']
+    direct_scope=args.trainable_scope=='direct-readouts'
+    if direct_scope and (not parent_config.get('direct_state_response') or args.rounds!=1):
+        parser.error('Direct readout training requires a direct checkpoint and one response round')
+    config = {**parent_config,
               'unroll': args.rounds, 'rod_unroll': args.rounds,
               'terminal_velocity_correction': True,'learned_elastic_shape_direction':True,
               'elastic_shape_distillation_weight':.5,
@@ -141,6 +145,8 @@ def main():
               'learned_contact_tangent_seed':args.learned_contact_memory,
               'contact_tangent_seed_scale':.1,
               'elastic_shape_head_initialization':'normal' if args.random_init_elastic_head else 'zero'}
+    if direct_scope:
+        config=dict(parent_config)
     if args.random_init_elastic_head and not args.reset_elastic_head:
         parser.error('--random-init-elastic-head requires --reset-elastic-head')
     if args.reset_elastic_head and args.optimizer_checkpoint:
@@ -154,6 +160,8 @@ def main():
     allowed_missing=set()
     for prefix,module in (('terminal_velocity',model.terminal_velocity),('elastic_shape_head',model.elastic_shape_head),
                           ('contact_tangent_head',model.contact_tangent_head)):
+        if module is None:
+            continue
         keys={prefix+'.'+name for name in module.state_dict()}
         absent=keys & set(missing)
         if absent:
@@ -173,12 +181,17 @@ def main():
         raise ValueError(f'Unexpected checkpoint migration: missing={missing}, unexpected={unexpected}')
     del stored
     for name, param in model.named_parameters():
+        if direct_scope:
+            param.requires_grad_(name.startswith('direct_response.') and not name.startswith(
+                ('direct_response.temporal.','direct_response.joint_drive.')))
+            continue
         prefixes=(('elastic_shape_head.',) if args.trainable_scope=='elastic-direction' else
                   ('elastic_shape_head.','contact_tangent_head.') if args.trainable_scope=='learned-physics-heads' else
                   ('protected_response.','terminal_velocity.','elastic_shape_head.','contact_tangent_head.'))
         param.requires_grad_(name.startswith(prefixes))
     parameters = [p for p in model.parameters() if p.requires_grad]
-    direction_parameters=[p for name,p in model.named_parameters() if p.requires_grad and name.startswith(('terminal_velocity.','elastic_shape_head.','contact_tangent_head.'))]
+    direction_parameters=[p for name,p in model.named_parameters() if p.requires_grad and
+        (direct_scope or name.startswith(('terminal_velocity.','elastic_shape_head.','contact_tangent_head.')))]
     protected_parameters=[p for name,p in model.named_parameters() if p.requires_grad and name.startswith('protected_response.')]
     optimizer = torch.optim.AdamW([{'params':protected_parameters,'lr':args.learning_rate},
                                    {'params':direction_parameters,'lr':args.direction_learning_rate}],
@@ -307,7 +320,7 @@ def main():
             })
         rollout_loss=sum(losses)
         direction_loss=sum(direction_losses) if direction_losses else rollout_loss.new_zeros(())
-        return rollout_loss+model.config['elastic_shape_distillation_weight']*direction_loss, diagnostic_rows
+        return rollout_loss+model.config.get('elastic_shape_distillation_weight',0.)*direction_loss, diagnostic_rows
 
     def persist():
         report['gpu'] = budget.report()
@@ -334,7 +347,7 @@ def main():
             scene,states,objective=load(row,True)
             plans=development_plans(row,args.validation_windows)
             for plan in plans:
-                for learned in ((True, False) if step == signature['initial_step'] else (True,)):
+                for learned in ((True, False) if not direct_scope and step == signature['initial_step'] else (True,)):
                     item = {'dataset': row['dataset_id'], 'start': plan['start'],
                             'durations': plan['durations'],'strides': plan['strides'],
                             'learned': learned}
@@ -406,7 +419,9 @@ def main():
                 raise RuntimeError('No gradient in the supervised window')
             head_norms={}
             for prefix,head in (('velocity',model.terminal_velocity),('elastic_shape',model.elastic_shape_head),
-                                ('contact_tangent',model.contact_tangent_head)):
+                                ('contact_tangent',model.contact_tangent_head),('direct',model.direct_response)):
+                if head is None:
+                    continue
                 head_norms[prefix]={name:float(param.grad.norm()) for name,param in head.named_parameters()
                                     if param.grad is not None}
             optimizer.step()

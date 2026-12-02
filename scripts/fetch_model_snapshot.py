@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--snapshot',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40')
+    p.add_argument('--snapshot',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow')
     p.add_argument('--parts-dir',type=Path,help='Join already downloaded parts instead of fetching HTTP')
     args=p.parse_args();folder=args.snapshot.expanduser().resolve()
     manifest=json.loads((folder/'manifest.json').read_text());spec=manifest['checkpoint']

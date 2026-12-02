@@ -66,8 +66,14 @@ class SelfContactQuery:
         if type(chunk_size) is not int or chunk_size <= 0 or type(max_rows) is not int or max_rows <= 0:
             raise ValueError('Positive integer query chunk size and row capacity required')
         self.device = torch.device(device)
-        if broad_phase not in ('chunked', 'kdtree'):
+        if broad_phase not in ('chunked', 'kdtree', 'gpu_bvh'):
             raise ValueError('Known self-contact broad phase required')
+        self.gpu_broad_phase = None
+        if broad_phase == 'gpu_bvh':
+            if self.device.type != 'cuda':
+                raise ValueError('GPU self-contact BVH requires CUDA')
+            from .self_contact_gpu import GpuBroadPhase
+            self.gpu_broad_phase = GpuBroadPhase()
         self.broad_phase = broad_phase
         self.particle_count = model.particle_count
         self.node_count = model.particle_count+model.body_count+1
@@ -166,6 +172,8 @@ class SelfContactQuery:
 
     def _query_pairs(self, positions, kind, capacity, *, filter_keys=None):
         keys=(self.filter_keys if filter_keys is None else filter_keys)[0 if kind == 9 else 1]
+        if self.broad_phase == 'gpu_bvh':
+            return self.gpu_broad_phase.query(self, positions, kind, capacity, keys)
         if self.broad_phase == 'kdtree':
             from .self_contact_spatial import query_pairs
             return query_pairs(self, positions, kind, capacity,excluded_keys=keys)
@@ -216,7 +224,7 @@ class SelfContactQuery:
         return torch.cat((self.edges[pairs[:, 0]], self.edges[pairs[:, 1]]), -1)
 
     @torch.no_grad()
-    def snapshot(self, positions, *, finite_overlap_length=None,side_history=None):
+    def snapshot(self, positions, *, finite_overlap_length=None,side_history=None,compact_side_capacity=None):
         if positions.shape != (self.particle_count, 3) or positions.dtype != torch.float64 or positions.device != self.device:
             raise ValueError('One matched F64 material position array required')
         if not bool(torch.isfinite(positions).all()):
@@ -233,7 +241,8 @@ class SelfContactQuery:
             if finite_overlap_length is None:raise ValueError('Side memory requires explicit finite-overlap contact')
             from .self_contact_memory import orient
             memory,held=orient(pairs,geometry,side_history,particle_count=self.particle_count,
-                triangle_count=len(self.triangles),edge_count=len(self.edges),release_distance=self.margin+self.gap)
+                triangle_count=len(self.triangles),edge_count=len(self.edges),release_distance=self.margin+self.gap,
+                compact_capacity=compact_side_capacity)
             if not hasattr(self,'side_orientation_holds'):self.side_orientation_holds=held.clone()
             else:self.side_orientation_holds+=held
         if finite_overlap_length is None:

@@ -84,16 +84,7 @@ class SurfaceJointScene(MixedContactScene):
         return incidence, kinds, enabled
 
     def update_graph(self, owners, active):
-        current=self.joint_potential()
-        previous=getattr(self,'_joint_potential_device',None)
-        if previous is not None and torch.equal(current,previous):
-            potential=self._joint_graph_signature
-        else:
-            potential = tuple(current.tolist())
-            self._joint_potential_device=current.detach().clone()
-        if getattr(self, '_joint_graph_signature', None) != potential:
-            self._graph_signature = None; self._joint_graph_signature = potential
-        super().update_graph(owners, active)
-        kinds = self.layout.relation_kind
-        self.layout.legacy_kind = torch.where((kinds == 11) | (kinds == 12) | (kinds == 13), 3,
-                                              torch.where(kinds >= 7, 6, kinds))
+        if super().update_graph(owners, active, joint_active=self.joint_potential()):
+            kinds = self.layout.relation_kind
+            self.layout.legacy_kind = torch.where((kinds == 11) | (kinds == 12) | (kinds == 13), 3,
+                                                  torch.where(kinds >= 7, 6, kinds))

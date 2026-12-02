@@ -32,11 +32,36 @@ def motion_and_folds(points,faces,frame_dt):
         scope='Same 60-Hz saved states; finite differences are interval observations, not native instantaneous velocities. Fold values are descriptive, not acceptance thresholds.')
 
 
+def test_saved_terminal_state(recording, final_position, final_velocity, run):
+    import sys
+    from types import SimpleNamespace
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+    from wp_vbd.newton_source import activate_newton_source, newton_revision
+    activate_newton_source()
+    if run['newton_source']['revision'] != newton_revision():
+        raise ValueError(f'Use the recorded Newton revision for the authored terminal test in {recording}')
+    import newton
+    import warp as wp
+    from newton.examples.cloth.example_cloth_twist import Example
+
+    state = newton.State()
+    state.particle_q = wp.array(final_position.astype(np.float32), dtype=wp.vec3, device='cpu')
+    state.particle_qd = wp.array(final_velocity.astype(np.float32), dtype=wp.vec3, device='cpu')
+    try:
+        Example.test_final(SimpleNamespace(state_0=state))
+    except (ValueError, AssertionError) as error:
+        return {'status': 'FAIL', 'executed_on_saved_state': True, 'failure': str(error)}
+    return {'status': 'PASS', 'executed_on_saved_state': True}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reference',type=Path,required=True)
     parser.add_argument('--recording',type=Path,required=True)
     parser.add_argument('--report',type=Path,required=True)
+    parser.add_argument('--test-saved-final',action='store_true',
+                        help='Run the pinned Newton authored assertions on the saved terminal state')
     args=parser.parse_args()
     from audit_cloth_twist import crossings
     run=json.loads((args.recording/'recording.json').read_text())
@@ -71,7 +96,10 @@ def main():
     radius=float(np.linalg.norm(rest[pins][:,[0,2]],axis=-1).max())
     # Original source drives the BEGINNING of each solver step. Numerical
     # step-count changes shift frame-end pin phases by O(h_model-h_native).
-    pin_tolerance=radius*abs(run['rotation_angular_velocity_rad_s'])*abs(run['physical_dt']-meta['dt'])+.0005
+    schedule=run.get('time_step_schedule') or [
+        {'first_frame':0,'physical_dt':run['physical_dt'],'substeps_per_frame':run['physical_substeps_per_frame']}]
+    phase_offset=max(abs(row['physical_dt']-meta['dt']) for row in schedule)
+    pin_tolerance=radius*abs(run['rotation_angular_velocity_rad_s'])*phase_offset+.0005
     samples=[]
     for index in sorted(set([*range(0,len(times),60),len(times)-1])):
         count,depth=crossings(x[index],faces)
@@ -84,7 +112,13 @@ def main():
     if not np.isfinite(x).all():reasons.append('nonfinite model state')
     if any(run['full_vbd_prediction_calls'].values()) or run['teacher_trajectory_reads']:reasons.append('native dynamics or teacher input used by model')
     if not run.get('all_model_tensor_values_unchanged',False):reasons.append('model parameter immutability not certified')
-    if run.get('authored_final_check')!='PASS':reasons.append('original authored final assertions not passed')
+    authored={'status':run.get('authored_final_check','NOT_RUN'),'executed_on_saved_state':False}
+    if args.test_saved_final and run['status']=='MODEL_RECORDING_COMPLETE':
+        velocity=np.load(args.recording/'final_particle_velocity.npy',allow_pickle=False)
+        if velocity.shape!=x[-1].shape:
+            raise ValueError('Saved terminal velocities do not match the authored material mesh')
+        authored=test_saved_terminal_state(args.recording,x[-1],velocity,run)
+    if authored['status']!='PASS':reasons.append('original authored final assertions not passed')
     if pin_error>pin_tolerance:reasons.append('prescribed edges differ beyond the numerical controller phase allowance')
     if own['maximum_principal_stretch']>max(1.6,1.25*native['maximum_principal_stretch']):reasons.append('large stretch relative to original reference')
     if own['minimum_triangle_area_ratio']<max(.25,.5*native['minimum_triangle_area_ratio']):reasons.append('large triangle collapse relative to original reference')
@@ -94,10 +128,27 @@ def main():
     for lo,hi in [(0,2),(2,4),(4,6),(6,8),(8,10),(10,11)]:
         mask=(times>=lo)&(times<=hi)
         if mask.any():phase.append(dict(seconds=[lo,hi],shape_rms_m=float(np.sqrt(np.mean(np.sum(delta[mask]**2,axis=-1))))))
+    calls=run.get('full_timeline_neural_calls',run['neural_response']['calls'])
+    if 'full_timeline_neural_calls' not in run and run.get('resume_search_equivalence',{}).get(
+            'positions_velocities_history_and_clock_bitwise_equal'):
+        source=Path(run['resume']['source_recording'])/'recording.json'
+        parent=json.loads(source.read_text())
+        if parent['neural_response']['calls']==parent['physical_substeps']:
+            calls+=run['resume']['starting_frame']*run['physical_substeps_per_frame']
+    nominal_calls=sum((min(frames,schedule[i+1]['first_frame'] if i+1<len(schedule) else frames)
+                       -row['first_frame'])*row['substeps_per_frame']
+                      for i,row in enumerate(schedule) if row['first_frame']<frames)
+    adaptive=run.get('adaptive_substeps')
+    if adaptive:
+        if nominal_calls!=run['physical_substeps'] or not np.isclose(run['accepted_physical_seconds'],times[-1],atol=1e-8):
+            reasons.append('accepted adaptive steps do not cover the saved frame timeline')
+        if calls is None or calls<nominal_calls:
+            reasons.append('missing physical or neural work in the adaptive schedule')
     result=dict(status='PASS' if not reasons else 'FAIL',reasons=reasons,physical_seconds=float(times[-1]),
         original_cloth_particles=2500,prescribed_particles=100,model_material=own,reference_material=native,
         maximum_pin_difference_m=pin_error,controller_phase_allowance_m=pin_tolerance,
-        nominal_network_calls=frames*run['physical_substeps_per_frame'],actual_network_calls=run['neural_response']['calls'],
+        nominal_network_calls=nominal_calls,actual_network_calls=calls,
+        authored_final_check=authored,
         full_trajectory_shape_rms_m=float(np.sqrt(np.mean(np.sum(delta**2,axis=-1)))),phase_shape_rms=phase,
         maximum_sampled_self_crossing_depth_m=maximum,samples=samples,visual_reproduction_certified=False,
         model_motion_and_folds=own_motion,reference_motion_and_folds=native_motion,

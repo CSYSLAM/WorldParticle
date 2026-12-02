@@ -17,6 +17,24 @@ class GeometricPlan:
     body_root: int | None
 
 
+@dataclass
+class RigidGeometricBatch:
+    ids: torch.Tensor
+    basis: torch.Tensor
+    weight: torch.Tensor
+    reference_frame: torch.Tensor
+
+    @classmethod
+    def from_plans(cls, plans):
+        if len(plans) < 2 or any(len(plan.ids) != 1 or plan.body_root is None
+                            or plan.basis.shape[-1] != plans[0].basis.shape[-1] for plan in plans):
+            return None
+        return cls(torch.cat([plan.ids for plan in plans]),
+                   torch.cat([plan.basis for plan in plans]),
+                   torch.cat([plan.weight for plan in plans]),
+                   torch.stack([plan.reference_frame for plan in plans]))
+
+
 def _frame(points):
     a = points[..., 1, :] - points[..., 0, :]
     z = torch.linalg.cross(a, points[..., 2, :] - points[..., 0, :])
@@ -78,6 +96,26 @@ def prepare(scene):
     return plans
 
 
+def _gain(raw, limit):
+    return (2 * raw.sigmoid() if limit == 2. else (math.log(limit) * raw.tanh()).exp()).double()
+
+
+def _split_rigid_batch(scene, state, local, latent, gain_head, gain_limit, batch):
+    ids = batch.ids
+    with torch.no_grad():
+        frame = so3.matrix(state.q[:, ids].detach()).double()
+        rotation = frame @ batch.reference_frame.transpose(-1, -2)
+        basis = torch.cat((rotation @ batch.basis[..., :3, :],
+                           rotation @ batch.basis[..., 3:, :]), -2)
+        basis = basis * scene.dof[ids][None, :, :, None]
+    value = local[:, ids].double()
+    coefficient = torch.einsum('bnck,bnc,nc->bnk', basis, value, batch.weight)
+    global_part = torch.einsum('bnck,bnk->bnc', basis, coefficient)
+    gain = _gain(gain_head(latent[:, ids]), gain_limit)
+    corrected = value + (gain - 1) * global_part
+    return local.index_copy(1, ids, corrected.to(local.dtype))
+
+
 def split_response(scene, state, local, latent, gain_head,*,gain_limit=2.,plans=None):
     tensors=(scene.rest_x,scene.rest_q,scene.mass,scene.inertia,scene.dof,scene.movable,scene.object_id)
     version = (id(scene), int(getattr(scene, 'static_geometry_generation', 0)),
@@ -85,6 +123,15 @@ def split_response(scene, state, local, latent, gain_head,*,gain_limit=2.,plans=
     if plans is None and getattr(scene, '_direct_geometric_version', None) != version:
         scene._direct_geometric_plans = prepare(scene)
         scene._direct_geometric_version = version
+        if hasattr(scene, '_direct_rigid_geometric_batch'):
+            del scene._direct_rigid_geometric_batch
+    if (plans is None and not torch.is_grad_enabled()
+            and getattr(scene, 'metadata', {}).get('packed_rigid_geometric_readout', False)):
+        if not hasattr(scene, '_direct_rigid_geometric_batch'):
+            scene._direct_rigid_geometric_batch = RigidGeometricBatch.from_plans(scene._direct_geometric_plans)
+        batch = scene._direct_rigid_geometric_batch
+        if batch is not None:
+            return _split_rigid_batch(scene, state, local, latent, gain_head, gain_limit, batch)
     result = local
     for plan in (scene._direct_geometric_plans if plans is None else plans):
         with torch.no_grad():
@@ -104,8 +151,7 @@ def split_response(scene, state, local, latent, gain_head,*,gain_limit=2.,plans=
         coefficient = torch.einsum('bnck,bnc,nc->bk', basis, value, plan.weight)
         global_part = torch.einsum('bnck,bk->bnc', basis, coefficient)
         pooled = latent[:, plan.ids].mean(1)
-        raw=gain_head(pooled)
-        gain = (2*raw.sigmoid() if gain_limit==2. else (math.log(gain_limit)*raw.tanh()).exp()).double()
+        gain = _gain(gain_head(pooled), gain_limit)
         # delta = Q*a + (u-Pu), a learned from the same shared latent and
         # its local learned field. No H metric or inverse fixes amplitude.
         corrected = value + (gain[:, :, None]-1) * global_part

@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--snapshot',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40')
+    parser.add_argument('--snapshot',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow')
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();folder=args.snapshot.expanduser().resolve()
     manifest=json.loads((folder/'manifest.json').read_text())
@@ -21,6 +21,16 @@ def main():
     with path.open('rb') as stream:digest=hashlib.file_digest(stream,'sha256').hexdigest()
     if path.stat().st_size!=manifest['checkpoint']['bytes'] or digest!=manifest['checkpoint']['sha256']:
         raise ValueError('Checkpoint size or SHA-256 mismatch')
+    readout_hashes={}
+    for name, spec in manifest.get('readouts',{}).items():
+        if Path(spec['file']).name!=spec['file']:
+            raise ValueError('Readout must be a local filename')
+        readout=folder/spec['file']
+        with readout.open('rb') as stream:
+            readout_digest=hashlib.file_digest(stream,'sha256').hexdigest()
+        if readout.stat().st_size!=spec['bytes'] or readout_digest!=spec['sha256']:
+            raise ValueError(f'Readout size or SHA-256 mismatch: {name}')
+        readout_hashes[name]=readout_digest
     import torch
     from wp_vbd.mixed_solver import MixedSolver
     torch.set_num_threads(1)
@@ -47,6 +57,8 @@ def main():
                 strict_model_load=True,all_model_weights_finite=True,optimizer_and_rng_present=optimizer_present and rng_present,
                 optimizer_state_entries=len(stored.get('optimizer',{}).get('state',{})),
                 scope='Artifact integrity and strict CPU loading; no new rollout, training or convergence certification.')
+    if readout_hashes:
+        result['readout_sha256']=readout_hashes
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))

@@ -19,10 +19,10 @@ from wp_vbd.inference_policy import CLI_POLICIES,resolve_policy
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scene', choices=('franka', 'w1', 'cloth','piper','w1_dual','franka_rigid_cloth'), required=True)
-    parser.add_argument('--recipe',type=Path,default=ROOT/'configs/robot_validation_cloth_ft.json')
+    parser.add_argument('--recipe',type=Path,default=ROOT/'configs/robot_validation_panel_flow.json')
     parser.add_argument('--device', choices=('cuda:0', 'cpu'), default='cuda:0')
-    parser.add_argument('--execution-policy',choices=CLI_POLICIES,default='auto',
-                        help='Auto enables fused_graph for validated CUDA Franka/cloth/W1 scenes')
+    parser.add_argument('--execution-policy',choices=CLI_POLICIES,
+                        help='Override the execution policy selected by the recipe')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--asset', type=Path, help='W1 URDF or asset directory')
     parser.add_argument('--frames', type=int, help='Shorten or extend the recording; omit for the full validated task')
@@ -36,7 +36,6 @@ def main():
     parser.add_argument('--analytic-predictor-rounds',type=int,choices=(0,1,2,3),help='Explicit prefix-budget ablation for Franka/cloth/W1')
     parser.add_argument('--dry-run', action='store_true', help='Print commands without loading the model or running physics')
     args = parser.parse_args()
-    args.execution_policy=resolve_policy(args.execution_policy,scene=args.scene,device=args.device)
     if args.asset and args.scene not in ('w1','w1_dual','piper'):
         parser.error('--asset applies to W1 and Piper scenes only')
     if args.frames is not None and args.frames < 1:
@@ -48,6 +47,8 @@ def main():
     if args.analytic_predictor_rounds is not None and args.scene not in ('franka','cloth','w1'):
         parser.error('Prefix-budget ablation currently applies to Franka/cloth/W1')
     recipe = json.loads(args.recipe.expanduser().resolve().read_text())
+    args.execution_policy=resolve_policy(args.execution_policy or recipe.get('execution_policy','auto'),
+                                         scene=args.scene,device=args.device)
     if args.scene not in recipe['scenes']:
         parser.error('The selected recipe has no scene named '+args.scene)
     scene = recipe['scenes'][args.scene]

@@ -22,13 +22,14 @@ def main():
     p.add_argument('--case',choices=('franka','cloth','w1'),default='franka')
     p.add_argument('--recording',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v24_cloth40/model.pt')
+    p.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
+    p.add_argument('--inertial-checkpoint',type=Path,help='Compare an inertial one-call candidate from the same Franka held state')
     p.add_argument('--baseline-source',type=Path,help='Pre-change source snapshot for the legacy planner ablation')
     p.add_argument('--repeats',type=int,default=4)
     p.add_argument('--steps',type=int,default=3)
     p.add_argument('--frame-loop',action='store_true',help='Franka held frames: include the original IK controller, joint readout and in-memory frame recording')
     p.add_argument('--material-ablation',action='store_true',help='Algorithm comparison: reference=A2 learned, all variants use fused_graph; numerical equivalence is diagnostic only')
-    p.add_argument('--variants',nargs='+',choices=('reference','cache','assembly','cache_assembly','compiled','fused','fused_search','reference_atomic','fused_atomic','reference_no_fill','fused_no_fill','fused_fast','fused_fast_legacy_plan','fused_device','fused_device_uncached_topology','fused_device_native_products','fused_graph','fused_graph_legacy','material_analytic','material_omit','prefix_one_learned'),
+    p.add_argument('--variants',nargs='+',choices=('reference','cache','assembly','assembly_inertial','assembly_full_direct_search','cache_assembly','compiled','fused','fused_search','reference_atomic','fused_atomic','reference_no_fill','fused_no_fill','fused_fast','fused_fast_legacy_plan','fused_device','fused_device_uncached_topology','fused_device_native_products','fused_graph','fused_graph_legacy','material_analytic','material_omit','prefix_one_learned'),
                    default=['reference','assembly','cache_assembly'])
     p.add_argument('--profile',action='store_true')
     p.add_argument('--scalar-profile',action='store_true',help='Extra CPU operator/stack pass to locate scalar reads and dynamic selections; never used for timing claims')
@@ -43,6 +44,8 @@ def main():
         p.error('--frame-loop requires Franka and a multiple of three physical steps')
     if a.variants[0]!='reference' or len(set(a.variants))!=len(a.variants):
         p.error('Unique variants starting with reference required')
+    if bool(a.inertial_checkpoint)!=('assembly_inertial' in a.variants) or (a.inertial_checkpoint and a.case!='franka'):
+        p.error('The inertial comparison requires a candidate checkpoint and a Franka recording')
     material_variants={'reference','material_analytic','material_omit','prefix_one_learned'}
     if a.material_ablation and not set(a.variants)<=material_variants:
         p.error('Material ablation requires explicit material/prefix variants')
@@ -120,8 +123,21 @@ def main():
     config['contact_aware_warm_start']=False if a.case=='w1' else True
     if a.case=='w1':config['line_search']=[2.**(-i) for i in range(13)]
     model=MixedSolver(config).cuda().eval();model.load_state_dict(stored['model'],strict=True);del stored
+    original_model=model
+    inertial_model=None;inertial_digest=None
+    if a.inertial_checkpoint:
+        with a.inertial_checkpoint.open('rb') as stream:inertial_digest=hashlib.file_digest(stream,'sha256').hexdigest()
+        candidate=torch.load(a.inertial_checkpoint,map_location='cpu',weights_only=True)
+        if not candidate['model_config'].get('direct_inertial_prediction'):raise ValueError('Inertial candidate configuration required')
+        candidate_config={**candidate['model_config'],'mimic_metric_tangent':True,
+                          'periodic_bending':True,'contact_aware_warm_start':True}
+        inertial_model=MixedSolver(candidate_config).cuda().eval()
+        inertial_model.load_state_dict(candidate['model'],strict=True);del candidate
     if a.material_ablation and model.shared_material_head is None:raise ValueError('Trained material head required for algorithm comparison')
     scene=export_model(e.model,cfg,run['scene'],newton,1/180,'cuda:0')
+    # The adaptive preflight checks the restored history before the first
+    # model call installs its usual runtime metadata.
+    scene.metadata['persistent_rigid_friction']=bool(config.get('persistent_rigid_friction',False))
     scene.metadata.update(detection_motion_budget=.012,bounded_motion_forecast_target_only=True,
         joint_tree_coarse_modes='scalar_tree_twelve_columns_v307',articulation_material_motion_modes=a.case!='w1',
         independent_object_motion_modes=a.case!='franka',soft_tangent_support_scale=512. if a.case=='w1' else 64. if a.case=='cloth' else 8.,
@@ -153,9 +169,15 @@ def main():
     initial_history={k:v.clone() for k,v in initial_history.items()}
     command_targets=[];controller_calls=[0]
     def reset(variant):
+        nonlocal model
         # Restoring native buffers is an external dynamic-state reset. Never
         # reuse a resident cache from the preceding benchmark variant.
         solver.invalidate_resident_state()
+        inertial=variant=='assembly_inertial'
+        model=inertial_model if inertial else original_model
+        solver.network=model
+        model.config['direct_short_circuit_inference']=variant!='assembly_full_direct_search'
+        if variant in ('assembly_full_direct_search','assembly_inertial'):variant='assembly'
         if a.material_ablation:
             model.config.update(analytic_predictor_rounds=1 if variant=='prefix_one_learned' else 2,
                 shared_material_use_learned=variant!='material_analytic',
@@ -176,7 +198,9 @@ def main():
         torch.use_deterministic_algorithms(variant not in ('reference_atomic','fused_atomic'))
         torch.utils.deterministic.fill_uninitialized_memory=variant not in ('reference_no_fill','fused_no_fill')
         for name,value in initial_native.items():wp.to_torch(getattr(e.state_0,name)).copy_(value)
-        solver.history={k:v.clone() for k,v in initial_history.items()}
+        from wp_vbd.temporal_dynamics import KEYS, ROUTE_KEYS
+        solver.history={k:v.clone() for k,v in initial_history.items()
+                        if not inertial or (k not in KEYS and k not in ROUTE_KEYS)}
         solver.physical_time=run['physical_seconds'];solver.previous_dt=1/180
         command_targets.clear();controller_calls[0]=0
         if a.frame_loop:
@@ -221,10 +245,10 @@ def main():
         if a.frame_loop:
             for v in summary:summary[v]['held_frame_fps']=(a.steps/3)/summary[v]['median_seconds']
         (a.output/'benchmark.json').write_text(json.dumps({'status':'RUNNING','case':a.case,'source':str(a.recording.resolve()),
-            'weights_sha256':digest,'implementation_sha256':implementation,'environment':environment,
+            'weights_sha256':digest,'inertial_weights_sha256':inertial_digest,'implementation_sha256':implementation,'environment':environment,
             'steps_per_sample':a.steps,'nominal_substeps':3,'frame_loop':a.frame_loop,
             'algorithmic_material_ablation':a.material_ablation,
-            'quality_scope':'Full-task quality requires separate complete rollout audits' if a.material_ablation else 'Same algorithm execution comparison',
+            'quality_scope':'Full-task quality requires separate complete rollout audits' if a.material_ablation or a.inertial_checkpoint else 'Same algorithm execution comparison',
             'controller_cadence':'once_per_three_substeps' if a.frame_loop else 'not_included',
             'samples':rows,'summary':summary,
             'scope':('Interleaved held-state frame loop including original IK controller, native joint readout and in-memory recording. No video rendering, file compression or whole-task FPS claim. '
@@ -232,7 +256,8 @@ def main():
                 +'Other GPU tasks are not stopped.'},indent=2)+'\n')
     hook_calls=[0]
     def count(*unused):hook_calls[0]+=1
-    hook=model.protected_response.hierarchy.register_forward_hook(count)
+    hooks=[m.protected_response.hierarchy.register_forward_hook(count)
+           for m in (original_model,inertial_model) if m is not None]
     warmups=[]
     with torch.no_grad():
         for variant in a.variants:
@@ -256,7 +281,7 @@ def main():
                     reference=values
                 errors={k:float(np.max(abs(v-reference[k]),initial=0.)) for k,v in values.items()}
                 rows.append({'repeat':repeat,'variant':variant,'seconds':elapsed,'neural_calls':hook_calls[0],
-                    'analytic_predictor_rounds':model.config.get('analytic_predictor_rounds'),
+                    'analytic_predictor_rounds':0 if model.config.get('direct_inertial_prediction') else model.config.get('analytic_predictor_rounds'),
                     'material_omitted':model.config.get('omit_final_material_correction',False),
                     'material_calls':dict(learned=getattr(model,'_shared_material_calls',0),
                         analytic=getattr(model,'_analytic_material_total_solves',0),
@@ -268,11 +293,12 @@ def main():
                     'controller_target_max_abs_error':control_error,'controller_calls':controller_calls[0],
                     'fused_physical_checks':model.config.get('fused_physical_checks',False),
                     'accepted_physical_steps':solver.steps,'retries':solver.adaptive_retries,'errors_vs_reference':errors,
+                    'seed_mode':solver.last_diagnostic.get('direct_response_work',{}).get('seed_mode'),
                     'kinematic_cache':getattr(model,'last_kinematics_cache',None) if model.config.get('inference_kinematics_cache') else None,
                     'response_index_cache':(scene._response_index_workspace.report()
                         if model.config.get('response_topology_cache') and hasattr(scene,'_response_index_workspace') else None)})
                 write();print(json.dumps(rows[-1]),flush=True)
-    hook.remove()
+    for hook in hooks:hook.remove()
     result=json.loads((a.output/'benchmark.json').read_text());result['status']='COMPLETE'
     baseline=next(r for r in rows if r['variant']=='reference')
     checks={'finite_timings':all(np.isfinite(r['seconds']) and r['seconds']>0 for r in rows),
@@ -282,7 +308,9 @@ def main():
         'correct_controller_cadence':all(r['controller_calls']==(a.steps//3 if a.frame_loop else 0) for r in rows),
         'no_retries':all(r['retries']==0 for r in rows),
         'short_window_numerically_equivalent':all(all(error<=(1e-6 if key.endswith('qd') else 1e-8)
-            for key,error in r['errors_vs_reference'].items()) for r in rows)}
+            for key,error in r['errors_vs_reference'].items()) for r in rows if r['variant']!='assembly_inertial')}
+    if a.inertial_checkpoint:
+        checks['uses_inertial_seed']=all(r['seed_mode']=='inertial_first_order' for r in rows if r['variant']=='assembly_inertial')
     if a.material_ablation:
         budgets={'reference':(1,2,0),'material_analytic':(0,3,0),
                  'material_omit':(0,2,1),'prefix_one_learned':(1,1,0)}

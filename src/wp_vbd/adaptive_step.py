@@ -38,9 +38,7 @@ def motion_time_limit(scene, state, force=None, *, safety=.8):
     """Conservative forecast from current surface speed and known acceleration."""
     oracle = getattr(scene, 'geometry_oracle', None)
     envelope = getattr(oracle, 'motion_budget', None)
-    if envelope is None:
-        return float('inf')
-    if not bool(scene.movable.any()):
+    if envelope is None or not scene.movable.numel():
         return float('inf')
     radius = getattr(scene, 'body_radius', torch.zeros_like(scene.mass))
     speed = state.v.norm(dim=-1) + state.omega.norm(dim=-1) * radius
@@ -48,8 +46,14 @@ def motion_time_limit(scene, state, force=None, *, safety=.8):
     acceleration = gravity.expand_as(state.x)
     if force is not None:
         acceleration = acceleration + force / scene.mass.clamp_min(1e-30)[None, :, None]
-    speed = float(speed[:, scene.movable].amax())
-    acceleration = float(acceleration[:, scene.movable].norm(dim=-1).amax())
+    movable = scene.movable[None]
+    available, speed, acceleration = torch.stack((
+        movable.any().to(speed),
+        torch.where(movable, speed, 0.).amax(),
+        torch.where(movable, acceleration.norm(dim=-1), 0.).amax(),
+    )).tolist()
+    if not available:
+        return float('inf')
     distance = safety * float(envelope)
     # Stable positive root of speed*h + acceleration*h*h = distance.
     return 2 * distance / max(speed + math.sqrt(speed * speed + 4 * acceleration * distance), 1e-30)
@@ -63,11 +67,13 @@ class AdaptiveStepper:
 
     def assess(self, current, candidate, info, h, length_scale):
         """Use identical admission rules for ordinary and repaired proposals."""
-        finite = all(bool(torch.isfinite(getattr(candidate, key)).all())
-                     for key in ('x', 'q', 'v', 'omega'))
-        if candidate.history:
-            finite = finite and all(bool(torch.isfinite(v).all()) for v in candidate.history.values())
-        accepted = bool(torch.as_tensor(info.get('accepted', False)).all()) and finite
+        fields = (candidate.x, candidate.q, candidate.v, candidate.omega, *(candidate.history or {}).values())
+        finite = torch.stack([torch.isfinite(value).all() for value in fields]).all()
+        decision = torch.as_tensor(info.get('accepted', False), device=finite.device).all() & finite
+        update = (candidate.v-current.v).norm(dim=-1).amax()*h/length_scale
+        # Fetch the admission flag and its velocity diagnostic together.
+        flag, update = torch.stack((decision.to(update), update)).tolist()
+        accepted = bool(flag)
         reason = 'accepted' if accepted else 'solver_rejected_or_nonfinite'
         gap = info.get('physical_contact_gap')
         if self.config.maximum_contact_depth is not None:
@@ -76,7 +82,6 @@ class AdaptiveStepper:
                 -float(minimum) if minimum is not None else 0.)
             if depth > self.config.maximum_contact_depth:
                 accepted, reason = False, 'contact_depth'
-        update = float((candidate.v-current.v).norm(dim=-1).amax()*h/length_scale)
         if accepted and update > self.config.relative_update_limit:
             accepted, reason = False, 'relative_velocity_change'
         return accepted, reason, update
@@ -138,7 +143,8 @@ class AdaptiveStepper:
                 if info is None:return None
                 keys=('accepted','finite','min_alpha','predictor_motion_valid','predictor_physics_domain_valid',
                       'final_physics_domain_valid','final_motion_domain_valid','contact_motion_domain_valid',
-                      'contact_metric_ray_scales','separate_subspace_ray_scales','contact_activation_ray_scales')
+                      'contact_metric_ray_scales','separate_subspace_ray_scales','contact_activation_ray_scales',
+                      'direct_trial_checks')
                 result={key:compact(info[key]) for key in keys if key in info}
                 result['iterations']=[{**{k:compact(v) for k,v in row.items() if k!='selected'},
                     'rejected_entities':int((~torch.as_tensor(row['selected'],dtype=torch.bool)).sum()) if 'selected' in row else None}
