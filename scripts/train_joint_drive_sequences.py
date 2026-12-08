@@ -23,11 +23,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
     parser.add_argument('--checkpoint', type=Path, required=True)
+    parser.add_argument('--initial-drive-checkpoint', type=Path,
+                        help='Initialize only the drive gains from a prior calibration of this backbone')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--updates', type=int, default=120)
+    parser.add_argument('--prismatic-weight', type=float, default=1.,
+                        help='Relative supervision weight for an independent slider')
     args = parser.parse_args()
     if args.updates < 1:
         parser.error('Positive update budget required')
+    if not 0. < args.prismatic_weight < float('inf'):
+        parser.error('Finite positive prismatic weight required')
 
     torch.set_num_threads(2)
     torch.manual_seed(31)
@@ -40,6 +46,20 @@ def main():
     step_offset = source.get('step', 0)
     del source
     head = model.direct_response.joint_drive.requires_grad_(True)
+    initial_drive_sha256 = None
+    if args.initial_drive_checkpoint is not None:
+        initial = torch.load(args.initial_drive_checkpoint, map_location='cpu', weights_only=True)
+        prefix = 'direct_response.joint_drive.gains.'
+        current = model.state_dict()
+        weights = initial['model']
+        if set(current) != set(weights) or any(not torch.equal(value, weights[name])
+                                               for name, value in current.items() if not name.startswith(prefix)):
+            raise ValueError('The initial drive checkpoint must preserve every other parameter')
+        head.gains.load_state_dict({name.removeprefix(prefix): value for name, value in weights.items()
+                                    if name.startswith(prefix)}, strict=True)
+        with args.initial_drive_checkpoint.open('rb') as stream:
+            initial_drive_sha256 = hashlib.file_digest(stream, 'sha256').hexdigest()
+        del initial, current, weights
     files = Shards(256*2**20)
     courses = {'training': [], 'development': []}
     with torch.no_grad():
@@ -72,12 +92,14 @@ def main():
             position,rate,impulse = head(condition(inputs,position,rate,dt),latent,dt)
             active = inputs['plan']['driven']
             rotating = inputs['plan']['slot'][active] >= 3
+            weight = torch.where(rotating, 1., args.prismatic_weight).to(position)
+            weight = weight / weight.mean()
             position_tol = torch.where(rotating,.002,.00015).to(position)
             rate_tol = torch.where(rotating,.10,.02).to(rate)
             force_scale = (dt*(dt*inputs['stiffness'][active]+inputs['damping'][active])*.1*inputs['speed'][active]).clamp_min(1e-5)
-            p = robust(position[:,active]-label['native_position'][:,active],position_tol).mean()
-            v = robust(rate[:,active]-label['native_rate'][:,active],rate_tol).mean()
-            g = robust(impulse[:,active]-label['native_drive_impulse_proxy'][:,active],force_scale).mean()
+            p = (weight * robust(position[:,active]-label['native_position'][:,active],position_tol)).mean()
+            v = (weight * robust(rate[:,active]-label['native_rate'][:,active],rate_tol)).mean()
+            g = (weight * robust(impulse[:,active]-label['native_drive_impulse_proxy'][:,active],force_scale)).mean()
             errors.append(torch.stack((p,v,g)))
         return torch.stack(errors).mean(0)
 
@@ -114,6 +136,7 @@ def main():
         digest=hashlib.file_digest(stream,'sha256').hexdigest()
     report=dict(status='COMPLETE',source_weights_sha256=digest,updates=args.updates,selected_update=selected,
         validation=validation,windows={key:len(value) for key,value in courses.items()},
+        prismatic_weight=args.prismatic_weight, initial_drive_sha256=initial_drive_sha256,
         terms=['position','rate','impulse_proxy'],
         scope='Consecutive generalized states from one native start with frozen teacher-conditioned causal latents. Whole-scene acceptance is evaluated separately.')
     (args.output/'report.json').write_text(json.dumps(report,indent=2)+'\n')

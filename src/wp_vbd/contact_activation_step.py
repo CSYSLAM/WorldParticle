@@ -56,7 +56,7 @@ def _self_rows(scene,state,update,snapshot,context,frozen):
     # The pinned C2 self potential has nondecreasing curvature with depth.
     # Thus E(t*M)<=t²*E(M) for inactive rows. This uses its actual barrier /
     # finite continuation, never the insufficient quadratic K*M²/2 alone.
-    worst=normal_potential(snapshot.margin[None]-maximum,snapshot.margin[None],context.stiffness[None])[0]
+    worst=normal_potential(snapshot.margin[None]-maximum,snapshot.margin[None],context.stiffness[None],energy_only=True)
     value=torch.where(frozen['raw_depth']<=0,2*worst,0.)
     return ports.owners,participating,value
 

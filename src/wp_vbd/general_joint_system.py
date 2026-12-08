@@ -47,11 +47,18 @@ def joint_energy(scene,state,context,*,frozen_bound=None):
     return result['energy']-(effort*current.axis).sum(-1)
 
 
+def joint_metric_term(scene, joint):
+    jacobian, weight = joint['jacobian'], joint['weight']
+    if not getattr(scene, 'residual_joint_metric_gradient', False):
+        jacobian, weight = jacobian.detach(), weight.detach()
+    return MetricTerm(scene.joint_spec.owners, jacobian, weight)
+
+
 def merge(scene,state,result,joint):
     ids=scene.joint_spec.owners
     result['residual']=result['residual'].index_add(1,ids.flatten(),joint['pair_residual'].flatten(1,2))*scene.dof
     from .linearization_mode import force_only
-    if not force_only():result['terms']=[*result['terms'],MetricTerm(ids,joint['jacobian'].detach(),joint['weight'].detach())]
+    if not force_only():result['terms']=[*result['terms'],joint_metric_term(scene,joint)]
     result['valid']=torch.cat((result['valid'],joint['valid']),-1);result['joint_rows']=joint
     return result
 
@@ -130,18 +137,29 @@ def predictor_domain(scene,start,forecast,config,*,dt=None):
     geodesic plus all K corrections, so nearest-turn unwrapping is unique.
     """
     ids=scene.joint_spec.owners;single=scene.joint_spec.angular_mode==1
+    imposed,prescribed_valid = prescribed_winding_motion(scene, start, dt)
+    if config.get('residual_exact_winding_certification', False):
+        # The inertial forecast is only a target. Each actual candidate is
+        # certified against the accumulated travel in its winding chart.
+        bound = imposed[:, ids].sum(-1)
+        return ((bound < torch.pi - 1e-6) | ~single).all(-1) & torch.isfinite(bound).all(-1) & prescribed_valid
     angle=so3.log(so3.multiply(forecast.q,so3.conjugate(start.q))).norm(dim=-1)
     bound=angle[:,ids].sum(-1)+scene.movable[ids].sum(-1)*config.get('unroll',4)*config.get('trust_radius',.1)*config.get('relaxation',.8)
-    prescribed_valid=torch.ones(len(start.x),device=start.x.device,dtype=torch.bool)
-    if scene.metadata.get('prescribed_pose_history'):
-        from .prescribed_motion import domain
-        _,prescribed_valid,turn=domain(scene,start,scene.metadata['dt'] if dt is None else dt)
-        full=angle.new_zeros(angle.shape).index_copy(1,scene.prescribed_ids,turn)
-        bound=bound+full[:,ids].sum(-1)
+    bound=bound+imposed[:,ids].sum(-1)
     if scene.mimic_spec is not None:
         # Reserve both bounded retractions for warm start and all K steps.
         bound=bound+scene.movable[ids].sum(-1)*.2*(config.get('unroll',4)+1)
     return ((bound<torch.pi-1e-6)|~single).all(-1)&torch.isfinite(bound).all(-1)&prescribed_valid
+
+
+def prescribed_winding_motion(scene, start, dt):
+    imposed = start.x.new_zeros(start.x.shape[:2])
+    valid = torch.ones(len(start.x), device=start.x.device, dtype=torch.bool)
+    if scene.metadata.get('prescribed_pose_history'):
+        from .prescribed_motion import domain
+        _,valid,turn = domain(scene,start,scene.metadata['dt'] if dt is None else dt)
+        imposed = imposed.index_copy(1, scene.prescribed_ids, turn.to(imposed))
+    return imposed, valid
 
 
 def tangent(scene,state):

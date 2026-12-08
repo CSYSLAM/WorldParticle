@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from .self_contact_geometry import vertex_face, edge_edge
+from .self_contact_query import SelfContactCapacityError
 from .self_contact_rows import safe_norm
 
 
@@ -97,6 +98,6 @@ def query_pairs(query, positions, kind, capacity, *, radius_buckets=8,excluded_k
             pairs = pairs[geometry.distance >= query.rest_radius]
         capacity -= len(pairs)
         if capacity < 0:
-            raise ValueError('Self-contact candidate capacity exceeded; no partial snapshot is admissible')
+            raise SelfContactCapacityError()
         found.append(pairs)
     return torch.cat(found) if found else torch.empty(0, 2, dtype=torch.long,device=positions.device)

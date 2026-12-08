@@ -378,9 +378,10 @@ def merit(scene, state, target, context, dt, *, with_roundoff=False):
 
 
 def step(model, scene, start, dt, learned, force, torque):
-    from .mixed_solver import relation_inputs
+    from .mixed_solver import iterate_displacement, relation_inputs
     precise=model.config.get('rod_geometry_fp64',False)
     protected=model.config.get('protected_learning',False)
+    optimizer = model.residual_optimizer
     context, frozen, previous_pose = begin(scene, start, dt,precise=precise)
     scene.use_exact_inertia = True
     com_start = State(start.x + rotate_pinned(start.q, scene.body_com), start.q, start.v, start.omega)
@@ -393,6 +394,11 @@ def step(model, scene, start, dt, learned, force, torque):
     rejected = torch.zeros(batch, scene.n, device=scene.device, dtype=torch.bool)
     roots = torch.zeros_like(rejected); feedback = start.x.new_ones(batch, scene.n)
     minimum = start.x.new_ones(batch); last_physical = torch.zeros(batch, scene.n, 6, device=scene.device)
+    if optimizer is not None:
+        previous_residual = torch.zeros_like(last_physical)
+        accepted_displacement = torch.zeros_like(last_physical)
+        merit_changes = []
+        residual_sizes = []
     rejected_cost = torch.zeros_like(feedback, dtype=torch.float64)
     roundoff_accepted = torch.zeros_like(rejected)
     precision_budget = torch.zeros_like(rejected_cost)
@@ -439,6 +445,7 @@ def step(model, scene, start, dt, learned, force, torque):
         current=State(torch.where(velocity_seed_used[...,None],candidate.x,current.x),torch.where(velocity_seed_used[...,None],candidate.q,current.q),start.v,start.omega)
     predictor_rounds=int(model.config.get('analytic_predictor_rounds',0))
     phases=[]
+    optimizer_features = None
     observe_seed=getattr(model,'_seed_stage_observer',None)
     if observe_seed is not None:observe_seed(current,target.x,target.q)
     for iteration in range(predictor_rounds+model.config.get('rod_unroll', model.config.get('unroll', 4))):
@@ -488,16 +495,18 @@ def step(model, scene, start, dt, learned, force, torque):
         white = w.double() @ blocks.detach().double() @ w.double() + torch.diag_embed((~scene.dof).double())[None] + 1e-6 * eye.double()
         baseline64 = torch.linalg.inv_ex(white, check_errors=False).inverse.detach()
         baseline = baseline64.to(start.x.dtype)
-        if model.config.get('frozen_residual_backward') and torch.is_grad_enabled():residual = residual.detach()
+        if optimizer is None and model.config.get('frozen_residual_backward') and torch.is_grad_enabled():residual = residual.detach()
         r = (w @ residual[..., None])[..., 0]
         physical = -(w @ baseline @ r[..., None])[..., 0]; last_physical = physical
-        empty3 = start.x.new_empty(batch, 0, 3)
-        extras = (evaluation['coordinates'].to(start.x.dtype), evaluation['jacobian'].to(start.x.dtype), start.x.new_empty(batch, 0, 3, 6), empty3, start.x.new_empty(batch, 0), torch.empty(batch, 0, device=scene.device, dtype=torch.bool), empty3, start.x.new_empty(batch, 0, 3, 2, 6), [])
-        jac, relation = relation_inputs(scene, current, start, extras, dt, feedback)
-        entity = torch.cat(((current.x - scene.origins) / scene.length, start.v * dt / scene.length, (target.x - current.x) / scene.length, so3.log(so3.multiply(target.q, so3.conjugate(current.q))), torch.asinh(r / .1), physical * scene.generalized_scale), -1)
+        if optimizer is None or iteration_learned:
+            empty3 = start.x.new_empty(batch, 0, 3)
+            extras = (evaluation['coordinates'].to(start.x.dtype), evaluation['jacobian'].to(start.x.dtype), start.x.new_empty(batch, 0, 3, 6), empty3, start.x.new_empty(batch, 0), torch.empty(batch, 0, device=scene.device, dtype=torch.bool), empty3, start.x.new_empty(batch, 0, 3, 2, 6), [])
+            jac, relation = relation_inputs(scene, current, start, extras, dt, feedback,
+                                            features_only=getattr(scene, 'residual_optimizer_inference', False))
         gains = None
         encoded = None
-        if iteration_learned and not protected:
+        if iteration_learned and not protected and optimizer is None:
+            entity = torch.cat(((current.x - scene.origins) / scene.length, start.v * dt / scene.length, (target.x - current.x) / scene.length, so3.log(so3.multiply(target.q, so3.conjugate(current.q))), torch.asinh(r / .1), physical * scene.generalized_scale), -1)
             encoded = model.response.encode_entities(scene.layout, entity, relation)
             if model.coarse_gain is not None:
                 plans=(material_plans if model.config.get('rod_material_twist_modes',False) else scene.rod_plans)+(scene.rod_cycle_plans if intrinsic else [])
@@ -507,10 +516,20 @@ def step(model, scene, start, dt, learned, force, torque):
                     if intrinsic and plan.kind=='rigid':value=torch.ones_like(value)
                     if intrinsic and plan.kind=='cyclic':value=value.mean(-1,keepdim=True).expand_as(value)
                     gains.append(value)
-        metric = Metric(scene, local, evaluation['jacobian'], context.terms(evaluation['coordinates'])[1])
-        coarse = Coarse(scene, current, metric, gains,intrinsic=intrinsic,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
-        accepted &= coarse.valid & evaluation['in_domain'].all(-1)
-        if protected:
+        if optimizer is None:
+            metric = Metric(scene, local, evaluation['jacobian'], context.terms(evaluation['coordinates'])[1])
+            coarse = Coarse(scene, current, metric, gains,intrinsic=intrinsic,boundary_lift=model.config.get('rod_boundary_lift',False),material_twist=model.config.get('rod_material_twist_modes',False),chain_shear=model.config.get('rod_chain_shear_modes',False),curvature_ports=model.config.get('rod_curvature_ports',False),flexure_ports=model.config.get('rod_curvature_flexure',False))
+            accepted &= coarse.valid
+        accepted &= evaluation['in_domain'].all(-1)
+        if optimizer is not None:
+            if iteration_learned and optimizer_features is None and not torch.is_grad_enabled():
+                optimizer_features = optimizer.step_features(scene, residual)
+            update = optimizer(scene, residual, physical, w @ baseline @ w, relation,
+                               previous_residual, accepted_displacement, feedback, dt,
+                               step_features=optimizer_features) if iteration_learned else physical
+            coarse_r = torch.zeros_like(update)
+            residual_sizes.append(physical.detach().norm(dim=-1).amax(-1))
+        elif protected:
             from .protected_response import protected_update
             update,coarse_r,valid=protected_update(model,scene,current,metric,coarse,residual,w,baseline64,relation,physical,dt,iteration_learned)
             accepted &= valid
@@ -543,7 +562,7 @@ def step(model, scene, start, dt, learned, force, torque):
                 # allowance by its magnitude, independent of its sign.
                 nominal = initial_energy.abs() * 1e-5 + 1e-10
                 allowance = (before_error[:, ids] + energy_error[:, ids]).sum(-1)
-                good = change <= nominal + allowance
+                good = change <= (0. if optimizer is not None else nominal + allowance)
                 roundoff_accepted[:, ids] |= (good & (change > nominal))[:, None] & ~selected[:, ids]
                 precision_budget[:, ids] = torch.maximum(precision_budget[:, ids], allowance[:, None])
                 best_change[:, ids] = torch.minimum(best_change[:, ids], change[:, None])
@@ -559,6 +578,12 @@ def step(model, scene, start, dt, learned, force, torque):
             roots[:, ids] |= root; selected[:, ids] |= root; used[:, ids] = torch.where(root, 1., used[:, ids])
         accepted &= selected.all(-1); rejected |= ~selected
         rejected_cost = torch.where(~selected, best_change, rejected_cost)
+        if optimizer is not None:
+            previous_residual = residual
+            accepted_displacement = iterate_displacement(current, chosen)
+            with torch.no_grad():
+                after = merit(scene, chosen, target, context, dt).sum(-1)
+                merit_changes.append(torch.stack((before.sum(-1), after), -1))
         current = chosen
         context = context.numeric_trial(strain(scene, current,precise=precise))
         feedback = used; minimum = torch.minimum(minimum, used.amin(-1))
@@ -579,4 +604,8 @@ def step(model, scene, start, dt, learned, force, torque):
     def commit(value, old):
         return torch.where(accepted.reshape(batch, *([1] * (value.ndim - 1))), value, old)
     result = State(*(commit(getattr(result, key), getattr(start, key)) for key in ('x', 'q', 'v', 'omega')), {key: commit(value, start.history[key]) for key, value in history.items()})
-    return result, {'accepted': accepted, 'iterations':phases,'min_alpha': minimum, 'rejected_entities': rejected, 'rejected_physical_step': last_physical, 'rejected_model_cost_change': rejected_cost, 'numerical_root_entities': roots, 'roundoff_accepted_entities':roundoff_accepted,'merit_precision_budget':precision_budget,'velocity_seed_used':velocity_seed_used,'contact_safety': 'NO_ACTIVE_CONTACTS', 'architecture': model.architecture_id}
+    diagnostic = {'accepted': accepted, 'iterations':phases,'min_alpha': minimum, 'rejected_entities': rejected, 'rejected_physical_step': last_physical, 'rejected_model_cost_change': rejected_cost, 'numerical_root_entities': roots, 'roundoff_accepted_entities':roundoff_accepted,'merit_precision_budget':precision_budget,'velocity_seed_used':velocity_seed_used,'contact_safety': 'NO_ACTIVE_CONTACTS', 'architecture': model.architecture_id}
+    if optimizer is not None:
+        diagnostic['implicit_merit_before_after'] = torch.stack(merit_changes, 1)
+        diagnostic['preconditioned_residual_max'] = torch.stack(residual_sizes, 1)
+    return result, diagnostic

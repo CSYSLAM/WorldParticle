@@ -13,10 +13,15 @@ sys.path.insert(0, str(ROOT / 'src'))
 PHASES = ('descend', 'pinch', 'lift')
 
 
-def source(recording, teacher, revision, horizon, digest):
+def source(recording, teacher, revision, horizon, digest, *, allow_failed_prefix=False):
     run = json.loads((recording / 'run.json').read_text())
-    actual, expected = run['physical_parameters'], teacher['physical_parameters']
-    if (run['status'] != 'COMPLETE' or run['mode'] != 'shared_network_inference'
+    actual, expected = dict(run['physical_parameters']), dict(teacher['physical_parameters'])
+    if run['scene'] == teacher['scene'] == 'research.franka_vbd_block':
+        from wp_vbd.franka_vbd_scene import DEFAULT_BLOCK_SIZE
+        for parameters in (actual, expected):
+            parameters.setdefault('block_size_m', list(DEFAULT_BLOCK_SIZE))
+    failed_prefix = allow_failed_prefix and run['status'] == 'FAILED'
+    if ((run['status'] != 'COMPLETE' and not failed_prefix) or run['mode'] != 'shared_network_inference'
             or any(run['forbidden_solver_calls'].values()) or run['teacher_trajectory_reads']
             or run['scene'] != teacher['scene'] or run['contact_mode'] != 'full'
             or run['newton_source']['revision'] != revision
@@ -28,6 +33,11 @@ def source(recording, teacher, revision, horizon, digest):
         tape = {key: archive[key] for key in (
             'particle_position', 'particle_velocity', 'body_pose', 'body_velocity',
             'joint_target', 'physical_time', 'phase', 'particle_rest', 'tets')}
+    if failed_prefix:
+        frames = run['frames_completed']
+        for key in ('particle_position', 'particle_velocity', 'body_pose', 'body_velocity', 'joint_target', 'physical_time'):
+            tape[key] = tape[key][:frames+1]
+        tape['phase'] = tape['phase'][:frames]
     times = tape['physical_time']
     if (len(times) != len(tape['phase']) + 1 or len(times) <= horizon
             or not np.allclose(np.diff(times), run['frame_dt'], rtol=0., atol=1e-9)):
@@ -60,6 +70,8 @@ def main():
     parser.add_argument('--teacher', type=Path, required=True, help='Qualified native Franka data used for asset and VBD policy')
     parser.add_argument('--training-recording', type=Path, required=True)
     parser.add_argument('--development-recording', type=Path, required=True)
+    parser.add_argument('--allow-failed-training-prefix',action='store_true',
+                        help='Supervise committed frame endpoints before a failed model step')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--device', choices=('cpu', 'cuda:0'), default='cpu')
     parser.add_argument('--training-per-phase', type=int, default=4)
@@ -105,7 +117,8 @@ def main():
     if abs(frame_stride * dt - teacher['frame_dt']) > 1e-12:
         raise ValueError('Native VBD steps must exactly divide the recorded command interval')
     revision = newton_revision()
-    sources = {split: source(path, teacher, revision, args.horizon_frames, digest) for split, path in (
+    sources = {split: source(path, teacher, revision, args.horizon_frames, digest,
+                             allow_failed_prefix=split=='training' and args.allow_failed_training_prefix) for split, path in (
         ('training', args.training_recording), ('development', args.development_recording))}
     if sources['training'][-1] == sources['development'][-1]:
         raise ValueError('Development clips must come from a separate model trajectory')

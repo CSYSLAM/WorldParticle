@@ -40,7 +40,8 @@ def main():
     def forbidden(*args,**kwargs):raise AssertionError('Rendering must not execute dynamics')
     for cls in (newton.solvers.SolverVBD,newton.solvers.SolverFeatherstone):cls.__init__=forbidden;cls.step=forbidden
     e=build(wp,newton,asset=run['asset'],output=a.recording/'render_asset',device='cpu',initialize_controls=False,
-            friction=run.get('friction',1.5),bag_profile=run.get('bag_profile','stiff'),bag_grip=run.get('bag_grip','horizontal'))
+            friction=run.get('friction',1.5),bag_profile=run.get('bag_profile','stiff'),bag_grip=run.get('bag_grip','horizontal'),
+            bag_material=run.get('bag_material'))
     tape=a.recording/'trajectory.npz'
     if not tape.exists() and a.snapshot_only:
         tape=a.recording/('progress.npz' if (a.recording/'progress.npz').exists() else 'initial_state.npz')

@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT/'scripts')]
@@ -76,9 +77,32 @@ def main():
     for name,p in dense.named_parameters():
         q=dict(packed.named_parameters())[name]
         if p.grad is not None:torch.testing.assert_close(p.grad,q.grad,atol=1e-11,rtol=1e-9)
+
+    owners=torch.tensor([[0,3],[1,2],[0,1],[2,3]])
+    incidence=torch.nn.functional.pad(owners,(0,2),value=-1)
+    rows=torch.arange(len(owners))
+    empty=rows[:0]
+    layout=SimpleNamespace(incidence=incidence,relation_kind=rows+7,legacy_kind=rows+6,
+        slots=((rows,owners[:,0]),(rows,owners[:,1]),(empty,empty),(empty,empty)))
+    rigid_layout=SimpleNamespace(**vars(layout),rigid_pair_slots=True)
+    rigid_patterns=(
+        torch.ones(2,len(owners),dtype=torch.bool),
+        torch.tensor([[True,False,False,False],[False,False,True,False]]),
+        torch.zeros(2,len(owners),dtype=torch.bool),
+    )
+    for active in rigid_patterns:
+        generic,generic_ids=active_layout(layout,active)
+        rigid,rigid_ids=active_layout(rigid_layout,active)
+        assert torch.equal(generic_ids,rigid_ids)
+        for name in ('incidence','relation_kind','legacy_kind'):
+            assert torch.equal(getattr(generic,name),getattr(rigid,name)),name
+        for (g_rows,g_ids),(r_rows,r_ids) in zip(generic.slots,rigid.slots):
+            assert torch.equal(g_rows,r_rows) and torch.equal(g_ids,r_ids)
+
     report={'status':'PACKED_NEURAL_RELATION_CPU_EQUIVALENCE_PASS','cases':results,
         'base_message_encoder_latent_error':float((a-b).abs().max()),
         'base_message_encoder_feature_error':float((f-g).abs().max()),
+        'rigid_pair_slot_cases_bitwise_equal':len(rigid_patterns),
         'new_optimizer_updates':0,'new_training_admissions':0,
         'source_sha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd').glob('*.py')},
         'scope':'Synthetic mixed-type CPU neural output/input-gradient/parameter-gradient equivalence, including empty, changing and batch-dependent active sets. Full physical topology unchanged. Not full dynamics, CUDA or dense official training admission.'}

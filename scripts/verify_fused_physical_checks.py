@@ -38,6 +38,12 @@ def main():
             new=build_topology(kind,movable,obj,ids,kinds,make_slots=False,fused_host=True,**kwargs)
             assert torch.equal(old.interaction_id,new.interaction_id) and old.interaction_id.dtype==new.interaction_id.dtype
             assert new.layout.slots==() and new.layout.incidence is ids and new.potential_active is active
+            with_slots = build_topology(kind, movable, obj, ids, kinds, fused_host=True, **kwargs)
+            assert torch.equal(old.interaction_id, with_slots.interaction_id)
+            for expected_pair, actual_pair in zip(old.layout.slots, with_slots.layout.slots, strict=True):
+                for expected, actual in zip(expected_pair, actual_pair, strict=True):
+                    assert (expected.dtype == actual.dtype and expected.stride() == actual.stride()
+                            and torch.equal(expected, actual)), (n, rows, dtype)
             cases.append({'nodes':n,'rows':rows,'incidence_dtype':str(dtype)})
     n=4;kind=torch.zeros(n,device=a.device,dtype=torch.long);mobile=torch.ones(n,device=a.device,dtype=torch.bool)
     obj=kind.clone();ids=torch.tensor([[0,1,-1]],device=a.device);rk=torch.zeros(1,device=a.device,dtype=torch.long)
@@ -83,7 +89,7 @@ def main():
             assert expected==actual,(label,expected,actual);bad_cases.append('bound_'+label)
     result={'status':'PASS','device':a.device,'exact_component_labels':cases,'bound_cases':bound_cases,
             'unchanged_rejection_messages_and_priority':bad_cases,'int64_metadata_not_routed_through_float':True,
-            'only_unused_layout_slots_omitted':True}
+            'only_unused_layout_slots_omitted':True,'exact_gather_slots_when_requested':True}
     a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result))
 
 

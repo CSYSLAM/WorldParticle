@@ -51,6 +51,8 @@ class CoupledMaterialAdapter(nn.Module):
         self.terminal_tangent_output=None
         self.suspended_output = None
         self.suspended_lift_ratio = .8
+        self.suspended_requires_lift = True
+        self.supported_grasp_fraction = 1.
 
     def enable_tangent_output(self):
         self.tangent_output=nn.Linear(self.output.in_features,20).to(self.output.weight)
@@ -64,10 +66,14 @@ class CoupledMaterialAdapter(nn.Module):
         self.terminal_normal_output=deepcopy(self.output)
         self.terminal_tangent_output=deepcopy(self.tangent_output)
 
-    def enable_suspended_output(self, lift_ratio):
+    def enable_suspended_output(self, lift_ratio, *, require_lift=True, supported_fraction=1.):
         if not 0 <= lift_ratio <= 4:
             raise ValueError('Suspended lift threshold must be in [0, 4] rest radii')
+        if not 0. < supported_fraction <= 1.:
+            raise ValueError('Supported grasp response fraction must lie in (0, 1]')
         self.suspended_lift_ratio = lift_ratio
+        self.suspended_requires_lift = require_lift
+        self.supported_grasp_fraction = supported_fraction
         self.suspended_output = nn.Linear(self.output.in_features, 40).to(self.output.weight)
         nn.init.zeros_(self.suspended_output.weight)
         nn.init.zeros_(self.suspended_output.bias)
@@ -267,7 +273,11 @@ class SurfaceAdditiveResponse(nn.Module):
         self.coupled_free_adapter.enable_physical_material()
         self.coupled_material_unit_version=2
 
-    def enable_independent_material_residual(self,fraction=.25,quadrature_fraction=.25,support_gate=False,free_drape_gate=False,free_drape_version=1,normal_projection=False,tangent_fraction=0.,terminal_velocity=False,suspended_output=False,suspended_lift_ratio=.8):
+    def enable_independent_material_residual(
+            self, fraction=.25, quadrature_fraction=.25, support_gate=False, free_drape_gate=False,
+            free_drape_version=1, normal_projection=False, tangent_fraction=0., terminal_velocity=False,
+            suspended_output=False, suspended_lift_ratio=.8, *, suspended_requires_lift=True,
+            supported_grasp_fraction=1.):
         if self.coupled_free_adapter is None or self.coupled_adapter_full_material or self.coupled_adapter_integrated:
             raise ValueError('Independent residual requires a fresh adapter over an unchanged material prior')
         if self.coupled_adapter_contact_slip or self.coupled_legacy_free_scale!=1:
@@ -295,7 +305,9 @@ class SurfaceAdditiveResponse(nn.Module):
         if suspended_output:
             if terminal_velocity or not (support_gate and free_drape_gate and normal_projection and tangent_fraction):
                 raise ValueError('Suspended refinement requires the complete bounded free-drape frame')
-            self.coupled_free_adapter.enable_suspended_output(suspended_lift_ratio)
+            self.coupled_free_adapter.enable_suspended_output(
+                suspended_lift_ratio, require_lift=suspended_requires_lift,
+                supported_fraction=supported_grasp_fraction)
 
     def enable_contact_normal_response(self,version=1):
         if not self.coupled_contact_port_solve or self.coupled_contact_adapter is None:
@@ -303,6 +315,13 @@ class SurfaceAdditiveResponse(nn.Module):
         if version not in (1,2,3):raise ValueError('Unknown normal contact response version')
         self.coupled_contact_normal=True
         self.coupled_contact_normal_version=version
+
+    def encode_messages(self, value, source, target, degree, geometry):
+        for message, update in zip(self.messages, self.updates, strict=True):
+            sent = message(torch.cat((value[:, source], value[:, target], geometry), -1))
+            received = torch.zeros_like(value).index_add(1, target, sent) / degree[None, :, None]
+            value = value + .1 * update(torch.cat((value, received), -1))
+        return value
 
     def forward(self, scene, state, start, dt, features, latent, contact, output_ids, velocity_budget,
                 *,base_position=None,base_velocity=None,seed_velocity=None,angular_budget=None,causal_confidence=None,
@@ -330,10 +349,8 @@ class SurfaceAdditiveResponse(nn.Module):
         edge_material = .5*(material[:, ids[source]]+material[:, ids[target]])
         geometry = torch.cat(((length/rest).log()[..., None], (rate*dt/rest)[..., None],
                               strain, edge_material), -1).to(value)
-        for message, update in zip(self.messages, self.updates):
-            sent = message(torch.cat((value[:, source], value[:, target], geometry), -1))
-            received = torch.zeros_like(value).index_add(1, target, sent)/degree[None, :, None]
-            value = value + .1*update(torch.cat((value, received), -1))
+        messages = getattr(self, 'message_device_bridge', self.encode_messages)
+        value = messages(value, source, target, degree, geometry)
         coefficients = self.output(torch.cat((value, scalars), -1)[:, outputs]).tanh().to(state.x.dtype)
         self.last_gate=None
         if self.gate is not None:
@@ -671,13 +688,19 @@ class SurfaceAdditiveResponse(nn.Module):
             self.last_independent_gain=gain.detach()
             suspended = self.coupled_free_adapter.suspended_output
             adjustment = None
+            supported_adjustment = None
             if suspended is not None:
                 from .surface_residual_activation import suspended_grasp_confidence
+                require_lift = self.coupled_free_adapter.suspended_requires_lift
                 confidence = suspended_grasp_confidence(scene, contact, output_ids, start.x,
-                    lift_ratio=self.coupled_free_adapter.suspended_lift_ratio).to(condition)
-                adjustment = suspended(condition).tanh() * confidence
-                logits = logits + torch.cat((adjustment[..., :10], torch.zeros_like(logits[..., 10:11]),
-                                             adjustment[..., 10:20]), -1)
+                    lift_ratio=self.coupled_free_adapter.suspended_lift_ratio,
+                    require_lift=require_lift).to(condition)
+                if require_lift:
+                    adjustment = suspended(condition).tanh() * confidence
+                    logits = logits + torch.cat((adjustment[..., :10], torch.zeros_like(logits[..., 10:11]),
+                                                 adjustment[..., 10:20]), -1)
+                else:
+                    supported_adjustment = suspended(condition)
             kick_field=field(logits[...,:10])
             defect_field=field(logits[...,11:21])
             if self.coupled_free_adapter.tangent_output is not None:
@@ -702,6 +725,24 @@ class SurfaceAdditiveResponse(nn.Module):
                     residual_limit,self.independent_residual_quadrature_fraction)
             kick=kick_field*gain
             defect=self.independent_residual_quadrature_fraction*dt*defect_field*gain
+            if supported_adjustment is not None:
+                from .material_internal_balance import internal_velocity
+
+                # Contact and table guards still admit the shared model's
+                # proposal. Only this learned field uses the opposed load.
+                supported_gain = free_gain * confidence[..., 0].to(free_gain)
+                fraction = self.coupled_free_adapter.supported_grasp_fraction
+                supported_kick = complement(field(supported_adjustment[..., :10]),
+                                            supported_adjustment[..., 20:30])
+                supported_defect = complement(field(supported_adjustment[..., 10:20]),
+                                              supported_adjustment[..., 30:40])
+                kick = kick + fraction * internal_velocity(
+                    scene, start, output_ids, supported_gain[..., None] * supported_kick,
+                    supported_gain, residual_limit)
+                balanced_defect = internal_velocity(
+                    scene, start, output_ids, supported_gain[..., None] * supported_defect,
+                    supported_gain, residual_limit)
+                defect = defect + fraction * self.independent_residual_quadrature_fraction * dt * balanced_defect
             separate_terminal=self.coupled_free_adapter.terminal_normal_output is not None
             position_kick=position_kick*gain if separate_terminal else kick
             if causal_confidence is not None:

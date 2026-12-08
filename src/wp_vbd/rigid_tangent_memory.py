@@ -114,7 +114,7 @@ def match_force(contacts, history, load, mu, *, radius=.008):
     return result[None]
 
 
-def commit(contacts, tangent, accepted, history):
+def commit(contacts, tangent, accepted, history, *, differentiable=False):
     if not bool(accepted.all()):
         return {key: history[key].clone() for key in HISTORY_KEYS}
     shapes, anchors, normal, sign = canonical(contacts)
@@ -127,7 +127,7 @@ def commit(contacts, tangent, accepted, history):
     result['rigid_contact_shapes'][0, :rows] = shapes
     result['rigid_contact_anchors'][0, :rows] = anchors
     result['rigid_contact_normal'][0, :rows] = normal
-    value = tangent.detach()[0] * sign[:, None]
+    value = (tangent if differentiable else tangent.detach())[0] * sign[:, None]
     value = value - (value * normal).sum(-1, keepdim=True) * normal
     result['rigid_contact_tangent'][0, :rows] = value
     return result

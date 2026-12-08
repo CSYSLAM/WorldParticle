@@ -1,10 +1,11 @@
-"""Frozen proposal bound for the remaining collision-query motion envelope."""
+"""Bound a proposal by the remaining collision-query motion envelope."""
 import math
+from contextlib import nullcontext
 
 import torch
 
 
-def proposal_scale(scene,start,current,update,*,safety=.99,record_detail=True):
+def proposal_scale(scene,start,current,update,*,safety=.99,record_detail=True,differentiable=False):
     """One scalar per batch for an affine translation / Exp rotation ray.
 
     The oracle measures translation plus radius times shortest rotation.
@@ -37,15 +38,21 @@ def proposal_scale(scene,start,current,update,*,safety=.99,record_detail=True):
         return cap,valid,detail
     if radius.shape!=(scene.n,) or not bool(torch.isfinite(radius).all()) or bool((radius<0).any()):
         raise ValueError('Finite nonnegative physical surface radii required')
-    with torch.no_grad():
+    with nullcontext() if differentiable else torch.no_grad():
         valid,used=scene.geometry_oracle.motion(start,current)
         finite=torch.isfinite(update).all((1,2))&torch.isfinite(used).all(-1)
         valid=valid&finite
-        safe=torch.where(torch.isfinite(update),update.detach(),0.)*scene.dof
+        safe=torch.where(torch.isfinite(update),update if differentiable else update.detach(),0.)*scene.dof
         rate=safe[...,:3].norm(dim=-1)+radius*safe[...,3:].norm(dim=-1)
         remaining=(budget-used).clamp_min(0.)
-        ratio=safety*remaining/rate.clamp_min(torch.finfo(update.dtype).tiny)
-        allowed=torch.where((rate>0)&scene.movable[None],ratio,1.).clamp(0.,1.)
+        if differentiable:
+            available=safety*remaining
+            limited=(rate>available)&scene.movable[None]
+            denominator=torch.where(limited,rate,1.).clamp_min(1e-18)
+            allowed=torch.where(limited,available/denominator,1.)
+        else:
+            ratio=safety*remaining/rate.clamp_min(torch.finfo(update.dtype).tiny)
+            allowed=torch.where((rate>0)&scene.movable[None],ratio,1.).clamp(0.,1.)
         cap=allowed.amin(-1)
         cap=torch.where(valid,cap,0.)
         bound=used+cap[:,None]*rate

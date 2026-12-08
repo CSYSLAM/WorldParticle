@@ -35,7 +35,7 @@ def rollout(head, bulk, batch, topology):
     return tuple(torch.stack(value, dim=1) for value in (x, v, drift))
 
 
-def loss(prediction, batch, topology):
+def loss(prediction, batch, topology, *, volume_defect_slack=.12, peak_stretch_weight=0.):
     shape, rate, center = prediction
     target_shape, target_rate = (batch[key][:, 1:] for key in ('relative_shape', 'relative_rate'))
     args = (topology['tetrahedra'], topology['tet_inverse'])
@@ -49,11 +49,18 @@ def loss(prediction, batch, topology):
     rate_error = F.smooth_l1_loss((rate - target_rate) / .07, torch.zeros_like(rate))
     strain_error = F.smooth_l1_loss(strain / .2, reference_strain / .2)
     volume_error = F.smooth_l1_loss(volume / .12, reference_volume / .12, reduction='none')
-    defect = ((reference_volume - volume - .12).clamp_min(0.) / .12).square()
+    defect = ((reference_volume - volume - volume_defect_slack).clamp_min(0.) / .12).square()
     worst = defect.topk(max(1, defect.shape[-1] // 12), dim=-1).values.mean()
     collapse = (.48 - volume).clamp_min(0.).square().mean() * 20.
     bulk = F.smooth_l1_loss(center / .003, batch['center'][:, 1:] / .003)
-    return position_error + .35 * rate_error + .25 * strain_error + .25 * volume_error.mean() + .12 * worst + collapse + .15 * bulk
+    total = position_error + .35 * rate_error + .25 * strain_error + .25 * volume_error.mean() + .12 * worst + collapse + .15 * bulk
+    if peak_stretch_weight:
+        stretch = torch.linalg.eigvalsh(strain)[..., -1].clamp_min(1e-12).sqrt()
+        target_stretch = torch.linalg.eigvalsh(reference_strain)[..., -1].clamp_min(1e-12).sqrt()
+        excess = ((stretch - target_stretch - .01).clamp_min(0.) / .10).square()
+        peak = excess.topk(max(1, excess.shape[-1] // 12), dim=-1).values.mean()
+        total = total + peak_stretch_weight * peak
+    return total
 
 
 @torch.no_grad()
@@ -86,6 +93,17 @@ def read_topology(path, device):
         rest = torch.from_numpy(source['source__particle_q']).to(device)
         mass = torch.from_numpy(source['source__particle_mass']).float().to(device)
     return build_topology(rest, tets, inverse, {'mass': mass, 'weights': mass / mass.sum()})
+
+
+def validate_topology(provenance, topology):
+    expected_tets = topology['tetrahedra'].cpu().numpy()
+    expected_inverse = topology['tet_inverse'].cpu().numpy()
+    for split in provenance.values():
+        for source in split['sources']:
+            with np.load(source['path'], allow_pickle=False) as stored:
+                if (not np.array_equal(stored['tets'], expected_tets)
+                        or not np.array_equal(stored['tet_Dm'].astype(np.float32), expected_inverse)):
+                    raise ValueError('Training clips must share the exact material topology and inverse rest gradients')
 
 
 def main():
@@ -124,20 +142,13 @@ def main():
                                 collision_flag=int(newton.ShapeFlags.COLLIDE_PARTICLES),
                                 extra_sources=additional, with_relative_rate=True)
     topology = read_topology(args.test, args.device)
-    expected_tets = topology['tetrahedra'].cpu().numpy()
-    expected_inverse = topology['tet_inverse'].cpu().numpy()
-    for split in provenance.values():
-        for source in split['sources']:
-            with np.load(source['path'], allow_pickle=False) as stored:
-                if (not np.array_equal(stored['tets'], expected_tets)
-                        or not np.array_equal(stored['tet_Dm'].astype(np.float32), expected_inverse)):
-                    raise ValueError('Training clips must share the exact material topology and inverse rest gradients')
+    validate_topology(provenance, topology)
     data = {key: {k: value.to(args.device) for k, value in part.items()} for key, part in files.items()}
     training, validation, test = (data[key] for key in ('train', 'validation', 'test'))
-    bulk = MaterialMomentumReadout().to(args.device).eval()
     store = torch.load(args.bulk, map_location='cpu', weights_only=True)
     if store['schema'] != 'material_momentum_120hz_v1':
         raise ValueError('Use the 120 Hz bulk momentum checkpoint')
+    bulk = MaterialMomentumReadout(carrier_correction=store.get('carrier_correction', False)).to(args.device).eval()
     bulk.load_state_dict(store['model'])
     bulk.requires_grad_(False)
     head = MaterialStrainReadout().to(args.device)

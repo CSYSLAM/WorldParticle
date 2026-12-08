@@ -23,15 +23,15 @@ FOLDERS = (
 )
 
 
-def read(path, *, box_type, collision_flag, with_relative_rate=False):
+def read(path, *, box_type, collision_flag, with_relative_rate=False, sample_dt=DT):
     with np.load(path, allow_pickle=False) as file:
         metadata = json.loads(str(file['metadata']))
         if metadata.get('reference_final_check') != 'PASS':
             raise ValueError(f'Unqualified native trajectory {path}')
         h = float(metadata['dt'])
-        stride = round(DT / h)
-        if stride != 5 or abs(stride * h - DT) > 1e-10:
-            raise ValueError('Expected five 600 Hz VBD steps per model interval')
+        stride = round(sample_dt / h)
+        if abs(h - 1/600) > 1e-10 or stride < 1 or abs(stride*h-sample_dt) > 1e-10:
+            raise ValueError('Model intervals must contain whole 600 Hz VBD steps')
         source = metadata['source_run']['physical_parameters']
         values = {key: torch.from_numpy(file[key]) for key in file if key.startswith('source__') and
                   not key.startswith('source__shape_source')}
@@ -59,7 +59,8 @@ def read(path, *, box_type, collision_flag, with_relative_rate=False):
     return geometry, frames, name, stride
 
 
-def dataset(root, test, *, box_type, collision_flag, with_relative_rate=False, extra_sources=None):
+def dataset(root, test, *, box_type, collision_flag, with_relative_rate=False, extra_sources=None,
+            sample_dt=DT, intervals=HORIZON, native_contacts=None):
     sources = {'train': [], 'validation': [], 'test': [test]}
     for directory in FOLDERS:
         for label, selection in (('train', 'training'), ('validation', 'development')):
@@ -72,16 +73,22 @@ def dataset(root, test, *, box_type, collision_flag, with_relative_rate=False, e
         windows, used, ignored, split_hashes = [], [], [], set()
         for path in paths:
             geometry, frames, digest, stride = read(path, box_type=box_type, collision_flag=collision_flag,
-                                                    with_relative_rate=with_relative_rate)
+                                                    with_relative_rate=with_relative_rate, sample_dt=sample_dt)
             if digest in hashes:
                 ignored.append(str(path))
                 continue
-            starts = torch.arange(0, len(frames['center']) - HORIZON * stride, 4)
+            count = len(frames['center']) - intervals * stride
+            if count <= 0:
+                continue
+            starts = torch.arange(0, count, 4)
             if not len(starts):
                 continue
-            indices = starts[:, None] + stride * torch.arange(HORIZON + 1)[None]
-            windows.append({**{key: value[indices] for key, value in frames.items()},
-                            **{key: value.expand(len(starts), *value.shape) for key, value in geometry.items()}})
+            indices = starts[:, None] + stride * torch.arange(intervals + 1)[None]
+            selected = {key: value[indices] for key, value in frames.items()}
+            if native_contacts is not None:
+                selected.update(native_contacts(path, indices))
+            windows.append({**selected, **{key: value.expand(len(starts), *value.shape)
+                                           for key, value in geometry.items()}})
             used.append({'path': str(path), 'source_trajectory': digest, 'windows': len(starts)})
             split_hashes.add(digest)
         hashes |= split_hashes
@@ -112,10 +119,10 @@ def rollout(model, batch, *, anchored=False):
     return tuple(torch.stack(value, dim=1) for value in (position, rates, momentum))
 
 
-def errors(predicted, batch):
+def errors(predicted, batch, dt=DT):
     center, velocity, impulse = predicted
     target_velocity = batch['velocity']
-    expected = batch['mass'].sum(-1, keepdim=True)[:, None] * (target_velocity.diff(dim=1) - DT * batch['gravity'][:, None])
+    expected = batch['mass'].sum(-1, keepdim=True)[:, None] * (target_velocity.diff(dim=1) - dt * batch['gravity'][:, None])
     weight = 1. + 1.5 * (target_velocity[:, 1:, 2] > .02)
     pos = F.smooth_l1_loss(center / .0015, batch['center'][:, 1:] / .0015, reduction='none').mean(-1)
     rate = F.smooth_l1_loss(velocity / .06, target_velocity[:, 1:] / .06, reduction='none').mean(-1)

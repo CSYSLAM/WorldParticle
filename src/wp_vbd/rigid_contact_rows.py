@@ -17,6 +17,15 @@ def project_disk(value,radius):
     return value*(radius/length.clamp_min(1e-30)).clamp(0,1)[...,None]
 
 
+def friction_potential(value, limit):
+    square = value.square().sum(-1)
+    inside = square <= limit.square()
+    # Evaluate the quadratic directly. Differentiating norm(value) squared
+    # through two solver iterates is undefined at a sticking, zero-load row.
+    norm = torch.where(inside, 1., square).sqrt()
+    return torch.where(inside, .5 * square, limit * norm - .5 * limit.square())
+
+
 def compliant_contact_dual(dual,normal,depth,tangent,material,rho_n,rho_t,mu):
     """New numerical multiplier; the accepted input is never modified."""
     old_n=(dual*normal).sum(-1)
@@ -60,12 +69,29 @@ class ContactContext:
     dt:float
     mode:str='compliant'
     compiled_rows:bool=False
+    normal_approach:torch.Tensor|None=None
+    normal_damping_curvature:torch.Tensor|None=None
+    trace_friction:bool=False
 
 
-def evaluate(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,*,previous_force_points=None):
+def normal_transition(excess, width):
+    """Energy, force and curvature of a smooth unilateral unit spring."""
+    penetration = excess.clamp_min(0.)
+    s = (penetration / width).clamp_max(1.)
+    tail = penetration - width
+    ramp = penetration < width
+    energy = torch.where(ramp, width**2 * s.pow(4) * (.25 - .1 * s),
+                         .15 * width**2 + .5 * tail * (width + tail))
+    force = torch.where(ramp, width * s.pow(3) * (1 - .5 * s), .5 * width + tail)
+    curvature = s.square() * (3 - 2 * s)
+    return energy, force, curvature
+
+
+def evaluate(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,*,previous_force_points=None,force_replay=None):
     from .linearization_mode import force_only
     if force_only():
-        return _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,previous_force_points)
+        function = force_replay if force_replay is not None and context.normal_approach is None else _evaluate_forces
+        return function(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,context,previous_force_points)
     if getattr(context,'compiled_rows',False) and not torch.is_grad_enabled() and position.is_cuda and depth.numel():
         from .compiled_contact import evaluate as compiled
         return compiled(_evaluate_reference,position,rotation,previous_position,previous_rotation,body_com,
@@ -93,7 +119,7 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
     center=position+rotate_pinned(rotation,body_com)
     # Preserve the source's subtraction order before damping amplifies it.
     relative=(skeleton[...,1,:]-previous_skeleton[...,1,:]-skeleton[...,0,:]+previous_skeleton[...,0,:])/dt
-    approach=(relative*n).sum(-1)
+    approach=(relative*n).sum(-1) if ctx.normal_approach is None else ctx.normal_approach
     relative_surface=(surface[...,1,:]-previous_surface[...,1,:]-surface[...,0,:]+previous_surface[...,0,:])/dt+surface_velocity
     tangent_velocity=relative_surface-(relative_surface*n).sum(-1,keepdim=True)*n
     slip=tangent_velocity*dt
@@ -123,7 +149,8 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
             scale=limit/length.clamp_min(1e-30)
             slide=limit*reciprocal_slip(slip.norm(dim=-1),ctx.friction_epsilon*dt)
             sliding=(scale*rho_t)[...,None,None]*(tangent_projector-along)+slide[...,None,None]*along
-            kt=torch.where((length>limit)[...,None,None],sliding,kt)
+            slipping=length>limit
+            kt=torch.where(slipping[...,None,None],sliding,kt)
     else:
         length=slip.norm(dim=-1)
         scale=ctx.mu*load*reciprocal_slip(length,ctx.friction_epsilon*dt)
@@ -133,7 +160,8 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
     ft=torch.where(friction[...,None],ft,0.);kt=torch.where(friction[...,None,None],kt,0.)
     kd=torch.where((ctx.damping>0)&(approach<0)&(load>0),ctx.damping,0.)
     fn=fn-(kd*approach)[...,None]*n
-    kn=kn+(kd/dt)[...,None,None]*outer
+    damping_metric = kd if ctx.normal_damping_curvature is None else kd * ctx.normal_damping_curvature
+    kn=kn+(damping_metric/dt)[...,None,None]*outer
     sign=n.new_tensor([-1.,1.])
     force=(fn+ft)[...,None,:]*sign[:,None]
     rs,rc=skeleton-center,surface-center
@@ -150,12 +178,15 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
     valid&=(ctx.friction_c0*n).sum(-1).abs()<=1e-5*ctx.friction_c0.norm(dim=-1).clamp_min(1e-8)
     for value in (ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.friction_epsilon):valid&=value>=0
     pair_sign=sign[:,None,None]
-    return {'force':force,'torque':torque,'self_metric':blocks,
+    result = {'force':force,'torque':torque,'self_metric':blocks,
         'relative_skeleton_jacobian':jac_s*pair_sign,
         'relative_surface_jacobian':jac_c*pair_sign,
         'normal_solve_metric':torch.where(active[...,None,None],kn,0.),
         'tangent_solve_metric':torch.where(active[...,None,None],kt,0.),
         'normal_load_before_damping':load,'tangent_force':torch.where(active[...,None],ft,0.),'valid':valid}
+    if ctx.trace_friction and ctx.mode == 'compliant':
+        result['friction_sliding'] = active & friction & slipping
+    return result
 
 
 def force_points(position, rotation, point_local, offset_local):
@@ -163,7 +194,7 @@ def force_points(position, rotation, point_local, offset_local):
             position + rotate_pinned(rotation, point_local + offset_local))
 
 
-def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,ctx,previous_points=None):
+def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,normal,depth,surface_velocity,ctx,previous_points=None,*,pair_sign=None):
     """Same physical wrench, without tangent metrics, Jacobians or blocks."""
     if ctx.mode != 'compliant':raise ValueError('Force-only direct path requires the compliant contact law')
     n=normal;dt=ctx.dt
@@ -172,7 +203,7 @@ def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_
                                         if previous_points is None else previous_points)
     center=position+rotate_pinned(rotation,body_com)
     relative=(skeleton[...,1,:]-previous_skeleton[...,1,:]-skeleton[...,0,:]+previous_skeleton[...,0,:])/dt
-    approach=(relative*n).sum(-1)
+    approach=(relative*n).sum(-1) if ctx.normal_approach is None else ctx.normal_approach
     relative_surface=(surface[...,1,:]-previous_surface[...,1,:]-surface[...,0,:]+previous_surface[...,0,:])/dt+surface_velocity
     tangent_velocity=relative_surface-(relative_surface*n).sum(-1,keepdim=True)*n
     slip=tangent_velocity*dt
@@ -190,15 +221,18 @@ def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_
     ft=torch.where(((ctx.mu>0)&(load>0))[...,None],ft,0.)
     kd=torch.where((ctx.damping>0)&(approach<0)&(load>0),ctx.damping,0.)
     fn=fn-(kd*approach)[...,None]*n
-    sign=n.new_tensor([-1.,1.])
+    sign = n.new_tensor([-1., 1.]) if pair_sign is None else pair_sign
     force=torch.where(active[...,None,None],(fn+ft)[...,None,:]*sign[:,None],0.)
     torque=(torch.linalg.cross(skeleton-center,fn[...,None,:])+torch.linalg.cross(surface-center,ft[...,None,:]))*sign[:,None]
     torque=torch.where(active[...,None,None],torque,0.)
     values=(position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,n,depth,surface_velocity,ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.dual,ctx.friction_c0,ctx.friction_epsilon,force,torque)
-    finite=torch.stack([torch.isfinite(v).reshape(*depth.shape,-1).all(-1) for v in values]).all(0)
+    # These row checks are small on the rigid direct path. Pack first so
+    # each field does not launch its own elementwise and reduction kernels.
+    finite=torch.isfinite(torch.cat([v.reshape(*depth.shape,-1) for v in values], dim=-1)).all(-1)
     valid=finite&((n.square().sum(-1)-1).abs()<1e-5)
     valid=valid&((rotation.square().sum(-1)-1).abs()<1e-5).all(-1)&((previous_rotation.square().sum(-1)-1).abs()<1e-5).all(-1)
     valid=valid&((ctx.friction_c0*n).sum(-1).abs()<=1e-5*ctx.friction_c0.norm(dim=-1).clamp_min(1e-8))
-    for v in (ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.friction_epsilon):valid=valid&(v>=0)
+    parameters = torch.broadcast_tensors(ctx.material, ctx.rho_n, ctx.rho_t, ctx.damping, ctx.mu, ctx.friction_epsilon)
+    valid = valid & (torch.stack(parameters, dim=-1) >= 0).all(-1)
     return {'force':force,'torque':torque,'normal_load_before_damping':load,
             'tangent_force':torch.where(active[...,None],ft,0.),'valid':valid}

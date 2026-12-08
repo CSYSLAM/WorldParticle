@@ -12,13 +12,26 @@ from .mixed_physics import incremental_objective, mass_whitening, predictor, res
 from .response_operator import RelationResponse
 
 
-def relation_inputs(scene,state,start,extras,dt,feedback):
+def relation_inputs(scene,state,start,extras,dt,feedback,*,features_only=False):
     coordinates,joint_j,point_j,slip,distance,active=extras[:6]
     b=state.x.shape[0];r=len(scene.layout.incidence)
-    jac=state.x.new_zeros(b,r,9,4,6)
+    jac=None if features_only else state.x.new_zeros(b,r,9,4,6)
     value=state.x.new_zeros(b,r,9)
     parameter=state.x.new_zeros(b,r,9)
     flag=state.x.new_ones(b,r,1)
+    velocity=torch.cat((state.v,state.omega),-1)
+    incidence_ids=scene.layout.incidence.clamp_min(0);valid=scene.layout.incidence>=0
+    rate=state.x.new_zeros(b,r,9) if features_only else None
+
+    def write_derivative(rows, derivative):
+        channels, slots, dofs = derivative.shape[-3:]
+        if jac is not None:
+            jac[:, rows, :channels, :slots, :dofs] = derivative
+        elif derivative.shape[1]:
+            # Keep the original 24-term contraction for each actual channel.
+            # A relation family needs only its own channels and live storage.
+            local = torch.nn.functional.pad(derivative.to(state.x), (0, 6 - dofs, 0, 4 - slots))
+            rate[:, rows, :channels] = torch.einsum('brdsu,brsu->brd', local, velocity[:, incidence_ids[rows]])
     for key in ('tets','triangles'):
         sl,selected=scene.structural_slices[key]
         if not len(selected):continue
@@ -31,7 +44,7 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
         m=torch.cat((-dm.sum(-2,keepdim=True),dm),-2)
         derivative=torch.einsum('btia,tsc->btacsi',f,m)
         derivative=derivative+derivative.transpose(2,3)
-        jac[:,sl,:count**2,:count+1,:3]=derivative.reshape(b,len(ids),count**2,count+1,3)
+        write_derivative(sl, derivative.reshape(b,len(ids),count**2,count+1,3))
         value[:,sl,:count**2]=(metric-torch.eye(count,device=state.x.device)).flatten(-2)
         material=(scene.tet_material if key=='tets' else scene.tri_material)[selected,:2]
         measure=(1/(6*torch.linalg.det(dm))).abs() if key=='tets' else scene.tri_area[selected]
@@ -39,31 +52,33 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
         damping=(scene.tet_material if key=='tets' else scene.tri_material)[selected,2]
         parameter[:,sl,2]=torch.log1p(damping*measure/dt)/10
     sl,selected=scene.structural_slices['bend_edges']
+    live_bending = getattr(scene,'residual_live_bending_metric',False) and torch.is_grad_enabled() and state.x.requires_grad
     if len(selected):
         with torch.enable_grad():
-            points=state.x[:,scene.bend_edges[selected]].detach().requires_grad_(True)
+            points=state.x[:,scene.bend_edges[selected]]
+            if not live_bending:points=points.detach().requires_grad_(True)
             n1=so3.normalize(torch.linalg.cross(points[:,:,2]-points[:,:,0],points[:,:,3]-points[:,:,0]))
             n2=so3.normalize(torch.linalg.cross(points[:,:,3]-points[:,:,1],points[:,:,2]-points[:,:,1]))
             edge=so3.normalize(points[:,:,3]-points[:,:,2])
             theta=torch.atan2((torch.linalg.cross(n1,n2)*edge).sum(-1),(n1*n2).sum(-1))
-            derivative=torch.autograd.grad(theta.sum(),points)[0]
-        jac[:,sl,0,:,:3]=derivative
+            derivative=torch.autograd.grad(theta.sum(),points,create_graph=live_bending)[0]
+        write_derivative(sl, derivative[:, :, None])
         from .bending_angle import difference
-        value[:,sl,0]=difference(scene,theta.detach(),scene.bend_angle[selected])
+        value[:,sl,0]=difference(scene,theta if live_bending else theta.detach(),scene.bend_angle[selected])
         parameter[:,sl,0]=torch.log1p(scene.bend_material[selected,0]*scene.bend_length[selected])/10
         parameter[:,sl,1]=torch.log1p(scene.bend_material[selected,1]*scene.bend_length[selected]/dt)/10
     sl,selected=scene.structural_slices['joints']
     scale=scene.generalized_scale
-    jac[:,sl,:6,:2]=joint_j[:,selected]*scale[None,None,:,None,None]
+    write_derivative(sl, joint_j[:,selected]*scale[None,None,:,None,None])
     value[:,sl,:6]=coordinates[:,selected]*scale
     parameter[:,sl,:6]=torch.log1p(scene.joint_stiffness[selected]/scale.square())/10
     sl,selected=scene.structural_slices['attachments']
-    jac[:,sl,:3,:2]=extras[7][:,selected]/scene.length
+    write_derivative(sl, extras[7][:,selected]/scene.length)
     value[:,sl,:3]=extras[6][:,selected]/scene.length
     parameter[:,sl,0]=torch.log1p(scene.attachment_stiffness[selected]*scene.length**2)/10
     sl=slice(scene.contact_start,r)
     contact_rows=torch.stack((scene.site_mu>0,scene.site_mu>0,torch.ones_like(scene.site_mu,dtype=torch.bool)),-1)
-    jac[:,sl,:3,0]=point_j/scene.length*active[:,:,None,None]*contact_rows[None,:,:,None]
+    write_derivative(sl, (point_j/scene.length*active[:,:,None,None]*contact_rows[None,:,:,None]).unsqueeze(-2))
     value[:,sl,0]=distance/scene.length
     value[:,sl,1:4]=slip/scene.length
     parameter[:,sl,0]=torch.log1p(scene.contact_ke*scene.length**2)/10
@@ -72,13 +87,12 @@ def relation_inputs(scene,state,start,extras,dt,feedback):
     parameter[:,sl,3]=scene.site_margin/scene.length
     parameter[:,sl,4]=scene.site_radius/scene.length
     flag[:,sl,0]=active.to(flag.dtype)
-    velocity=torch.cat((state.v,state.omega),-1)
-    rate=RelationResponse.gather(scene.layout,jac,velocity)*dt
-    ids=scene.layout.incidence.clamp_min(0);valid=scene.layout.incidence>=0
-    mass=(scene.mass[ids]*valid).sum(-1)/valid.sum(-1)
+    if jac is not None:
+        rate=RelationResponse.gather(scene.layout,jac,velocity)
+    mass=(scene.mass[incidence_ids]*valid).sum(-1)/valid.sum(-1)
     scalar=torch.cat((flag,state.x.new_full((b,r,1),math.log(dt)),torch.log1p(mass)[None,:,None].expand(b,-1,-1),feedback[:,scene.layout.incidence[:,0],None],state.x.new_ones(b,r,1)),-1)
-    features=torch.cat((value,parameter,rate,scalar),-1)
-    return jac.detach(),features
+    features=torch.cat((value,parameter,rate*dt,scalar),-1)
+    return jac if jac is None or live_bending else jac.detach(),features
 
 
 def apply_update(scene,state,update,alpha):
@@ -90,6 +104,10 @@ def apply_update(scene,state,update,alpha):
         from .collective_retraction import retract
         x=retract(scene,state,delta)
     return State(x,q,state.v,state.omega)
+
+
+def iterate_displacement(current, chosen):
+    return torch.cat((chosen.x-current.x, so3.log(so3.multiply(chosen.q, so3.conjugate(current.q)))), -1)
 
 
 def geometry_scale(scene,state,update):
@@ -176,6 +194,7 @@ class MixedSolver(nn.Module):
                             hierarchy_heads=config.get('hierarchy_heads',4),
                             hierarchy_encoder_layers=config.get('hierarchy_encoder_layers',3),
                             hierarchy_decoder_layers=config.get('hierarchy_decoder_layers',2),
+                            hierarchy_latent_width=config.get('hierarchy_latent_width'),
                             ridge=config.get('protected_inverse_ridge',1e-8))
                         self.architecture_id='shared_hierarchy_v20'
         if config.get('shared_constitutive_coarse'):
@@ -262,6 +281,7 @@ class MixedSolver(nn.Module):
                 grasp_expert_mode=config.get('direct_grasp_expert_mode','interface'),
                 complete_grasp_friction=config.get('direct_complete_grasp_friction',False),
                 incremental_motion=config.get('direct_incremental_motion_basis',False),
+                boundary_acceleration=config.get('direct_boundary_acceleration_basis',False),
                 material_strain=config.get('direct_material_strain_basis',False),
                 material_boundary=config.get('direct_material_contact_boundary',False),
                 contact_increment_projection=config.get('direct_contact_increment_projection',False),
@@ -288,6 +308,18 @@ class MixedSolver(nn.Module):
                 temporal_width=config.get('direct_temporal_width',128),
                 temporal_slots=config.get('direct_temporal_slots',8),
                 temporal_noise=config.get('direct_temporal_noise',.03))
+            if config.get('direct_spatial_alignment', False):
+                width = config.get('protected_width', 648)
+                rank = config.get('direct_spatial_alignment_rank', 0)
+                if rank:
+                    from .spatial_alignment import SpatialAlignment
+
+                    alignment = SpatialAlignment(width, rank)
+                else:
+                    alignment = nn.Linear(width, width)
+                nn.init.eye_(alignment.weight)
+                nn.init.zeros_(alignment.bias)
+                self.direct_response.spatial_alignment = alignment
             self.direct_response.surface_contact_velocity_factor=float(config.get('direct_surface_contact_velocity_factor',1.))
             self.direct_response.surface_contact_defect_factor=float(config.get('direct_surface_contact_defect_factor',1.5))
             self.direct_response.surface_learned_slip_correction=bool(config.get('direct_surface_learned_slip_correction',False))
@@ -385,7 +417,9 @@ class MixedSolver(nn.Module):
                     config.get('direct_surface_additive_independent_tangent_fraction',0.),
                     config.get('direct_surface_additive_independent_terminal_velocity',False),
                     suspended_output=config.get('direct_surface_additive_suspended_output',False),
-                    suspended_lift_ratio=config.get('direct_surface_additive_suspended_lift_ratio', .8))
+                    suspended_lift_ratio=config.get('direct_surface_additive_suspended_lift_ratio', .8),
+                    suspended_requires_lift=config.get('direct_surface_additive_suspended_requires_lift', True),
+                    supported_grasp_fraction=config.get('direct_surface_additive_supported_grasp_fraction', 1.))
             fraction = float(config.get('direct_surface_panel_flow_fraction', 0.))
             if fraction:
                 if not (0 < fraction <= 1 and self.direct_response.independent_velocity
@@ -460,24 +494,126 @@ class MixedSolver(nn.Module):
                 from .joint_drive_readout import JointDriveReadout
                 if not config.get('direct_inertial_prediction') or not config.get('inertial_coupled_readout'):
                     raise ValueError('Joint-coordinate readout requires bounded inertial integration')
-                self.direct_response.joint_drive=JointDriveReadout(self.protected_response.hierarchy.width)
+                self.direct_response.joint_drive=JointDriveReadout(self.protected_response.hierarchy.output_width)
             if config.get('inertial_contact_port_readout',False):
                 from .contact_port_readout import ContactPortReadout
                 if not config.get('inertial_joint_coordinates'):
                     raise ValueError('Contact port correction requires the inertial joint carrier')
-                self.direct_response.contact_port_readout=ContactPortReadout(self.protected_response.hierarchy.width,
+                self.direct_response.contact_port_readout=ContactPortReadout(self.protected_response.hierarchy.output_width,
                     support_seed=bool(self.config.get('inertial_contact_support_seed',False)))
+            if config.get('inertial_volumetric_readout', False):
+                from .volumetric_response import VolumetricResponse
+                if not all(config.get(key) for key in ('direct_inertial_prediction', 'inertial_coupled_readout',
+                                                      'direct_material_strain_basis', 'direct_volume_strain_basis')):
+                    raise ValueError('The volumetric readout requires inertial endpoint and strain features')
+                self.direct_response.volumetric = VolumetricResponse(self.protected_response.hierarchy.output_width)
             if config.get('inertial_rigid_contact_readout',False):
                 if not config.get('direct_inertial_prediction') or not config.get('inertial_coupled_readout'):
                     raise ValueError('Rigid contact readout requires inertial pose and velocity prediction')
                 from .rigid_contact_readout import RigidContactReadout
                 self.direct_response.rigid_contact_readout=RigidContactReadout(
-                    self.protected_response.hierarchy.width,
+                    self.protected_response.hierarchy.output_width,
                     interval_transition=config.get('inertial_rigid_interval_transition'))
+            if config.get('inertial_pinned_surface_transport', False):
+                from .surface_motion_readout import PinnedSurfaceTransport
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Pinned surface transport requires a coupled interval readout')
+                self.direct_response.pinned_surface_transport = PinnedSurfaceTransport(
+                    self.protected_response.hierarchy.output_width)
+            if config.get('inertial_pinned_surface_span_response', False):
+                from .surface_motion_readout import PinnedSurfaceSpanResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Pinned surface span requires a coupled interval readout')
+                self.direct_response.pinned_surface_span = PinnedSurfaceSpanResponse(
+                    self.protected_response.hierarchy.output_width)
+            if config.get('inertial_pinned_surface_twist_response', False):
+                from .surface_motion_readout import PinnedSurfaceTwistResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Pinned surface twist requires a coupled interval readout')
+                self.direct_response.pinned_surface_twist = PinnedSurfaceTwistResponse(
+                    self.protected_response.hierarchy.output_width)
+            pinned_strain = config.get('inertial_pinned_surface_strain_response', False)
+            surface_strain = config.get('inertial_surface_strain_response', False)
+            if pinned_strain and surface_strain:
+                raise ValueError('Select one surface strain response')
+            if pinned_strain or surface_strain:
+                from .surface_motion_readout import SurfaceStrainResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Surface strain requires a coupled interval readout')
+                name = 'pinned_surface_strain' if pinned_strain else 'surface_strain'
+                setattr(self.direct_response, name, SurfaceStrainResponse(
+                    self.protected_response.hierarchy.output_width, pinned_only=pinned_strain,
+                    require_payload_contact=config.get('inertial_surface_strain_requires_payload_contact', False)))
+            if config.get('inertial_unloaded_pinned_surface_strain', False):
+                from .surface_motion_readout import SurfaceStrainResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Unloaded pinned strain requires a coupled interval readout')
+                self.direct_response.unloaded_pinned_surface_strain = SurfaceStrainResponse(
+                    self.protected_response.hierarchy.output_width, pinned_only=True, exclude_payload_contact=True)
+            if config.get('inertial_surface_curvature_response', False):
+                from .surface_motion_readout import SurfaceCurvatureResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Surface curvature requires a coupled interval readout')
+                self.direct_response.surface_curvature = SurfaceCurvatureResponse(
+                    self.protected_response.hierarchy.output_width,
+                    protect_driven_contacts=config.get('inertial_surface_curvature_protect_contact', False),
+                    require_payload_contact=config.get('inertial_surface_curvature_requires_payload_contact', False))
+            if config.get('inertial_surface_grasp_curvature_response', False):
+                from .surface_motion_readout import SurfaceCurvatureResponse
+
+                if not config.get('inertial_coupled_readout'):
+                    raise ValueError('Grasp curvature requires a coupled interval readout')
+                self.direct_response.grasp_surface_curvature = SurfaceCurvatureResponse(
+                    self.protected_response.hierarchy.output_width, require_opposed_grasp=True)
             if config.get('mixed_seed_inputs',False):
-                self.direct_response.analytic_seed_bias=nn.Parameter(torch.zeros(self.protected_response.hierarchy.width))
+                self.direct_response.analytic_seed_bias=nn.Parameter(torch.zeros(self.protected_response.hierarchy.output_width))
         if config.get('compiled_objective',False):
             self.objective=torch.compile(incremental_objective,fullgraph=True,dynamic=False,options={'triton.cudagraphs':False})
+        self.residual_optimizer = None
+        if config.get('residual_optimizer', False):
+            if self.direct_response is not None or self.terminal_velocity is not None:
+                raise ValueError('Residual iterations own both pose and endpoint rate')
+            if not isinstance(config.get('unroll'), int) or config['unroll'] < 2:
+                raise ValueError('Residual optimization needs at least two iterations')
+            from .residual_optimizer import ResidualOptimizer
+            history_response = bool(config.get('residual_history_response', False))
+            history_preconditioner = bool(config.get('residual_history_preconditioner', False))
+            self.residual_optimizer = ResidualOptimizer(config.get('residual_optimizer_width', 64),
+                                                        history_response=history_response,
+                                                        history_preconditioner=history_preconditioner,
+                                                        fixed_relation_slots=bool(config.get('residual_fixed_relation_slots', False)))
+            version = 3 if history_preconditioner else 2 if history_response else 1
+            self.architecture_id = f'shared_residual_optimizer_v{version}'
+        self.residual_tet_volume_barrier = float(config.get('residual_tet_volume_barrier', 0.))
+        if (not 0 <= self.residual_tet_volume_barrier <= 1
+                or (self.residual_tet_volume_barrier and self.residual_optimizer is None)):
+            raise ValueError('The tetrahedron volume barrier requires a residual optimizer and activation in [0, 1]')
+        self.residual_tet_distortion_activation = float(config.get('residual_tet_distortion_activation', 0.))
+        if (not math.isfinite(self.residual_tet_distortion_activation) or self.residual_tet_distortion_activation < 0
+                or (self.residual_tet_distortion_activation and self.residual_optimizer is None)):
+            raise ValueError('Tetrahedron distortion stabilization requires a residual optimizer and a finite activation')
+        self.residual_rigid_overlap_onset_m = float(config.get('residual_rigid_overlap_onset_m', 0.))
+        if (not math.isfinite(self.residual_rigid_overlap_onset_m) or self.residual_rigid_overlap_onset_m < 0
+                or (self.residual_rigid_overlap_onset_m and self.residual_optimizer is None)):
+            raise ValueError('Rigid overlap stabilization requires a residual optimizer and a finite distance')
+        damping_transition = float(config.get('residual_rigid_damping_transition_m', 0.))
+        if (not math.isfinite(damping_transition) or damping_transition < 0
+                or (damping_transition and (self.residual_optimizer is None
+                                            or not config.get('residual_rigid_contact_phase_damping', False)))):
+            raise ValueError('Smooth rigid damping requires a residual optimizer, contact-phase damping and a finite width')
+        self.residual_rigid_damping_transition_m = damping_transition
+
+    @property
+    def learned_iteration_module(self):
+        if self.residual_optimizer is not None:
+            return self.residual_optimizer
+        return getattr(self.protected_response, 'hierarchy', self.protected_response)
 
     def forward(self,scene,start,dt,*,learned=True,force=None,torque=None):
         if self.direct_response is not None:
@@ -507,8 +643,8 @@ class MixedSolver(nn.Module):
         self._elastic_shape_supervision_terms=[]
         self._shared_material_supervision_terms=[]
         if self.config.get('inference_kinematics_cache',False) and not torch.is_grad_enabled():
-            from .inference_kinematics import StepKinematics
-            with StepKinematics() as cache:
+            from .inference_kinematics import step_kinematics
+            with step_kinematics() as cache:
                 result=self._step_with_velocity(scene,start,dt,learned,force,torque)
             self.last_kinematics_cache=cache.report()
             return result
@@ -550,7 +686,73 @@ class MixedSolver(nn.Module):
                 velocity=tangent(scene,result).primal(velocity)
             v = result.v + velocity[..., :3] * scene.dof[None, :, :3] * valid
             omega = result.omega + velocity[..., 3:] * scene.dof[None, :, 3:] * valid
+            for lift_name, support_name, normal_slot in (
+                    ('pinned_shell_box_lift', 'pinned_shell_box', -1), ('rigid_table_lift', 'rigid_table_support', -2)):
+                lift = diagnostic.get(lift_name)
+                if lift is None:
+                    continue
+                support = getattr(scene, support_name)
+                owner, upward = support[0], support[normal_slot]
+                # A displacement used to clear a numerical overlap cannot
+                # supply upward recoil to the physical endpoint rate.
+                outward = (v[:, owner] @ upward).clamp_min(0.)
+                excess = outward.minimum(lift.clamp_min(0.) / dt)
+                index = scene.triangles.new_tensor([owner])
+                v = v.index_add(1, index, -excess[:, None, None] * upward * valid)
             result = State(result.x,result.q,v,omega,result.history)
+            grasp_owner = scene.metadata.get('rigid_grasp_contact_owner')
+            if (coupled and scene.metadata.get('project_rigid_grasp_terminal_normal', False)
+                    and grasp_owner is not None and not torch.is_grad_enabled()):
+                from .rigid_support_readout import project_held_normal_rate
+                result = project_held_normal_rate(
+                    scene, start, result, scene.candidates.rigid, grasp_owner, diagnostic['accepted'], dt)
+            if coupled and scene.metadata.get('project_passive_ground_rates', False) and not torch.is_grad_enabled():
+                from .rigid_support_readout import project_ground_rates
+                result = project_ground_rates(scene, result, scene.candidates.rigid, diagnostic['accepted'])
+            carrier = scene.metadata.get('passive_stack_impact_carrier')
+            if coupled and carrier is not None and not torch.is_grad_enabled():
+                from .coupled_stack_support import project_impact_rates
+                result = project_impact_rates(scene, result, scene.candidates, carrier, diagnostic['accepted'])
+            if coupled and scene.metadata.get('damp_pinned_shell_terminal_rates', False) and not torch.is_grad_enabled():
+                from .shell_contact_stability import damp_pinned_shell_material
+
+                _, rates = damp_pinned_shell_material(
+                    scene, start, result, torch.cat((result.v, result.omega), dim=-1), dt, transport=False)
+                result = State(result.x, result.q, torch.where(valid, rates[..., :3], result.v),
+                               result.omega, result.history)
+            shell_payload = scene.metadata.get('pinned_shell_terminal_contact_owner')
+            if coupled and shell_payload is not None and not torch.is_grad_enabled():
+                from .shell_contact_stability import project_pinned_shell_contact_rates
+                result = project_pinned_shell_contact_rates(
+                    scene, result, scene.candidates, shell_payload, diagnostic['accepted'], dt)
+            if coupled and scene.metadata.get('project_box_sheet_rates', False) and not torch.is_grad_enabled():
+                from .shell_contact_stability import project_box_sheet_rates
+                sheet_contacts = scene.candidates if scene.metadata.get('project_box_sheet_friction', False) else None
+                result = project_box_sheet_rates(scene, result, diagnostic['accepted'],
+                                                 rigid_contacts=scene.candidates.rigid, sheet_contacts=sheet_contacts,
+                                                 dt=dt, start=start, force=force, torque=torque)
+            differentiate_projection = (torch.is_grad_enabled()
+                                        and scene.metadata.get('differentiate_shell_contact_projection', False))
+            project_shell = scene.metadata.get('project_shell_contact_rates', False)
+            project_self = scene.metadata.get('project_self_contact_rates', False)
+            if coupled and (differentiate_projection or not torch.is_grad_enabled()) and (project_shell or project_self):
+                before = result
+                with torch.no_grad():
+                    if project_shell:
+                        from .shell_contact_stability import project_shell_contact_rates
+                        result = project_shell_contact_rates(
+                            scene, result, scene.candidates, diagnostic['accepted'], dt, contact_start=start)
+                    if project_self:
+                        from .self_contact_rows import project_contact_rates
+                        result = project_contact_rates(
+                            scene, result, scene.candidates.self_contacts, diagnostic['accepted'], dt)
+                if differentiate_projection and result is not before:
+                    result = State(before.x, before.q, result.v.detach() + (before.v - before.v.detach()),
+                                   result.omega.detach() + (before.omega - before.omega.detach()), before.history)
+            if (coupled and scene.metadata.get('settled_grasp_terminal_rate', False)
+                    and diagnostic.get('material_momentum_readout_applied', False) and not torch.is_grad_enabled()):
+                from .material_momentum_readout import project_accepted_grasp_rates
+                result = project_accepted_grasp_rates(scene, start, result, scene.candidates, diagnostic['accepted'], dt)
             if self.direct_response.last_proposal is not None:
                 diagnostic['direct_proposal']=self.direct_response.last_proposal
                 diagnostic['direct_seed_pose']=self.direct_response.last_seed_pose
@@ -631,12 +833,36 @@ class MixedSolver(nn.Module):
         scene.self_contact_refresh_geometry=refresh_self_geometry(self.config,scene.metadata.get('contract'))
         scene.compact_neural_relations=bool(self.config.get('compact_neural_relations',False))
         prestress=bool(self.config.get('elastic_prestress_metric',False))
+        material_metric_gradient = self.residual_optimizer is not None and bool(self.config.get('residual_material_metric_gradient', False))
+        scene.residual_rigid_geometric_metric = self.residual_optimizer is not None and bool(self.config.get('residual_rigid_geometric_metric', False))
+        scene.residual_live_surface_port_jacobian = self.residual_optimizer is not None and bool(self.config.get('residual_live_surface_port_jacobian', False))
+        scene.residual_live_surface_row_metric = self.residual_optimizer is not None and bool(self.config.get('residual_live_surface_row_metric', False))
+        scene.residual_live_self_row_metric = self.residual_optimizer is not None and bool(self.config.get('residual_live_self_row_metric', False))
+        scene.residual_surface_contact_phase_damping = self.residual_optimizer is not None and bool(
+            self.config.get('residual_surface_contact_phase_damping', False))
+        scene.residual_surface_normal_transition_m = (float(self.config.get('residual_surface_normal_transition_m', 0.))
+            if self.residual_optimizer is not None else 0.)
+        scene.residual_smooth_surface_message_activation = bool(
+            scene.residual_surface_normal_transition_m and self.config.get('residual_smooth_surface_message_activation', False))
+        scene.residual_rigid_contact_phase_damping = self.residual_optimizer is not None and bool(
+            self.config.get('residual_rigid_contact_phase_damping', False))
+        scene.residual_rigid_damping_transition_m = self.residual_rigid_damping_transition_m
+        scene.residual_rigid_overlap_onset_m = self.residual_rigid_overlap_onset_m
+        scene.residual_joint_metric_gradient = (self.residual_optimizer is not None
+            and bool(self.config.get('residual_constraint_coarse', False))
+            and bool(scene.metadata.get('joint_tree_coarse_modes')))
         for target in (scene,getattr(scene,'elastic_scene',None),getattr(scene,'objective_scene',None)):
             if target is None:continue
             if bool(getattr(target,'elastic_prestress_metric',False))!=prestress:
                 for key in ('coarse_layout','_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
                     if hasattr(target,key):delattr(target,key)
             target.elastic_prestress_metric=prestress
+            target.residual_tet_volume_barrier = self.residual_tet_volume_barrier
+            target.residual_tet_barrier_floor = getattr(scene, 'residual_tet_barrier_floor', 0.)
+            target.residual_tet_expansion_activation = getattr(scene, 'residual_tet_expansion_activation', 0.)
+            target.residual_tet_distortion_activation = self.residual_tet_distortion_activation
+            target.residual_material_metric_gradient=material_metric_gradient
+            target.residual_live_bending_metric=material_metric_gradient and bool(self.config.get('residual_live_bending_metric', False))
             target.periodic_bending=bool(self.config.get('periodic_bending',False))
         if scene.metadata.get('contract') in ('rod_shape_contact_com_v40','rod_finite_joint_contact_com_v143','elastic_rod_surface_joint_self_contact_v222'):
             scene.rod_force_ports=bool(self.config.get('rod_contact_force_ports',False))
@@ -672,7 +898,6 @@ class MixedSolver(nn.Module):
             from . import self_contact_system as physics
             return step(self,scene,start,dt,learned,force,torque,physics=physics)
         if scene.metadata.get('contract') in ('elastic_surface_joint_contact_v38','elastic_surface_joint_dynamic_proxy_v300'):
-            scene.metadata['persistent_rigid_friction']=bool(self.config.get('persistent_rigid_friction',False))
             scene.metadata['rigid_contact_increment_trust']=bool(self.config.get('rigid_contact_increment_trust',False))
             if scene.metadata.get('contract')=='elastic_surface_joint_dynamic_proxy_v300':
                 if (not hasattr(scene,'proxy_mask') or scene.proxy_mask.shape!=(scene.n,)
@@ -695,7 +920,8 @@ class MixedSolver(nn.Module):
             from .rigid_contact_solver import step
             return step(self,scene,start,dt,learned,force,torque)
         if scene.metadata.get('history_contract') == 'rod_compliant_alm_v1':
-            if not self.config.get('joint_history'):raise ValueError('Checkpoint does not support joint material history')
+            if not (self.config.get('joint_history') or self.residual_optimizer is not None):
+                raise ValueError('Checkpoint does not support joint material history')
             from .rod_solver import step
             return step(self, scene, start, dt, learned, force, torque)
         scene.use_collective_retraction=self.config.get('collective_retraction',False)
@@ -773,6 +999,13 @@ class MixedSolver(nn.Module):
         eye=torch.eye(6,device=start.x.device)
         predictor_rounds=int(self.config.get('analytic_predictor_rounds',0))
         phases=[]
+        optimizer = self.residual_optimizer
+        optimizer_features = None
+        if optimizer is not None:
+            previous_residual = torch.zeros_like(rejected_step)
+            accepted_displacement = torch.zeros_like(rejected_step)
+            merit_changes = []
+            residual_sizes = []
         observe_seed=getattr(self,'_seed_stage_observer',None)
         if observe_seed is not None:observe_seed(current,tx,tq)
         for iteration in range(predictor_rounds+self.config.get('unroll',4)):
@@ -791,7 +1024,7 @@ class MixedSolver(nn.Module):
                 continue
             assembled=residual_system(scene,current,start,tx,tq,dt,batched=self.config.get('batched_jacobian',True),return_metric_base=bool(self.config.get('coarse_mode')))
             residual,blocks,extras=assembled[:3]
-            if self.config.get('frozen_residual_backward',False) and torch.is_grad_enabled():
+            if optimizer is None and self.config.get('frozen_residual_backward',False) and torch.is_grad_enabled():
                 # Explicit approximate backward for stiff material solves.
                 # Forward values, geometry, forces and acceptance are exact
                 # and unchanged. Short supervised rollout trains the response
@@ -805,7 +1038,7 @@ class MixedSolver(nn.Module):
             coarse=None
             jac=relation=None
             entity=encoded=None
-            if iteration_learned and not protected:
+            if iteration_learned and not protected and optimizer is None:
                 entity=torch.cat(((current.x-scene.origins)/scene.length,start.v*dt/scene.length,(tx-current.x)/scene.length,so3.log(so3.multiply(tq,so3.conjugate(current.q))),torch.asinh(r/.1),physical*scene.generalized_scale),-1)
             response_residual=residual
             if self.config.get('coarse_mode'):
@@ -822,7 +1055,21 @@ class MixedSolver(nn.Module):
                 coarse=PreparedMixedCoarse(scene,current,metric,scene.coarse_layout,gains,self.config.get('coarse_composition','balanced'))
                 accepted=accepted&coarse.valid
                 if not protected:coarse_r,response_residual=coarse.residual_complement(residual)
-            if protected:
+            if optimizer is not None:
+                if iteration_learned:
+                    if relation is None:
+                        _, relation = relation_inputs(scene,current,start,extras,dt,feedback,
+                            features_only=scene.residual_optimizer_inference)
+                    compliance = (w.to(baseline) @ baseline @ w.to(baseline)).to(residual)
+                    if optimizer_features is None and not torch.is_grad_enabled():
+                        optimizer_features = optimizer.step_features(scene, residual)
+                    update = optimizer(scene, residual, physical, compliance, relation,
+                                       previous_residual, accepted_displacement, feedback, dt,
+                                       step_features=optimizer_features)
+                else:
+                    update = physical
+                residual_sizes.append(physical.detach().norm(dim=-1).amax(-1))
+            elif protected:
                 from .protected_response import protected_update
                 update,coarse_value,valid=protected_update(self,scene,current,metric,coarse,residual,w,baseline,relation,physical,dt,iteration_learned)
                 coarse_r=coarse_value[...,None]
@@ -834,7 +1081,7 @@ class MixedSolver(nn.Module):
                 response_physical=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
                 update=response_physical+gain*(neural-response_physical)
             else:update=-(w@baseline@w@response_residual[...,None]).squeeze(-1) if coarse is not None else physical
-            if coarse is not None and not protected:update=coarse.combine_negative_local(coarse_r,update)
+            if optimizer is None and coarse is not None and not protected:update=coarse.combine_negative_local(coarse_r,update)
             # Bounded trust radius is numerical, not a user material parameter.
             extent=torch.cat((update[...,:3]/scene.length,update[...,3:]),-1).norm(dim=-1,keepdim=True)
             trust=torch.ones_like(extent)
@@ -892,7 +1139,9 @@ class MixedSolver(nn.Module):
                 for ids in scene.interaction_entities:
                     delta=(merit[:,ids].sum(-1)-previous[:,ids].sum(-1)).to(best_delta.dtype)
                     best_delta[:,ids]=torch.minimum(best_delta[:,ids],delta[:,None].expand(-1,len(ids)))
-                    good=(merit[:,ids].sum(-1)<=previous[:,ids].sum(-1)*(1+1e-5)+1e-10)&(step[:,ids].amax(-1)>1e-9)
+                    ceiling=previous[:,ids].sum(-1)
+                    if optimizer is None:ceiling=ceiling*(1+1e-5)+1e-10
+                    good=(merit[:,ids].sum(-1)<=ceiling)&(step[:,ids].amax(-1)>1e-9)
                     choose[:,ids]=good[:,None].expand(-1,len(ids))
                 choose=choose&~selected
                 chosen=State(torch.where(choose[...,None],candidate.x,chosen.x),torch.where(choose[...,None],candidate.q,chosen.q),start.v,start.omega)
@@ -919,6 +1168,7 @@ class MixedSolver(nn.Module):
             rejected_entities=rejected_entities|~selected
             rejected_step=torch.where((~selected)[...,None],physical,rejected_step)
             rejected_cost=torch.where(~selected,best_delta,rejected_cost)
+            old = current
             current=chosen
             # With zero tangential contact coefficient, a floating object's
             # horizontal COM is an exact inertial mode. Enforce that physical
@@ -933,9 +1183,19 @@ class MixedSolver(nn.Module):
                 shift=shift*scene.axis_xy*zero
                 x=x.index_copy(1,ids,x[:,ids]+shift[:,None])
             current=State(x,current.q,start.v,start.omega)
+            if optimizer is not None:
+                previous_residual = residual
+                accepted_displacement = iterate_displacement(old, current)
+                with torch.no_grad():
+                    after = self.objective(scene,current,start,tx,tq,dt,lagged_load).sum(-1)
+                    merit_changes.append(torch.stack((previous.sum(-1), after), -1))
             accepted=accepted&rod_domain(scene,current)
             feedback=used
             minimum=torch.minimum(minimum,used.amin(-1))
         result=State(current.x,current.q,(current.x-start.x)/dt,so3.log(so3.multiply(current.q,so3.conjugate(start.q)))/dt)
         finite=torch.stack([torch.isfinite(value).flatten(1).all(-1) for value in (result.x,result.q,result.v,result.omega)]).all(0)
-        return result,{'accepted':accepted&finite,'iterations':phases,'min_alpha':minimum,'rejected_entities':rejected_entities,'rejected_physical_step':rejected_step,'rejected_model_cost_change':rejected_cost,'numerical_root_entities':numerical_roots,'contact_safety':'ANALYTIC_PLANE_ROTATION_BOUND','architecture':self.architecture_id}
+        diagnostic={'accepted':accepted&finite,'iterations':phases,'min_alpha':minimum,'rejected_entities':rejected_entities,'rejected_physical_step':rejected_step,'rejected_model_cost_change':rejected_cost,'numerical_root_entities':numerical_roots,'contact_safety':'ANALYTIC_PLANE_ROTATION_BOUND','architecture':self.architecture_id}
+        if optimizer is not None:
+            diagnostic['implicit_merit_before_after'] = torch.stack(merit_changes, 1)
+            diagnostic['preconditioned_residual_max'] = torch.stack(residual_sizes, 1)
+        return result, diagnostic

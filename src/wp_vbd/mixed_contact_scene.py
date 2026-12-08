@@ -6,7 +6,7 @@ import torch
 
 from .adapters import export_static
 from .mixed_state import MixedScene
-from .unified_graph import build_topology
+from .unified_graph import build_topology, static_component_labels
 
 
 def export_model(model, configuration, identifier, newton, dt, device='cpu', *, finite_joint_export=False, self_contact_export=False, coupled_proxy_view=False):
@@ -116,19 +116,33 @@ class MixedContactScene(MixedScene):
                 return False
         incidence, kinds, enabled = self.all_relations(owners, active)
         graph = build_topology(self.kind, self.movable, self.object_id, incidence, kinds, potential_active=enabled,
-                               generation=self.topology_generation + 1, fused_host=owners.is_cuda)
+                               generation=self.topology_generation + 1, fused_host=owners.is_cuda,
+                               structural_prefix=len(self.structural_incidence),
+                               structural_labels=static_component_labels(self))
         self._graph_signature = tuple(value.detach().clone() for value in values)
         self.topology_generation = graph.topology_generation
         self.layout = graph.layout
         self.layout.legacy_kind = torch.where(kinds >= 7, 6, kinds)
+        reuse_neural = self.metadata.get('reuse_neural_partition', False)
+        same_neural_partition = False
+        if reuse_neural:
+            from .static_topology import tensor_versions
+            static = tensor_versions((self.kind, self.movable, self.object_id))
+            signature = (static, graph.interaction_labels)
+            same_neural_partition = static is not None and getattr(self, '_neural_partition', None) == signature
+            if not same_neural_partition:
+                self.hierarchy_partition_generation = self.topology_generation
+                self._neural_partition = signature
         # Activity/layout changes need a fresh generation, but not fresh
         # member tensors when the actual partition is exactly unchanged.
         # Keeping these immutable indices permits versioned map reuse.
-        same_partition=(getattr(self,'response_topology_cache',False)
+        same_partition=(same_neural_partition or getattr(self,'response_topology_cache',False)
                         and torch.equal(self.interaction_id,graph.interaction_id))
         if not same_partition:
             self.interaction_id = graph.interaction_id
             self.interaction_entities = [torch.where(self.interaction_id == label)[0] for label in torch.unique(self.interaction_id).tolist()]
-        for key in ('_protected_topology', '_hierarchy_plans', '_transport_plans', '_vector_active_components', '_hierarchy_material_masks'):
+        if not same_neural_partition and hasattr(self, '_hierarchy_plans'):
+            del self._hierarchy_plans
+        for key in ('_protected_topology', '_transport_plans', '_vector_active_components', '_hierarchy_material_masks'):
             if hasattr(self, key): delattr(self, key)
         return True

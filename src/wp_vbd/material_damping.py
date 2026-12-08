@@ -41,22 +41,52 @@ def dihedral(points):
     return torch.atan2((torch.linalg.cross(n1,n2)*edge).sum(-1),(n1*n2).sum(-1))
 
 
-def damping_system(scene,x,previous,dt,*,linearize=True):
-    residual=torch.zeros_like(x);blocks=x.new_zeros(*x.shape,3) if linearize else None;terms=[]
+def dihedral_gradient(points):
+    """Differentiate a hinge about its oriented edge in the four particle slots."""
+    first, second, edge_start, edge_end = points.unbind(-2)
+    edge = edge_end - edge_start
+    before = first - edge_start
+    after = second - edge_start
+    left = torch.linalg.cross(edge, before)
+    right = torch.linalg.cross(after, edge)
+    length_square = edge.square().sum(-1, keepdim=True)
+    left_square = left.square().sum(-1, keepdim=True)
+    right_square = right.square().sum(-1, keepdim=True)
+    minimum = 1e-20
+    valid = (length_square > minimum) & (left_square > minimum) & (right_square > minimum)
+    length = length_square.clamp_min(minimum).sqrt()
+    gradient_left = -left * (length / left_square.clamp_min(minimum))
+    gradient_right = -right * (length / right_square.clamp_min(minimum))
+    along_left = (before * edge).sum(-1, keepdim=True) / length_square.clamp_min(minimum)
+    along_right = (after * edge).sum(-1, keepdim=True) / length_square.clamp_min(minimum)
+    gradient_end = -along_left * gradient_left - along_right * gradient_right
+    gradient_start = -(gradient_left + gradient_right + gradient_end)
+    gradient = torch.stack((gradient_left, gradient_right, gradient_start, gradient_end), -2)
+    return torch.where(valid[..., None], gradient, 0.)
+
+
+def damping_system(scene,x,previous,dt,*,linearize=True,terms_only=False):
+    if terms_only and not linearize:
+        raise ValueError('Damping terms require the material Jacobians')
+    residual = None if terms_only else torch.zeros_like(x)
+    blocks = x.new_zeros(*x.shape,3) if linearize and not terms_only else None
+    terms = []
     for enabled,key in zip(scene.material_damping_flags[:2],('tets','triangles')):
         if not enabled:continue
         ids=getattr(scene,key);value,f=metric_coordinate(scene,x,key)
-        old,_=metric_coordinate(scene,previous,key)
         mat=scene.tet_material if key=='tets' else scene.tri_material
         measure=scene.tet_volume if key=='tets' else scene.tri_area
         coefficient=mat[:,2]*measure/dt
         jacobian=metric_jacobian(scene,f,key)
-        force=torch.einsum('brcsi,brc,r->brsi',jacobian,value-old,coefficient)
-        residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
         if linearize:
-            hessian=torch.einsum('brcsi,brcsj,r->brsij',jacobian,jacobian,coefficient)
-            blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
             terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian.detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,value.shape[-1])))
+        if not terms_only:
+            old,_=metric_coordinate(scene,previous,key)
+            force=torch.einsum('brcsi,brc,r->brsi',jacobian,value-old,coefficient)
+            residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
+            if linearize:
+                hessian=torch.einsum('brcsi,brcsj,r->brsij',jacobian,jacobian,coefficient)
+                blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
     if scene.material_damping_flags[2]:
         ids=scene.bend_edges[scene.bending_indices]
         enabled=torch.is_grad_enabled()
@@ -64,18 +94,21 @@ def damping_system(scene,x,previous,dt,*,linearize=True):
             points=x[:,ids]
             if not points.requires_grad:points=points.detach().requires_grad_(True)
             theta=dihedral(points)
-            jacobian=torch.autograd.grad(theta.sum(),points,create_graph=enabled)[0]
+            jacobian=torch.autograd.grad(theta.sum(),points,create_graph=enabled and not terms_only)[0]
         if not enabled:theta,jacobian=theta.detach(),jacobian.detach()
-        old=dihedral(previous[:,ids])
         selected=scene.bending_indices
         coefficient=scene.bend_material[selected,1]*scene.bend_length[selected]/dt
-        from .bending_angle import difference
-        force=jacobian*difference(scene,theta,old)[...,None,None]*coefficient[None,:,None,None]
-        residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
         if linearize:
-            hessian=jacobian[...,None]*jacobian[...,None,:]*coefficient[None,:,None,None,None]
-            blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
             terms.append(DampingTerm(ids,torch.nn.functional.pad(jacobian[:,:,None].detach(),(0,3)),coefficient[None,:,None].expand(x.shape[0],-1,-1)))
+        if not terms_only:
+            from .bending_angle import difference
+
+            old=dihedral(previous[:,ids])
+            force=jacobian*difference(scene,theta,old)[...,None,None]*coefficient[None,:,None,None]
+            residual=residual.index_add(1,ids.flatten(),force.flatten(1,2))
+            if linearize:
+                hessian=jacobian[...,None]*jacobian[...,None,:]*coefficient[None,:,None,None,None]
+                blocks=blocks.index_add(1,ids.flatten(),hessian.flatten(1,2))
     return residual,blocks,terms
 
 

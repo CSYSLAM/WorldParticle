@@ -69,6 +69,8 @@ def main():
                    help='Identify horizontal restoring and damping coefficients from VBD')
     p.add_argument('--edge-motion-weight', type=float, default=0.,
                    help='Supervise relative motion across material edges as well as vertex motion')
+    p.add_argument('--warm-start', action='store_true',
+                   help='Initialize and validate against the parent checkpoint\'s panel flow')
     a = p.parse_args()
     paths = [ref.resolve() for ref in [*a.training_reference, a.validation_reference]]
     if (a.output.exists() or len(set(paths)) != len(paths)
@@ -89,10 +91,31 @@ def main():
         edges = torch.as_tensor(np.unique(np.sort(np.concatenate(
             (faces[:, :2], faces[:, 1:], faces[:, [2, 0]])), axis=1), axis=0))
         edge_start, edge_end = edges.T
+    checkpoint = torch.load(a.checkpoint, map_location='cpu', mmap=True, weights_only=True)
     flow = PanelFlow()
-    optimizer = torch.optim.AdamW(flow.parameters(), lr=.002)
+    if a.warm_start:
+        prefix = 'direct_response.panel_flow.'
+        flow.load_state_dict({name.removeprefix(prefix): value for name, value in checkpoint['model'].items()
+                              if name.startswith(prefix)}, strict=True)
+    optimizer = torch.optim.AdamW(flow.parameters(), lr=.00035 if a.warm_start else .002)
     baseline = float(val_y.square().mean().sqrt())
-    best, parameters = float('inf'), None
+
+    @torch.no_grad()
+    def validation_error():
+        residual = flow(val_x) - val_y
+        point = float(residual.square().mean().sqrt())
+        if not a.edge_motion_weight:
+            return point, 0.
+        residual = residual.reshape(-1, node_count, 3)
+        edge = float((residual[:, edge_start] - residual[:, edge_end]).square().mean().sqrt())
+        return point, edge
+
+    initial = validation_error() if a.warm_start else None
+    best, best_errors, selected, parameters = float('inf'), None, 0, None
+    if initial is not None:
+        best_errors = initial
+        best = initial[0] + a.edge_motion_weight * initial[1]
+        parameters = {key: value.clone() for key, value in flow.state_dict().items()}
     for update in range(1, a.updates + 1):
         if a.edge_motion_weight:
             frame_ids = torch.randint(len(train_x) // node_count, (8,))
@@ -111,16 +134,15 @@ def main():
         loss.backward()
         optimizer.step()
         if update % 50 == 0 or update == a.updates:
-            with torch.no_grad():
-                error = float((flow(val_x) - val_y).square().mean().sqrt())
-            print(update, float(loss.detach()), error, flush=True)
-            if error < best:
-                best = error
+            errors = validation_error()
+            score = errors[0] + a.edge_motion_weight * errors[1] if a.warm_start else errors[0]
+            print(update, float(loss.detach()), *errors, flush=True)
+            if score < best:
+                best, best_errors, selected = score, errors, update
                 parameters = {key: value.clone() for key, value in flow.state_dict().items()}
-    if not best < baseline:
+    if best_errors is None or not best_errors[0] < baseline:
         raise ValueError('The trained field did not improve on zero relative motion')
 
-    checkpoint = torch.load(a.checkpoint, map_location='cpu', mmap=True, weights_only=True)
     checkpoint['model_config']['direct_surface_panel_flow_fraction'] = a.fraction
     if a.fit_bulk_motion:
         from scipy.optimize import nnls
@@ -134,8 +156,10 @@ def main():
         parent=str(a.checkpoint.resolve()), training_references=list(map(str, paths[:-1])),
         validation_reference=str(paths[-1]), horizon_seconds=a.horizon / 180, updates=a.updates,
         edge_motion_weight=a.edge_motion_weight,
+        warm_start=a.warm_start, selected_update=selected, initial_validation_rms_m_s=initial,
         train_state_nodes=len(train_x), validation_state_nodes=len(val_x),
-        best_validation_rms_m_s=best, zero_velocity_validation_rms_m_s=baseline,
+        best_validation_rms_m_s=best_errors[0], best_edge_motion_validation_rms_m_s=best_errors[1],
+        zero_velocity_validation_rms_m_s=baseline,
     )
     from wp_vbd.mixed_solver import MixedSolver
     MixedSolver(checkpoint['model_config']).load_state_dict(checkpoint['model'], strict=True)

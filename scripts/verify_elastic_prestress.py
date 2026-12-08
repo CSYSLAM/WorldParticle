@@ -14,7 +14,7 @@ def main():
     parser.add_argument('--report',type=Path,required=True);args=parser.parse_args()
     if args.report.exists():raise FileExistsError(args.report)
     import torch
-    from wp_vbd.elastic_prestress import positive_prestress_factor
+    from wp_vbd.elastic_prestress import PositiveStress, positive_prestress_factor
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);torch.manual_seed(98)
     dtype=torch.float64;cases=[]
@@ -108,12 +108,29 @@ def main():
     direction=(omega@x[...,None])[...,0];vector=torch.nn.functional.pad(direction,(0,3))[...,None]
     added=(vector*(on(vector)-off(vector))).sum()
     assert float(added)>0 and torch.allclose(added,torch.tensor(cases[2]['new_positive_geometric_ray'],dtype=dtype),atol=2e-12,rtol=2e-12)
+    scene.residual_material_metric_gradient = True
+
+    def diagonal(position):
+        pose = State(position, q, state.v, state.omega)
+        return FrozenMixedMetric(scene, pose, state, x, q, .01, extras, relation,
+                                 base=base, elastic_mode='objective').diagonal
+
+    position = x.detach().requires_grad_()
+    assert torch.equal(diagonal(position).detach(), on.diagonal)
+    assert torch.autograd.gradcheck(diagonal, (position,), eps=1e-6, atol=1e-6)
+
+    def positive_part(matrix):
+        return PositiveStress.apply((matrix + matrix.T) / 2)
+
+    for repeated in (torch.eye(2, dtype=dtype), torch.zeros((2, 2), dtype=dtype)):
+        assert torch.autograd.gradcheck(positive_part, (repeated.requires_grad_(),), eps=1e-6, atol=1e-6)
     result={'status':'ELASTIC_PRESTRESS_EXACT_ROTATIONAL_CURVATURE_AND_PSD_PASS','device':'cpu','cases':cases,
             'anisotropic_dense_stress_energy_oracle_passed':True,'zero_material_and_empty_batches_passed':True,
             'real_frozen_metric_force_unchanged_and_sparse_topology_order_passed':True,
+            'assembled_metric_diagonal_gradient_and_repeated_eigenvalues_passed':True,
             'invalid_cases_rejected':invalid,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,
             'source_sha256':{str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT/'src/wp_vbd/elastic_prestress.py',Path(__file__))},
-            'scope':'Independent stable Neo-Hookean energy Hessian on linear rotational paths, frame covariance and anisotropic positive stress energy. Compression uses only the positive stress part; no full nonlinear Hessian, demo rollout or GPU claim.'}
+            'scope':'Stable Neo-Hookean energy Hessian on linear rotational paths, frame covariance, anisotropic positive stress energy and finite differences for the local metric diagonal.'}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
 

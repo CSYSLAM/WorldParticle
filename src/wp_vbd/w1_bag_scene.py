@@ -96,21 +96,62 @@ def command(time):
 
 def controller(example,time,wp):
     targets=example.control.joint_target_q.numpy()
-    for indices,angles,fingers,points in example.waypoints:
+    feedback = getattr(example, 'rim_feedback', None)
+    mouth = getattr(example, 'mouth_feedback', None)
+    for side,(indices,angles,fingers,points) in enumerate(example.waypoints):
         value=angles[-1];opening=points[-1][2]
         for i,(a,b) in enumerate(zip(points[:-1],points[1:])):
             if time<=b[0]:
                 weight=smooth(time,a[0],b[0]);value=angles[i]*(1-weight)+angles[i+1]*weight
                 opening=a[2]*(1-weight)+b[2]*weight;break
+        if side == 0 and feedback is not None:
+            value = value + smooth(time, .18, .42) * feedback.correction
+        if side == 1 and mouth is not None:
+            blend = smooth(time, 1.90, 2.60) * (1. - smooth(time, 3.35, 3.80))
+            value = value + blend * mouth.correction
         targets[indices]=value;targets[fingers]=opening
     example.control.joint_target_q.assign(targets)
     return command(time)
 
 
-def build(wp,newton,*,asset,output,device='cuda:0',substeps=10,initialize_controls=True,friction=2.5,bag_profile='stiff',bag_grip='horizontal',**unused):
+def refresh_bag_feedback(example, time):
+    feedback = example.rim_feedback
+    if feedback is not None and .18 < time <= .85:
+        patch = example.state_0.particle_q.numpy()[feedback.vertices].mean(0)
+        displacement = patch - feedback.reference
+        displacement *= min(1., .022 / max(np.linalg.norm(displacement), 1e-12))
+        feedback.correction = np.clip(feedback.position_map @ displacement, -.08, .08)
+    mouth = example.mouth_feedback
+    if mouth is not None and 1.90 < time <= 3.15:
+        vertices = example.state_0.particle_q.numpy()
+        opening = vertices[example.bag_rim, :2].mean(0)
+        bottom = vertices[example.bag_bottom, :2].mean(0)
+        # Aim into the lumen of the tilted shell while retaining the
+        # authored vertical release stroke and retreat.
+        lateral = .5 * (opening + bottom) - mouth.reference
+        lateral *= min(1., .045 / max(np.linalg.norm(lateral), 1e-12))
+        correction = mouth.position_map[:, :2] @ lateral
+        mouth.correction = np.clip(correction, -.12, .12)
+
+
+def solver_configuration(newton):
+    import inspect
+
+    options = dict(iterations=10, integrate_with_external_rigid_solver=False, particle_enable_self_contact=False,
+                   rigid_joint_linear_ke=1e6, rigid_joint_angular_ke=1e6,
+                   rigid_joint_linear_kd=0., rigid_joint_angular_kd=0.)
+    parameters = inspect.signature(newton.solvers.SolverVBD).bind(None, **options)
+    parameters.apply_defaults()
+    return {key: value for key, value in parameters.arguments.items() if key not in ('model', 'collision_pipeline')}
+
+
+def build(wp,newton,*,asset,output,device='cuda:0',substeps=10,initialize_controls=True,friction=2.5,
+          bag_profile='stiff',bag_grip='horizontal',track_rim=False,track_mouth=False,bag_material=None,**unused):
     if bag_profile not in BAG_PROFILES:raise ValueError('Unknown paper bag material profile')
     if bag_grip not in ('horizontal','oblique'):raise ValueError('Unknown bag grip')
-    material=BAG_PROFILES[bag_profile]
+    material=dict(BAG_PROFILES[bag_profile] if bag_material is None else bag_material)
+    if material.keys()!=BAG_PROFILES[bag_profile].keys() or not all(np.isfinite(x) and x>=0 for x in material.values()):
+        raise ValueError('Invalid paper membrane, bending or damping coefficients')
     output=Path(output);source=prepare(Path(asset),output/'w1_prepared.urdf')
     b=newton.ModelBuilder(gravity=(0.,0.,-9.81))
     b.add_urdf(str(output/'w1_prepared.urdf'),floating=False,collapse_fixed_joints=True,enable_self_collisions=False,joint_damping_mode='passive')
@@ -150,18 +191,33 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=10,initialize_contro
     model.shape_material_ke.fill_(1e4);model.shape_material_kd.fill_(10.);model.shape_material_mu.fill_(friction)
     common=dict(model=model,payload_id=payload,robot_coordinates=robot_coordinates,
                 sim_substeps=substeps,sim_dt=1/(60*substeps),frame_dt=1/60,bag_rest=rest,bag_faces=faces,
-                bag_bottom=bottom,bag_rim=rim,friction=friction,bag_profile=bag_profile,bag_grip=bag_grip)
+                bag_bottom=bottom,bag_rim=rim,friction=friction,bag_profile=bag_profile,bag_grip=bag_grip,bag_material=material)
     if not initialize_controls:return SimpleNamespace(**common,state_0=model.state(),state_1=model.state())
     labels={name.rsplit('/',1)[-1]:j for j,name in enumerate(model.joint_label)}
     starts=model.joint_q_start.numpy();target_starts=model.joint_target_q_start.numpy()
-    q=model.joint_q.numpy();waypoints=[];tools=[]
+    q=model.joint_q.numpy();waypoints=[];tools=[];rim_feedback=None;mouth_feedback=None
     for side in ('left','right'):
         points=schedule(side,bag_profile=bag_profile,bag_grip=bag_grip)
         # Approach the thin rim from above. The palm and finger mounting
         # brackets stay above the paper; only the opposed pads straddle it.
         pitch=150. if side=='left' and bag_grip=='oblique' else 90.
         rotations=[Rotation.from_euler('y',pitch,degrees=True).as_matrix()]*len(points)
-        names,angles,offset=solve_targets(source,side,[p[1] for p in points],rotations)
+        sample = None
+        if track_rim and side == 'left':
+            sample = 2
+        if track_mouth and side == 'right':
+            sample = 5
+        names,angles,offset,*position_map=solve_targets(source,side,[p[1] for p in points],rotations,
+                                                       position_map_at=sample)
+        if position_map and side == 'left':
+            xy = points[sample][1][:2] - BAG_POSITION[:2]
+            vertices = rim[np.argsort(np.linalg.norm(rest[rim, :2] - xy, axis=-1))[:3]]
+            reference = model.particle_q.numpy()[vertices].mean(0)
+            rim_feedback = SimpleNamespace(vertices=vertices, reference=reference,
+                                           position_map=position_map[0], correction=np.zeros(len(names)))
+        if position_map and side == 'right':
+            mouth_feedback = SimpleNamespace(reference=points[sample][1][:2],
+                                             position_map=position_map[0], correction=np.zeros(len(names)))
         indices=np.asarray([target_starts[labels[name]] for name in names]);coords=[starts[labels[name]] for name in names]
         q[coords]=angles[0]
         fingers=[target_starts[labels[f'{side.upper()}_FINGER{i}_JOINT']] for i in (1,2)]
@@ -169,7 +225,8 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=10,initialize_contro
         waypoints.append((indices,angles,fingers,points));tools.append((int(model.joint_child.numpy()[labels[names[-1]]]),offset))
     model.joint_q.assign(q);state=model.state();newton.eval_fk(model,model.joint_q,model.joint_qd,state);wp.copy(model.body_q,state.body_q)
     control=model.control();target=control.joint_target_q.numpy();target[:robot_coordinates]=q[:robot_coordinates];control.joint_target_q.assign(target)
-    return SimpleNamespace(**common,state_0=state,state_1=model.state(),control=control,waypoints=waypoints,tools=tools)
+    return SimpleNamespace(**common,state_0=state,state_1=model.state(),control=control,waypoints=waypoints,
+                           tools=tools,rim_feedback=rim_feedback,mouth_feedback=mouth_feedback)
 
 
 def fit_bag(rest,current):
@@ -184,6 +241,15 @@ def deformation_metrics(rest,current):
     residual=current-(rest@rotation.T+position);norm=np.linalg.norm(residual,axis=-1)
     return dict(rms_m=rms,maximum_m=float(norm.max()),p90_m=float(np.quantile(norm,.9)),
                 upright_cosine=float(rotation[2,2]))
+
+
+def recording_acceptance(quality, *, contained):
+    return bool(quality['full_timeline'] and quality['finite'] and quality['cube_peak_lift_m'] > .10
+                and contained and quality['right_hand_cube_distance_m'] > .08
+                and quality['left_hand_rim_distance_m'] < .045 and quality['bag_upright_cosine'] > .85
+                and quality['bag_shape_rms_m'] < .04 and quality['minimum_triangle_area_ratio'] > .2
+                and not any(quality['forbidden_solver_calls'].values())
+                and quality.get('visible_material_deformation', True))
 
 
 def assess_recording(recording,report):
@@ -211,12 +277,9 @@ def assess_recording(recording,report):
     loaded=[row for time,row in zip(times,deformation) if time>=3.35]
     result['bag_loaded_peak_nonrigid_rms_m']=max((row['rms_m'] for row in loaded),default=0.)
     if released.any():result['cube_final_speed_m_s']=float(np.linalg.norm((payload[-1,:3]-payload[-7,:3])/(times[-1]-times[-7]))) if len(times)>7 else None
-    result['accepted']=bool(result['full_timeline'] and result['finite'] and peak>.10 and contained and separation>.08 and
-                            left_distance<.045 and rotation[2,2]>.85 and error<.04 and
-                            result['minimum_triangle_area_ratio']>.2 and not any(report['forbidden_solver_calls'].values()))
     if report.get('bag_profile')=='flexible':
         result['visible_material_deformation']=bool(result['bag_peak_nonrigid_rms_m']>.003 and
                                                    result['bag_peak_nonrigid_displacement_m']>.012 and
                                                    result['bag_loaded_peak_nonrigid_rms_m']>.003)
-        result['accepted']&=result['visible_material_deformation']
+    result['accepted'] = recording_acceptance(result, contained=contained)
     return result

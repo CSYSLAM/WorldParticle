@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
@@ -52,11 +53,13 @@ def main():
     guarded=SelfContactQuery(e.model,cfg,**options,guard_local_features=True)
     with np.load(a.recording/'trajectory.npz') as z:x=torch.tensor(z['particle_position'],dtype=torch.float64,device=a.device)
     if not 0<a.transition_frame<len(x)-1:raise ValueError('A recorded transition with a prior state is required')
-    def equal(first,second):
+    def equal_witnesses(first,second):
         for left,right in zip(first.pairs,second.pairs):assert torch.equal(left,right)
         for left,right in zip(first.geometry,second.geometry):
             for name in ('reference','weights','distance','normal','separating_axis','separation_lower_bound'):
                 assert torch.equal(getattr(left,name),getattr(right,name)),name
+    def equal(first,second):
+        equal_witnesses(first,second)
         for name in ('owners','weights'):assert torch.equal(getattr(first.contacts.ports,name),getattr(second.contacts.ports,name))
         for name in ('normal','margin','kind'):assert torch.equal(getattr(first.contacts,name),getattr(second.contacts,name))
     rows=[]
@@ -64,7 +67,9 @@ def main():
         if i>=len(x):continue
         first=original.snapshot(x[i],finite_overlap_length=scene.length)
         second=guarded.snapshot(x[i],finite_overlap_length=scene.length);equal(first,second)
-        rows.append(dict(frame=i,physical_rows=len(first.contacts.kind),guard_rows=len(second.guard_snapshot.contacts.kind)))
+        assert second.guard_snapshot.contacts is None
+        assert second.guard_snapshot.reference is second.reference
+        rows.append(dict(frame=i,physical_rows=len(first.contacts.kind),guard_rows=sum(map(len,second.guard_snapshot.pairs))))
     frame=a.transition_frame;reference=x[frame];trial=x[frame+1]
     first=original.snapshot(reference,finite_overlap_length=scene.length)
     second=guarded.snapshot(reference,finite_overlap_length=scene.length)
@@ -77,6 +82,29 @@ def main():
     fixed=movable.clone();fixed[int((trial-repaired).norm(dim=-1).argmax())]=False
     fixed_result,_,_=repair_positions(second,trial,mass,fixed,rest_positions=rest,length=scene.length,sweeps=2)
     assert torch.equal(fixed_result[~fixed],trial[~fixed]),'Repair changed a prescribed vertex'
+    packed_maximum_difference = 0.
+    for mask in (movable, fixed):
+        for local in (False, True):
+            repair_options = dict(rest_positions=rest, length=scene.length, sweeps=2, local_relaxation=local)
+            original_pose, _, original_detail = repair_positions(second, trial, mass, mask, **repair_options)
+            packed, _, packed_detail = repair_positions(second, trial, mass, mask, packed_sweeps=True, **repair_options)
+            difference = float((packed - original_pose).abs().max())
+            assert difference < 1e-12, difference
+            assert torch.equal(packed[~mask], trial[~mask])
+            assert packed_detail['remaining_excess_constraints'] == original_detail['remaining_excess_constraints']
+            assert bool(bounded_path(second, packed, rest, scene.length)) == bool(
+                bounded_path(second, original_pose, rest, scene.length))
+            packed_maximum_difference = max(packed_maximum_difference, difference)
+    warp_options = dict(rest_positions=rest, length=scene.length, sweeps=2, local_relaxation=True,
+                        packed_sweeps=True, warp_local_sweeps=True)
+    warp, _, cold = repair_positions(second, trial, mass, fixed, **warp_options)
+    repeated, _, warm = repair_positions(second, trial.clone(), mass, fixed, **warp_options)
+    shifted = trial.clone()
+    shifted[~fixed, 0] += .001
+    _, _, changed = repair_positions(second, shifted, mass, fixed, **warp_options)
+    assert not cold['reused_projection_geometry'] and warm['reused_projection_geometry']
+    assert not changed['reused_projection_geometry']
+    assert torch.equal(warp, repeated) and torch.equal(warp[~fixed], trial[~fixed])
     # Both phases prepare accepted-only side memory. Extra guard keys must
     # not alter the numerical witnesses of an existing force/neural row.
     q=reference.new_zeros(1,len(reference),4);q[...,3]=1
@@ -99,10 +127,33 @@ def main():
     else:raise AssertionError('An incomplete local guard was admitted')
     chunked=SelfContactQuery(e.model,cfg,**{**options,'broad_phase':'chunked'},guard_local_features=True).snapshot(reference,finite_overlap_length=scene.length)
     expected=guarded.snapshot(reference,finite_overlap_length=scene.length)
-    equal(chunked,expected);equal(chunked.guard_snapshot,expected.guard_snapshot)
+    equal(chunked,expected);equal_witnesses(chunked.guard_snapshot,expected.guard_snapshot)
+    # A proposal can pass in F64 and fail at the following snapshot after
+    # publication into Newton's FP32 state buffer. Exercise both paths.
+    rest = reference.new_tensor([[0.,0.,.75],[.1,0.,.75],[0.,.1,.75],[.02,.02,.752]])
+    endpoint = rest.clone()
+    probes = torch.linspace(.74979, .74981, 512, dtype=rest.dtype, device=rest.device)
+    below = probes.float().double() < probes
+    endpoint[-1,2] = probes[below][0]
+    halfway = (endpoint[-1,2] + endpoint[-1,2].float().double()) / 2
+    length = float((rest[0,2] - halfway) / .001)
+    row = SimpleNamespace(kind=9, separating_axis=rest.new_tensor([[0.,0.,1.]]))
+    witness = SimpleNamespace(reference=rest, motion_budget=.004,
+                              geometry=(row,), owners=(torch.arange(4,device=rest.device)[None],),
+                              native_float32_positions=False)
+    for fused in (False, True):
+        witness.gpu_finite_self_contact_check = fused and rest.is_cuda
+        witness.cpu_finite_self_contact_check = fused and not rest.is_cuda
+        witness.native_float32_positions = False
+        assert bool(bounded_path(witness,endpoint,rest,length))
+        witness.native_float32_positions = True
+        assert not bool(bounded_path(witness,endpoint,rest,length))
     report=dict(status='PASS',device=a.device,physics_and_neural_witnesses_bitexact=True,accepted_side_memory_preserves_original_witnesses=True,
         explicit_exclusions_preserved=True,incomplete_guard_rejected=True,chunked_and_tree_candidates_bitexact=True,
         prescribed_vertices_unchanged=True,observed_crossing_originally_admitted=True,observed_crossing_guard_repaired=True,
+        packed_repair_maximum_difference_m=packed_maximum_difference,
+        repeated_projection_geometry_bitexact=True, changed_repair_envelope_invalidated=True,
+        native_float32_boundary_checked=True,
         diagnostic_repair=detail,rows=rows,native_dynamics_calls=0,neural_calls=0,
         scope='Geometry/coverage and bounded repair only; full autonomous GPU task gates remain necessary.')
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,indent=2)+'\n')

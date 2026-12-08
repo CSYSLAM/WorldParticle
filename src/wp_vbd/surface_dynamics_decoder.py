@@ -123,13 +123,7 @@ class SurfaceDynamicsDecoder(nn.Module):
         self.residual_load_support=bool(load_support)
 
     @staticmethod
-    def geometry_features(scene,state,features,ids,flags,*,object_scale=False,load_support=False,contact=None,return_vectors=False):
-        """Object/support-relative location in existing physical directions.
-
-        Dynamic coordinates remain on device and differentiable. No scene
-        ID, future pose, collision query, force, H or physical solve is used.
-        Dot products avoid introducing an arbitrary world-coordinate frame.
-        """
+    def material_groups(scene, *, object_scale):
         key=(id(scene.object_id),scene.object_id._version,id(scene.kind),scene.kind._version,
             id(scene.movable),scene.movable._version,object_scale,
             id(scene.rest_x),scene.rest_x._version,id(scene.mass),scene.mass._version)
@@ -149,6 +143,17 @@ class SurfaceDynamicsDecoder(nn.Module):
                 center0=rest.new_zeros(len(objects),3).index_add(0,groups,rest*mass0[:,None])/total0[:,None]
                 radius=(mass0.new_zeros(len(objects)).index_add(0,groups,(rest-center0[groups]).square().sum(-1)*mass0)/total0).sqrt().clamp_min(1e-8)
             cached=(key,mapping,len(objects),radius);setattr(scene,cache_name,cached)
+        return cached
+
+    @staticmethod
+    def geometry_features(scene,state,features,ids,flags,*,object_scale=False,load_support=False,contact=None,return_vectors=False):
+        """Object/support-relative location in existing physical directions.
+
+        Dynamic coordinates remain on device and differentiable. No scene
+        ID, future pose, collision query, force, H or physical solve is used.
+        Dot products avoid introducing an arbitrary world-coordinate frame.
+        """
+        cached = SurfaceDynamicsDecoder.material_groups(scene, object_scale=object_scale)
         # The old material field and normal field use different scales in
         # the same forward. Keep both immutable groupings instead of evicting
         # each other and repeating dynamic-size GPU unique operations.

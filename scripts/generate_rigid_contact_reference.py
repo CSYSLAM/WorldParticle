@@ -13,11 +13,15 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--demo',default='vbd.example_vbd_rigid_rigid_contact');p.add_argument('--frames',type=int,default=300);p.add_argument('--budgets',type=int,nargs='+');p.add_argument('--output',type=Path,default=ROOT/'.local/rigid_contact_v21');p.add_argument('--report-dir',type=Path,default=ROOT/'reports/rigid_contact_integration_v21')
     p.add_argument('--authored',action='store_true',help='Keep the original asset, controller and solver iteration budget')
     p.add_argument('--friction',type=float,help='Set the shape friction coefficients for a material comparison')
+    p.add_argument('--contact-stiffness',type=float,help='Set the shape contact stiffness coefficients')
+    p.add_argument('--contact-damping',type=float,help='Set the shape contact damping coefficients')
     p.add_argument('--device',default='cuda:0');args=p.parse_args()
     if args.authored and args.budgets:p.error('The authored solver budget cannot be overridden')
     if args.frames<1 or args.budgets and min(args.budgets)<1:p.error('Positive recording budgets required')
-    if args.friction is not None and (not math.isfinite(args.friction) or args.friction<0):
-        p.error('Finite nonnegative friction required')
+    parameters={'contact_stiffness':args.contact_stiffness,'contact_damping':args.contact_damping,'friction':args.friction}
+    for name,value in parameters.items():
+        if value is not None and (not math.isfinite(value) or value<0):
+            p.error(f'{name.replace("_", " ")} must be finite and nonnegative')
     from wp_vbd.newton_source import activate_newton_source,newton_revision
     from wp_vbd.gpu_ownership import claim_cuda
     activate_newton_source()
@@ -40,11 +44,13 @@ def main():
         if path.exists() or report_path.exists():raise FileExistsError('Preserve previous reference evidence: '+str(path))
         example,solvers,authored=make_example(identifier,reference=True,iterations=requested,preserve_defaults=args.authored)
         solver,configuration=solvers[0]
-        if args.friction is not None:
-            friction=example.model.shape_material_mu
-            friction.assign(np.full_like(friction.numpy(),args.friction))
+        for name,attribute in (('contact_stiffness','shape_material_ke'),
+                               ('contact_damping','shape_material_kd'),('friction','shape_material_mu')):
+            if parameters[name] is not None:
+                material=getattr(example.model,attribute)
+                material.assign(np.full_like(material.numpy(),parameters[name]))
         static,metadata=export_model(example.model,configuration,identifier,newton,example.sim_dt)
-        metadata['applied_parameters']={'contact_stiffness':None,'contact_damping':None,'friction':args.friction}
+        metadata['applied_parameters']=parameters
         budget=configuration['iterations'] if requested is None else requested
         model=example.model;trajectory=[];forces=[];contacts=[]
         def snapshot(state):

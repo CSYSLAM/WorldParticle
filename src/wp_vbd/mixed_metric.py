@@ -11,7 +11,7 @@ import torch
 
 from . import math3d as so3
 from .data import State
-from .mixed_physics import plane_system
+from .mixed_physics import TET_DISTORTION_STABILIZATION_GAIN, plane_system, tet_distortion, tet_distortion_penalty, tet_volume_barrier
 from .response_operator import skew
 
 
@@ -21,6 +21,7 @@ class MetricTerm:
     jacobian: torch.Tensor
     weight: torch.Tensor
     topology_key: object = None
+    diagonal_derivative: torch.Tensor | None = None
 
 
 def frozen_contact_term(contacts, jacobian, weight, *, compact=False, cache_name):
@@ -69,6 +70,7 @@ class FrozenMixedMetric:
             base = local + plane_system(scene, state, start, dt, forecast)[1]
         self.local = base.detach()
         self.terms = [];prestress=[]
+        material_gradient = getattr(scene, 'residual_material_metric_gradient', False) and torch.is_grad_enabled()
         for key in ('tets', 'triangles'):
             ids = getattr(scene, key)
             dm = scene.tet_Dm if key == 'tets' else scene.tri_Dm
@@ -83,7 +85,8 @@ class FrozenMixedMetric:
             mu, lam = material[:, 0], material[:, :2].sum(-1)
             measure = scene.tet_volume if key == 'tets' else scene.tri_area
             if key == 'tets':
-                derivative = torch.einsum('bria,rsa->brsi', so3.cofactor(f), m)
+                cofactor = so3.cofactor(f)
+                derivative = torch.einsum('bria,rsa->brsi', cofactor, m)
                 jacobian = torch.cat((jf, derivative[:, :, None]), 2)
                 weight = torch.cat((mu[:, None].expand(-1, 9), lam[:, None]), -1) * measure[:, None]
                 weight = weight[None].expand(batch, -1, -1)
@@ -108,19 +111,54 @@ class FrozenMixedMetric:
                 jacobian=torch.cat((jc,volume_j[:,:,None]),2)
                 weight=torch.cat((.5*mu[:,None].expand(-1,dimensions**2),material[:,1:2]),-1)*measure[:,None]
                 weight=weight[None].expand(batch,-1,-1)
+            weight = weight.detach()
+            activation = getattr(scene, 'residual_tet_volume_barrier', 0.)
+            expansion_activation = getattr(scene, 'residual_tet_expansion_activation', 0.)
+            distortion_activation = getattr(scene, 'residual_tet_distortion_activation', 0.)
+            if key == 'tets' and (activation or expansion_activation or distortion_activation):
+                determinant = (f[..., 0] * cofactor[..., 0]).sum(-1)
+                if activation or expansion_activation:
+                    volume_curvature = 0.
+                    if activation:
+                        floor = getattr(scene, 'residual_tet_barrier_floor', 0.)
+                        volume_curvature = tet_volume_barrier(determinant, activation, curvature=True, floor=floor)
+                    if expansion_activation:
+                        volume_curvature = volume_curvature + tet_distortion_penalty(
+                            determinant - 1., expansion_activation - 1., curvature=True)
+                    stiffness = measure * lam * volume_curvature
+                    if not material_gradient:
+                        stiffness = stiffness.detach()
+                    weight = torch.cat((weight[..., :-1], weight[..., -1:] + stiffness[..., None]), -1)
+                if distortion_activation:
+                    scale = torch.where(determinant >= 1e-6, determinant.clamp_min(1e-6).pow(-1 / 3), 0.)
+                    gradient = 2 * (f - scale[..., None, None] * cofactor)
+                    distortion_j = torch.einsum('bria,rsa->brsi', gradient, m)
+                    distortion = tet_distortion(f, determinant)
+                    stiffness = TET_DISTORTION_STABILIZATION_GAIN * measure * mu * tet_distortion_penalty(
+                        distortion, distortion_activation, curvature=True)
+                    if not material_gradient:
+                        stiffness = stiffness.detach()
+                    jacobian = torch.cat((jacobian, distortion_j[:, :, None]), 2)
+                    weight = torch.cat((weight, stiffness[..., None]), -1)
             padded = torch.nn.functional.pad(jacobian, (0, 3))
-            self.terms.append(MetricTerm(ids, padded.detach(), weight.detach()))
+            self.terms.append(MetricTerm(ids, padded if material_gradient else padded.detach(), weight))
             if getattr(scene,'elastic_prestress_metric',False):
                 if elastic_mode!='objective':raise ValueError('Prestress correction requires the objective strain metric')
-                from .elastic_prestress import positive_prestress_factor
+                from .elastic_prestress import positive_prestress_diagonal, positive_prestress_factor
                 jf_stress,w_stress=positive_prestress_factor(f,dm,material,measure)
-                prestress.append(MetricTerm(ids,jf_stress,w_stress))
+                derivative = None
+                if material_gradient and len(ids):
+                    values = positive_prestress_diagonal(f, dm, material, measure)
+                    derivative = torch.diag_embed(torch.nn.functional.pad(
+                        (values - values.detach())[..., None].expand(-1, -1, -1, 3), (0, 3)))
+                prestress.append(MetricTerm(ids, jf_stress, w_stress, diagonal_derivative=derivative))
         selected = scene.bending_indices
         if self.compiled_response_kernels and getattr(scene,'response_topology_cache',True) and not torch.is_grad_enabled():
             from .response_topology import bending_ids
             ids=bending_ids(scene)
         else:ids = scene.bend_edges[selected]
         sl, retained = scene.structural_slices['bend_edges']
+        live_bending = getattr(scene,'residual_live_bending_metric',False) and torch.is_grad_enabled() and state.x.requires_grad
         # MixedScene retains exactly the positive, valid bend edges here.
         if relation_jacobian is None:
             # The physical metric consumes only bending rows from the full
@@ -128,17 +166,18 @@ class FrozenMixedMetric:
             # feature Jacobians, parameters, rates and neural condition rows.
             if len(selected):
                 with torch.enable_grad():
-                    points=state.x[:,ids].detach().requires_grad_(True)
+                    points=state.x[:,ids]
+                    if not live_bending:points=points.detach().requires_grad_(True)
                     n1=so3.normalize(torch.linalg.cross(points[:,:,2]-points[:,:,0],points[:,:,3]-points[:,:,0]))
                     n2=so3.normalize(torch.linalg.cross(points[:,:,3]-points[:,:,1],points[:,:,2]-points[:,:,1]))
                     edge=so3.normalize(points[:,:,3]-points[:,:,2])
                     theta=torch.atan2((torch.linalg.cross(n1,n2)*edge).sum(-1),(n1*n2).sum(-1))
-                    derivative=torch.autograd.grad(theta.sum(),points)[0]
+                    derivative=torch.autograd.grad(theta.sum(),points,create_graph=live_bending)[0]
                 bend=torch.nn.functional.pad(derivative[:,:,None],(0,3))
             else:bend=state.x.new_zeros(batch,0,1,4,6)
         else:bend = relation_jacobian[:, sl, :1, :, :]
         weight = (scene.bend_material[selected, 0] * scene.bend_length[selected])[None, :, None].expand(batch, -1, -1)
-        self.terms.append(MetricTerm(ids, bend.detach(), weight))
+        self.terms.append(MetricTerm(ids, bend if live_bending else bend.detach(), weight))
         self.terms.append(MetricTerm(scene.joints, extras[1].detach(), scene.joint_stiffness[None].expand(batch, -1, -1)))
         self.terms.append(MetricTerm(scene.attachments,extras[7].detach(),scene.attachment_stiffness[None,:,None].expand(batch,-1,3)))
         self.terms.extend(extras[8])
@@ -174,6 +213,8 @@ def _diagonal_tensor(local,terms,dof):
     for term in terms:
         weighted=term.jacobian*term.weight[...,None,None]
         contribution=torch.einsum('brcsi,brcsj->brsij',weighted,term.jacobian)
+        if getattr(term, 'diagonal_derivative', None) is not None:
+            contribution = contribution + term.diagonal_derivative
         diagonal=diagonal.index_add(1,term.ids.flatten(),contribution.flatten(1,2))
     return diagonal*dof[None,:,:,None]*dof[None,:,None,:]
 

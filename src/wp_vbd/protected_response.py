@@ -5,6 +5,7 @@ The neural branch changes only the complementary local inverse through
 S (I + Z T Z^T)^2 S^T. T=0 gives an exact physical initialization with a
 nonzero gate gradient. No global dynamics matrix or convergence loop exists.
 """
+from contextlib import nullcontext
 from dataclasses import dataclass
 from types import SimpleNamespace
 import torch
@@ -91,9 +92,11 @@ class ProtectedCoarse:
     total retained component space is explicit (up to 12 in this prototype),
     rather than pretending the union of small overlapping blocks is a projector.
     Redundant columns are masked; there is no enlarged dense reduced solve.
-    Physical H/Q are frozen in backward, matching the stated solver policy.
+    The legacy policy freezes H and Q. Residual iterations can differentiate
+    the retained columns and the metric on their current rank branch.
     """
-    def __init__(self, scene, metric, blocks, *, maximum_columns=12, rank_relative=1e-12, exact_rigid_singletons=False):
+    def __init__(self, scene, metric, blocks, *, maximum_columns=12, rank_relative=1e-12,
+                 exact_rigid_singletons=False, differentiable=False):
         self.scene, self.metric = scene, metric
         self.compiled=bool(getattr(scene,'compiled_response_kernels',False)) and not torch.is_grad_enabled() and metric.local.is_cuda
         self.topology = topology(scene, metric, blocks)
@@ -104,7 +107,7 @@ class ProtectedCoarse:
         terms = metric_terms(scene, metric)
         self.singleton_group_mask=[];self.singleton_ids=None;self.all_mobile_singletons=False
         if exact_rigid_singletons and scene.metadata.get('contract') not in ('rigid_contact_primal_dual_v21','rigid_joint_contact_finite_v26'):raise ValueError('Exact singleton factorization requires a six-DOF rigid contract')
-        with torch.no_grad():
+        with nullcontext() if differentiable else torch.no_grad():
             local = metric.local.double()
             ghost = torch.diag_embed((~scene.dof).double())[None]
             root, info = torch.linalg.cholesky_ex(local + ghost, check_errors=False)
@@ -144,7 +147,12 @@ class ProtectedCoarse:
                     image = torch.einsum('brcsi,brsip->brcp', jacobian, z[:, ids])
                     weight = term.weight[:, rows].double()
                     self.valid &= torch.isfinite(weight).flatten(1).all(-1) & (weight >= 0).flatten(1).all(-1)
-                    embedding.append((image * weight.clamp_min(0).sqrt()[..., None]).flatten(1, 2))
+                    if differentiable and torch.is_grad_enabled():
+                        positive = weight > 0
+                        root_weight = torch.where(positive, torch.where(positive, weight, 1.).sqrt(), 0.)
+                    else:
+                        root_weight = weight.clamp_min(0).sqrt()
+                    embedding.append((image * root_weight[..., None]).flatten(1, 2))
                 energy = torch.cat(embedding, 1)
                 self.valid &= torch.isfinite(z).flatten(1).all(-1) & torch.isfinite(energy).flatten(1).all(-1)
                 if self.compiled:
@@ -178,7 +186,7 @@ def _orthogonalize_tensor(z,energy,rank_relative):
                 image=image-torch.einsum('bdp,bp->bd',e,coefficient)
         norm=image.square().sum(-1)
         keep=(norm>rank_relative*original)&(original>0)&torch.isfinite(norm)
-        scale=torch.where(keep,norm.clamp_min(1e-300).rsqrt(),0.)
+        scale=torch.where(keep,torch.where(keep,norm.clamp_min(1e-300),1.).rsqrt(),0.)
         basis.append(value*scale[:,None,None]);images.append(image*scale[:,None]);retained.append(keep)
     return torch.stack(basis,-1),torch.stack(retained,-1).sum(-1)
 

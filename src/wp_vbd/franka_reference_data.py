@@ -6,19 +6,25 @@ inference entry does not import this module or read reference states.
 import hashlib
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from . import math3d as so3
 from .data import ROOT, State
-from .franka_vbd_scene import build
+from .franka_vbd_scene import DEFAULT_BLOCK_SIZE, build
 from .surface_joint_scene import export_model, CONTRACT
 from .surface_joint_data import restore_joint_source
 from .surface_joint_runtime import SurfaceJointCollisionOracle
 from .newton_source import newton_revision
 
 SCHEMA='authored_franka_substep_reference_v310'
+FIXED_BLOCK_BUILDER_SHA256='6e07b4057a39a9d5f569e7319341abf32cbb83f27e0ac7cab50ea8f8dd0c58a4'
+SIZED_BLOCK_BUILDERS = {
+    '02ddc06bbc89ac4a02105f5934786d2bc2459694048c84ecaa980f19dd497e5b',
+    'a093e87f89c0febad37c2d99b07a382deadc1b1b89c2bea26b3a55bc11f2f545',
+}
 
 
 def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -28,13 +34,88 @@ def newton_version():
     return newton_revision()
 
 
+def validate_builder(run, builder_sha):
+    # The target-only graph changes neither the builder nor offline drive
+    # targets. Rebuilding still verifies the recorded native model arrays.
+    if builder_sha == digest(ROOT/'src/wp_vbd/franka_vbd_scene.py') or builder_sha in SIZED_BLOCK_BUILDERS:
+        return
+    # The fixed 50 mm build and the optional-size builder reconstruct the
+    # same native asset. The archived static and derived arrays are still
+    # checked after rebuilding.
+    size=run['physical_parameters'].get('block_size_m') or DEFAULT_BLOCK_SIZE
+    if builder_sha!=FIXED_BLOCK_BUILDER_SHA256 or tuple(size)!=DEFAULT_BLOCK_SIZE:
+        raise ValueError('Requalify after authored builder changes')
+
+
+def recorded_rigid_cloth_builder(run, newton):
+    """Build a qualified box and fabric with its recorded native source parameters."""
+    from .franka_rigid_cloth_scene import build as build_rigid_cloth
+
+    recorded = run.get('prospective_case')
+    if recorded is None:
+        parameters = run['physical_parameters']
+
+        def make(wp, newton, **options):
+            return build_rigid_cloth(wp, newton, **options,
+                                    payload_size=parameters.get('payload_size_m', (.05, .05, .05)),
+                                    payload_density=parameters.get('payload_density_kg_m3', 400.),
+                                    cloth_material=parameters.get('cloth_material'))
+
+        return make
+    seal = Path(recorded['path'])
+    if digest(seal) != recorded['sha256']:
+        raise ValueError('The native variant configuration changed')
+    case = json.loads(seal.read_text())
+    expected = {
+        'payload_size_m': case['box_size_m'],
+        'payload_density_kg_m3': case['box_density_kg_m3'],
+        'cloth_material': case['cloth_material'],
+        'friction_override': case['friction'],
+    }
+    if any(run['physical_parameters'].get(key) != value for key, value in expected.items()):
+        raise ValueError('The native variant configuration and recording disagree')
+    builder = newton.ModelBuilder
+    add_box, add_grid = builder.add_shape_box, builder.add_cloth_grid
+
+    def make(wp, newton, **options):
+        counts = {'payloads': 0, 'panels': 0}
+
+        def add_payload(self, *args, **kwargs):
+            if kwargs.get('label') == 'rigid_payload':
+                half = (size / 2. for size in expected['payload_size_m'])
+                kwargs.update(zip(('hx', 'hy', 'hz'), half, strict=True))
+                params = kwargs['cfg'].copy()
+                params.density = expected['payload_density_kg_m3']
+                kwargs['cfg'] = params
+                counts['payloads'] += 1
+            return add_box(self, *args, **kwargs)
+
+        def add_panel(self, *args, **kwargs):
+            if kwargs.get('label') == 'receiving_cloth':
+                kwargs.update(expected['cloth_material'])
+                counts['panels'] += 1
+            return add_grid(self, *args, **kwargs)
+
+        with patch.object(builder, 'add_shape_box', add_payload), patch.object(builder, 'add_cloth_grid', add_panel):
+            example = build_rigid_cloth(wp, newton, **options)
+        if counts != {'payloads': 1, 'panels': 1} or counts != recorded['scene_build_mutations']:
+            raise ValueError('The variant must reconstruct one payload and one cloth panel')
+        return example
+
+    return make
+
+
 def rebuild(run, source, wp, newton, device):
     p=run['physical_parameters'];material=p['tet_material']
-    e=build(wp,newton,device=device,initialize_controls=False,
-            soft_asset=run['scene'].rsplit('_',1)[-1],material_mu=material[0],material_lambda=material[1],
-            arm_drive_ke=p['arm_drive_ke'],grasp_x=p['grasp_x'],grasp_yaw=p['grasp_yaw'],
-            grasp_height=p.get('grasp_height',.21),grip_open=p['grip_open'],grip_closed=p['grip_closed'],
-            friction=p.get('friction_override'))
+    options = dict(device=device, initialize_controls=False, arm_drive_ke=p['arm_drive_ke'],
+                   grasp_height=p.get('grasp_height',.21), grip_open=p['grip_open'], grip_closed=p['grip_closed'],
+                   friction=p.get('friction_override'))
+    if run['scene']=='research.franka_vbd_rigid_cloth':
+        rigid_cloth_builder=recorded_rigid_cloth_builder(run, newton)
+        e=rigid_cloth_builder(wp,newton,place_height=p['place_height_m'],**options)
+    else:
+        e=build(wp,newton,soft_asset=run['scene'].rsplit('_',1)[-1],material_mu=material[0],material_lambda=material[1],
+                grasp_x=p['grasp_x'],grasp_yaw=p['grasp_yaw'],block_size=p.get('block_size_m'),**options)
     # Initial joint coordinates belong to the recorded authored asset.
     # Recompute FK before verifying the complete frozen native source.
     e.model.joint_q.assign(source['source__joint_q'])
@@ -57,7 +138,7 @@ def model_policy(scene):
         articulation_material_motion_modes=True,soft_tangent_support_scale=8.,force_aware_material_anticipation=True)
 
 
-def tensors(scene, archive, device):
+def tensors(scene, archive, device, *, joint_position_offsets=None):
     raw=lambda key:torch.as_tensor(archive[key].copy(),device=device,dtype=torch.float64)
     p=raw('particle_position');pose=raw('body_pose');pv=raw('particle_velocity');bv=raw('body_velocity')
     count,n=p.shape[:2];b=pose.shape[1]
@@ -66,7 +147,10 @@ def tensors(scene, archive, device):
     rotation=so3.normalize(pose[...,3:])
     x[:,:n]=p;x[:,n:n+b]=pose[...,:3]+so3.rotate(rotation,scene.body_com[n:n+b])
     q[:,n:n+b]=rotation;v[:,:n]=pv;v[:,n:n+b]=bv[...,:3];omega[:,n:n+b]=bv[...,3:]
-    coordinates=scene.joint_coordinates(State(x,q,v,omega),raw('joint_position'))
+    previous=raw('joint_position')
+    if joint_position_offsets is not None:
+        previous=previous[:,joint_position_offsets]
+    coordinates=scene.joint_coordinates(State(x,q,v,omega),previous,jacobian=False)
     angle=torch.where(scene.joint_spec.angular_mode==1,coordinates.axis[...,3],0.)
     initialized=torch.ones(count,device=device,dtype=torch.bool);initialized[0]=False
     states={'x':x,'q':q,'v':v,'omega':omega,'history__pin_x_prev':x[:,scene.fixed_particle_ids].clone(),
@@ -112,7 +196,7 @@ def prepare(recording, review_path, output, wp, newton, device='cpu'):
         raise ValueError('The original scalar finger mimic must be retained accurately')
     if digest(recording/'source_static.npz')!=run['source_static_sha256']:raise ValueError('Source archive changed')
     builder_sha=run['implementation_sha256']['src/wp_vbd/franka_vbd_scene.py']
-    if digest(ROOT/'src/wp_vbd/franka_vbd_scene.py')!=builder_sha:raise ValueError('Requalify after authored builder changes')
+    validate_builder(run,builder_sha)
     with np.load(recording/'source_static.npz',allow_pickle=False) as z:source={k:z[k].copy() for k in z.files}
     with np.load(recording/'trajectory.npz',allow_pickle=False) as z:archive={k:z[k].copy() for k in z.files}
     length=len(archive['physical_time'])
@@ -163,7 +247,7 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None):
     with np.load(path,allow_pickle=False) as z:
         metadata=json.loads(str(z['metadata']));values={k:z[k].copy() for k in z.files if k!='metadata'}
     if metadata['training_schema']!=SCHEMA or metadata['contract']!=CONTRACT:raise ValueError('Franka data schema changed')
-    if metadata['source_builder_sha256']!=digest(ROOT/'src/wp_vbd/franka_vbd_scene.py'):raise ValueError('Authored builder changed')
+    validate_builder(metadata['source_run'],metadata['source_builder_sha256'])
     e,scene=rebuild(metadata['source_run'],values,wp,newton,device)
     for key,value in scene.values.items():
         saved=torch.as_tensor(values[key],device=device,dtype=value.dtype)

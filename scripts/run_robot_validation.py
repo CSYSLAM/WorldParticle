@@ -91,6 +91,16 @@ def main():
         raise RuntimeError('Restore the published checkpoint first: python scripts/fetch_model_snapshot.py')
     if hashlib.sha256(checkpoint.read_bytes()).hexdigest() != recipe['checkpoint_sha256']:
         raise ValueError('Checkpoint bytes do not match the selected validation recipe')
+    expected_dynamics = recipe.get('checkpoint_dynamics')
+    if expected_dynamics is not None:
+        if expected_dynamics not in ('analytic_seed', 'inertial'):
+            raise ValueError('Unknown checkpoint dynamics in validation recipe')
+        import torch
+        stored = torch.load(checkpoint, weights_only=True, mmap=True, map_location='meta')
+        config = stored['model_config'] if 'model_config' in stored else stored['config']['model']
+        actual_dynamics = 'inertial' if config.get('direct_inertial_prediction', False) else 'analytic_seed'
+        if actual_dynamics != expected_dynamics:
+            raise ValueError(f'Checkpoint dynamics {actual_dynamics} do not match the recipe ({expected_dynamics})')
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=newton_root, text=True).strip()
     if sha != recipe['newton_sha']:
         raise ValueError('The validation recipe requires the pinned Newton revision')

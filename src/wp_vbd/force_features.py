@@ -68,6 +68,29 @@ def _signed_log(value):
     return value.sign() * torch.log1p(value.abs())
 
 
+def _incidence_features(scene, x):
+    from .static_topology import tensor_versions
+
+    layout = scene.layout
+    ids = layout.incidence
+    sources = (ids, *(index for slot in layout.slots for index in slot))
+    versions = tensor_versions(sources)
+    key = (versions, x.dtype, x.device, scene.n)
+    cached = getattr(scene, '_force_feature_incidence', None)
+    if versions is not None and cached is not None and cached[0] == key:
+        return cached[2]
+    valid = ids >= 0
+    owners = ids.clamp_min(0)
+    count = valid.sum(-1).clamp_min(1)
+    degree = x.new_zeros(1, scene.n, 1)
+    for _, nodes in layout.slots:
+        degree.index_add_(1, nodes, x.new_ones(1, len(nodes), 1))
+    result = valid, owners, count, degree
+    if versions is not None:
+        scene._force_feature_incidence = (key, sources, result)
+    return result
+
+
 def contact_velocity(scene, state, previous, contact):
     """Relative point velocity through real weighted owners and COM arms."""
     c = scene.candidates
@@ -90,7 +113,7 @@ def contact_velocity(scene, state, previous, contact):
     return torch.cat(pieces, 1)
 
 
-def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_inverse=None, incremental_motion=False,material_strain=False,volume_strain=False,volume_deficit_floor=None):
+def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_inverse=None, incremental_motion=False,material_strain=False,volume_strain=False,volume_deficit_floor=None,boundary_acceleration=False):
     """Return scalar features, physical vector dictionaries and raw rows.
 
     All physics inputs are detached under the declared frozen-feature VJP;
@@ -110,11 +133,13 @@ def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_in
         velocity = start.v.detach() * dt / length
         spin = start.omega.detach() * dt
         force = torch.zeros(b, n, 6, device=device, dtype=dtype) if seed_residual is None else seed_residual.detach()
-        force_x = -force[..., :3] * dt**2 / (mass[None, :, None] * length)
-        inertia = so3.matrix(q) @ scene.inertia @ so3.matrix(q).transpose(-1, -2)
-        angular_diagonal = inertia.diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
-        force_w = -force[..., 3:] * dt**2 / angular_diagonal
-        if seed_inverse is not None:
+        if seed_inverse is None:
+            force_x = -force[..., :3] * dt**2 / (mass[None, :, None] * length)
+            rotation = so3.matrix(q)
+            inertia = rotation @ scene.inertia @ rotation.transpose(-1, -2)
+            angular_diagonal = inertia.diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
+            force_w = -force[..., 3:] * dt**2 / angular_diagonal
+        else:
             if seed_inverse.shape!=(*force.shape,6):
                 raise ValueError('One cached physical 6x6 seed inverse per node is required')
             # Reuse A1's already computed local inverse. A single matvec
@@ -124,10 +149,9 @@ def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_in
             force_x=response[...,:3]/length
             force_w=response[...,3:]
         ids = scene.layout.incidence
-        valid = ids >= 0
-        positions = x[:, ids.clamp_min(0)]
-        old = start.x.detach()[:, ids.clamp_min(0)]
-        count = valid.sum(-1).clamp_min(1)
+        valid, owners, count, degree = _incidence_features(scene, x)
+        positions = x[:, owners]
+        old = start.x.detach()[:, owners]
         center = (positions * valid[None, :, :, None]).sum(-2) / count[None, :, None]
         before = (old * valid[None, :, :, None]).sum(-2) / count[None, :, None]
         offset = positions - center[:, :, None]
@@ -136,15 +160,16 @@ def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_in
         old_extent = (old_offset.square().sum(-1) * valid).sum(-1) / (count * length**2)
         change = ((offset - old_offset).square().sum(-1) * valid).sum(-1) / (count * length**2)
         node_offset, neighbor_velocity = torch.zeros_like(x), torch.zeros_like(x)
-        degree = x.new_zeros(b, n, 1)
-        mean_velocity = (velocity[:, ids.clamp_min(0)] * valid[None, :, :, None]).sum(-2) / count[None, :, None]
+        mean_velocity = (velocity[:, owners] * valid[None, :, :, None]).sum(-2) / count[None, :, None]
         for rows, nodes in scene.layout.slots:
             node_offset.index_add_(1, nodes, (x[:, nodes] - center[:, rows]) / length)
             neighbor_velocity.index_add_(1, nodes, mean_velocity[:, rows] - velocity[:, nodes])
-            degree.index_add_(1, nodes, x.new_ones(b, len(nodes), 1))
         node_offset /= degree.clamp_min(1)
         neighbor_velocity /= degree.clamp_min(1)
         gravity = scene.gravity.to(x).expand_as(x) * dt**2 / length
+        if boundary_acceleration:
+            from .shell_contact_stability import boundary_acceleration_direction
+            gravity = gravity + boundary_acceleration_direction(scene, start, state) / length
         polar = torch.stack((force_x, shift, velocity, node_offset, gravity, neighbor_velocity), -2)
         axial = torch.stack((force_w, turn, spin, torch.linalg.cross(node_offset, force_x),
                              torch.linalg.cross(velocity, neighbor_velocity), torch.linalg.cross(shift, gravity)), -2)
@@ -185,18 +210,19 @@ def inputs(scene, state, start, dt, *, seed_residual=None, contact=None, seed_in
         # Finite joints append independent structural/drive/limit relations.
         if hasattr(scene, 'joint_spec'):
             spec = scene.joint_spec
-            for kind, values in ((3, spec.stiffness), (11, spec.drive_k), (12, spec.limit_k)):
-                selected = torch.where(scene.layout.relation_kind == kind)[0]
+            kinds = scene.layout.relation_kind
+            structural_rows, drive_rows, limit_rows = (torch.where(kinds == kind)[0] for kind in (3, 11, 12))
+            for selected, values in ((structural_rows, spec.stiffness), (drive_rows, spec.drive_k),
+                                     (limit_rows, spec.limit_k)):
                 if len(selected) == len(spec.owners):
                     values = values.expand(len(selected), 6)
                     values = torch.where(torch.isfinite(values), values, 0.)
                     material[:, selected, :6] = _signed_log(values * dt**2) / 10
             if hasattr(scene, 'joint_controls'):
-                selected = torch.where(scene.layout.relation_kind == 11)[0]
                 target, rate, _ = scene.joint_controls
-                if len(selected) == len(target):
-                    material[:, selected, 6] = target.norm(dim=-1)
-                    material[:, selected, 7] = rate.norm(dim=-1) * dt
+                if len(drive_rows) == len(target):
+                    material[:, drive_rows, 6] = target.norm(dim=-1)
+                    material[:, drive_rows, 7] = rate.norm(dim=-1) * dt
         rod = getattr(scene, 'rod', None)
         if rod is not None and getattr(scene, 'inertial_response_features', False):
             selected=torch.where(scene.layout.relation_kind==4)[0]

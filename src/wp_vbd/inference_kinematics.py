@@ -6,6 +6,7 @@ scope owns strong input references and expires before the next native query.
 Gradient-enabled and unversioned inference tensors use the reference path.
 """
 from collections import Counter,OrderedDict
+from contextlib import nullcontext
 from contextvars import ContextVar
 import torch
 
@@ -66,6 +67,12 @@ class StepKinematics:
     def report(self):
         return {'hits':dict(self.hits),'misses':dict(self.misses),'peak_bytes':self.peak_bytes,
                 'evictions':self.evictions,'maximum_bytes':self.maximum_bytes}
+
+
+def step_kinematics():
+    """Share the attempt's pose cache with its nested model evaluation."""
+    active = _current.get()
+    return StepKinematics() if active is None else nullcontext(active)
 
 
 def memoize(name,owner,sources,options,compute):

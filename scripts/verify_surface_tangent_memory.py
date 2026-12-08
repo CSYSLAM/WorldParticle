@@ -42,6 +42,19 @@ def main():
         ports=SimpleNamespace(node_count=8,weights=Ports.weights[:2],local_points=Ports.local_points[[0,0]]))
     duplicate_force=match_force(duplicate,history,torch.tensor([[2.,2.]],dtype=dtype),torch.tensor([.5,.5],dtype=dtype))
     assert int((duplicate_force.norm(dim=-1)>0).sum())==1
+    loaded = torch.tensor([[0., 2.]], dtype=dtype)
+    friction = torch.tensor([.5, .5], dtype=dtype)
+    expected = torch.tensor([[[0., 0., 0.], [1., 0., 0.]]], dtype=dtype)
+    for active_only in (False, True):
+        carried = match_force(duplicate, history, loaded, friction, active_only=active_only)
+        torch.testing.assert_close(carried, expected)
+        potential_load = torch.full_like(loaded, 2.)
+        carried = match_force(duplicate, history, potential_load, friction, active_only=active_only,
+                              force_eligible=loaded > 0)
+        torch.testing.assert_close(carried, expected)
+        carried = match_force(duplicate, history, potential_load, friction, active_only=active_only,
+                              force_eligible=torch.zeros_like(loaded, dtype=torch.bool))
+        torch.testing.assert_close(carried, expected.flip(1))
     # A normal rotation retensions memory in the new tangent plane and a
     # reduced load enforces the current, rather than stale, friction disk.
     changed=SimpleNamespace(shape=torch.tensor([2]),corners=torch.tensor([[0,1,-1]]),
@@ -53,6 +66,15 @@ def main():
     assert not bool(released.any())
     failed=commit(snap,torch.zeros_like(dual),torch.tensor([False]),history)
     for key in history:torch.testing.assert_close(failed[key],history[key])
+
+    terminal = (.25 * dual).requires_grad_()
+    live_history = commit(snap, terminal, torch.tensor([True]), history, differentiable=True)
+    next_force = match_force(snap, live_history, torch.full((1, 3), 2., dtype=dtype), torch.full((3,), .5, dtype=dtype))
+    carried_gradient, = torch.autograd.grad(next_force.sum(), terminal)
+    torch.testing.assert_close(carried_gradient, torch.tensor([[[1., 1., 0.]] * 3], dtype=dtype))
+    assert not commit(snap, terminal, torch.tensor([True]), history)['surface_contact_tangent'].requires_grad
+    rejected = commit(snap, terminal * 0., torch.tensor([False]), live_history, differentiable=True)
+    torch.testing.assert_close(rejected['surface_contact_tangent'], live_history['surface_contact_tangent'])
 
     class SeedSnapshot:
         shape=torch.tensor([3,3,3])
@@ -83,8 +105,11 @@ def main():
     assert gradient>0 and bool(torch.isfinite(context.soft.dual_t).all())
     assert bool((context.soft.dual_t.norm(dim=-1)<=limit+1e-12).all())
     result={'status':'PASS','feature_exact_match_and_duplicate_suppression':True,
+        'unloaded_duplicate_cannot_consume_loaded_history':True,
+        'live_contact_has_priority_over_potential_feature_handoff':True,
         'new_normal_projection_and_current_coulomb_bound':True,'release_clears_carried_force':True,
         'rejected_step_does_not_commit':True,'learned_seed_respects_coulomb_disk':True,
+        'accepted_surface_history_carries_the_projected_gradient':True,
         'learned_seed_gradient_norm':gradient,'optimizer_updates':0}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(result,indent=2)+'\n')

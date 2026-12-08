@@ -2,6 +2,17 @@
 import numpy as np
 
 
+def checkerboard_triangles(resolution):
+    faces = []
+    for i in range(resolution - 1):
+        for j in range(resolution - 1):
+            a = i * resolution + j
+            b, c = a + 1, a + resolution
+            d = c + 1
+            faces.extend(((a, d, b), (a, c, d)) if (i + j) % 2 == 0 else ((a, c, b), (c, d, b)))
+    return np.asarray(faces, dtype=np.int32)
+
+
 def resize_example(example,resolution,wp,newton):
     if type(resolution) is not int or not 4<=resolution<50:
         raise ValueError('Explicit preview grid in [4,49] required')
@@ -11,12 +22,7 @@ def resize_example(example,resolution,wp,newton):
     grid=rest.reshape(50,50,3);s=np.linspace(0.,1.,resolution)
     points=np.stack([(1-a)*((1-b)*grid[0,0]+b*grid[0,-1])+a*((1-b)*grid[-1,0]+b*grid[-1,-1])
                      for a in s for b in s]).astype(np.float32)
-    faces=[]
-    for i in range(resolution-1):
-        for j in range(resolution-1):
-            a=i*resolution+j;b=a+1;c=a+resolution;d=c+1
-            faces.extend(((a,d,b),(a,c,d)) if (i+j)%2==0 else ((a,c,b),(c,d,b)))
-    faces=np.asarray(faces,dtype=np.int32)
+    faces=checkerboard_triangles(resolution)
     original_faces=example.faces
     area=np.linalg.norm(np.cross(rest[original_faces[:,1]]-rest[original_faces[:,0]],rest[original_faces[:,2]]-rest[original_faces[:,0]]),axis=-1).sum()/2
     density=float(source.particle_mass.numpy().sum()/area)

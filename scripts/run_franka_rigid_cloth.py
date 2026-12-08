@@ -22,6 +22,14 @@ def main():
     p.add_argument('--gpu-memory-gib',type=float,default=12.)
     p.add_argument('--frames',type=int,default=384)
     p.add_argument('--substeps',type=int,default=3)
+    p.add_argument('--friction', type=float)
+    p.add_argument('--place-height', type=float)
+    p.add_argument('--payload-size-m', type=float, nargs=3)
+    p.add_argument('--payload-density-kg-m3', type=float)
+    p.add_argument('--cloth-material', type=float, nargs=5)
+    p.add_argument('--residual-constraint-coarse', action='store_true')
+    p.add_argument('--persistent-rigid-friction', action='store_true')
+    p.add_argument('--residual-fixed-friction-potential', action='store_true')
     p.add_argument('--rigid-tangent-support-scale',type=float,default=64.)
     p.add_argument('--window',action='store_true')
     p.add_argument('--print-command',action='store_true')
@@ -35,6 +43,14 @@ def main():
              '--rigid-tangent-support-scale',str(a.rigid_tangent_support_scale),
              '--material-motion-modes','--surface-tangent-history','--contact-aware-warm-start']
     command += ['--execution-policy',a.execution_policy]
+    for key in ('residual_constraint_coarse', 'persistent_rigid_friction', 'residual_fixed_friction_potential'):
+        if getattr(a, key):
+            command.append('--' + key.replace('_', '-'))
+    for key in ('friction', 'place_height', 'payload_size_m', 'payload_density_kg_m3', 'cloth_material'):
+        value = getattr(a, key)
+        if value is not None:
+            values = value if isinstance(value, list) else [value]
+            command.extend(('--' + key.replace('_', '-'), *(str(item) for item in values)))
     if a.window:command.append('--window')
     if a.print_command:print(json.dumps(command,ensure_ascii=False,indent=2));return
     subprocess.run(command,check=True)

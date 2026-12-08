@@ -75,8 +75,10 @@ def rows(scene,state,start,context):
 def system(scene,state,start,tx,tq,context):
     residual,_,extras,local=residual_system(scene,state,context.material_start,tx,tq,context.dt,
                                           return_metric_base=True)
-    jacobian,_=relation_inputs(scene.elastic_scene,state,context.material_start,extras,context.dt,
-                               torch.ones_like(state.x[...,0]))
+    jacobian = None
+    if not (getattr(scene, 'fast_inference_assembly', False) or getattr(scene, 'residual_optimizer_inference', False)):
+        jacobian, _ = relation_inputs(scene.elastic_scene, state, context.material_start, extras, context.dt,
+                                      torch.ones_like(state.x[..., 0]))
     material=FrozenMixedMetric(scene,state,context.material_start,tx,tq,context.dt,extras,jacobian,
                                base=local,elastic_mode='objective')
     result=rows(scene,state,start,context)

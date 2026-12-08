@@ -174,33 +174,65 @@ class HierarchyPlan:
     buckets: tuple[tuple[int, ...], ...] = ()
 
 
+def partition_generation(graph):
+    return int(getattr(graph,'hierarchy_partition_generation',getattr(graph,'topology_generation',0)))
+
+
 def build_plan(graph, maximum_super_tokens=128,*,smooth_surface_pooling=False):
     if maximum_super_tokens < 1:raise ValueError('Positive token budget required')
-    components=[];buckets={}
+    # Topology is discrete and the Python grouping needs its indices on the
+    # host. Read it once, then upload all immutable index arrays together.
+    metadata=torch.stack((graph.interaction_id,graph.movable,graph.object_id,graph.kind),-1)
+    by_component={}
+    type_ids=[[] for _ in range(4)]
+    for node,(label,movable,object_id,kind) in enumerate(metadata.tolist()):
+        if not movable:
+            continue
+        by_component.setdefault(label,[]).append((node,object_id,kind))
+        if 0<=kind<len(type_ids):
+            type_ids[kind].append(node)
+
+    specifications=[]
+    buckets={}
+    index_data=[]
+    index_sizes=[]
+
+    def add_indices(indices):
+        index_data.extend(indices)
+        index_sizes.append(len(indices))
+
+    for indices in type_ids:
+        add_indices(indices)
     # Component labels are only partition identifiers, never numeric features.
-    for label in torch.unique(graph.interaction_id, sorted=True).tolist():
-        ids=torch.where((graph.interaction_id==label)&graph.movable)[0]
-        if not len(ids):continue
+    for _,nodes in sorted(by_component.items()):
+        add_indices([node for node,_,_ in nodes])
         keys={}
-        # Partition metadata is discrete. Transfer it together instead of
-        # synchronizing twice per entity when the graph lives on CUDA. The
-        # ascending ids, sorted keys and local member order remain identical.
-        metadata=torch.stack((graph.object_id[ids],graph.kind[ids]),-1).cpu().tolist()
-        for local, (object_id, kind) in enumerate(metadata):
-            key=(object_id,kind)
-            keys.setdefault(key,[]).append(local)
-        groups=tuple(torch.tensor(value,device=ids.device) for _,value in sorted(keys.items()))
-        kinds=tuple(key[1] for key,_ in sorted(keys.items()))
-        counts=[len(group) for group in groups];rounds=0
+        for local,(_,object_id,kind) in enumerate(nodes):
+            keys.setdefault((object_id,kind),[]).append(local)
+        ordered=sorted(keys.items())
+        group_indices=tuple(tuple(indices) for _,indices in ordered)
+        kinds=tuple(kind for (_,kind),_ in ordered)
+        for indices in group_indices:
+            add_indices(indices)
+        counts=[len(indices) for indices in group_indices];rounds=0
         while sum(counts)>maximum_super_tokens and any(n>1 for n in counts):
             counts=[(n+1)//2 for n in counts];rounds+=1
         # Many single-DOF objects can exceed the soft budget. Retain every
         # object and report the actual count rather than silently dropping it.
-        components.append(HierarchyComponent(ids,groups,rounds,sum(counts),kinds))
-        signature=(len(ids),tuple(tuple(value) for _,value in sorted(keys.items())),rounds)
+        signature=(len(nodes),group_indices,rounds)
         if smooth_surface_pooling:signature=(*signature,kinds)
-        buckets.setdefault(signature,[]).append(len(components)-1)
-    return HierarchyPlan(tuple(components),tuple(torch.where((graph.kind==kind)&graph.movable)[0] for kind in range(4)),int(getattr(graph,'topology_generation',0)),maximum_super_tokens,id(graph),tuple(tuple(indices) for indices in buckets.values()))
+        buckets.setdefault(signature,[]).append(len(specifications))
+        specifications.append((len(ordered),rounds,sum(counts),kinds))
+
+    indices=iter(torch.tensor(index_data,device=metadata.device,dtype=torch.long).split(index_sizes))
+    typed=tuple(next(indices) for _ in type_ids)
+    components=[]
+    for group_count,rounds,coarse_count,kinds in specifications:
+        ids=next(indices)
+        groups=tuple(next(indices) for _ in range(group_count))
+        components.append(HierarchyComponent(ids,groups,rounds,coarse_count,kinds))
+    return HierarchyPlan(tuple(components),typed,partition_generation(graph),
+                         maximum_super_tokens,id(graph),tuple(tuple(indices) for indices in buckets.values()))
 
 
 def merge_group(value, sizes, rounds):
@@ -329,7 +361,8 @@ class HeterogeneousBackbone(nn.Module):
     vertex-face, edge-edge, joint drives and external exchange. Supplying
     their features does not implement their physical/history operators.
     """
-    def __init__(self,width=32,heads=4,encoder_layers=3,decoder_layers=2,maximum_super_tokens=128,relation_kinds=16):
+    def __init__(self,width=32,heads=4,encoder_layers=3,decoder_layers=2,maximum_super_tokens=128,relation_kinds=16,
+                 *,output_width=None):
         super().__init__()
         self.maximum_super_tokens=maximum_super_tokens
         self.tokenizers=nn.ModuleList([mlp(28,width,width) for _ in range(4)])
@@ -341,7 +374,8 @@ class HeterogeneousBackbone(nn.Module):
         self.local=mlp(2*width,width,width)
         self.encoder=nn.ModuleList([AttentionBlock(width,heads) for _ in range(encoder_layers)])
         self.decoder=nn.ModuleList([AttentionBlock(width,heads) for _ in range(decoder_layers)])
-        self.readout=nn.ModuleList([nn.Linear(width,width) for _ in range(4)])
+        self.output_width=width if output_width is None else output_width
+        self.readout=nn.ModuleList([nn.Linear(width,self.output_width) for _ in range(4)])
         for layer in self.readout:
             nn.init.zeros_(layer.weight);nn.init.zeros_(layer.bias)
         self.width=width
@@ -392,13 +426,8 @@ class HeterogeneousBackbone(nn.Module):
             message=message+partial
         return message
 
-    def forward(self,graph,node_features,relation_features,material,material_mask,active,*,plan):
-        # Shapes are fixed within one capture, while batch values/materials and
-        # merge choices are refreshed on every call.
-        h=node_features.new_zeros(*node_features.shape[:2],self.width)
-        for ids,tokenizer in zip(plan.type_ids,self.tokenizers):
-            if len(ids):h=h.index_copy(1,ids,tokenizer(node_features[:,ids]))
-        if plan.topology_owner!=id(graph) or plan.generation!=int(getattr(graph,'topology_generation',0)):raise ValueError('Stale interaction graph plan')
+    def forward(self,graph,node_features,relation_features,material,material_mask,active,*,plan,retain_latent=False):
+        if plan.topology_owner!=id(graph) or plan.generation!=partition_generation(graph):raise ValueError('Stale interaction graph plan')
         layout=graph.layout
         if getattr(self,'compact_relations',False):
             from .neural_relations import active_layout
@@ -406,6 +435,18 @@ class HeterogeneousBackbone(nn.Module):
             relation_features=relation_features[:,selected]
             material=material[:,selected];material_mask=material_mask[:,selected]
             active=active[:,selected]
+        replay=getattr(self,'_backbone_replay',None)
+        values=(node_features,relation_features,material,material_mask,active)
+        if replay is not None:
+            if retain_latent:
+                return replay(graph,layout,plan,values,retain_latent=True)
+            return replay(graph,layout,plan,values)
+        return self._forward_layout(graph,layout,plan,*values)
+
+    def _forward_layout(self,graph,layout,plan,node_features,relation_features,material,material_mask,active):
+        h=node_features.new_zeros(*node_features.shape[:2],self.width)
+        for ids,tokenizer in zip(plan.type_ids,self.tokenizers):
+            if len(ids):h=h.index_copy(1,ids,tokenizer(node_features[:,ids]))
         relation_features=torch.where(active[...,None].bool(),relation_features,0.)
         material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
         material_mask=torch.where(active[...,None].bool(),material_mask,0.)
@@ -478,7 +519,7 @@ class HeterogeneousBackbone(nn.Module):
                 # The unmerged hyperedge bypass is injected at every decoder.
                 value=layer(value+bypass[:,component.ids],coarse,sizes)
             decoded=decoded.index_copy(1,component.ids,value)
-        out=torch.zeros_like(h)
+        out=h.new_zeros(*h.shape[:2],self.output_width)
         for ids,head in zip(plan.type_ids,self.readout):
             if len(ids):out=out.index_copy(1,ids,.25*head(decoded[:,ids]).tanh())
         return out

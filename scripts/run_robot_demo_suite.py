@@ -24,8 +24,10 @@ def main():
     p.add_argument('--window',action='store_true')
     p.add_argument('--recipe',type=Path,default=ROOT/'configs/robot_validation_panel_flow.json')
     p.add_argument('--dry-run',action='store_true')
+    p.add_argument('--no-render',action='store_true',help='Skip offline video generation')
     p.add_argument('--parallel-render',action='store_true',help='Queue software rendering on one CPU worker while GPU inference remains sequential')
     a=p.parse_args();recipe=json.loads(a.recipe.read_text())
+    if a.no_render and a.parallel_render:p.error('--no-render and --parallel-render are mutually exclusive')
     output=(a.output or ROOT/'outputs'/('robot_suite_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S'))).resolve()
     commands=[]
     for i,name in enumerate(a.cases,1):
@@ -35,9 +37,9 @@ def main():
         policy=resolve_policy(a.execution_policy or recipe.get('execution_policy','auto'),scene=name,device=a.device)
         infer += ['--execution-policy',policy]
         if a.window:infer.append('--window')
-        render=[sys.executable,'-u',str(ROOT/row['renderer']),'--recording',str(recording),'--output',str(video)]
+        render=None if a.no_render else [sys.executable,'-u',str(ROOT/row['renderer']),'--recording',str(recording),'--output',str(video)]
         commands.append(dict(scene=name,execution_policy=policy,inference_command=infer,render_command=render,
-                             recording=str(recording),video=str(video)))
+                             recording=str(recording),video=str(video) if render else None))
     if a.dry_run:
         print(json.dumps({'output':str(output),'cases':commands},indent=2));return
     output.mkdir(parents=True,exist_ok=False)
@@ -70,11 +72,19 @@ def main():
             code=subprocess.call(row['inference_command'],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
         result=Path(row['recording'])/'run.json'
         run=json.loads(result.read_text()) if result.exists() else {}
+        if run:
+            row.update(neural_calls=run.get('nn_backbone_calls'),frame_timing=run.get('frame_timing'),
+                       frames_completed=run.get('frames_completed'),frames_requested=run.get('frames_requested'),
+                       physical_substeps=run.get('physical_substeps'),nominal_substeps=run.get('substeps',3))
+        quality_path=Path(row['recording'])/'quality.json'
+        if quality_path.exists():
+            quality=json.loads(quality_path.read_text())
+            row['task_quality']={'report':str(quality_path),'accepted':quality.get('accepted')}
         if (code or run.get('status')!='COMPLETE' or run.get('checkpoint_sha256')!=recipe['checkpoint_sha256']):
             row.update(status='FAILED_INFERENCE',exit_code=code);write();continue
-        row.update(status='RENDERING',neural_calls=run.get('nn_backbone_calls'),
-                   physical_substeps=run.get('physical_substeps'),nominal_substeps=run.get('substeps',3))
+        row['status']='RECORDED_REQUIRES_REVIEW' if a.no_render else 'RENDERING'
         write()
+        if a.no_render:continue
         if pool is None:finish_render(row,render(row))
         else:pending.append((row,pool.submit(render,row)))
     for row,future in pending:finish_render(row,future.result())

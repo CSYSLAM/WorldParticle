@@ -171,8 +171,6 @@ def main():
     if source['newton_sha']!=newton_revision():raise ValueError('Native reference revision changed')
     recovery=source.get('schema')=='franka_native_recovery_v1'
     if recovery and source.get('status')!='COMPLETE':raise ValueError('Complete recovery collection required')
-    if a.contact_port_labels and (not recovery or a.official_manifest):
-        p.error('Contact port labels currently require a qualified Franka recovery collection')
     splits=['training','development'] if a.split=='both' else [a.split];rows=[]
     for split in splits:
         for family in a.families:
@@ -187,6 +185,11 @@ def main():
             options=options[:a.official_limit] if a.official_limit else options
             rows.extend((r,split,'official') for r in options)
     if not rows:raise ValueError('No native source rows selected')
+    native_port_loaders = ('piper_vbd_tape', 'piper_grasp_vbd_tape', 'w1_vbd_tape', 'w1_dual_vbd_tape', 'franka_rigid_cloth_tape',
+                           'robot_cloth', 'w1_bag_distillation_tape')
+    if a.contact_port_labels and any(
+            not (kind == 'recovery' or row['loader'] in native_port_loaders) for row, _, kind in rows):
+        p.error('Contact port labels require qualified recovery clips or audited robot tapes')
     settings=dict(context=a.context,supervised=a.supervised,windows_per_trajectory=a.windows_per_trajectory,
         collection_sha256=hashlib.sha256(a.collection.read_bytes()).hexdigest(),
         official_sha256=hashlib.sha256(a.official_manifest.read_bytes()).hexdigest() if a.official_manifest else None,
@@ -202,7 +205,9 @@ def main():
     if a.native_windows_per_duration:settings['native_windows_per_duration']=a.native_windows_per_duration
     if a.joint_coordinate_readout:settings['inertial_joint_coordinates']=True
     if a.contact_port_labels:
-        settings.update(contact_port_labels='franka_incremental_carrier_v1',port_motion_budget_m=.012)
+        chart = ('surface_joint_incremental_carrier_v1' if any(row['loader'] in native_port_loaders
+                 for row, _, _ in rows) else 'franka_incremental_carrier_v1')
+        settings.update(contact_port_labels=chart,port_motion_budget_m=.012)
     if a.contact_response_labels:settings['contact_response_labels']='causal_tangent_transport_v1'
     if a.analytic_targets:settings['analytic_targets_sha256']=hashlib.sha256(a.analytic_targets.read_bytes()).hexdigest()
     if a.augmentation_strides:settings['augmentation_strides']=a.augmentation_strides
@@ -242,7 +247,11 @@ def main():
             if a.contact_port_labels:
                 from wp_vbd.surface_joint_runtime import SurfaceJointCollisionOracle
                 scene.metadata['detection_motion_budget']=settings['port_motion_budget_m']
-                scene.geometry_oracle=SurfaceJointCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
+                if hasattr(scene.geometry_oracle, 'self_query'):
+                    if scene.geometry_oracle.motion_budget != settings['port_motion_budget_m']:
+                        raise ValueError('Self-contact and contact label motion envelopes must match')
+                else:
+                    scene.geometry_oracle=SurfaceJointCollisionOracle(scene.geometry_oracle.source_model,scene,wp,newton)
                 scene.capture_incremental_joint_carrier=True
                 scene.capture_port_response=a.contact_response_labels
             if kind=='official' and a.official_dense_windows:
@@ -314,6 +323,10 @@ def main():
                 seconds=time.perf_counter()-start,nodes=scene.n,length=scene.length,
                 relation_max=max(len(f['scene']['layout']['incidence']) for f in frames),phases=[s['phase'] for s in stored])
             item['raw_relation_max']=max(f['raw_relation_count'] for f in frames)
+            if row['loader'] == 'w1_bag_distillation_tape':
+                item['label_backend'] = 'audited_model_rollout'
+            if 'offline_label_backend' in scene.metadata:
+                item['label_backend'] = scene.metadata['offline_label_backend']
             item['neural_active_only']=bool(model.config.get('compact_neural_relations',False))
             query=getattr(getattr(scene,'geometry_oracle',None),'self_query',None)
             item['self_contact_capacity']=query.max_rows if query is not None else None

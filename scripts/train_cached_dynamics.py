@@ -68,12 +68,24 @@ def main():
     p.add_argument('--maximum-packed-relations',type=int,default=40000)
     p.add_argument('--self-clearance-weight',type=float,default=0.,help='Optional teacher-relative VF/EE clearance supervision; no extra inference computation')
     p.add_argument('--inertial-coupled-readout',action='store_true',help='Train a bounded, coupled inertial pose and velocity output')
+    p.add_argument('--volumetric-readout',action='store_true',
+                   help='Learn separate object momentum and local strain increments from the shared tokens')
     p.add_argument('--analytic-target-weight',type=float,
                    help='Weight of the paired pre-contact A1 pose target during training')
     p.add_argument('--material-angular-weight',type=float,
                    help='Supervise material bulk angular displacement and momentum from native VBD endpoints')
     p.add_argument('--moving-contact-weight',type=float,
                    help='Supervise VBD endpoint motion relative to the contacting moving body')
+    p.add_argument('--rigid-grasp-weight',type=float,
+                   help='Supervise VBD rigid payload motion relative to the contacting driven links')
+    p.add_argument('--rigid-pair-motion-weight', type=float,
+                   help='Supervise native relative motion between contacting free rigid bodies')
+    p.add_argument('--rigid-pair-yaw-weight', type=float,
+                   help='Supervise native rotation and angular velocity around gravity for contacting free rigid bodies')
+    p.add_argument('--rigid-pair-tilt-weight', type=float,
+                   help='Supervise native forward tilt and tipping rates at contacting free rigid bodies')
+    p.add_argument('--rigid-shell-contact-weight', type=float,
+                   help='Supervise native motion of free rigid bodies at shell contacts')
     p.add_argument('--recovery-volume-weight',type=float,
                    help='Supervise volume and volume rate in native continuation clips')
     p.add_argument('--contact-port-weight',type=float,
@@ -82,16 +94,24 @@ def main():
                    help='Supervise explicit normal and tangential contact corrections, including relative transport')
     p.add_argument('--contact-rollout-weight',type=float,
                    help='Supervise accumulated contact-head motion and compression across adjacent cached intervals')
+    p.add_argument('--surface-increment-weight', type=float,
+                   help='Supervise cloth deformation and rates at the reference motion scale')
     p.add_argument('--contact-support-seed',action='store_true',help='Initialize the contact readout with a bounded local support projection')
     scope=p.add_mutually_exclusive_group()
     scope.add_argument('--readout-only',action='store_true',
                        help='Train the direct response heads with shared, temporal and joint encoders frozen')
     scope.add_argument('--velocity-readout-only',action='store_true',
                        help='Train the endpoint velocity, strain-velocity and volume-velocity readouts')
+    scope.add_argument('--material-readout-only',action='store_true',
+                       help='Fit deformable pose and rate readouts with rigid motion and shared features frozen')
+    scope.add_argument('--surface-readout-only', action='store_true',
+                       help='Fit the additive shell graph and surface pose and rate readouts with the shared encoder frozen')
     scope.add_argument('--contact-readout-only',action='store_true',
                        help='Initialize and train the point-level inertial contact response head')
     scope.add_argument('--rigid-contact-readout-only',action='store_true',
                        help='Train an additive rigid state readout with the shared backbone and other heads frozen')
+    scope.add_argument('--joint-readout-only', action='store_true',
+                       help='Fit driven joint increments and rates from cached native joint coordinates')
     a=p.parse_args()
     if min(a.epochs,a.batch_trajectories,a.validation_epochs,a.checkpoint_epochs)<1:p.error('Positive training budgets required')
     if min(a.patience,a.minimum_early_stop_updates)<0:p.error('Nonnegative plateau budgets required')
@@ -100,10 +120,16 @@ def main():
     extra_weights={'inertial_analytic_target_weight':a.analytic_target_weight,
                    'material_angular_supervision_weight':a.material_angular_weight,
                    'moving_contact_supervision_weight':a.moving_contact_weight,
+                   'rigid_grasp_supervision_weight':a.rigid_grasp_weight,
+                   'rigid_pair_supervision_weight':a.rigid_pair_motion_weight,
+                   'rigid_pair_yaw_supervision_weight':a.rigid_pair_yaw_weight,
+                   'rigid_pair_tilt_supervision_weight':a.rigid_pair_tilt_weight,
+                   'rigid_shell_supervision_weight':a.rigid_shell_contact_weight,
                    'recovery_volume_supervision_weight':a.recovery_volume_weight,
                    'contact_port_supervision_weight':a.contact_port_weight,
                    'contact_port_response_weight':a.contact_response_weight,
-                   'contact_rollout_supervision_weight':a.contact_rollout_weight}
+                   'contact_rollout_supervision_weight':a.contact_rollout_weight,
+                   'cached_surface_increment_weight':a.surface_increment_weight}
     if any(weight is not None and (not math.isfinite(weight) or weight<0) for weight in extra_weights.values()):
         p.error('Finite nonnegative extra supervision weights required')
     a.output.mkdir(parents=True,exist_ok=bool(a.resume))
@@ -209,6 +235,14 @@ def main():
     if input_settings.get('inertial_joint_coordinates'):
         config.update(inertial_joint_coordinates=True,inertial_coupled_readout=True)
     elif config.get('inertial_joint_coordinates'):raise ValueError('Joint-coordinate readout requires matching supervision')
+    if a.joint_readout_only and not input_settings.get('inertial_joint_coordinates'):
+        p.error('Joint readout training requires native joint coordinate labels')
+    if a.volumetric_readout:
+        if a.resume and not config.get('inertial_volumetric_readout'):
+            p.error('Resume requires an existing volumetric readout')
+        if not inertial or not config.get('inertial_coupled_readout'):
+            p.error('Volumetric readout requires coupled inertial endpoint supervision')
+        config['inertial_volumetric_readout'] = True
     if a.rigid_contact_readout_only:
         if not inertial or not config.get('inertial_coupled_readout'):
             p.error('Rigid contact readout requires paired inertial endpoint data')
@@ -224,10 +258,20 @@ def main():
         elif a.velocity_readout_only:
             active=name.startswith(('direct_response.velocity.','direct_response.material_velocity.',
                                     'direct_response.volume_velocity.'))
+        elif a.material_readout_only:
+            active=name.startswith(('direct_response.material_local.', 'direct_response.material_velocity.',
+                                    'direct_response.surface_position.', 'direct_response.surface_velocity.',
+                                    'direct_response.surface_direction_head.', 'direct_response.surface_expert.'))
+        elif a.surface_readout_only:
+            active = name.startswith(('direct_response.surface_position.', 'direct_response.surface_velocity.',
+                                      'direct_response.surface_direction_head.', 'direct_response.surface_expert.',
+                                      'direct_response.surface_additive.'))
         elif a.contact_readout_only:
             active=name.startswith('direct_response.contact_port_readout.')
         elif a.rigid_contact_readout_only:
             active=name.startswith('direct_response.rigid_contact_readout.')
+        elif a.joint_readout_only:
+            active=name.startswith('direct_response.joint_drive.')
         param.requires_grad_(active)
         if active:
             key=('joint' if name.startswith('direct_response.joint_drive.') else 'temporal'
@@ -247,12 +291,18 @@ def main():
         requested_epochs=a.epochs,completed_epochs=0,completed_updates=0,training_trajectories=len(rows),development_trajectories=len(development),
         readout_only=a.readout_only,trainable_parameters=sum(parameter.numel() for parameter in parameters),
         velocity_readout_only=a.velocity_readout_only,
+        material_readout_only=a.material_readout_only,
+        surface_readout_only=a.surface_readout_only,
         contact_readout_only=a.contact_readout_only,
         rigid_contact_readout_only=a.rigid_contact_readout_only,
+        joint_readout_only=a.joint_readout_only,
         batches_per_epoch=steps,total_updates=total,windows_per_epoch=windows_per_epoch,
         epoch_unit=('Every cached training window once' if a.train_all_windows
                     else 'Each training trajectory once; rotate causal cached phase and actual timestep each epoch'),
-        native_calls_in_optimizer_loop=0,training_data='Native VBD labels only; no old-model robot behavioral replay',
+        native_calls_in_optimizer_loop=0,training_data=(
+            'Native VBD labels with separately audited predecessor rollouts for distillation'
+            if any(row.get('label_backend') == 'audited_model_rollout' for row in rows)
+            else 'Native VBD labels only; no old-model robot behavioral replay'),
         gradient_balance_scale=1.,gradient_balance='Per-group detached 1/(1+loss); logs and development report raw losses',
         raw_loss_weights={**WEIGHTS,'volume_worst_deficit':1.,'tets_local_tail':.15,'triangles_local_tail':.15,
             'endpoint_quadrature_defect':model.config.get('direct_temporal_consistency_weight',.25),'structural_relative_position':.1},
@@ -260,6 +310,8 @@ def main():
         scope='Teacher-conditioned pre-contact supervision; autonomous dynamics/contact/task quality require fresh closed-loop evaluation.')
     if a.self_clearance_weight:
         report['raw_loss_weights']['self_clearance']=a.self_clearance_weight
+    if config.get('inertial_volumetric_readout'):
+        report['raw_loss_weights']['volumetric_proposal_deficit'] = .25
     angular_weight=config.get('material_angular_supervision_weight',0.)
     if angular_weight:
         report['raw_loss_weights'].update(material_angular_transport=angular_weight,material_angular_momentum=angular_weight)
@@ -267,6 +319,24 @@ def main():
     if contact_weight:
         report['raw_loss_weights'].update(moving_contact_relative_position=contact_weight,
                                           moving_contact_relative_velocity=contact_weight)
+    rigid_pair_weight = config.get('rigid_pair_supervision_weight', 0.)
+    if rigid_pair_weight:
+        report['raw_loss_weights'].update(rigid_pair_relative_position=rigid_pair_weight,
+            rigid_pair_relative_velocity=.5 * rigid_pair_weight, rigid_pair_relative_rotation=.5 * rigid_pair_weight,
+            rigid_pair_relative_spin=.5 * rigid_pair_weight)
+    rigid_pair_yaw_weight = config.get('rigid_pair_yaw_supervision_weight', 0.)
+    if rigid_pair_yaw_weight:
+        report['raw_loss_weights'].update(rigid_pair_yaw=rigid_pair_yaw_weight,
+                                          rigid_pair_yaw_rate=.5 * rigid_pair_yaw_weight)
+    rigid_pair_tilt_weight = config.get('rigid_pair_tilt_supervision_weight', 0.)
+    if rigid_pair_tilt_weight:
+        report['raw_loss_weights'].update(rigid_pair_tilt=rigid_pair_tilt_weight,
+                                          rigid_pair_tilt_rate=.5 * rigid_pair_tilt_weight)
+    rigid_shell_weight = config.get('rigid_shell_supervision_weight', 0.)
+    if rigid_shell_weight:
+        report['raw_loss_weights'].update(rigid_shell_position=rigid_shell_weight,
+            rigid_shell_velocity=.5 * rigid_shell_weight, rigid_shell_rotation=.5 * rigid_shell_weight,
+            rigid_shell_spin=.25 * rigid_shell_weight)
     recovery_weight=config.get('recovery_volume_supervision_weight',0.)
     if recovery_weight:
         report['raw_loss_weights'].update(recovery_volume_ratio=recovery_weight,
@@ -276,6 +346,10 @@ def main():
     if response_weight:
         report['raw_loss_weights'].update(contact_response_gap=response_weight,
             contact_response_transport=response_weight,contact_response_slip=.5*response_weight)
+    surface_increment_weight = config.get('cached_surface_increment_weight', 0.)
+    if surface_increment_weight:
+        report['raw_loss_weights'].update(surface_deformation_increment=.5*surface_increment_weight,
+                                          surface_deformation_velocity=.5*surface_increment_weight)
     if inertial:
         report['input_stage']='mixed_inertial_and_analytic' if mixed_seed_inputs else 'inertial_first_order'
         report['raw_loss_weights']['auxiliary_a1_pose_training_only']=config['inertial_analytic_target_weight']
@@ -287,11 +361,18 @@ def main():
     if a.self_clearance_weight:contract.update(self_clearance_weight=a.self_clearance_weight)
     if angular_weight:contract['material_angular_supervision_weight']=angular_weight
     if contact_weight:contract['moving_contact_supervision_weight']=contact_weight
+    if rigid_pair_weight:contract['rigid_pair_supervision_weight']=rigid_pair_weight
+    if rigid_pair_yaw_weight:contract['rigid_pair_yaw_supervision_weight']=rigid_pair_yaw_weight
+    if rigid_pair_tilt_weight:contract['rigid_pair_tilt_supervision_weight']=rigid_pair_tilt_weight
+    if rigid_shell_weight:contract['rigid_shell_supervision_weight'] = rigid_shell_weight
     if recovery_weight:contract['recovery_volume_supervision_weight']=recovery_weight
     if port_weight:contract['contact_port_supervision_weight']=port_weight
     if a.readout_only:contract['readout_only']=True
     if a.velocity_readout_only:contract['velocity_readout_only']=True
+    if a.material_readout_only:contract['material_readout_only']=True
+    if a.surface_readout_only:contract['surface_readout_only']=True
     if response_weight:contract['contact_port_response_weight']=response_weight
+    if surface_increment_weight:contract['cached_surface_increment_weight']=surface_increment_weight
     if a.contact_readout_only:contract['contact_readout_only']=True
     if a.rigid_contact_readout_only:contract['rigid_contact_readout_only']=True
     if a.maximum_packed_nodes!=8192 or a.maximum_packed_relations!=40000:
@@ -416,6 +497,15 @@ def main():
                     checkpoint(a.output/'recovery.pt');last_save=time.monotonic()
                 if update%10==0 or batch+1==steps:write()
                 if a.maximum_updates_this_run and update-initial_update>=a.maximum_updates_this_run:stopping=True
+            if update < total and update > initial_update and not early_stopped:
+                previous = report['validation'][-1]['update'] if report['validation'] else -1
+                if previous != update:
+                    validation = validate()
+                    if validation is not None and validation['loss'] < best:
+                        best = validation['loss']
+                        report['best_development_loss'] = best
+                        report['selected_update'] = update
+                        checkpoint(a.output/'best.pt',False);checkpoint(a.output/'best_recovery.pt')
             report['status']='STOPPED_EARLY' if early_stopped else 'COMPLETED' if update==total else 'STOPPED_AT_COMPLETED_UPDATE'
             report['elapsed_seconds']=time.monotonic()-start;report['next_stage']='Fresh native own-state calibration and GPU cloth/Piper/W1 acceptance, before promoting experimental weights'
             checkpoint(a.output/'recovery.pt');checkpoint(a.output/'final.pt',False);write()

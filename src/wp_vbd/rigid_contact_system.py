@@ -1,12 +1,15 @@
 """Complete rigid inertia/contact residual and positive sparse metric."""
 from types import SimpleNamespace
+from typing import NamedTuple
 import math
 import torch
 from . import math3d as so3
 from .data import State
-from .mixed_metric import FrozenMixedMetric,frozen_contact_term
-from .rigid_contact_rows import ContactContext,evaluate,force_points
+from .mixed_metric import FrozenMixedMetric, MetricTerm, frozen_contact_term
+from .rigid_contact_rows import ContactContext,evaluate,force_points,friction_potential,normal_transition
 from .coarse_response import rigid_component_modes
+
+RIGID_OVERLAP_STABILIZATION_GAIN = 4.
 
 
 class ContactMetric(FrozenMixedMetric):
@@ -33,6 +36,13 @@ def begin(scene,start,contacts,dt,*,reuse_direct_geometry=False):
     return context
 
 
+def _contact_layer_approach(raw_depth, previous_depth, initial_depth, stabilization):
+    # The normal spring is active after raw depth exceeds both zero and
+    # its stabilized threshold. A newly active dashpot starts there.
+    onset = (stabilization * initial_depth).clamp_min(0.)
+    return torch.maximum(previous_depth, onset) - raw_depth
+
+
 def _row_values(scene,c,x,q,previous_x,previous_q,depth0,c0_t,rho_n,rho_t,dual_t,dt,*,prepared_start=None,
                 prepared_current=None,previous_force_points=None,terminal=False):
     """Pure physical row evaluation; no query, cache or history publication."""
@@ -40,30 +50,43 @@ def _row_values(scene,c,x,q,previous_x,previous_q,depth0,c0_t,rho_n,rho_t,dual_t
     origin,q,skeleton,surface,raw=c.geometry(scene,state) if prepared_current is None else prepared_current
     if not len(c.owners):
         empty=raw;return {'residual':state.x.new_zeros(len(state.x),scene.n,6),'terms':[],'active':empty.bool(),'raw_depth':raw,'effective_depth':raw,'normal_load':empty,'tangent_residual':surface[:,:,0],'tangent_force':surface[:,:,0],'valid':empty.new_ones(empty.shape,dtype=torch.bool),'damping_active':empty}
-    previous_origin,previous_q,old_skeleton,old_surface,_=(
+    previous_origin,previous_q,old_skeleton,old_surface,previous_depth=(
         c.geometry(scene,material_start) if prepared_start is None else prepared_start)
     alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*depth0)
     normal_load=c.material[None]*effective.clamp_min(0)
+    phase_approach = (_contact_layer_approach(raw, previous_depth, depth0, alpha) / dt
+                      if getattr(scene, 'residual_rigid_contact_phase_damping', False) else None)
+    damping_width = getattr(scene, 'residual_rigid_damping_transition_m', 0.)
+    damping_curvature = None
+    if damping_width:
+        _, damping_force, damping_curvature = normal_transition(-phase_approach * dt, damping_width)
+        phase_approach = -damping_force / dt
     # At the finite normal ALM fixed point lambda_n=K*C. Inserting it into
     # k_eff*C+s*lambda gives exactly K*C for every positive numerical rho.
     # Tangential Coulomb duals remain explicit and are not eliminated.
     dual=dual_t+normal_load[...,None]*c.normal
     ctx=ContactContext(c.material[None],rho_n,rho_t,c.damping[None],c.mu[None],dual,(1-alpha)*c0_t,c.mu.new_full((1,len(c.mu)),scene.metadata['friction_epsilon']),dt,
-                       compiled_rows=bool(getattr(scene,'compiled_contact_rows',False)))
+                       compiled_rows=bool(getattr(scene,'compiled_contact_rows',False)),normal_approach=phase_approach,
+                       normal_damping_curvature=damping_curvature)
     result=evaluate(origin,q,previous_origin,previous_q,scene.body_com[c.owners],c.points,c.offsets,c.normal,effective,c.surface_velocity,ctx,
-                    previous_force_points=previous_force_points)
+                    previous_force_points=previous_force_points,force_replay=getattr(scene, 'rigid_force_replay', None))
     active=(normal_load>0)&(c.material[None]>0)&scene.movable[c.owners].any(-1)[None]
     result.update(active=active,raw_depth=raw,normal_load=normal_load,surface=surface)
     if terminal:
         # Force/torque and all row validity checks still run. There is no next
         # iterate to consume the residual, slip feature or damping metric.
         return result
-    approach=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)/dt
-    damping=c.damping[None]*(approach<0)*active
+    approach=phase_approach if phase_approach is not None else (
+        ((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)/dt)
+    damping=c.damping[None]*(approach<0 if damping_curvature is None else damping_curvature)*active
     from .linearization_mode import force_only
     only_force=force_only()
     normal_weight=(c.material[None]+damping/dt)*active
     if not only_force:
+        overlap_onset = getattr(scene, 'residual_rigid_overlap_onset_m', 0.)
+        if overlap_onset:
+            overlap = raw - c.physical_margin - overlap_onset
+            normal_weight = normal_weight + RIGID_OVERLAP_STABILIZATION_GAIN * c.material[None] * (overlap > 0.)
         normal_j=torch.einsum('ri,brsij->brsj',c.normal,result['relative_skeleton_jacobian'])[:,:,None]
         eigen,frame=so3.eigh_zero_safe(result['tangent_solve_metric'].detach())
         tangent_j=torch.einsum('bric,brsij->brcsj',frame,result['relative_surface_jacobian'])
@@ -103,6 +126,19 @@ def rows(scene,state,start,context,*,terminal=False):
         compact=bool(getattr(scene,'compact_frozen_contact_metric',False))
         result['terms']=[frozen_contact_term(c,result.pop('_normal_j'),result.pop('_normal_weight'),compact=compact,cache_name='_normal_metric_selection'),
                          frozen_contact_term(c,result.pop('_tangent_j'),result.pop('_tangent_weight'),compact=compact,cache_name='_tangent_metric_selection')]
+        if getattr(scene, 'residual_rigid_geometric_metric', False) and not terminal:
+            # The second derivative of a rotated witness on an exponential
+            # ray is bounded by its COM lever arm. Use that bound for the
+            # force-weighted curvature missing from the local Gauss–Newton block.
+            center = state.x[:, c.owners]
+            lever = torch.maximum((result['skeleton'] - center).norm(dim=-1),
+                                  (result['surface'] - center).norm(dim=-1))
+            bound = math.sqrt(2.) * result['force'].norm(dim=-1) * lever
+            owners = c.owners.reshape(-1, 1)
+            basis = torch.eye(6, dtype=bound.dtype, device=bound.device)[3:]
+            jacobian = basis.reshape(1, 1, 3, 1, 6).expand(len(bound), len(owners), -1, -1, -1)
+            weight = bound.flatten(1)[..., None].expand(-1, -1, 3)
+            result['terms'].append(MetricTerm(owners, jacobian, weight))
     return result
 
 
@@ -158,29 +194,91 @@ def relation_features(scene,state,start,context,contact,feedback):
     return torch.cat((value,parameter,rate,scalar),-1)
 
 
+def _inertia_merit(scene, state, tx, tq, dt):
+    angle=so3.log(so3.multiply(so3.conjugate(state.q),tq))
+    return .5*scene.mass[None]/dt**2*(state.x-tx).square().sum(-1)+.5*(angle*(scene.inertia@angle[...,None])[...,0]).sum(-1)/dt**2
+
+
+class MeritCoefficients(NamedTuple):
+    damping: torch.Tensor
+    surface_shift: torch.Tensor
+    tangent_origin: torch.Tensor
+    limit: torch.Tensor
+    initial_potential: torch.Tensor
+    rho_floor: torch.Tensor
+    shares: tuple
+
+
+class PreparedMerit(NamedTuple):
+    zero: torch.Tensor
+    geometry: tuple
+    coefficients: MeritCoefficients
+
+
+def _merit_coefficients(scene, context, frozen):
+    contacts = context.contacts
+    limit = contacts.mu[None] * frozen['normal_load']
+    mobile = scene.movable[contacts.owners]
+    count = mobile.sum(-1).clamp_min(1)
+    damping = (contacts.damping[None] if getattr(scene, 'residual_rigid_contact_phase_damping', False)
+               else frozen['damping_active'])
+    return MeritCoefficients(
+        .5 * damping / context.dt, contacts.surface_velocity * context.dt,
+        (1 - scene.metadata['contact_alpha']) * context.c0_t, limit,
+        friction_potential(context.dual_t, limit), context.rho_t.clamp_min(1e-30),
+        tuple((mobile[:, side] / count)[None] for side in (0, 1)))
+
+
+def prepare_merit(scene, start, tx, tq, context, frozen):
+    """Prepare the no-inertia contact merit for one fixed line search."""
+    contacts = context.contacts
+    zero = torch.zeros_like(_inertia_merit(scene, start, tx, tq, context.dt))
+    if not len(contacts.owners):
+        return lambda state: zero
+    prepared = PreparedMerit(
+        zero, contacts.geometry(scene, getattr(context, 'material_start', start)),
+        _merit_coefficients(scene, context, frozen))
+    return lambda state: _merit(scene, state, start, tx, tq, context, frozen,
+                                include_inertia=False, prepared=prepared)
+
+
 def merit(scene,state,start,tx,tq,context,frozen,*,include_inertia=True):
     return _merit(scene,state,start,tx,tq,context,frozen,include_inertia=include_inertia)
 
 
-def _merit(scene,state,start,tx,tq,context,frozen,*,include_inertia=True,tensor_geometry=False):
+def _merit(scene,state,start,tx,tq,context,frozen,*,include_inertia=True,tensor_geometry=False,prepared=None):
     dt=context.dt;c=context.contacts
-    angle=so3.log(so3.multiply(so3.conjugate(state.q),tq))
-    energy=.5*scene.mass[None]/dt**2*(state.x-tx).square().sum(-1)+.5*(angle*(scene.inertia@angle[...,None])[...,0]).sum(-1)/dt**2
-    if not include_inertia:energy=torch.zeros_like(energy)
+    if prepared is None:
+        energy=_inertia_merit(scene,state,tx,tq,dt)
+        if not include_inertia:energy=torch.zeros_like(energy)
+    else:
+        energy=prepared.zero
     if not len(c.owners) and not torch.is_grad_enabled():return energy
     geometry=c._geometry_uncached if tensor_geometry else c.geometry
-    _,_,skeleton,surface,raw=geometry(scene,state);_,_,old_skeleton,old_surface,_=geometry(scene,getattr(context,'material_start',start))
+    _,_,skeleton,surface,raw=geometry(scene,state)
+    old_geometry=(geometry(scene,getattr(context,'material_start',start)) if prepared is None else prepared.geometry)
+    _,_,old_skeleton,old_surface,previous_depth=old_geometry
     alpha=scene.metadata['contact_alpha'];effective=torch.where(raw<0,raw,raw-alpha*context.depth0)
     pair=.5*c.material[None]*effective.clamp_min(0).square()
-    normal_displacement=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)
-    pair=pair+.5*frozen['damping_active']/dt*normal_displacement.clamp_max(0).square()
-    displacement=surface[:,:,1]-old_surface[:,:,1]-surface[:,:,0]+old_surface[:,:,0]+c.surface_velocity*dt
-    tangent=-(displacement-(displacement*c.normal).sum(-1,keepdim=True)*c.normal)+(1-alpha)*context.c0_t
-    trial=context.dual_t+context.rho_t[...,None]*tangent;limit=c.mu[None]*frozen['normal_load']
-    def potential(vector):
-        norm=vector.norm(dim=-1);return torch.where(norm<=limit,.5*norm.square(),limit*norm-.5*limit.square())
-    pair=pair+(potential(trial)-potential(context.dual_t))/context.rho_t.clamp_min(1e-30)
-    mobile=scene.movable[c.owners]
-    count=mobile.sum(-1).clamp_min(1)
-    for side in (0,1):energy=energy.index_add(1,c.owners[:,side],pair*(mobile[:,side]/count)[None])
+    overlap_onset = getattr(scene, 'residual_rigid_overlap_onset_m', 0.)
+    if overlap_onset:
+        # Penalize excessive physical overlap in the residual objective.
+        # Coulomb limits still use loads from the authored contact law.
+        overlap = (raw - c.physical_margin - overlap_onset).clamp_min(0.)
+        pair = pair + .5 * RIGID_OVERLAP_STABILIZATION_GAIN * c.material[None] * overlap.square()
+    if getattr(scene, 'residual_rigid_contact_phase_damping', False):
+        normal_displacement = _contact_layer_approach(raw, previous_depth, context.depth0, alpha)
+    else:
+        normal_displacement=((skeleton[:,:,1]-old_skeleton[:,:,1]-skeleton[:,:,0]+old_skeleton[:,:,0])*c.normal).sum(-1)
+    damping,surface_shift,tangent_origin,limit,initial_potential,rho_floor,shares=(
+        _merit_coefficients(scene,context,frozen) if prepared is None else prepared.coefficients)
+    damping_width = getattr(scene, 'residual_rigid_damping_transition_m', 0.)
+    damping_energy = (2 * normal_transition(-normal_displacement, damping_width)[0] if damping_width
+                      else normal_displacement.clamp_max(0).square())
+    pair=pair+damping*damping_energy
+    displacement=surface[:,:,1]-old_surface[:,:,1]-surface[:,:,0]+old_surface[:,:,0]+surface_shift
+    tangent=-(displacement-(displacement*c.normal).sum(-1,keepdim=True)*c.normal)+tangent_origin
+    trial=context.dual_t+context.rho_t[...,None]*tangent
+    pair=pair+(friction_potential(trial,limit)-initial_potential)/rho_floor
+    for side,share in enumerate(shares):energy=energy.index_add(1,c.owners[:,side],pair*share)
     return energy

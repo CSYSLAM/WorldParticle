@@ -64,7 +64,7 @@ def prepare(asset,output):
     return source
 
 
-def solve_targets(source,side,targets,rotations,*,tolerance=.002):
+def solve_targets(source,side,targets,rotations,*,tolerance=.002,position_map_at=None):
     joints={j.find('child').get('link'):j for j in source.findall('joint')}
     chain=[];node=f'{side}_gripper_base'
     while node in joints:
@@ -84,8 +84,8 @@ def solve_targets(source,side,targets,rotations,*,tolerance=.002):
     initial=np.array([-.25,-.65,-.3,-1.2,.1,0.,.5])
     if side=='right':initial=np.array([-.25,.65,-.3,1.2,.1,0.,-.5])
     initial=np.clip(initial,lower+1e-5,upper-1e-5)
-    result=[]
-    for target,target_rotation in zip(targets,rotations,strict=True):
+    result=[];position_map=None
+    for index,(target,target_rotation) in enumerate(zip(targets,rotations,strict=True)):
         seed=initial.copy()
         def residual(q):
             p=fk(q);point=p[:3,3]+p[:3,:3]@TOOL_OFFSET
@@ -94,13 +94,16 @@ def solve_targets(source,side,targets,rotations,*,tolerance=.002):
         fit=least_squares(residual,seed,bounds=(lower+1e-6,upper-1e-6),max_nfev=180,xtol=1e-9,ftol=1e-9,gtol=1e-9)
         p=fk(fit.x);error=np.linalg.norm(p[:3,3]+p[:3,:3]@TOOL_OFFSET-target)
         if error>tolerance:raise ValueError(f'{side} arm IK target error {error:.4f} m')
+        if index == position_map_at:
+            position_map = np.linalg.pinv(fit.jac)[:, :3]
         result.append(fit.x);initial=fit.x
     # Fixed chain from the actuated wrist to the gripper tool frame.
     relative=np.eye(4);after=False
     for j in chain:
         if after:relative=relative@transform(j.find('origin'))
         if j.get('name')==names[-1]:after=True
-    return names,np.asarray(result),relative[:3,3]+relative[:3,:3]@TOOL_OFFSET
+    solution = names,np.asarray(result),relative[:3,3]+relative[:3,:3]@TOOL_OFFSET
+    return solution if position_map_at is None else (*solution, position_map)
 
 
 def plan(source,side,*,style='overhead'):
@@ -154,12 +157,18 @@ def sphere_tets():
 
 
 def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_controls=True,
-          objects='blocks',friction=1.5,release=False,style='overhead',soft_lambda=None):
-    if objects not in ('blocks','cylinder_ball'):raise ValueError('Unknown payload geometry')
+          objects='blocks',friction=1.5,release=False,style='overhead',soft_lambda=None,
+          rigid_size_scale=1.,soft_size_scale=(1.,1.,1.)):
+    if objects not in ('blocks','cylinder_ball','cylinder_block','box_ball'):
+        raise ValueError('Unknown payload geometry')
     if not np.isfinite(friction) or friction<0:raise ValueError('Finite nonnegative friction required')
     if soft_lambda is None:soft_lambda=5e5 if style in ('front','side') else 5000.
     if not np.isfinite(soft_lambda) or soft_lambda<0:raise ValueError('Finite nonnegative Lame lambda required')
-    layout=scene_settings(style);centers=layout['centers'];support_top=layout['support_top']
+    soft_scale=np.asarray(soft_size_scale,dtype=float)
+    if (soft_scale.shape!=(3,) or not np.isfinite(soft_scale).all() or (soft_scale<=0.).any()
+            or not np.isfinite(rigid_size_scale) or rigid_size_scale<=0.):
+        raise ValueError('Finite positive payload scales required')
+    layout=scene_settings(style);centers=np.asarray(layout['centers']).copy();support_top=layout['support_top']
     asset=Path(asset).expanduser().resolve();output=Path(output)
     prepared=output/'w1_prepared.urdf'
     source=prepare(asset,prepared)
@@ -174,7 +183,7 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_control
     b.joint_target_kd[:]=[(30. if style in ('front','side') else 20.) if k==finger_ke else (200. if style in ('front','side') else 100.) for k in b.joint_target_ke]
     b.joint_target_mode[:]=[int(newton.JointTargetMode.POSITION)]*len(b.joint_target_ke)
     b.default_shape_cfg.ke=1e4;b.default_shape_cfg.kd=10.;b.default_shape_cfg.mu=friction
-    b.add_shape_box(-1,xform=wp.transform((.715 if style=='side' else .59 if style=='front' else .44,0.,layout['table_top']-.05),wp.quat_identity()),
+    table=b.add_shape_box(-1,xform=wp.transform((.715 if style=='side' else .59 if style=='front' else .44,0.,layout['table_top']-.05),wp.quat_identity()),
                     hx=.27 if style in ('front','side') else .32,hy=.60,hz=.05,color=(.30,.37,.45))
     for center in (() if style=='side' else centers):
         if style=='front':
@@ -184,25 +193,30 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_control
                                 hx=.020,hy=.003,hz=.02,color=(.50,.56,.62))
         else:b.add_shape_box(-1,xform=wp.transform((center[0],center[1],support_top-.02),wp.quat_identity()),
                              hx=.055,hy=.055,hz=.02,color=(.50,.56,.62))
-    if objects=='blocks':b.add_soft_grid(pos=wp.vec3(*(centers[1]-.025+np.array([0.,0.,.002]))),rot=wp.quat_identity(),vel=wp.vec3(0.),
-                    dim_x=2,dim_y=2,dim_z=2,cell_x=.025,cell_y=.025,cell_z=.025,
+    half=.025*soft_scale
+    soft_raise=np.array([0.,0.,.002+(half[2]-.025)])
+    soft_center=centers[1]+soft_raise
+    if objects in ('blocks','cylinder_block'):b.add_soft_grid(pos=wp.vec3(*(centers[1]-half+soft_raise)),rot=wp.quat_identity(),vel=wp.vec3(0.),
+                    dim_x=2,dim_y=2,dim_z=2,cell_x=half[0],cell_y=half[1],cell_z=half[2],
                     density=200.,k_mu=5000.,k_lambda=soft_lambda,k_damp=1.,particle_radius=.002,
                     color=(.14,.63,.95),label='right_soft_block')
     else:
         vertices,tets=sphere_tets()
-        b.add_soft_mesh(pos=wp.vec3(*(centers[1]+np.array([0.,0.,.002]))),rot=wp.quat_identity(),vel=wp.vec3(0.),
-                        vertices=[wp.vec3(*p) for p in vertices],indices=tets.flatten().tolist(),scale=1.,
+        b.add_soft_mesh(pos=wp.vec3(*soft_center),rot=wp.quat_identity(),vel=wp.vec3(0.),
+                        vertices=[wp.vec3(*p) for p in vertices*soft_scale],indices=tets.flatten().tolist(),scale=1.,
                         density=200.,k_mu=5000.,k_lambda=soft_lambda,k_damp=1.,particle_radius=.002,
                         color=(.14,.63,.95),label='right_soft_ball',validate_mesh=True)
-    payload=b.add_body(xform=wp.transform(tuple(centers[0]),wp.quat_identity()),label='left_free_rigid')
+    radius=.025*rigid_size_scale
+    rigid_center=centers[0]+np.array([0.,0.,radius-.025])
+    payload=b.add_body(xform=wp.transform(tuple(rigid_center),wp.quat_identity()),label='left_free_rigid')
     cfg=b.default_shape_cfg.copy();cfg.density=200.
-    if objects=='blocks':b.add_shape_box(payload,hx=.025,hy=.025,hz=.025,cfg=cfg,color=(1.,.62,.10))
-    else:b.add_shape_cylinder(payload,radius=.025,half_height=.025,cfg=cfg,color=(1.,.62,.10))
+    if objects in ('blocks','box_ball'):b.add_shape_box(payload,hx=radius,hy=radius,hz=radius,cfg=cfg,color=(1.,.62,.10))
+    else:b.add_shape_cylinder(payload,radius=radius,half_height=radius,cfg=cfg,color=(1.,.62,.10))
     b.add_ground_plane(height=-.003);b.color()
     model=b.finalize(device=device,requires_grad=False)
     model.soft_contact_ke=1e4;model.soft_contact_kd=10.;model.soft_contact_mu=friction
     model.shape_material_ke.fill_(1e4);model.shape_material_kd.fill_(10.);model.shape_material_mu.fill_(friction)
-    common=dict(model=model,payload_id=payload,robot_coordinates=robot_coordinates,
+    common=dict(model=model,payload_id=payload,table_shape=table,robot_coordinates=robot_coordinates,
                 sim_substeps=substeps,sim_dt=1/(60*substeps),frame_dt=1/60,objects=objects,release=release,style=style,soft_lambda=soft_lambda)
     if not initialize_controls:return SimpleNamespace(**common,state_0=model.state(),state_1=model.state())
     labels={name.rsplit('/',1)[-1]:j for j,name in enumerate(model.joint_label)}
@@ -222,9 +236,9 @@ def build(wp,newton,*,asset,output,device='cuda:0',substeps=4,initialize_control
     return SimpleNamespace(**common,state_0=state,state_1=model.state(),control=control,waypoints=waypoints,tools=tools)
 
 
-def controller(example,time,wp):
+def controller(example,time,wp,*,previous_target=None):
     opening,blend,phase=command(time,release=example.release,style=example.style)
-    values=example.control.joint_target_q.numpy()
+    values=(example.control.joint_target_q.numpy() if previous_target is None else previous_target.copy())
     for indices,angles,fingers in example.waypoints:
         value=angles[0]+np.sum(blend[:,None]*np.diff(angles,axis=0),axis=0) if example.style in ('front','side') else angles[0]+blend*(angles[1]-angles[0])
         values[indices]=value;values[fingers]=opening
@@ -232,37 +246,47 @@ def controller(example,time,wp):
     return phase
 
 
-def assess_recording(recording,report):
+def assess_recording(recording,report,*,native_reference=False):
     """Measure lift and hold clearance directly from the recorded states."""
     with np.load(Path(recording)/'trajectory.npz') as tape:
         time=tape['physical_time'];x=tape['particle_position'];body=tape['body_pose']
+    time = time + report.get('source_start_time_s', 0.)
     release=report.get('release',False)
     layout=scene_settings(report.get('style','overhead'));top=layout['support_top']
     payload=report['payload_body_id'];hold=(time>=layout['hold_start']-1e-9)&((time<=1.4+1e-9) if release else True)
-    corners=np.array([[u,v,w] for u in (-.025,.025) for v in (-.025,.025) for w in (-.025,.025)])
+    half=.025*report.get('rigid_size_scale',1.)
+    corners=np.array([[u,v,w] for u in (-half,half) for v in (-half,half) for w in (-half,half)])
     rigid_low=np.array([(pose[:3]+Rotation.from_quat(pose[3:]).apply(corners))[:,2].min()
                          for pose in body[:,payload]])
-    if report.get('objects')=='cylinder_ball':
+    if report.get('objects') in ('cylinder_ball','cylinder_block'):
         axis=Rotation.from_quat(body[:,payload,3:]).apply([0.,0.,1.])[:,2]
-        rigid_low=body[:,payload,2]-.025*(np.abs(axis)+np.sqrt(np.maximum(0.,1-axis**2)))
+        rigid_low=body[:,payload,2]-half*(np.abs(axis)+np.sqrt(np.maximum(0.,1-axis**2)))
+    native_calls=({'native_vbd_steps':report['native_dynamics_calls']} if native_reference
+                  else report['forbidden_solver_calls'])
+    valid_dynamics=(report.get('mode') in ('continuous_pure_vbd_teacher', 'continuous_pure_vbd_continuation')
+                    and native_calls['native_vbd_steps']>0
+                    and report['nn_backbone_calls']==0 if native_reference else not any(native_calls.values()))
     result=dict(recording=str(Path(recording).resolve()),full_timeline=report['full_authored_timeline_recorded'],
                 rigid_final_lift_m=float(body[-1,payload,2]-body[0,payload,2]),
                 soft_final_lift_m=float(x[-1,:,2].mean()-x[0,:,2].mean()),
                 rigid_minimum_hold_clearance_m=float(rigid_low[hold].min()-top) if hold.any() else None,
                 soft_minimum_hold_clearance_m=float(x[hold,:,2].min()-top) if hold.any() else None,
                 minimum_tet_ratio=report['minimum_recorded_tet_ratio'],
-                native_solver_calls=report['forbidden_solver_calls'],backbone_calls=report['nn_backbone_calls'],
+                native_solver_calls=native_calls,backbone_calls=report['nn_backbone_calls'],
                 finite=bool(np.isfinite(x).all() and np.isfinite(body).all()))
     result['rigid_peak_lift_m']=float(body[:,payload,2].max()-body[0,payload,2])
     result['soft_peak_lift_m']=float(x[:,:,2].mean(1).max()-x[0,:,2].mean())
     rigid_lift=result['rigid_peak_lift_m'] if release else result['rigid_final_lift_m']
     soft_lift=result['soft_peak_lift_m'] if release else result['soft_final_lift_m']
-    result['both_objects_lifted']=bool(rigid_lift>.015 and soft_lift>.015 and
-        hold.any() and result['rigid_minimum_hold_clearance_m']>.005 and result['soft_minimum_hold_clearance_m']>.005)
+    hold_clearance = bool(hold.any() and result['rigid_minimum_hold_clearance_m'] > .005
+                          and result['soft_minimum_hold_clearance_m'] > .005)
+    result['original_hold_clearance_passed'] = bool(hold_clearance and time[0] <= layout['hold_start'] + 1e-9
+                                                   and time[-1] >= layout['duration'] - 1e-9)
+    result['both_objects_lifted']=bool(rigid_lift>.015 and soft_lift>.015 and hold_clearance)
     result['both_objects_dropped']=bool(result['rigid_peak_lift_m']-result['rigid_final_lift_m']>.015 and
                                      result['soft_peak_lift_m']-result['soft_final_lift_m']>.015)
     result['accepted']=bool(result['both_objects_lifted'] and result['finite'] and result['full_timeline'] and
-        result['minimum_tet_ratio']>.2 and not any(result['native_solver_calls'].values()))
+        result['minimum_tet_ratio']>.2 and valid_dynamics)
     if release:result['accepted']&=result['both_objects_dropped']
     if report.get('style') in ('front','side'):
         result['rigid_draw_back_m']=float(body[0,payload,0]-body[-1,payload,0])

@@ -27,6 +27,7 @@ def main():
     from wp_vbd.native_mimic_roundoff import project
     from wp_vbd.mimic_constraint import rows
     from wp_vbd.data import State
+    from wp_vbd.direct_response import DirectResponse
     from wp_vbd import math3d as so3
     torch.set_num_threads(1);wp.init();wp.set_device('cpu')
     bound=inspect.signature(newton.solvers.SolverVBD).bind(None);bound.apply_defaults()
@@ -56,9 +57,13 @@ def main():
         torch.manual_seed(73)
         proposal=torch.randn(1,scene.n,6,dtype=fixed.x.dtype)*scene.dof[None]
         expected=Tangent(scene,fixed).primal(proposal)
+        response=DirectResponse(width=8)
+        response.last_velocity=proposal
+        response.last_scale=torch.ones(1)
+        scene.inertial_response_features=False
         fake=SimpleNamespace(config={'shared_terminal_velocity':True},training=False,
             shared_material_head=None,protected_response=SimpleNamespace(last_latent=None),
-            direct_response=SimpleNamespace(last_velocity=proposal,last_scale=torch.ones(1),last_latent=None,last_proposal=None),
+            direct_response=response,
             _forward_step=lambda *args,**kw:(fixed.clone(),{'accepted':torch.ones(1,dtype=torch.bool)}))
         output,_=MixedSolver._step_with_velocity(fake,scene,fixed,e.sim_dt,True,None,None)
         actual=torch.cat((output.v-fixed.v,output.omega-fixed.omega),-1)

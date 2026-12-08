@@ -5,6 +5,7 @@ quadratic global allocation. It does not instantiate a VBD solver or read its
 candidate/history buffers. Overflow and an uncertified initial pair reject the
 query; neither is silently truncated.
 """
+from copy import copy
 from dataclasses import dataclass
 import math
 
@@ -14,6 +15,13 @@ import torch
 from .contact_ports import PointPorts
 from .self_contact_geometry import edge_edge, path_feasible, refined_path_feasible, vertex_face
 from .self_contact_rows import SelfPointContacts, safe_norm
+
+
+class SelfContactCapacityError(ValueError):
+    """The complete self-contact candidate set exceeds the configured capacity."""
+
+    def __init__(self):
+        super().__init__('Self-contact candidate capacity exceeded; no partial snapshot is admissible')
 
 
 def interaction_geometry(configuration):
@@ -36,7 +44,7 @@ def interaction_geometry(configuration):
 
 @dataclass
 class SelfContactSnapshot:
-    contacts: SelfPointContacts
+    contacts: SelfPointContacts | None
     reference: torch.Tensor
     pairs: tuple
     owners: tuple
@@ -45,20 +53,24 @@ class SelfContactSnapshot:
     query_radius: float
     path_subdivision_depth: int = 0
     guard_snapshot: 'SelfContactSnapshot | None' = None
+    native_float32_positions: bool = False
 
-    def path_feasible(self, positions):
+    def path_feasible(self, positions, *, blocked=None):
         if positions.shape != self.reference.shape or positions.dtype != torch.float64:
             raise ValueError('Matched F64 material positions required')
         if not bool(torch.isfinite(positions).all()):
             return positions.new_tensor(False, dtype=torch.bool)
         allowed = (safe_norm(positions-self.reference) <= self.motion_budget).all()
         for owners, geometry in zip(self.owners, self.geometry):
-            allowed = allowed & refined_path_feasible(geometry, positions[owners],self.path_subdivision_depth).all()
+            clear = refined_path_feasible(geometry, positions[owners], self.path_subdivision_depth)
+            allowed = allowed & clear.all()
+            if blocked is not None:
+                blocked.append(owners[~clear])
         return allowed
 
 
 class SelfContactQuery:
-    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None,path_subdivision_depth=0,guard_local_features=False):
+    def __init__(self, model, configuration, *, device='cpu', motion_budget, chunk_size=256, max_rows=200000, broad_phase='chunked', responsive_particles=None,path_subdivision_depth=0,guard_local_features=False,fused_geometry=False):
         if not configuration['particle_enable_self_contact']:
             raise ValueError('An explicitly enabled self-contact model is required')
         if not math.isfinite(motion_budget) or motion_budget <= 0:
@@ -75,6 +87,9 @@ class SelfContactQuery:
             from .self_contact_gpu import GpuBroadPhase
             self.gpu_broad_phase = GpuBroadPhase()
         self.broad_phase = broad_phase
+        if fused_geometry and self.device.type != 'cuda':
+            raise ValueError('Fused self-contact witnesses require CUDA')
+        self.fused_geometry = fused_geometry
         self.particle_count = model.particle_count
         self.node_count = model.particle_count+model.body_count+1
         if responsive_particles is not None:
@@ -118,6 +133,20 @@ class SelfContactQuery:
                 explicit=configuration.get(f'particle_external_{name}_contact_filtering_map') or {}
                 guard_keys.append(self._keys([set(explicit.get(i,())) for i in range(count)],columns))
             self.guard_filter_keys=tuple(guard_keys)
+
+    def with_motion_budget(self, motion_budget):
+        """Share the immutable mesh filters and own a separate query workspace."""
+        if not math.isfinite(motion_budget) or motion_budget <= 0:
+            raise ValueError('Finite positive particle motion budget required')
+        query = copy(self)
+        query.motion_budget = float(motion_budget)
+        query.query_radius = max(query.margin + query.gap, query.margin + 2 * query.motion_budget)
+        if self.gpu_broad_phase is not None:
+            from .self_contact_gpu import GpuBroadPhase
+
+            query.gpu_broad_phase = GpuBroadPhase()
+        query.__dict__.pop('side_orientation_holds', None)
+        return query
 
     def _keys(self, sets, columns):
         values = [i*columns+j for i, row in enumerate(sets) for j in row]
@@ -214,7 +243,7 @@ class SelfContactQuery:
                 pairs = pairs[geometry.distance >= self.rest_radius]
             capacity -= len(pairs)
             if capacity < 0:
-                raise ValueError('Self-contact candidate capacity exceeded; no partial snapshot is admissible')
+                raise SelfContactCapacityError()
             found.append(pairs)
         return torch.cat(found) if found else torch.empty(0, 2, device=self.device, dtype=torch.long)
 
@@ -235,7 +264,9 @@ class SelfContactQuery:
         pairs_ee = self._query_pairs(positions, 10, self.max_rows-len(pairs_vf),filter_keys=self.guard_filter_keys)
         pairs = (pairs_vf, pairs_ee)
         owners = tuple(self._owners(kind, value) for kind, value in zip((9, 10), pairs))
-        geometry = tuple(compute(positions[ids]) for compute, ids in zip((vertex_face, edge_edge), owners))
+        # Every feature is a gather from the same already checked positions.
+        geometry = tuple(compute(positions[ids], fused=self.fused_geometry, finite_input=True)
+                         for compute, ids in zip((vertex_face, edge_edge), owners))
         memory=None
         if side_history is not None:
             if finite_overlap_length is None:raise ValueError('Side memory requires explicit finite-overlap contact')
@@ -258,27 +289,41 @@ class SelfContactQuery:
                 # strictly positive certificate. Do not invent a zero normal.
                 if not len(ids):continue
                 axis=value.separating_axis;split=3 if value.kind==9 else 2
-                projection=(positions[ids]*axis[:,None]).sum(-1)
+                projection=(value.reference*axis[:,None]).sum(-1)
                 gap=projection[:,split:].amin(-1)-projection[:,:split].amax(-1)
-                if bool((((axis.square().sum(-1)-1).abs()>1e-8)|(gap< -tol)).any()):
-                    raise ValueError('Initial feature exceeds the finite oriented-overlap domain')
+                axis_error = (axis.square().sum(-1) - 1.).abs()
+                invalid = (axis_error > 1e-8) | (gap < -tol)
+                if bool(invalid.any()):
+                    first = int(torch.where(invalid)[0][0])
+                    raise ValueError(
+                        f'Initial feature exceeds the finite oriented-overlap domain '
+                        f'(kind={value.kind}, owners={ids[first].tolist()}, '
+                        f'gap={float(gap[first]):.12g}, bound={float(tol[first]):.12g}, '
+                        f'axis_error={float(axis_error[first]):.12g})')
                 value.normal=torch.where((value.distance>1e-12*finite_overlap_length)[:,None],value.normal,axis)
-        result=self._assemble_snapshot(positions,pairs,owners,geometry,finite_overlap_length)
         if self.guard_local_features:
             from .self_contact_geometry import ClosestGeometry
-            masks=[]
+            selected=[]
             for pair,keys,columns in zip(pairs,self.filter_keys,(len(self.triangles),len(self.edges))):
                 key=pair[:,0]*columns+pair[:,1]
-                mask=torch.ones(len(pair),dtype=torch.bool,device=positions.device)
-                if len(keys):mask=keys[torch.searchsorted(keys,key).clamp_max(len(keys)-1)]!=key
-                masks.append(mask)
-            filtered_geometry=tuple(ClosestGeometry(g.kind,*(getattr(g,name)[mask] for name in
+                if len(keys):
+                    keep = keys[torch.searchsorted(keys,key).clamp_max(len(keys)-1)] != key
+                    selected.append(torch.where(keep)[0])
+                else:
+                    selected.append(torch.arange(len(pair), device=positions.device))
+            filtered_geometry=tuple(ClosestGeometry(g.kind,*(getattr(g,name).index_select(0, ids) for name in
                 ('reference','weights','distance','normal','separating_axis','separation_lower_bound')))
-                for g,mask in zip(geometry,masks))
-            physical=self._assemble_snapshot(positions,tuple(p[m] for p,m in zip(pairs,masks)),
-                tuple(p[m] for p,m in zip(owners,masks)),filtered_geometry,finite_overlap_length)
-            physical.guard_snapshot=result
+                for g,ids in zip(geometry,selected))
+            physical=self._assemble_snapshot(positions,tuple(p.index_select(0, ids) for p,ids in zip(pairs,selected)),
+                tuple(p.index_select(0, ids) for p,ids in zip(owners,selected)),filtered_geometry,finite_overlap_length)
+            # The local guard consumes only witnesses and the reference
+            # motion. Allocate force ports only for the filtered physical rows.
+            physical.guard_snapshot=SelfContactSnapshot(
+                None,physical.reference,pairs,owners,geometry,self.motion_budget,
+                self.query_radius,self.path_subdivision_depth)
             result=physical
+        else:
+            result=self._assemble_snapshot(positions,pairs,owners,geometry,finite_overlap_length)
         if memory is not None:result.side_history=memory
         return result
 
@@ -290,6 +335,7 @@ class SelfContactQuery:
         ports = PointPorts(all_owners, torch.cat([value.weights for value in geometry]),
                            torch.zeros(count, 2, device=self.device, dtype=torch.bool),
                            positions.new_zeros(count, 2, 3), body_mask)
+        ports.fused_particle_points = self.fused_geometry
         kinds = torch.cat([torch.full((len(value),), kind, device=self.device, dtype=torch.long)
                            for kind, value in zip((9, 10), pairs)])
         contacts = SelfPointContacts(ports, torch.cat([value.normal for value in geometry]),

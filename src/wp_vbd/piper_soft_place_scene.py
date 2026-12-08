@@ -3,6 +3,8 @@
 URDF kinematics plan motor targets only. Imported inertias, collision shapes,
 visuals and the negative-ratio finger mimic are retained; no payload pins.
 """
+import hashlib
+import json
 from pathlib import Path
 from types import SimpleNamespace
 import xml.etree.ElementTree as ET
@@ -56,6 +58,49 @@ def prepare(asset, output):
     return source
 
 
+def verify_recorded_asset(asset, expected_sha256, prepared):
+    """Resolve an exact source or the certified relocation of the recorded asset."""
+    asset = Path(asset).expanduser().resolve()
+
+    def digest(path):
+        with path.open('rb') as stream:
+            return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+    if asset.is_file() and digest(asset) == expected_sha256:
+        return asset
+
+    bundle = Path(__file__).resolve().parents[2] / '.local/replay_robot_assets'
+    proof_path = bundle / 'asset_recovery.json'
+    if not proof_path.is_file():
+        raise ValueError('Piper asset changed and no verified recovery is available')
+    proof = json.loads(proof_path.read_text())['piper']
+    recovery = bundle / 'piper/piper.urdf'
+    mesh_manifest = recovery.parent / 'mesh_source.json'
+    if (expected_sha256 != proof['historical_source_urdf_sha256']
+            or digest(recovery) != proof['recovered_normalized_urdf_sha256']
+            or digest(prepared) != proof['recorded_prepared_urdf_sha256']
+            or digest(mesh_manifest) != proof['mesh_asset_manifest_sha256']):
+        raise ValueError('Piper asset recovery does not match the recorded source')
+
+    recorded_tree = ET.parse(prepared).getroot()
+    recovery_tree = ET.parse(recovery).getroot()
+    expected_meshes = json.loads(mesh_manifest.read_text())['mesh_sha256']
+    for original, restored in zip(recorded_tree.findall('.//mesh'), recovery_tree.findall('.//mesh'), strict=True):
+        filename = restored.attrib['filename']
+        parts = Path(filename).parts
+        if (not parts or parts[0] != 'meshes' or '..' in parts
+                or Path(original.attrib['filename']).parts[-len(parts):] != parts
+                or Path(*parts[1:]).as_posix() not in expected_meshes):
+            raise ValueError('Piper recovery changed a recorded mesh reference')
+        original.set('filename', filename)
+    if ET.tostring(recorded_tree) != ET.tostring(recovery_tree):
+        raise ValueError('Piper recovery changed recorded URDF geometry or dynamics')
+    for filename, expected in expected_meshes.items():
+        if digest(recovery.parent / 'meshes' / filename) != expected:
+            raise ValueError(f'Piper recovered mesh changed: {filename}')
+    return recovery
+
+
 def plan(source):
     joints = [source.find(f"joint[@name='joint{i}']") for i in range(1, 7)]
     lower = np.array([float(j.find('limit').get('lower')) for j in joints]) + 1e-6
@@ -107,19 +152,33 @@ def plan(source):
     return dense, np.asarray(poses), np.asarray(errors)
 
 
-def controller(example, time, wp):
+def waypoint_interval(example, time):
     points = example.waypoint_schedule
     index = min(max(np.searchsorted(example.waypoint_times, time, side='right') - 1, 0), len(points) - 2)
     a, b = points[index:index + 2]
-    u = float(np.clip((time - a[0]) / (b[0] - a[0]), 0., 1.))
+    return index, a, b, float(np.clip((time - a[0]) / (b[0] - a[0]), 0., 1.))
+
+
+def tool_tracking_error(example, tool_pose, time):
+    _, a, b, progress = waypoint_interval(example, time)
+    target = a[1] + progress * (b[1] - a[1])
+    tool = tool_pose[:3] + Rotation.from_quat(tool_pose[3:]).apply(TOOL_OFFSET)
+    return np.linalg.norm(tool - target)
+
+
+def controller(example, time, wp):
+    index, a, b, u = waypoint_interval(example, time)
     # Dense samples are linear in Cartesian time; smooth whole intervals at
     # planning time instead of stopping at every intermediate target.
     q = example.angles[index] + u * (example.angles[index + 1] - example.angles[index])
     opening = a[2] + u * (b[2] - a[2])
     targets = wp.to_torch(example.control.joint_target_q)
     import torch
-    targets[example.arm_targets] = torch.as_tensor(q, device=targets.device, dtype=targets.dtype)
-    targets[example.finger_targets] = targets.new_tensor([opening, -opening])
+    if not hasattr(example, 'motor_target_indices'):
+        example.motor_target_indices = torch.tensor(
+            [*example.arm_targets, *example.finger_targets], device=targets.device, dtype=torch.long)
+    values = torch.as_tensor(np.r_[q, opening, -opening], dtype=targets.dtype).to(targets.device, non_blocking=True)
+    targets.index_copy_(0, example.motor_target_indices, values)
     return phase(time)
 
 

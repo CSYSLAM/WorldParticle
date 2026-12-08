@@ -40,6 +40,8 @@ def main():
         expected_scales=torch.tensor([.25,.25,1,1],device=args.device,dtype=dtype)[None,:,None]
         assert bool(valid.all()) and torch.equal(actual,raw*expected_scales)
         assert not bool(actual[:,~dof].any())
+        live, live_valid, live_detail = scale_proposal(scene, metric, residual, update, differentiate=True)
+        assert torch.equal(actual, live) and torch.equal(valid, live_valid) and detail == live_detail
         actual.sum().backward()
         assert torch.equal(update.grad,expected_scales.expand_as(update)) and residual.grad is None
         changed=residual.detach().clone();changed[:,2]*=32
@@ -57,6 +59,16 @@ def main():
         nonfinite=residual.detach().clone();nonfinite[0,0,0]=float('nan')
         assert not bool(scale_proposal(scene,metric,nonfinite,raw)[1].all())
         if dtype==torch.float64:
+            r, u = residual.detach(), update.detach()
+            direction = raw.flip(-1) * dof
+
+            def live_quadratic(residual_delta, update_delta):
+                return scale_proposal(scene, metric, r + residual_delta * direction,
+                                      u + update_delta * direction, differentiate=True)[0]
+
+            residual_delta = raw.new_zeros((), requires_grad=True)
+            update_delta = raw.new_zeros((), requires_grad=True)
+            assert torch.autograd.gradcheck(live_quadratic, (residual_delta, update_delta))
             tiny=zero.clone();tiny[0,2,0]=1e-19
             ascent=zero.clone();ascent[0,2,0]=1.
             assert not bool(scale_proposal(scene,metric,ascent,tiny)[1].all())
@@ -80,6 +92,7 @@ def main():
             return (residual.detach()*step).sum()+(step.flatten()@(dense@step.flatten()))/2
         assert first_energy(.25)<first_energy(.125) and first_energy(.25)<first_energy(.5)
         cases.append({'dtype':str(dtype),'dense_form_and_mask_exact':True,'independent_components_exact':True,
+                      'differentiable_forward_equal':True,'differentiable_finite_difference_checked':dtype==torch.float64,
                       'frozen_coefficient_backward_exact':True,'zero_residual_fixed_point_exact':True,
                       'non_descent_negative_curvature_nonfinite_and_bad_shape_rejected':True,'scales':detail})
     budget.observe(force=True)

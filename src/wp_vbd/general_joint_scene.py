@@ -93,19 +93,24 @@ class JointContactScene(RigidContactScene):
 
     def _joint_coordinates_uncached(self,state,previous,*,jacobian=True):
         ids=self.joint_spec.owners
-        if getattr(self,'compiled_kinematics',False) and not torch.is_grad_enabled() and state.x.is_cuda:
+        inference = not torch.is_grad_enabled()
+        compiled_kinematics = inference and getattr(self,'compiled_kinematics',False) and state.x.is_cuda
+        known_single_axis = False
+        if compiled_kinematics or (inference and self.metadata.get('single_axis_joint_rows',False)):
             from .static_topology import tensor_versions
             version=tensor_versions((self.joint_spec.angular_mode,))
             cached=getattr(self,'_compiled_joint_modes',None)
             if cached is None or version is None or cached[0]!=version:
                 cached=(version,not bool((self.joint_spec.angular_mode>=2).any()),self.joint_spec.angular_mode)
                 self._compiled_joint_modes=cached
-            if cached[1]:
+            known_single_axis=cached[1]
+            if compiled_kinematics and known_single_axis:
                 from .compiled_contact import evaluate as compiled
                 values=compiled(coordinates,self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],
                                 previous_angle=previous,jacobian=jacobian,known_single_axis=True,return_tensors=True)
                 return SimpleNamespace(**dict(zip(('structural','structural_jacobian','axis','axis_jacobian','anchors','valid'),values)))
-        return coordinates(self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],previous_angle=previous,jacobian=jacobian)
+        return coordinates(self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],
+                           previous_angle=previous,jacobian=jacobian,known_single_axis=known_single_axis)
 
     def initial_state(self,model,wp):
         state=super().initial_state(model,wp);previous=self.joint_spec.coordinate_offset[None,:,3]

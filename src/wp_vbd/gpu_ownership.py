@@ -15,7 +15,9 @@ def claim_cuda(device,repository):
     lock=root/'.local/owned_gpu_compute.lock';lock.parent.mkdir(parents=True,exist_ok=True)
     ownership=lock.open('a+')
     try:
-        try:fcntl.flock(ownership,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        blocking = os.environ.get('WP_VBD_WAIT_FOR_CUDA') == '1'
+        operation = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+        try:fcntl.flock(ownership,operation)
         except BlockingIOError:raise RuntimeError('Another WorldParticle CUDA job owns the device; use CPU or wait')
         output=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid','--format=csv,noheader,nounits'],text=True)
         for line in output.splitlines():

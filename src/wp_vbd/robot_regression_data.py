@@ -7,9 +7,8 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
-import torch
-from .data import ROOT,State
-from . import math3d as so3
+from .data import ROOT
+from .surface_joint_data import tape_states
 
 
 def digest(path):
@@ -74,32 +73,10 @@ def load_reference(path,wp,newton,device='cpu',*,state_device=None):
         raise ValueError('Regression initial material changed')
     times=arrays['physical_time'];dt=1/60
     if not np.allclose(np.diff(times),dt,rtol=0,atol=1e-10):raise ValueError('Uniform original frame endpoints required')
-    count,n=arrays['particle_position'].shape[:2];b=arrays['body_pose'].shape[1]
-    take=lambda k:torch.as_tensor(arrays[k],device=device,dtype=torch.float64)
-    pose=take('body_pose');rotation=so3.normalize(pose[...,3:])
-    x=scene.rest_x[None].expand(count,-1,-1).clone();q=scene.rest_q[None].expand(count,-1,-1).clone()
-    v=torch.zeros_like(x);omega=torch.zeros_like(x)
-    x[:,:n]=take('particle_position');x[:,n:n+b]=pose[...,:3]+so3.rotate(rotation,scene.body_com[n:n+b])
-    q[:,n:n+b]=rotation;v[:,:n]=take('particle_velocity')
-    body_v=take('body_velocity');v[:,n:n+b]=body_v[...,:3];omega[:,n:n+b]=body_v[...,3:]
-    previous=scene.joint_spec.coordinate_offset[None,:,3].expand(count,-1)
-    angle=scene.joint_coordinates(State(x,q,v,omega),previous,jacobian=False).axis[...,3]
-    angle=torch.as_tensor(np.unwrap(angle.detach().cpu().numpy(),axis=0),device=device,dtype=x.dtype)
-    angle=torch.where(scene.joint_spec.angular_mode==1,angle,0.)
-    initialized=torch.ones(count,device=device,dtype=torch.bool);initialized[0]=False
-    states=dict(x=x,q=q,v=v,omega=omega,history__pin_x_prev=x[:,scene.fixed_particle_ids].clone(),
-        history__pin_initialized=initialized,history__joint_angle_prev=angle,
-        input_pin_x=x[:,scene.fixed_particle_ids].clone(),input_force=torch.zeros_like(x),input_torque=torch.zeros_like(x))
-    # The recorder stores the command AFTER advancing that frame. Transition
-    # j -> j+1 therefore uses command[j+1], not command[j].
-    raw=take('motor_target')[1:];indices=scene.joint_spec.target_index
-    target=raw[:,indices.clamp_min(0)]*(indices>=0)
-    states['input_joint_target']=torch.cat((target,target[-1:]),0)
-    states['input_joint_target_rate']=torch.zeros_like(states['input_joint_target'])
-    states['input_joint_effort']=torch.zeros_like(states['input_joint_target'])
+    states=tape_states(scene, arrays, device, state_device=state_device)
     scene.metadata.update(regression_frame_dt=dt,regression_source_checkpoint=run['checkpoint_sha256'],
         regression_label_kind='audited_prior_model_behavior_not_native_VBD')
-    return scene,{k:t.to(state_device or device) for k,t in states.items()}
+    return scene,states
 
 
 def advance(model,row,scene,current,actions,dt,wp,*,learned=True):

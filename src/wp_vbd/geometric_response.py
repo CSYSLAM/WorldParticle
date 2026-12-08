@@ -15,6 +15,11 @@ class GeometricPlan:
     frame_ids: tuple[int, int, int] | None
     reference_frame: torch.Tensor
     body_root: int | None
+    particle_projection: tuple[torch.Tensor, torch.Tensor] | None = None
+
+    def __post_init__(self):
+        self.frame_index = (None if self.frame_ids is None
+                            else torch.tensor(self.frame_ids, dtype=torch.long, device=self.ids.device))
 
 
 @dataclass
@@ -91,8 +96,14 @@ def prepare(scene):
             if float(cross[third]) > 1e-20:
                 frame_ids = tuple(int(ids[i]) for i in (first, second, third))
                 reference = _frame(rest[list(frame_ids)])
+        particle_projection = None
+        if (getattr(scene, 'metadata', {}).get('contract_particle_geometric_readout', False) and root is None
+                and bool(dof[ids, :3].all()) and not bool(dof[ids, 3:].any())):
+            columns = basis[:, :3].reshape(3 * len(ids), -1).contiguous()
+            weighted = columns * weight[:, :3].reshape(-1, 1)
+            particle_projection = columns.to(scene.device), weighted.to(scene.device)
         plans.append(GeometricPlan(ids.to(scene.device), basis.to(scene.device), weight.to(scene.device),
-                                   frame_ids, reference.to(scene.device), root))
+                                   frame_ids, reference.to(scene.device), root, particle_projection))
     return plans
 
 
@@ -116,10 +127,30 @@ def _split_rigid_batch(scene, state, local, latent, gain_head, gain_limit, batch
     return local.index_copy(1, ids, corrected.to(local.dtype))
 
 
+def _split_particle_projection(state, local, latent, gain_head, gain_limit, plan):
+    basis, weighted_basis = plan.particle_projection
+    values = local[:, plan.ids]
+    translation = values[..., :3].double()
+    rotation = None
+    if plan.frame_index is not None:
+        rotation = _frame(state.x.index_select(1, plan.frame_index).detach()).double() @ plan.reference_frame.T
+    # The particle mass metric is isotropic. Rotate the input and output
+    # vectors around the reference projection instead of rotating each mode.
+    reference = translation if rotation is None else translation @ rotation
+    coefficients = reference.flatten(1) @ weighted_basis
+    global_part = (coefficients @ basis.T).reshape_as(translation)
+    if rotation is not None:
+        global_part = global_part @ rotation.transpose(-1, -2)
+    gain = _gain(gain_head(latent[:, plan.ids].mean(1)), gain_limit)
+    corrected = translation + (gain[:, :, None] - 1) * global_part
+    return torch.cat((corrected.to(local.dtype), values[..., 3:]), dim=-1)
+
+
 def split_response(scene, state, local, latent, gain_head,*,gain_limit=2.,plans=None):
-    tensors=(scene.rest_x,scene.rest_q,scene.mass,scene.inertia,scene.dof,scene.movable,scene.object_id)
+    tensors=(scene.rest_x,scene.rest_q,scene.mass,scene.inertia,scene.dof,scene.movable,scene.object_id,scene.body)
+    particle_projection = getattr(scene, 'metadata', {}).get('contract_particle_geometric_readout', False)
     version = (id(scene), int(getattr(scene, 'static_geometry_generation', 0)),
-               tuple((id(value),value._version) for value in tensors))
+               scene.length, particle_projection, tuple((id(value),value._version) for value in tensors))
     if plans is None and getattr(scene, '_direct_geometric_version', None) != version:
         scene._direct_geometric_plans = prepare(scene)
         scene._direct_geometric_version = version
@@ -134,12 +165,16 @@ def split_response(scene, state, local, latent, gain_head,*,gain_limit=2.,plans=
             return _split_rigid_batch(scene, state, local, latent, gain_head, gain_limit, batch)
     result = local
     for plan in (scene._direct_geometric_plans if plans is None else plans):
+        if particle_projection and plan.particle_projection is not None and not torch.is_grad_enabled():
+            corrected = _split_particle_projection(state, local, latent, gain_head, gain_limit, plan)
+            result = result.index_copy(1, plan.ids, corrected)
+            continue
         with torch.no_grad():
             frame = None
             if plan.body_root is not None:
                 frame = so3.matrix(state.q[:, plan.body_root].detach()).double()
-            elif plan.frame_ids is not None:
-                frame = _frame(state.x[:, list(plan.frame_ids)].detach()).double()
+            elif plan.frame_index is not None:
+                frame = _frame(state.x.index_select(1, plan.frame_index).detach()).double()
             rotation = torch.eye(3, device=local.device, dtype=torch.float64)[None].expand(len(local), -1, -1)
             if frame is not None:
                 rotation = frame @ plan.reference_frame.T

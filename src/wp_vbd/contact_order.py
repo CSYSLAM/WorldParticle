@@ -12,13 +12,27 @@ def canonical_contacts(packet):
     tensors={field.name:getattr(packet,field.name) for field in fields(packet) if isinstance(getattr(packet,field.name),torch.Tensor)}
     if any(value.ndim<1 or len(value)!=count for value in tensors.values()):
         raise ValueError('Every contact tensor must have one leading row per candidate')
+    if count == 1:
+        return packet
     primary=[name for name in ('relation_kind','source_kind','owners','shapes','point_ids') if name in tensors]
+
     def columns(names):
-        values=[]
+        groups={}
         for name in names:
-            array=tensors[name].detach().cpu().numpy().reshape(count,-1)
-            values.extend(array[:,column] for column in range(array.shape[1]))
-        return values
+            value=tensors[name].detach().reshape(count,-1)
+            groups.setdefault(value.dtype,[]).append((name,value))
+        parts={}
+        for group in groups.values():
+            array=torch.cat([value for _,value in group],1).cpu().numpy()
+            start=0
+            for name,value in group:
+                stop=start+value.shape[1]
+                parts[name]=array[:,start:stop]
+                start=stop
+        # Preserve lexicographic priority across dtypes. Integer identities
+        # stay integer even when geometry is needed as a tie-breaker.
+        return [column for name in names for column in parts[name].T]
+
     keys=columns(primary)
     order=np.lexsort(tuple(reversed(keys)))
     # Particle/shape/feature identities normally identify a unique row.

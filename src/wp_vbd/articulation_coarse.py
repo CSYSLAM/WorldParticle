@@ -9,6 +9,7 @@ within eighteen columns, without changing the learned architecture.
 That path can request eight tree columns when space permits; the combined
 eighteen-column budget still limits the selection for each interaction.
 """
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import torch
@@ -138,16 +139,17 @@ def _project_modes_tensor(raw,groups):
     return raw
 
 
-def augment(scene, state, base, metric, residual, *, maximum_extra=None):
+def augment(scene, state, base, metric, residual, *, maximum_extra=None, differentiable=False, complete_tree=False):
     independent=bool(scene.metadata.get('independent_object_motion_modes'))
     if maximum_extra is None:maximum_extra=scene.metadata.get('joint_tree_extra_columns',6)
     limit=8 if independent else 6
     if not isinstance(maximum_extra,int) or not 1<=maximum_extra<=limit:
         raise ValueError(f'Joint-tree extra-column budget must be an integer in 1..{limit}')
-    with torch.no_grad():
+    with nullcontext() if differentiable else torch.no_grad():
         modes = raw_modes(scene, state)
         if not modes.shape[-1] and not scene.metadata.get('elastic_shape_response',False):return base
-        image = metric_action(metric, modes)
+        with torch.no_grad():
+            image = metric_action(metric, modes)
         blocks = []; selected = []
         for ports, rigid, *tail in base.blocks:
             ids = ports.ids
@@ -190,25 +192,33 @@ def augment(scene, state, base, metric, residual, *, maximum_extra=None):
             shape_columns=modes.new_zeros(len(state.x),scene.n,6,0)
             if scene.metadata.get('elastic_shape_response',False):
                 from .elastic_shape_modes import response_columns
-                shape_columns=response_columns(scene,state,metric,residual,ids)
-            gradient = torch.einsum('bnip,bni->bp', modes[:,ids], residual[:,ids])
-            curvature = (modes[:,ids]*image[:,ids]).sum((1,2))
-            valid = torch.isfinite(gradient) & torch.isfinite(curvature) & (curvature>0)
-            score = torch.where(valid, gradient.square()/curvature.clamp_min(1e-300), 0.).amax(0)
+                shape_columns=response_columns(scene,state,metric,residual,ids,differentiable=differentiable)
+            with torch.no_grad():
+                gradient = torch.einsum('bnip,bni->bp', modes[:,ids], residual[:,ids])
+                curvature = (modes[:,ids]*image[:,ids]).sum((1,2))
+                valid = torch.isfinite(gradient) & torch.isfinite(curvature) & (curvature>0)
+                score = torch.where(valid, gradient.square()/curvature.clamp_min(1e-300), 0.).amax(0)
             # Two 7-axis arms with mimic grippers each need eight tree
             # coordinates. Keep every block inside the existing embedding;
             # two free objects still leave room for only six tree columns.
-            extra=min(maximum_extra,(18 if independent else 12)-rigid.shape[-1]-shape_columns.shape[-1])
-            if extra<0:raise ValueError('Elastic material columns exceed the declared coarse budget')
-            order = torch.argsort(score, descending=True, stable=True)[:extra]
-            order = order[score[order]>0]
+            if complete_tree:
+                # Preserve the entire small tree span across changing
+                # residuals. Inactive and dependent columns are removed by
+                # the energy orthogonalization, rather than by a work score.
+                order = torch.arange(modes.shape[-1], device=modes.device)
+            else:
+                extra=min(maximum_extra,(18 if independent else 12)-rigid.shape[-1]-shape_columns.shape[-1])
+                if extra<0:raise ValueError('Elastic material columns exceed the declared coarse budget')
+                order = torch.argsort(score, descending=True, stable=True)[:extra]
+                order = order[score[order]>0]
             addition = modes[:,ids][:,:,:,order]
             blocks.append((ports, torch.cat((rigid, addition,shape_columns[:,ids]),-1), *tail))
             selected.append({'joint_ids':[topology(scene).independent_joint_ids[i] for i in order.tolist()],
                              'estimated_physical_work':score[order].tolist(),
                              'base_space':base_space,'material_object_id':material_id,
                              'elastic_shape_columns':shape_columns.shape[-1]})
-        scene.articulation_coarse_diagnostic = {'maximum_extra_columns':maximum_extra,
-                                               'maximum_total_columns':18 if scene.metadata.get('independent_object_motion_modes') else 12,'maximum_candidate_columns':24,
+        scene.articulation_coarse_diagnostic = {'maximum_extra_columns':modes.shape[-1] if complete_tree else maximum_extra,
+                                               'maximum_total_columns':36 if complete_tree else 18 if independent else 12,
+                                               'maximum_candidate_columns':24,
                                                'maximum_scalar_tree_joints':64,'selected':selected}
         return SimpleNamespace(blocks=blocks)

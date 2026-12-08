@@ -65,9 +65,17 @@ def main():
     with np.load(a.recording/'trajectory.npz') as tape:
         particles=tape['particle_position'];bodies=tape['body_pose'];times=tape['physical_time']
         assert np.array_equal(tape['faces'],e.model.tri_indices.numpy())
+    feedback_phases = None
+    if reference and not continuation and run.get('hold_start_s') is not None:
+        feedback = json.loads((a.recording / 'feedback.json').read_text())
+        if len(feedback) != len(times):
+            raise ValueError('Feedback phases must align with the saved trajectory')
+        feedback_phases = [row['phase'].replace('_', ' ') for row in feedback]
     stride=max(1,round(1/(60*float(np.median(np.diff(times)))))) if reference else 1
     if stride>1:
         particles=particles[::stride];bodies=bodies[::stride];times=times[::stride]
+        if feedback_phases is not None:
+            feedback_phases = feedback_phases[::stride]
     viewer=newton.viewer.ViewerGL(width=944,height=748,vsync=False,headless=True,
         enable_cuda_interop=newton.viewer.ViewerGL.CudaInterop.NONE)
     viewer.set_model(e.model)
@@ -85,6 +93,8 @@ def main():
         ((.45,-.20,.67),(-.05,-.53,.34),'Frictional pinch / free cloth drape')]
     if style=='overhead':
         cameras[1]=((.28,-.95,.58),(-.07,-.57,.32),'Top-down grasp / free cloth drape')
+    elif feedback_phases is not None:
+        cameras[1]=((.26,-.93,.56),(-.100,-.478,.325),'Fingertip contact / cloth drape')
     font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',26)
     small=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',21)
     def frame(index):
@@ -96,11 +106,16 @@ def main():
             title='Franka cloth / GEOMETRY PREVIEW ONLY'
         elif reference:
             label='PURE VBD CONTINUATION' if continuation else 'PURE VBD REFERENCE'
+            if feedback_phases is not None and run.get('mimic_disabled'):
+                label = 'PURE VBD EXPERIMENT'
             title=f'Franka cloth | {label} | {run["reference_iterations"]} iterations x {run["reference_refinement"]} microsteps | no network'
         else:
             title=f'Franka cloth | shared model s{run["checkpoint_step"]} | {run["device"]} | A{run["analytic_predictor_rounds"]}+N{run["model_unroll"]}'
         material=run.get('material_correction',{})
-        if not preview and not reference and run.get('model_architecture','').startswith('shared_direct_response_'):
+        architecture = run.get('model_architecture', '')
+        if not preview and not reference and architecture.startswith('shared_residual_optimizer_'):
+            title += ' | shared residual updates'
+        elif not preview and not reference and architecture.startswith('shared_direct_response_'):
             title+=' | analytic seed + learned correction'
         elif not preview and not reference and material:
             mode='omitted' if material.get('omitted_final_stage_calls',0) else 'learned' if material.get('enabled') else 'analytic'
@@ -121,16 +136,31 @@ def main():
         source_time=float(times[index])+run.get('source_start_time_s',0.)
         clock=f'Physical time {times[index]:.3f} s'
         if continuation:clock+=f' | source time {source_time:.3f} s'
-        draw.text((20,851),f'{clock} | {command(source_time,style)[2]} | {style} pinch / free cloth',font=small,fill=(225,220,200))
+        phase = command(source_time, style)[2] if feedback_phases is None else feedback_phases[index]
+        draw.text((20,851),f'{clock} | {phase} | {style} pinch / free cloth',font=small,fill=(225,220,200))
         footer='No cloth pins or gripper attachment | 0.5x offline replay; not realtime' if not preview else 'Kinematic clearance check; no physics inference in this preview'
         if reference:footer='Continuous pure VBD dynamics | reference comparison only | 0.5x offline replay'
+        if feedback_phases is not None and run.get('mimic_disabled'):
+            footer = 'Pure VBD | independent finger motors, synchronized targets | 0.5x offline replay'
+            physical = run['physical_parameters']
+            if physical.get('flat_finger_pad', 0.) > 0.:
+                footer += f' | {1000 * physical.get("flat_pad_span", .022):.0f} mm fitted fingertip pads'
         if continuation:footer='Native continuation from recorded model state | immutable original rest reference | no network updates'
+        if not preview and not reference and run['status']!='COMPLETE':
+            footer=('No accepted simulation frame | initial pose only' if len(times)==1
+                    else f'Partial recording | inference ended at {times[-1]:.3f} s')
         draw.text((20,878),footer,font=small,fill=(170,220,235))
         return np.asarray(canvas)
     a.output.parent.mkdir(parents=True,exist_ok=True)
     writer=None;count=0;thumbnails=[]
     # Include the real final hold, which can extend beyond the2.8s motor plan.
     sheet_times=(0.,.25,.9,1.5,2.1,float(times[-1])) if style=='side' else (0.,.2,.8,1.4,2.0,float(times[-1]))
+    if feedback_phases is not None:
+        close = float(times[feedback_phases.index('close')])
+        short_lift = float(times[feedback_phases.index('short lift')])
+        lift = float(times[feedback_phases.index('lift')])
+        hold = float(run['hold_start_s'])
+        sheet_times = (0., close, short_lift, (lift + hold) / 2, hold, float(times[-1]))
     selected=set(np.argmin(abs(times-t)) for t in sheet_times)
     try:
         first=frame(0);Image.fromarray(first).save(a.output.with_suffix('.poster.png'))

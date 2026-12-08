@@ -40,7 +40,9 @@ def main():
     from wp_vbd.franka_vbd_scene import build
     rigid_cloth=run['scene']=='research.franka_vbd_rigid_cloth'
     if rigid_cloth:
-        from wp_vbd.franka_rigid_cloth_scene import build
+        from wp_vbd.franka_reference_data import recorded_rigid_cloth_builder
+
+        build = recorded_rigid_cloth_builder(run, newton)
     from PIL import Image,ImageDraw,ImageFont
     import imageio_ffmpeg
     torch.set_num_threads(1)
@@ -48,7 +50,8 @@ def main():
     parameters=run.get('physical_parameters',{});material=parameters.get('tet_material') or [None,None]
     e=build(wp,newton,device='cpu',soft_asset=run['scene'].rsplit('_',1)[-1],initialize_controls=False,
             material_mu=material[0],material_lambda=material[1],arm_drive_ke=parameters.get('arm_drive_ke',2000.),
-            friction=parameters.get('friction_override'))
+            friction=parameters.get('friction_override'),
+            **({} if rigid_cloth else {'block_size':parameters.get('block_size_m')}))
     if rigid_cloth:
         # Display-only fabric checks make the recorded bending visible.
         # Geometry, contacts and all recorded states remain untouched.

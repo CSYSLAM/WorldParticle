@@ -5,20 +5,28 @@ import torch
 from torch import nn
 
 from .coarse_response import rigid_component_modes
+from .mimic_constraint import rank_stable_inverse
 from .protected_response import metric_action
 
 
-def _pseudoinverse_solve(matrix,rhs):
-    eigen,frame=torch.linalg.eigh((matrix+matrix.transpose(-1,-2))*.5)
+def _pseudoinverse_solve(matrix,rhs,*,live=False):
+    matrix=(matrix+matrix.transpose(-1,-2))*.5
+    eigen,frame=torch.linalg.eigh(matrix.detach() if live else matrix)
     threshold=eigen.abs().amax(-1,keepdim=True).clamp_min(1e-30)*1e-10
     if not bool(torch.isfinite(eigen).all()) or bool((eigen < -100*threshold).any()):
         raise ValueError('Elastic shape response requires finite positive semidefinite curvature')
-    good=eigen>threshold
-    coefficients=frame.transpose(-1,-2)@rhs[...,None]
-    return (frame@(coefficients*torch.where(good,eigen.clamp_min(1e-300).reciprocal(),0.)[...,None]))[...,0]
+    reciprocal=torch.where(eigen>threshold,eigen.clamp_min(1e-300).reciprocal(),0.)
+    vector=rhs.ndim==matrix.ndim-1
+    rhs_columns=rhs[...,None] if vector else rhs
+    if live:
+        inverse=(frame*reciprocal[...,None,:])@frame.transpose(-1,-2)
+        solution=rank_stable_inverse(matrix,inverse)@rhs_columns
+    else:
+        solution=frame@((frame.transpose(-1,-2)@rhs_columns)*reciprocal[...,None])
+    return solution[...,0] if vector else solution
 
 
-def polynomial_basis(points,mass):
+def polynomial_basis(points,mass,*,live=False):
     """Six affine strains plus eighteen quadratic displacements, rigid-free."""
     center=(points*mass[None,:,None]).sum(1,keepdim=True)/mass.sum()
     radius=((points-center).square().sum(-1)*mass).sum(-1).div(mass.sum()).sqrt().clamp_min(1e-8)
@@ -38,15 +46,10 @@ def polynomial_basis(points,mass):
     rigid=rigid_component_modes(points,center,dof)[...,:3,:]
     gram=torch.einsum('bnip,n,bniq->bpq',rigid,mass,rigid)
     cross=torch.einsum('bnip,n,bniq->bpq',rigid,mass,basis)
-    eigen,frame=torch.linalg.eigh((gram+gram.transpose(-1,-2))*.5)
-    threshold=eigen.abs().amax(-1,keepdim=True).clamp_min(1e-30)*1e-10
-    if not bool(torch.isfinite(eigen).all()) or bool((eigen < -100*threshold).any()):
-        raise ValueError('Elastic shape response requires finite positive semidefinite rigid metric')
-    projected=frame.transpose(-1,-2)@cross
-    solution=frame@(projected*torch.where(eigen>threshold,eigen.clamp_min(1e-300).reciprocal(),0.)[...,None])
+    solution=_pseudoinverse_solve(gram,cross,live=live)
     basis=basis-torch.einsum('bnip,bpq->bniq',rigid,solution)
-    norm=torch.einsum('bnip,n,bnip->bp',basis,mass,basis).div(mass.sum()).sqrt()
-    return basis/norm[:,None,None].clamp_min(1e-12)
+    norm=torch.einsum('bnip,n,bnip->bp',basis,mass,basis).div(mass.sum()).clamp_min(1e-24).sqrt()
+    return basis/norm[:,None,None]
 
 
 def material_basis(points,rest_points,mass):
@@ -262,9 +265,14 @@ class ElasticShapeDirectionHead(nn.Module):
         return result
 
 
-@torch.no_grad()
-def response_columns(scene,state,metric,residual,ids,*,return_details=False):
+def response_columns(scene,state,metric,residual,ids,*,differentiable=False,return_details=False):
     """One nonrigid physical response column per actual material object."""
+    with torch.set_grad_enabled(torch.is_grad_enabled() and differentiable):
+        return _response_columns(scene,state,metric,residual,ids,return_details=return_details)
+
+
+def _response_columns(scene,state,metric,residual,ids,*,return_details):
+    live=torch.is_grad_enabled()
     material=ids[(scene.kind[ids]<2)&scene.movable[ids]]
     columns=[];details=[]
     for object_id in torch.unique(scene.object_id[material]).tolist():
@@ -273,21 +281,22 @@ def response_columns(scene,state,metric,residual,ids,*,return_details=False):
         # Bound this prototype's preprocessing; large objects need a sparse
         # basis implementation rather than an implicit unbounded allocation.
         if len(selected)>4096:raise ValueError('Elastic shape mode object exceeds 4096-node budget')
-        basis=polynomial_basis(state.x[:,selected],scene.mass[selected])
+        basis=polynomial_basis(state.x[:,selected],scene.mass[selected],live=live)
         local=residual.new_zeros(len(residual),len(selected),6,basis.shape[-1]);local[...,:3,:]=basis
         full=residual.new_zeros(len(residual),scene.n,6,basis.shape[-1]).index_copy(1,selected,local)
         image=metric_action(metric,full)
         gram=torch.einsum('bnip,bniq->bpq',full,image)
         rhs=torch.einsum('bnip,bni->bp',full,residual)
-        coefficients=_pseudoinverse_solve(gram,rhs)
+        coefficients=_pseudoinverse_solve(gram,rhs,live=live)
         value=torch.einsum('bnip,bp->bni',local,coefficients)
-        rms=((value[...,:3].square().sum(-1)*scene.mass[selected]).sum(-1)/scene.mass[selected].sum()).sqrt()
-        active=torch.isfinite(value).flatten(1).all(-1)&(rms>1e-14)
+        mean_square=(value[...,:3].square().sum(-1)*scene.mass[selected]).sum(-1)/scene.mass[selected].sum()
+        active=torch.isfinite(value).flatten(1).all(-1)&(mean_square>1e-28)
         if not bool(active.any()):continue
-        value=torch.where(active[:,None,None],value/rms[:,None,None].clamp_min(1e-30),0.)
+        rms=torch.where(active,mean_square,1.).sqrt()
+        value=torch.where(active[:,None,None],value/rms[:,None,None],0.)
         columns.append(residual.new_zeros(len(residual),scene.n,6).index_copy(1,selected,value))
         details.append({'object_id':object_id,'nodes':len(selected),'candidate_basis_columns':basis.shape[-1],
-                        'quadratic_response_rms_m':rms.cpu().tolist()})
+                        'quadratic_response_rms_m':mean_square.detach().sqrt().cpu().tolist()})
     previous=getattr(scene,'elastic_shape_mode_diagnostic',{})
     previous.update({row['object_id']:row for row in details});scene.elastic_shape_mode_diagnostic=previous
     result=torch.stack(columns,-1) if columns else residual.new_zeros(len(residual),scene.n,6,0)

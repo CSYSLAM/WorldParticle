@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'src'), '/home/oem/code/engine/newton']
+sys.path.insert(0, str(ROOT/'src'))
 
 
 def main():
@@ -15,6 +15,8 @@ def main():
     args = parser.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
+    from wp_vbd.newton_source import activate_newton_source
+    activate_newton_source()
     import numpy as np
     import torch
     import warp as wp
@@ -49,6 +51,16 @@ def main():
     query = SelfContactQuery(model, configuration, motion_budget=.01, chunk_size=3)
     position = torch.from_numpy(model.particle_q.numpy().astype(float))
     snapshot = query.snapshot(position)
+    for budget in (.004, .04):
+        reused = query.with_motion_budget(budget)
+        independent = SelfContactQuery(model, configuration, motion_budget=budget, chunk_size=3)
+        assert reused.filter_keys is query.filter_keys and reused.query_radius == independent.query_radius
+        actual, expected = reused.snapshot(position), independent.snapshot(position)
+        assert all(torch.equal(a, b) for a, b in zip(actual.pairs, expected.pairs, strict=True))
+        assert all(torch.equal(a, b) for a, b in zip(actual.owners, expected.owners, strict=True))
+        offset = position.new_tensor([.008, 0., 0.])
+        assert bool(actual.path_feasible(position + offset)) == bool(expected.path_feasible(position + offset))
+    assert query.motion_budget == .01
 
     def reference_pairs(query, positions):
         found = []
@@ -196,6 +208,7 @@ def main():
         'source_directed_topology_asymmetric_pairs': len(query.topology_asymmetric_pairs),
         'reciprocal_EE_rule': 'Exclude unordered pair if either source topology direction excludes it; asymmetric external EE maps rejected.',
         'canonical_EE_unique_and_shared_endpoints_excluded': True,
+        'shared_topology_motion_budget_query_equivalence': True,
         'explicit_external_filter_world_global_and_rest_exclusion_checks': 'PASS',
         'overflow_asymmetry_invalid_filter_and_intersecting_initial_state_rejected': True,
         'loaded_four_owner_rows_by_kind': loaded,

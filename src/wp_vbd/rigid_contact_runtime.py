@@ -5,7 +5,7 @@ import torch
 from newton.solvers import SolverBase
 from . import math3d as so3
 from .data import State
-from .rigid_collision import RigidContacts
+from .rigid_collision import RigidContacts, replay_collision, supports_collision_replay
 
 
 def read_step_checks(diagnostic):
@@ -60,6 +60,13 @@ class CollisionOracle:
         self.pipeline=newton.CollisionPipeline(self.query_model,deterministic=True,rigid_contact_max=capacity,**matching)
         self.contacts=self.pipeline.contacts();self.query_state=self.query_model.state();self.queries=0
         self.maximum_candidate_count=0;self.maximum_allocated_contact_capacity=capacity
+        self.capture_collision = False
+        self.collision_graph = None
+
+    def enable_collision_graph(self):
+        self.capture_collision = (not self.bounded_analytic_buffers and
+                                  not self.scene.metadata.get('cross_step_contact_history') and
+                                  supports_collision_replay(self.pipeline, self.query_model))
 
     def query(self,state):
         if len(state.x)!=1:raise ValueError('First contact runtime explicitly requires batch_size=1')
@@ -93,7 +100,7 @@ class CollisionOracle:
                     'complete_geometry_witness_bound':plan['primitive_witness_bound']})
                 self.maximum_allocated_contact_capacity=max(self.maximum_allocated_contact_capacity,capacity)
             restore_query(self,state)
-        self.pipeline.collide(self.query_state,self.contacts)
+        replay_collision(self)
         self.queries+=1
         result=RigidContacts.snapshot(self.query_model,self.contacts,self.wp)
         if self.scene.metadata.get('cross_step_contact_history'):

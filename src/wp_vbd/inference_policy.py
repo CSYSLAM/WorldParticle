@@ -49,10 +49,15 @@ def apply_scene(scene, config):
     """
     import torch
     enabled = not torch.is_grad_enabled()
+    scene.residual_optimizer_inference = enabled and bool(config.get('residual_optimizer', False))
     for key in ('fast_inference_assembly', 'compiled_contact_rows',
                 'compiled_kinematics', 'compiled_candidate_kernels', 'compiled_response_kernels', 'response_topology_cache',
-                'fused_physical_checks'):
+                'fused_physical_checks', 'resident_static_structure'):
         setattr(scene, key, enabled and bool(config.get(key, False)))
+    if scene.metadata.get('contract') in ('elastic_surface_joint_contact_v38', 'elastic_surface_joint_dynamic_proxy_v300',
+                                          'elastic_surface_joint_self_contact_v58'):
+        scene.metadata['persistent_rigid_friction'] = bool(config.get('persistent_rigid_friction', False))
+        scene.metadata['differentiate_rigid_friction_history'] = bool(config.get('residual_optimizer', False))
 
 
 @contextmanager

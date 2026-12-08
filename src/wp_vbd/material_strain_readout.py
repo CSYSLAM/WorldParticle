@@ -72,7 +72,7 @@ class MaterialStrainReadout(nn.Module):
         nn.init.zeros_(self.response.weight)
         nn.init.zeros_(self.response.bias)
 
-    def forward(self, shape, velocity, center, jaw_x, jaw_q, jaw_v, geometry, topology, *, contact=None):
+    def forward(self, shape, velocity, center, jaw_x, jaw_q, jaw_v, geometry, topology, *, contact=None, dt=DT):
         rest = topology['rest']
         weights = geometry['weights'].expand(len(shape), -1)
         rigid0 = fit_rigid(shape, rest, weights)
@@ -89,7 +89,7 @@ class MaterialStrainReadout(nn.Module):
         support = torch.maximum(jaw_support, table_support)
         friction = geometry['condition'][..., -1].expm1()
         angular_rate = spin / (1. + .6 * friction * support)[:, None]
-        rigid1 = so3.rotate(so3.exp(DT * angular_rate)[:, None], rigid0)
+        rigid1 = so3.rotate(so3.exp(dt * angular_rate)[:, None], rigid0)
         spin_velocity = torch.linalg.cross(spin[:, None], shape)
         jacobian = gradient(shape, topology['tetrahedra'], topology['tet_inverse'])
         invariants = torch.stack((torch.linalg.det(jacobian) - 1., jacobian.square().sum((-1, -2)) / 3. - 1.), -1)
@@ -117,3 +117,27 @@ class MaterialStrainReadout(nn.Module):
         out_rate = torch.linalg.cross(angular_rate[:, None], out_shape) + without_rotation(
             out_shape, residual_rate, weights)
         return out_shape - mean(out_shape, geometry)[:, None], out_rate - mean(out_rate, geometry)[:, None]
+
+
+class GroundedMaterialStrainReadout(nn.Module):
+    """Select a trained strain response using actual table and jaw gaps."""
+
+    def __init__(self, ordinary, grounded):
+        super().__init__()
+        self.ordinary = ordinary
+        self.grounded = grounded
+
+    def forward(self, shape, velocity, center, jaw_x, jaw_q, jaw_v, geometry, topology, *, contact=None, dt=DT):
+        if contact is None:
+            contact = local_frame(jaw_x), *surface_gaps(shape + center[:, None], jaw_x, jaw_q, geometry)
+        _, jaws, floor = contact
+        on_table = floor.amin(-1) <= .00035
+        before_pinch = jaws.amin(-1).amax(-1) > 0.
+        use_grounded = on_table & before_pinch
+        fields = shape, velocity, center, jaw_x, jaw_q, jaw_v, geometry, topology
+        if len(shape) == 1:
+            readout = self.grounded if bool(use_grounded[0]) else self.ordinary
+            return readout(*fields, contact=contact, dt=dt)
+        ordinary = self.ordinary(*fields, contact=contact, dt=dt)
+        grounded = self.grounded(*fields, contact=contact, dt=dt)
+        return tuple(torch.where(use_grounded[:, None, None], a, b) for a, b in zip(grounded, ordinary, strict=True))

@@ -12,17 +12,35 @@ def load_reference(row,wp,newton,device,*,validation=False):
         from .rigid_contact_data import load_reference as rigid
         from .general_joint_data import load_reference as joint
         from .surface_joint_data import load_reference as surface
+        from .surface_joint_data import load_franka_rigid_cloth_tape, load_piper_tape, load_w1_bag_tape, load_w1_dual_tape
+        from .surface_joint_data import load_w1_bag_distillation_tape
         from .self_contact_data import load_reference as self_contact
         from .mixed_contact_data import load_reference as mixed
         from .rod_contact_data import load_reference as rod
         from .elastic_rod_data import load_reference as elastic_rod
         from .robot_cloth_data import load_reference as robot_cloth
         from .robot_regression_data import load_reference as robot_regression
-        loaders={'rigid':rigid,'joint':joint,'surface':surface,'self':self_contact,
+        loaders={'rigid':rigid,'joint':joint,'surface':surface,'piper_vbd_tape':load_piper_tape,
+                 'piper_grasp_vbd_tape':load_piper_tape,
+                 'w1_vbd_tape':load_w1_bag_tape,'w1_dual_vbd_tape':load_w1_dual_tape,
+                 'w1_bag_distillation_tape':load_w1_bag_distillation_tape,
+                 'franka_rigid_cloth_tape':load_franka_rigid_cloth_tape,'self':self_contact,
                  'mixed':mixed,'rod':rod,'elastic_rod':elastic_rod,'robot_cloth':robot_cloth,'robot_regression':robot_regression}
         options={'state_device':'cpu'}
         if loader=='self':
             options['compact_reference_constants']=True
+        if loader == 'piper_grasp_vbd_tape':
+            import json
+            from pathlib import Path
+
+            proof = json.loads(Path(path).read_text())
+            if proof['schema'] != 'piper_native_vbd_grasp_recovery_v1':
+                raise ValueError('A scoped Piper grasp calibration proof is required')
+            start = float(proof['source_start_time_s'])
+            interval = float(proof['observation_dt_s'])
+            options['grasp_calibration_windows'] = [
+                (start + interval * entry['start'], start + interval * entry['endpoint_indices'][-1])
+                for split in row['multirate'].values() for entry in split['windows']]
         scene,states=loaders[loader](path,wp,newton,device,**options)
     if loader in ('self','elastic_rod'):
         from .self_contact_runtime import SelfContactCollisionOracle
@@ -57,6 +75,9 @@ def advance(network,row,scene,current,actions,dt,wp,*,learned=True):
         return regression(network,row,scene,current,actions,dt,wp,learned=learned)
     from .self_contact_repair import configure
     configure(scene,network.config)
+    if network.config.get('persistent_rigid_friction'):
+        from .inference_policy import apply_scene
+        apply_scene(scene, network.config)
     if scene.metadata.get('contract')=='elastic_surface_joint_contact_v38':
         if network.config.get('learned_contact_tangent_seed',False):
             scene.metadata['surface_tangent_memory']=True
@@ -82,7 +103,8 @@ def advance(network,row,scene,current,actions,dt,wp,*,learned=True):
         query(scene,current,wp)
     elif loader=='legacy':
         current=controlled_start(scene,current,actions,0)
-    elif loader in ('surface','self','mixed','robot_cloth'):
+    elif loader in ('surface','piper_vbd_tape','piper_grasp_vbd_tape','w1_vbd_tape','w1_dual_vbd_tape','w1_bag_distillation_tape',
+                    'franka_rigid_cloth_tape','self','mixed','robot_cloth'):
         from .general_joint_data import set_controls
         from .mixed_contact_data import apply_pin_input,query
         if loader!='mixed':

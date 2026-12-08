@@ -11,9 +11,12 @@ sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--recording',type=Path,required=True);p.add_argument('--report',type=Path,required=True)
+    p.add_argument('--frame', type=int, default=0)
     p.add_argument('--tangent-support-scale',type=float,default=1.)
     a=p.parse_args()
     if a.report.exists():raise FileExistsError(a.report)
+    from wp_vbd.newton_source import activate_newton_source
+    activate_newton_source()
     import numpy as np
     import torch
     import warp as wp
@@ -23,13 +26,17 @@ def main():
     from wp_vbd.soft_surface_ports import SoftSurfacePorts,native_state
     from wp_vbd import surface_contact_rows as surface,math3d as so3
     from wp_vbd.data import State
+    from wp_vbd.inference_kinematics import StepKinematics
     from wp_vbd.surface_mesh_filter import select_mesh_forces
     from newton._src.geometry.soft_contacts_mesh import _make_soft_contact_filter_data
     torch.set_num_threads(1);torch.manual_seed(306)
     wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     e=build(wp,newton,device='cpu',initialize_controls=False)
     with np.load(a.recording/'trajectory.npz') as z:
-        e.state_0.particle_q.assign(z['particle_position'][0]);e.state_0.body_q.assign(z['body_pose'][0])
+        if not 0 <= a.frame < len(z['particle_position']):
+            raise ValueError('Frame index lies outside the saved trajectory')
+        e.state_0.particle_q.assign(z['particle_position'][a.frame])
+        e.state_0.body_q.assign(z['body_pose'][a.frame])
     def forbidden(*unused,**kwargs):raise AssertionError('No dynamics solver in geometry verification')
     for cls in (newton.solvers.SolverVBD,newton.solvers.SolverFeatherstone):cls.__init__=forbidden;cls.step=forbidden
     pipeline=newton.CollisionPipeline(e.model,deterministic=True,enable_rigid_soft_full_surface_contact=True)
@@ -52,6 +59,15 @@ def main():
         moved=State(position,state.q,state.v,state.omega)
         changed.append(int((snapshot.mesh_force_filter(moved,com)!=eligible).sum()))
     assert max(changed)>0,'Eligibility must be recomputed from current geometry'
+    with torch.no_grad(), StepKinematics() as cache:
+        live = State(state.x.clone(), state.q, state.v, state.omega)
+        assert torch.equal(snapshot.mesh_force_filter(live, com), eligible)
+        assert torch.equal(snapshot.mesh_force_filter(live, com), eligible)
+        live.x[:, :e.model.particle_count, 0].add_(.10)
+        updated = snapshot.mesh_force_filter(live, com)
+        assert int((updated != eligible).sum()) == changed[-1]
+        assert cache.hits['surface_mesh_force_eligibility'] == 1
+        assert cache.misses['surface_mesh_force_eligibility'] == 2
     n,b=e.model.particle_count,e.model.body_count
     inverse=torch.zeros(1,n+b+1,6,6,dtype=torch.float64)
     inv_mass=torch.cat((wp.to_torch(e.model.particle_inv_mass),wp.to_torch(e.model.body_inv_mass),torch.zeros(1))).double()
@@ -80,6 +96,7 @@ def main():
         'mesh_primitive_rows':int((snapshot.rigid_primitive>=0).any(-1).sum()),
         'force_eligible_rows':int(eligible.sum()),'geometry_changes_in_eligibility':changed,
         'raw_buffer_reuse_preserves_snapshot':True,'native_force_predicate_matches':True,
+        'pose_cache_reuses_exact_result_and_invalidates_on_mutation':True,
         'contact_merit_residual_gradient_max_error':error,'tangent_support_scale':a.tangent_support_scale,
         'normal_support_unchanged':True,'physical_coulomb_limit_respected':True,
         'full_vbd_calls':0,'featherstone_calls':0},indent=2)+'\n')

@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'src'),'/home/oem/code/engine/newton']
+sys.path.insert(0, str(ROOT / 'src'))
+from wp_vbd.newton_source import activate_newton_source
+
+activate_newton_source()
 
 import warp as wp
 from newton._src.geometry.kernels import triangle_closest_point
@@ -49,11 +52,23 @@ def main():
     import torch
     import newton
     from wp_vbd.contact_ports import PointPorts
-    from wp_vbd.self_contact_rows import SelfPointContacts,begin,rows,merit,normal_potential
+    from wp_vbd.self_contact_rows import SelfPointContacts,begin,rows,merit,normal_potential,friction_factor,friction_potential,safe_norm
     from wp_vbd.data import State
     torch.set_num_threads(1);wp.config.kernel_cache_dir=str(ROOT/'.local/p0/warp-cache');wp.init();wp.set_device('cpu')
     def forbidden(*args,**kwargs):raise AssertionError('Full VBD forbidden in local self-contact verification')
     newton.solvers.SolverVBD.__init__=forbidden;newton.solvers.SolverVBD.step=forbidden
+    rest=torch.zeros(3,dtype=torch.float64)
+    epsilon=rest.new_tensor(.001)
+    expected_rest_curvature=2*torch.eye(3,dtype=rest.dtype)/epsilon
+    rest_curvature=torch.func.hessian(lambda slip:friction_potential(slip,epsilon))(rest)
+    rest_force_gradient=torch.func.jacfwd(lambda slip:friction_factor(slip,epsilon)*slip)(rest)
+    torch.testing.assert_close(rest_curvature,expected_rest_curvature)
+    torch.testing.assert_close(rest_force_gradient,expected_rest_curvature)
+    slips = rest.new_tensor([[.00015, -.0003, .0001], [.002, .003, -.0015]])
+    distance = safe_norm(slips)
+    previous_potential = torch.where(distance > epsilon, distance - epsilon / 3,
+                                     distance.square() / epsilon - distance.pow(3) / (3 * epsilon.square()))
+    assert torch.equal(friction_potential(slips, epsilon), previous_potential)
     scalar_cases=[(distance,radius,70.) for radius in (.2,2e-6) for distance in (-1e-6,0.,1e-7,2e-6,1e-5,.03,.1,.15,.2,.3)]
     scalar_cases.append((.1,0.,70.))
     table=np.array(scalar_cases,dtype=np.float32);out=wp.zeros(len(table),dtype=wp.vec2,device='cpu')
@@ -63,6 +78,7 @@ def main():
     torch.testing.assert_close(actual,expected,rtol=2e-6,atol=2e-5)
     scalar_error=float(((actual-expected).abs()/expected.abs().clamp_min(1)).max())
     results=[];derivative_error=0.;minimum_eigen=0.;force_balance=0.;normal_moment=0.
+    live_metric_errors = []
     for kind in (9,10):
         for distance in (.3,.15,.07,2e-6):
             for phase in ('rest','closing_slide','closing_stick','opening','common_translation'):
@@ -91,6 +107,26 @@ def main():
                 label=lambda message:f'{kind=} {distance=} {phase=}:\n{message}'
                 torch.testing.assert_close(force,expected_f,rtol=3e-4,atol=1e-5,msg=label)
                 torch.testing.assert_close(diagonal,expected_h,rtol=3e-4,atol=1e-5,msg=label)
+                if distance == .07 and phase == 'closing_slide':
+                    context.live_row_metric = True
+                    direction = torch.zeros_like(x)
+                    direction[:, side, 2] = 1.
+
+                    def metric_diagonal(positions):
+                        live = rows(snapshot, State(positions, q, zero, zero), com, context)['metric_term']
+                        jacobian = live.jacobian[0, 0, :, :, :3]
+                        return torch.einsum('csi,c,csj->sij', jacobian, live.weight[0, 0], jacobian)
+
+                    live = metric_diagonal(x)
+                    torch.testing.assert_close(live, diagonal)
+                    analytical = (torch.autograd.grad(live.sum(), x)[0] * direction).sum()
+                    with torch.no_grad():
+                        delta = 1e-6 * direction
+                        numerical = (metric_diagonal(x + delta) - metric_diagonal(x - delta)).sum() / 2e-6
+                    torch.testing.assert_close(analytical, numerical, rtol=1e-7, atol=1e-7)
+                    assert float(analytical.abs()) > 0.
+                    live_metric_errors.append(float((analytical - numerical).abs()))
+                    context.live_row_metric = False
                 dense=torch.einsum('ci,c,cj->ij',j.flatten(1),weight,j.flatten(1))
                 minimum_eigen=min(minimum_eigen,float(torch.linalg.eigvalsh(dense).min()/dense.abs().max().clamp_min(1)))
                 force_balance=max(force_balance,float(force.sum(0).abs().max()/force.abs().max().clamp_min(1)))
@@ -103,6 +139,10 @@ def main():
                 results.append({'kind':kind,'distance':distance,'phase':phase,'maximum_force_difference':float((force-expected_f).abs().max()),'maximum_metric_diagonal_difference':float((diagonal-expected_h).abs().max()),'normalized_merit_derivative_error':error})
     assert minimum_eigen>-1e-12 and force_balance<1e-12 and normal_moment<1e-12
     report={'status':'PASS','device':'cpu','source_scalar_cases':len(scalar_cases),'source_port_cases':len(results),
+            'live_self_metric_directional_errors':live_metric_errors,
+            'self_friction_nonzero_slip_potential_bitwise_unchanged':True,
+            'regularized_friction_rest_curvature':rest_curvature.diag().tolist(),
+            'regularized_friction_rest_force_gradient':rest_force_gradient.diag().tolist(),
             'scalar_law_max_normalized_error':scalar_error,'force_balance_max_normalized_error':force_balance,'frictionless_moment_max_normalized_error':normal_moment,
             'metric_minimum_normalized_eigenvalue':minimum_eigen,'lagged_merit_max_normalized_derivative_error':derivative_error,
             'cases':results,'new_optimizer_updates':0,'new_training_admissions':0,'full_vbd_prediction_calls':0,

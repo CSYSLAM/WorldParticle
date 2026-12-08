@@ -48,8 +48,9 @@ def free_drape_confidence(scene,contact,output_ids,like,*,version=1):
     return confidence[:,object_groups,None]
 
 
-def suspended_grasp_confidence(scene, contact, output_ids, start_x, *, lift_ratio=.8):
-    """Activate an extra material field only on already lifted, loaded sheets."""
+def suspended_grasp_confidence(scene, contact, output_ids, start_x, *, lift_ratio=.8,
+                               require_lift=True):
+    """Activate an extra material field on sheets with opposing jaw loads."""
     from .actuated_response import actuated_nodes
 
     candidates = getattr(scene, 'candidates', None)
@@ -64,12 +65,6 @@ def suspended_grasp_confidence(scene, contact, output_ids, start_x, *, lift_rati
     if gravity.ndim == 2:
         gravity = gravity.mean(0)
     gravity_norm = gravity.norm()
-    up = -gravity / gravity_norm.clamp_min(1e-12)
-    rise = ((start_x[:, output_ids] - scene.rest_x[output_ids]) * up).sum(-1)
-    lift = start_x.new_full((len(start_x), count), float('inf')).scatter_reduce(
-        1, groups[None].expand_as(rise), rise, 'amin')
-    lift = ((lift / radius.to(lift) - lift_ratio) / .4).clamp(0, 1)
-
     soft = candidates.soft
     row = contact['soft_rows']
     ports = soft.ports
@@ -86,5 +81,12 @@ def suspended_grasp_confidence(scene, contact, output_ids, start_x, *, lift_rati
     mass = start_x.new_zeros(count).index_add(0, groups, scene.mass[output_ids].to(start_x))
     opposed_load = (total - resultant.norm(dim=-1)).clamp_min(0)
     grip = (opposed_load / (2 * mass * gravity_norm).clamp_min(1e-12)).clamp(0, 1)
+    if not require_lift:
+        return (grip.square() * (3 - 2 * grip))[:, groups, None] * (gravity_norm > 1e-6)
+    up = -gravity / gravity_norm.clamp_min(1e-12)
+    rise = ((start_x[:, output_ids] - scene.rest_x[output_ids]) * up).sum(-1)
+    lift = start_x.new_full((len(start_x), count), float('inf')).scatter_reduce(
+        1, groups[None].expand_as(rise), rise, 'amin')
+    lift = ((lift / radius.to(lift) - lift_ratio) / .4).clamp(0, 1)
     confidence = lift.square() * (3 - 2 * lift) * grip.square() * (3 - 2 * grip)
     return confidence[:, groups, None] * (gravity_norm > 1e-6)

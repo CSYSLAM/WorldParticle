@@ -21,8 +21,9 @@ class ClosestGeometry:
     separation_lower_bound: torch.Tensor
 
 
-def validate(points):
-    if points.dtype!=torch.float64 or points.shape[-2:]!=(4,3) or not bool(torch.isfinite(points).all()):
+def validate(points, *, finite_input=False):
+    if (points.dtype != torch.float64 or points.shape[-2:] != (4, 3)
+            or (not finite_input and not bool(torch.isfinite(points).all()))):
         raise ValueError('Four finite F64 particle positions required')
 
 
@@ -35,7 +36,8 @@ def splitting(points,kind):
 
 
 def checked_result(kind,points,weights,distance,normal,axis,lower):
-    if any(not bool(torch.isfinite(value).all()) for value in (weights,distance,normal,axis,lower)):
+    finite = torch.stack([torch.isfinite(value).all() for value in (weights, distance, normal, axis, lower)])
+    if not bool(finite.all()):
         raise ValueError('Self-contact geometry exceeded its finite arithmetic domain')
     return ClosestGeometry(kind,points.detach().clone(),weights,distance,normal,axis,lower)
 
@@ -64,8 +66,28 @@ def checked_distance(distance):
     return distance
 
 
-def vertex_face(points,*,distance_only=False):
-    validate(points);triangle=points[...,:3,:];p=points[...,3,:]
+def vertex_face(points,*,distance_only=False,fused=False,finite_input=False):
+    return _evaluate_feature(9, _vertex_face_tensors, points, distance_only, fused, finite_input)
+
+
+def edge_edge(points,*,distance_only=False,fused=False,finite_input=False):
+    return _evaluate_feature(10, _edge_edge_tensors, points, distance_only, fused, finite_input)
+
+
+def _evaluate_feature(kind, function, points, distance_only, fused, finite_input):
+    validate(points, finite_input=finite_input)
+    if fused and points.is_cuda and not torch.is_grad_enabled() and points.ndim == 3 and len(points) >= 1024:
+        from .compiled_contact import evaluate
+        values = evaluate(function, points, distance_only)
+    else:
+        values = function(points, distance_only)
+    if distance_only:
+        return checked_distance(values)
+    return checked_result(kind, points, *values)
+
+
+def _vertex_face_tensors(points, distance_only):
+    triangle=points[...,:3,:];p=points[...,3,:]
     ab=triangle[...,1,:]-triangle[...,0,:];ac=triangle[...,2,:]-triangle[...,0,:];ap=p-triangle[...,0,:]
     dot=lambda x,y:(x*y).sum(-1)
     area=torch.linalg.cross(ab,ac,dim=-1);det=dot(area,area)
@@ -90,17 +112,17 @@ def vertex_face(points,*,distance_only=False):
     square=torch.cat((torch.where(inside,square[...,0],torch.inf)[...,None],square[...,1:]),-1)
     index=square.argmin(-1);bary=choose(candidates,index);difference=choose(delta,index)
     distance=safe_norm(difference)
-    if distance_only:return checked_distance(distance)
+    if distance_only:return distance
     normal=difference/distance.clamp_min(1e-300)[...,None]
     zero=torch.zeros_like(bary[...,:1]);first=torch.cat((bary,zero),-1)
     second=torch.cat((torch.zeros_like(bary),torch.ones_like(zero)),-1)
     axes=torch.cat((delta,torch.linalg.cross(ab,ac,dim=-1)[...,None,:]),-2)
     axis,lower=certificate(points,axes,9)
-    return checked_result(9,points,torch.stack((first,second),-2),distance,normal,axis,lower)
+    return torch.stack((first,second),-2),distance,normal,axis,lower
 
 
-def edge_edge(points,*,distance_only=False):
-    validate(points);a=points[...,0,:];b=points[...,2,:]
+def _edge_edge_tensors(points, distance_only):
+    a=points[...,0,:];b=points[...,2,:]
     u=points[...,1,:]-a;v=points[...,3,:]-b;offset=a-b
     dot=lambda x,y:(x*y).sum(-1)
     aa=dot(u,u);bb=dot(u,v);cc=dot(v,v);d=dot(u,offset);e=dot(v,offset)
@@ -118,13 +140,13 @@ def edge_edge(points,*,distance_only=False):
     square=torch.cat((torch.where(inside,square[...,0],torch.inf)[...,None],square[...,1:]),-1)
     index=square.argmin(-1)
     difference=choose(delta,index);distance=safe_norm(difference)
-    if distance_only:return checked_distance(distance)
+    if distance_only:return distance
     s=torch.gather(sc,-1,index[...,None])[...,0];t=torch.gather(tc,-1,index[...,None])[...,0]
     normal=difference/distance.clamp_min(1e-300)[...,None]
     first=torch.stack((1-s,s,zero,zero),-1);second=torch.stack((zero,zero,1-t,t),-1)
     axes=torch.cat((delta,torch.linalg.cross(u,v,dim=-1)[...,None,:]),-2)
     axis,lower=certificate(points,axes,10)
-    return checked_result(10,points,torch.stack((first,second),-2),distance,normal,axis,lower)
+    return torch.stack((first,second),-2),distance,normal,axis,lower
 
 
 def path_feasible(geometry,candidate,*,relaxation=.9):

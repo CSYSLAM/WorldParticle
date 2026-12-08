@@ -76,6 +76,13 @@ def main():
     torch.testing.assert_close(aligned.x,torch.full_like(aligned.x,1.5*floor))
     assert aligned_report['substeps']==1 and aligned_report['retries']==1
 
+    # Decimal authored events can land just inside an already reached
+    # frame boundary after repeated floating-point time accumulation.
+    start_time=.4-4e-16
+    _, boundary_report=stepper.advance(state,1/60,lambda current,h,time:(current,{'accepted':True}),
+        start_time=start_time,events=(.4,start_time+1/60-4e-16))
+    assert boundary_report['substeps']==1 and boundary_report['retries']==0
+
     # A solver-accepted proposal can still violate the independent velocity
     # or contact-depth admission rule; these rejections must enter repair too.
     for reason in ('relative_velocity_change','contact_depth','solver_rejected_or_nonfinite'):
@@ -131,8 +138,60 @@ def main():
     except ValueError:pass
     else:raise AssertionError('Impossible min/max partition was accepted')
 
+    from wp_vbd.feasibility import tetrahedron_prefix_minimum
+    from wp_vbd.volumetric_response import limit_free_volume_path, preserve_free_material_centers, project_element_volume
+
+    rest = torch.cat((torch.zeros(1, 3, dtype=torch.float64), torch.eye(3, dtype=torch.float64)))[None]
+    coordinates = torch.cat((rest, rest + 3.), dim=1)
+    pose = coordinates.clone()
+    # Both endpoints have positive volume. The first object's interior path collapses.
+    pose[:, :4] = rest * rest.new_tensor([-1., -1., 1.]) + rest.new_tensor([.1, .2, .3])
+    pose[:, 4:] += rest.new_tensor([.2, -.3, .4])
+    nodes = torch.arange(8)
+    tets = nodes.reshape(2, 4)
+    scene = SimpleNamespace(tets=tets, tet_Dm=torch.eye(3, dtype=rest.dtype).expand(2, -1, -1), tet_floor=.625)
+    plan = (nodes, torch.arange(2).repeat_interleave(4), rest.new_full((8,), .25),
+            torch.ones(2, dtype=torch.bool), None, None, None, tets)
+    rotations = state.q[:, :1].expand(1, 8, 4)
+    zero = torch.zeros_like(coordinates)
+    material_start = State(coordinates, rotations, zero, zero, {})
+    candidate = State(pose.requires_grad_(True), rotations, zero, zero, {})
+    limited = limit_free_volume_path(scene, material_start, candidate, plan)
+    alpha = rest.new_ones(1)
+    assert tetrahedron_prefix_minimum(scene, coordinates, pose, alpha).item() < .001
+    limited_minimum = float(tetrahedron_prefix_minimum(scene, coordinates, limited.x, alpha).detach())
+    assert .625 < limited_minimum < .65
+    torch.testing.assert_close(limited.x[:, :4].mean(1), pose[:, :4].mean(1), atol=1e-14, rtol=0.)
+    assert torch.equal(limited.x[:, 4:], pose[:, 4:])
+    assert bool(torch.isfinite(torch.autograd.grad(limited.x.square().sum(), pose)[0]).all())
+
+    before = coordinates.clone()
+    before[:, 1, 0] = scene.tet_floor + 1e-7
+    proposal = before.clone()
+    proposal[:, 1, 0] = scene.tet_floor - 1e-3
+    proposal.requires_grad_(True)
+    scene.mass = rest.new_ones(8)
+    _, groups, weights, free, _, _, _, elements = plan
+    mobile = torch.ones(8, dtype=torch.bool)
+    clearance = scene.tet_floor + 2e-5
+    recovered = project_element_volume(scene, before, proposal, nodes, elements, mobile, scene.mass,
+                                       clearance, restore_margin=True)
+    recovered = preserve_free_material_centers(proposal, recovered, groups, weights, free)
+    endpoint = tetrahedron_prefix_minimum(scene, recovered, recovered, alpha)
+    rounded_path = tetrahedron_prefix_minimum(scene, before, recovered.float().double(), alpha)
+    assert float(endpoint.detach()) >= clearance - 1e-6
+    assert float(rounded_path.detach()) >= scene.tet_floor
+    torch.testing.assert_close(recovered[:, :4].mean(1), proposal[:, :4].mean(1), atol=1e-14, rtol=0.)
+    assert torch.equal(recovered[:, 4:], proposal[:, 4:])
+    assert bool(torch.isfinite(torch.autograd.grad(recovered.square().sum(), proposal)[0]).all())
+
     summary={'status':'PASS','minimum_dt_s':floor,'learned_repair_completes_requested_interval':True,
+        'limited_interior_path_minimum_tet_volume_ratio':limited_minimum,
+        'volume_path_limiter_preserves_free_material_centers_and_other_objects':True,
+        'restored_tet_margin_above_floor':float(endpoint.detach()) - scene.tet_floor,
+        'restored_tet_margin_float32_path_valid':True,
         'all_recovery_rounds_and_retries_counted':True,'event_aligned_floor_recovery':True,
+        'roundoff_aligned_events_do_not_create_short_intervals':True,
         'independent_admission_rejections_repaired':True,'private_history_per_recovery_candidate':True,
         'optional_configuration_restored_on_success_failure_exception':True,
         'work_budget_enforced':True,'impossible_time_partitions_rejected_before_solving':True,

@@ -21,6 +21,15 @@ def load_reference(path, wp, newton, device='cpu', *, state_device=None, compact
         raise ValueError('Qualified complete self-contact reference required')
     example, configurations, _ = make_example(metadata['official_demo'], reference=False, preserve_defaults=True,
                                               contact_capacity=metadata.get('reference_contact_capacity_overrides'))
+    preview = metadata.get('preview_asset')
+    if preview is not None:
+        from .cloth_twist_preview import resize_example
+
+        if metadata['official_demo'] != 'cloth.example_cloth_twist':
+            raise ValueError('The coarse reference applies to the pinned cloth twist')
+        actual = resize_example(example, preview['resolution'], wp, newton)
+        if preview != actual:
+            raise ValueError('The declared coarse cloth reference geometry changed')
     if len(configurations) != 1:
         raise ValueError('A single owned self-contact subsystem is required')
     if 'self_shape_full_surface' not in metadata or authored_full_surface(example) != metadata['self_shape_full_surface']:

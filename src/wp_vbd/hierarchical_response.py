@@ -2,7 +2,7 @@
 from contextlib import nullcontext
 import torch
 
-from .heterogeneous_backbone import HeterogeneousBackbone,build_plan
+from .heterogeneous_backbone import HeterogeneousBackbone,build_plan,partition_generation
 from .vector_response import VectorInverseResponse,dimensionless_relations
 from .vector_transport import InvariantVectorTransport
 
@@ -44,11 +44,14 @@ def relation_features(scene,state,relation):
 
 class HierarchicalVectorResponse(VectorInverseResponse):
     def __init__(self,width=32,*,maximum_super_tokens=128,hierarchy_heads=4,
-                 hierarchy_encoder_layers=3,hierarchy_decoder_layers=2,**kwargs):
+                 hierarchy_encoder_layers=3,hierarchy_decoder_layers=2,hierarchy_latent_width=None,**kwargs):
         super().__init__(width,**kwargs)
         if hierarchy_encoder_layers<1 or hierarchy_decoder_layers<1:
             raise ValueError('Positive hierarchy encoder/decoder depths required')
-        self.hierarchy=HeterogeneousBackbone(width,heads=hierarchy_heads,
+        latent_width=width if hierarchy_latent_width is None else hierarchy_latent_width
+        if latent_width<1 or latent_width%hierarchy_heads:
+            raise ValueError('Hierarchy latent width must be positive and divisible by the attention head count')
+        self.hierarchy=HeterogeneousBackbone(latent_width,heads=hierarchy_heads,output_width=width,
             encoder_layers=hierarchy_encoder_layers,decoder_layers=hierarchy_decoder_layers,
             maximum_super_tokens=maximum_super_tokens)
         self.transport=InvariantVectorTransport(width)
@@ -114,7 +117,7 @@ class HierarchicalVectorResponse(VectorInverseResponse):
     def _encode(self,scene,state,physical,baseline,relation,dt):
         old,features=super().encode(scene,state,physical,baseline,relation,dt)
         if not self.hierarchy_enabled:return old,features
-        generation=int(getattr(scene,'topology_generation',0))
+        generation=partition_generation(scene)
         key=(id(scene),self.hierarchy.maximum_super_tokens,generation)
         if not hasattr(scene,'_hierarchy_plans'):scene._hierarchy_plans={}
         if key not in scene._hierarchy_plans:scene._hierarchy_plans[key]=build_plan(scene,self.hierarchy.maximum_super_tokens)

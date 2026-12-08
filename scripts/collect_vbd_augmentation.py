@@ -12,6 +12,30 @@ sys.path.insert(0,str(ROOT/'src'))
 DEFAULT_SEED=20261119
 
 
+def vary_held_out_asset(spec):
+    spec['contact']['friction'] *= .7
+    spec['contact']['soft_ke'] *= 1.35
+    for obj in spec['objects']:
+        geometry, material = obj['geometry'], obj['material']
+        if obj['family'] == 'rigid':
+            geometry.clear()
+            if obj['name'] == 'upper':
+                geometry.update(type='capsule', radius=.016, half_height=.027)
+            else:
+                geometry.update(type='box', half_extents=[.032, .015, .018])
+        if obj['family'] == 'softbody':
+            x, y, z = geometry['size']
+            geometry.update(resolution=[4, 3, 2], size=[1.2*x, .72*y, z])
+            obj['position'][:2] = [-.6*x, -.36*y]
+            material['mu'] *= .65
+            material['lambda'] *= 1.4
+        if obj['family'] == 'cloth':
+            geometry.update(resolution=[6, 5], size=[.21, .14])
+            obj['position'][:2] = [-.105, -.07]
+            material['bending'] *= .6
+            material['area'] *= 1.3
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output',type=Path,required=True)
@@ -23,6 +47,8 @@ def main():
     p.add_argument('--device',default='cuda:0');p.add_argument('--families',nargs='*')
     p.add_argument('--soft-support-perturbations',action='store_true',
                    help='Vary initial volume tilt and spin while keeping the constitutive rest mesh fixed')
+    p.add_argument('--held-out-variants',action='store_true',
+                   help='Generate passive evaluation-only geometry, material and contact variants')
     p.add_argument('--resume',action='store_true')
     a=p.parse_args()
     samples=126*a.record_hz//180 if a.samples is None else a.samples
@@ -50,9 +76,11 @@ def main():
     families=a.families or FAMILIES
     if a.soft_support_perturbations and not set(families)<={'soft','rigid_soft','joint_soft'}:
         p.error('Soft support perturbations require explicit soft, rigid_soft or joint_soft families')
+    if a.held_out_variants and (a.soft_support_perturbations or not set(families)<={'rigid','soft','cloth','rigid_soft'}):
+        p.error('Held-out variants require explicit passive rigid, soft, cloth or rigid_soft families')
     report={'status':'RUNNING','newton_sha':newton_revision(),'schema':SCHEMA,'scenes':[],
             'rejected':[],'native_vbd_steps':0,'new_optimizer_updates':0,'seed':a.seed,
-            'soft_support_perturbations':a.soft_support_perturbations,
+            'soft_support_perturbations':a.soft_support_perturbations, 'held_out_variants':a.held_out_variants,
             'counting':'One independently initialized and simulated asset/material/control trajectory per scene'}
     if a.resume and (a.output/'collection.json').exists():report=json.loads((a.output/'collection.json').read_text())
     if report['seed']!=a.seed or any(row['reference_dt']!=record_dt or row['states']!=samples+1
@@ -60,11 +88,16 @@ def main():
         raise ValueError('Resume must preserve the native collection seed, rate and horizon')
     if report.get('soft_support_perturbations',False)!=a.soft_support_perturbations:
         raise ValueError('Resume must preserve the native initial-state policy')
+    if report.get('held_out_variants',False)!=a.held_out_variants:
+        raise ValueError('Resume must preserve the held-out geometry and material policy')
     existing={r['dataset_id'] for r in report['scenes']};began=time.perf_counter()
     def persist():
         tmp=a.output/'collection.tmp';tmp.write_text(json.dumps(report,indent=2)+'\n');tmp.replace(a.output/'collection.json')
     def collect(family,seed,dataset):
-        spec=specification(family,seed);model,cfg,provenance=build(spec,None,newton,wp,a.device)
+        spec=specification(family,seed)
+        if a.held_out_variants:
+            vary_held_out_asset(spec)
+        model,cfg,provenance=build(spec,None,newton,wp,a.device)
         meta={'schema':SCHEMA,'family':family,'dataset_id':dataset,'dt':record_dt,
               'native_dt':fine_dt,'specification':spec,'configuration':record_configuration(cfg),
               'seed':seed,'newton_sha':report['newton_sha']}
@@ -191,9 +224,10 @@ def main():
         return {'dataset_id':dataset,'family':family,'seed':seed,'loader':'augmentation','path':str(path.resolve()),
                 'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'qualification':qualification,
                 'native_vbd_steps':steps,'reference_dt':record_dt,'states':T,
-                'split':'development' if int(dataset.rsplit('_',1)[-1])%11==10 else 'training'}
+                'split':'development' if a.held_out_variants or int(dataset.rsplit('_',1)[-1])%11==10 else 'training'}
     dataset_prefix='aug' if a.seed==DEFAULT_SEED else f'aug_s{a.seed}'
     if a.soft_support_perturbations:dataset_prefix=f'aug_support_s{a.seed}'
+    if a.held_out_variants:dataset_prefix=f'aug_holdout_s{a.seed}'
     for family in families:
         for index in range(a.per_family):
             dataset=f'{dataset_prefix}_{family}_{index:03d}'

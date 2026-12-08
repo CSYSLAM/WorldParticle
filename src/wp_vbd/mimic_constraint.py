@@ -5,7 +5,9 @@ forming the <=6-row mass Gram. The shared positive inverse is surrounded
 by P and P^T; applying only a left projection need not preserve descent.
 This first gate admits one-axis PRISMATIC/REVOLUTE joints, not general D6.
 """
+from contextlib import nullcontext
 from types import SimpleNamespace
+import warnings
 import numpy as np
 import torch
 from . import math3d as so3
@@ -50,41 +52,80 @@ def rows(scene,state):
 
 def _rows_uncached(scene,state):
     s=scene.mimic_spec;j=scene.joint_spec;pairs=s.pairs
-    ids=j.owners
+    owners, enabled = relation(scene)
+    prismatic = (scene.metadata.get('prismatic_mimic_rows', False) and not torch.is_grad_enabled()
+                 and _only_prismatic(scene, s.linear))
+    if prismatic:
+        ids, com, frames, angular, linear, pairs = _prismatic_pair_rows(scene, j, pairs)
+    else:
+        ids, frames, angular, linear = j.owners, j.frames, j.angular_axes, j.linear_axes
+        com = scene.body_com[ids]
     position=state.x[:,ids];rotation=state.q[:,ids]
+    arguments=(position,rotation,com,frames,angular,linear,
+               pairs,s.linear,s.coefficients,scene.length,owners,enabled)
     function=_rows_tensor
-    if getattr(scene,'compiled_kinematics',False) and not torch.is_grad_enabled() and state.x.is_cuda:
+    if (not prismatic and getattr(scene,'compiled_kinematics',False)
+            and not torch.is_grad_enabled() and state.x.is_cuda):
         from .compiled_contact import evaluate as compiled
         function=lambda *args:compiled(_rows_tensor,*args)
-    owners,enabled=relation(scene)
-    values=function(position,rotation,scene.body_com[ids],j.frames,j.angular_axes,j.linear_axes,
-                    pairs,s.linear,s.coefficients,scene.length,owners,enabled)
+    values=_rows_tensor(*arguments,prismatic_only=True) if prismatic else function(*arguments)
     return SimpleNamespace(**dict(zip(('value','jacobian','owners','enabled','valid','coordinates'),values)))
 
 
-def _rows_tensor(position,rotation,body_com,frames,angular_axes,linear_axes,pairs,linear_flags,coefficients,length,owners,enabled):
+def _prismatic_pair_rows(scene, joints, pairs):
+    sources = (pairs, joints.owners, scene.body_com, joints.frames, joints.angular_axes, joints.linear_axes)
+    version = tensor_versions(sources)
+    cached = getattr(scene, '_prismatic_pair_rows', None)
+    if version is not None and cached is not None and cached[0] == version:
+        return cached[2]
+    rows, inverse = torch.unique(pairs, sorted=True, return_inverse=True)
+    ids = joints.owners[rows]
+    fields = (ids, scene.body_com[ids], joints.frames[rows], joints.angular_axes[rows], joints.linear_axes[rows], inverse)
+    if version is not None:
+        scene._prismatic_pair_rows = version, sources, fields
+    return fields
+
+
+def _only_prismatic(scene,linear_flags):
+    version=tensor_versions((linear_flags,))
+    if version is None:
+        return False
+    cached=getattr(scene,'_mimic_linear_mode',None)
+    if cached is None or cached[0]!=version:
+        cached=(version,bool(linear_flags.all()),linear_flags)
+        scene._mimic_linear_mode=cached
+    return cached[1]
+
+
+def _rows_tensor(position,rotation,body_com,frames,angular_axes,linear_axes,pairs,linear_flags,coefficients,length,owners,enabled,
+                 *,prismatic_only=False):
     linear,jlinear,_,parent=anchor_coordinates(position,rotation,body_com,frames)
-    child=so3.multiply(rotation[...,1,:],frames[...,1,3:])
-    relative=so3.normalize(so3.multiply(so3.conjugate(parent),child))
-    axis=angular_axes[:,0];v=relative[...,:3];w=relative[...,3];a=(v*axis).sum(-1)
-    denominator=w.square()+a.square()
-    angle=2*torch.atan2(a,w)
-    angle=torch.atan2(angle.sin(),angle.cos())
-    covector=(w.square()[...,None]*axis+w[...,None]*torch.linalg.cross(v,axis.expand_as(v))+a[...,None]*v)/denominator.clamp_min(1e-20)[...,None]
-    covector=(covector[...,None,:]@so3.matrix(parent).transpose(-1,-2))[...,0,:]
-    zero=torch.zeros_like(covector)
-    angular_j=torch.stack((torch.cat((zero,-covector),-1),torch.cat((zero,covector),-1)),-2)
     linear_value=(linear*linear_axes[:,0]).sum(-1)
     linear_j=torch.einsum('ji,bjisk->bjsk',linear_axes[:,0],jlinear)
-    values=torch.where(linear_flags[None],linear_value[:,pairs],angle[:,pairs])
-    jac=torch.where(linear_flags[None,:,:,None,None],linear_j[:,pairs],angular_j[:,pairs])
+    if prismatic_only:
+        values,jac=linear_value[:,pairs],linear_j[:,pairs]
+        valid=torch.ones_like(values[...,0],dtype=torch.bool)
+    else:
+        child=so3.multiply(rotation[...,1,:],frames[...,1,3:])
+        relative=so3.normalize(so3.multiply(so3.conjugate(parent),child))
+        axis=angular_axes[:,0];v=relative[...,:3];w=relative[...,3];a=(v*axis).sum(-1)
+        denominator=w.square()+a.square()
+        angle=2*torch.atan2(a,w)
+        angle=torch.atan2(angle.sin(),angle.cos())
+        covector=(w.square()[...,None]*axis+w[...,None]*torch.linalg.cross(v,axis.expand_as(v))+a[...,None]*v)/denominator.clamp_min(1e-20)[...,None]
+        covector=(covector[...,None,:]@so3.matrix(parent).transpose(-1,-2))[...,0,:]
+        zero=torch.zeros_like(covector)
+        angular_j=torch.stack((torch.cat((zero,-covector),-1),torch.cat((zero,covector),-1)),-2)
+        values=torch.where(linear_flags[None],linear_value[:,pairs],angle[:,pairs])
+        jac=torch.where(linear_flags[None,:,:,None,None],linear_j[:,pairs],angular_j[:,pairs])
+        # Principal twist has no chart at a 180-degree swing about a transverse axis.
+        good=(denominator[:,pairs]>1e-10)|linear_flags[None]
+        valid=(good[...,0]&(good[...,1]|(coefficients[:,1]==0)))|~enabled
     value=values[...,0]-coefficients[:,0]-coefficients[:,1]*values[...,1]
-    value=torch.where(linear_flags[None,:,0],value,torch.atan2(value.sin(),value.cos()))
+    if not prismatic_only:
+        value=torch.where(linear_flags[None,:,0],value,torch.atan2(value.sin(),value.cos()))
     jac=torch.cat((jac[:,:,0],-coefficients[None,:,1,None,None]*jac[:,:,1]),2)
     scale=torch.where(linear_flags[:,0],1/length,1.)
-    # Principal twist has no chart at a 180-degree swing about a transverse axis.
-    good=(denominator[:,pairs]>1e-10)|linear_flags[None]
-    valid=(good[...,0]&(good[...,1]|(coefficients[:,1]==0)))|~enabled
     jac=jac*enabled[None,:,None,None]*scale[None,:,None,None]
     return value*scale*enabled,jac,owners,enabled,valid,values
 
@@ -145,7 +186,30 @@ def _mass_inverse(scene,x,q,ids):
     return inverse
 
 
-def _factor_group(jac,inverse):
+class _RankStableInverse(torch.autograd.Function):
+    """Differentiate a symmetric pseudoinverse on its accepted rank branch."""
+
+    @staticmethod
+    def forward(ctx, matrix, inverse):
+        ctx.save_for_backward(matrix, inverse)
+        return inverse
+
+    @staticmethod
+    def backward(ctx, gradient):
+        matrix, inverse = ctx.saved_tensors
+        square = inverse @ inverse
+        complement = torch.eye(matrix.shape[-1], dtype=matrix.dtype, device=matrix.device) - matrix @ inverse
+        derivative = (-inverse @ gradient @ inverse + square @ gradient @ complement.transpose(-1, -2)
+                      + complement @ gradient @ square)
+        return (derivative + derivative.transpose(-1, -2)) / 2, None
+
+
+def rank_stable_inverse(matrix, inverse):
+    """Use the accepted pseudoinverse value with its constant-rank derivative."""
+    return _RankStableInverse.apply(matrix, inverse.detach()) if matrix.requires_grad else inverse
+
+
+def _factor_group(jac,inverse,*,differentiable=False):
     lift=torch.einsum('bnij,brnj->brni',inverse,jac)
     gram=torch.einsum('brni,bsni->brs',jac,lift)
     if jac.shape[1]==1:
@@ -153,22 +217,26 @@ def _factor_group(jac,inverse):
     else:eigen,frame=torch.linalg.eigh(gram)
     keep=eigen>eigen.abs().amax(-1,keepdim=True).clamp_min(1e-30)*1e-12
     inverse_gram=(frame*torch.where(keep,eigen.clamp_min(1e-300).reciprocal(),0.)[:,None])@frame.transpose(-1,-2)
+    if differentiable:
+        inverse_gram = rank_stable_inverse(gram, inverse_gram)
     valid=torch.isfinite(inverse_gram).flatten(1).all(-1)&(eigen>=-1e-12*eigen.abs().amax(-1,keepdim=True).clamp_min(1.)).all(-1)
     return lift,inverse_gram,gram,valid
 
 
-def _tangent_group_tensor(scene,x,q,selected,ids,roles,row_jacobian,inverse_blocks):
+def _tangent_group_tensor(scene,x,q,selected,ids,roles,row_jacobian,inverse_blocks,*,differentiable=False):
     jac=_group_jacobian(x,selected,ids,roles,row_jacobian)
     valid=torch.ones(len(x),device=x.device,dtype=torch.bool)
     if inverse_blocks is None:inverse=_mass_inverse(scene,x,q,ids)
     else:
-        inverse=inverse_blocks[:,ids].detach()
+        inverse=inverse_blocks[:,ids]
+        if not differentiable:
+            inverse=inverse.detach()
         scale=inverse.abs().amax((-1,-2)).clamp_min(1e-30)
         valid=valid&torch.isfinite(inverse).all((-1,-2,-3))
         valid=valid&((inverse-inverse.transpose(-1,-2)).abs().amax((-1,-2))<=1e-10*scale).all(-1)
         _,info=torch.linalg.cholesky_ex((inverse+inverse.transpose(-1,-2))*.5,check_errors=False)
         valid=valid&(info==0).all(-1)
-    lift,inverse_gram,gram,good=_factor_group(jac,inverse)
+    lift,inverse_gram,gram,good=_factor_group(jac,inverse,differentiable=differentiable)
     return jac,lift,inverse_gram,gram,valid&good
 
 
@@ -214,7 +282,8 @@ class Tangent:
         if topology and inverse_blocks is not None and inverse_blocks.shape!=(*state.x.shape[:2],6,6):
             raise ValueError('Complete local inverse blocks required for a metric tangent')
         self.compiled=bool(getattr(scene,'compiled_candidate_kernels',False)) and not torch.is_grad_enabled() and state.x.is_cuda
-        with torch.no_grad():
+        differentiable = bool(getattr(scene, 'residual_joint_metric_gradient', False))
+        with nullcontext() if differentiable else torch.no_grad():
             for selected,ids,roles in topology:
                 if self.compiled:
                     from .compiled_contact import evaluate as compiled
@@ -222,7 +291,7 @@ class Tangent:
                         selected,ids,roles,self.rows.jacobian,inverse_blocks)
                 else:
                     jac,lift,inverse_gram,gram,valid=_tangent_group_tensor(scene,state.x,state.q,
-                        selected,ids,roles,self.rows.jacobian,inverse_blocks)
+                        selected,ids,roles,self.rows.jacobian,inverse_blocks,differentiable=differentiable)
                 self.valid&=valid
                 self.groups.append((selected,ids,jac,lift,inverse_gram,gram))
 
@@ -247,11 +316,22 @@ class Tangent:
 
 def retract(scene,state,*,passes=2):
     """Exactly two bounded Newton retractions; never iterate to convergence."""
+    if scene.metadata.get('reuse_satisfied_mimic_constraints', False) and not torch.is_grad_enabled():
+        current = rows(scene, state)
+        valid = current.valid.all(-1) & (current.value.abs() <= 1e-9).all(-1)
+        if bool(valid.all()):
+            scene.metadata['satisfied_mimic_retraction_skips'] = (
+                scene.metadata.get('satisfied_mimic_retraction_skips', 0) + 1)
+            return state, valid
     if (getattr(scene,'compiled_candidate_kernels',False)
             and not torch.is_grad_enabled() and state.x.is_cuda):
         from .compiled_contact import evaluate as compiled
         topology=group_topology(scene,None,state.x.device)
         x,q,valid=compiled(_retract_tensor,scene,state.x,state.q,topology,passes)
+        return State(x,q,state.v,state.omega,state.history),valid
+    if (scene.metadata.get('articulated_pose_trace', False) and not state.x.is_cuda
+            and not torch.is_grad_enabled()):
+        x,q,valid = _trace_retraction(scene, state, passes)
         return State(x,q,state.v,state.omega,state.history),valid
     current=state;valid=torch.ones(len(state.x),device=state.x.device,dtype=torch.bool)
     travel=state.x.new_zeros(len(state.x),scene.n)
@@ -265,15 +345,43 @@ def retract(scene,state,*,passes=2):
     return current,valid
 
 
-def _retract_tensor(scene,x,q,topology,passes):
+def _trace_retraction(scene, state, passes):
+    joints, mimic = scene.joint_spec, scene.mimic_spec
+    sources = (joints.owners, joints.frames, joints.angular_axes, joints.linear_axes, joints.enabled,
+               mimic.pairs, mimic.linear, mimic.coefficients, scene.body_com,
+               scene.mass, scene.inverse_inertia, scene.movable)
+    versions = tensor_versions(sources)
+    topology = group_topology(scene, None, state.x.device)
+    prismatic = scene.metadata.get('prismatic_mimic_rows', False) and _only_prismatic(scene, mimic.linear)
+    if versions is None:
+        return _retract_tensor(scene, state.x, state.q, topology, passes, prismatic)
+    key = (versions, scene.length, state.x.shape, state.x.dtype, prismatic, passes)
+    cached = getattr(scene, '_cpu_mimic_retraction', None)
+    if cached is None or cached[0] != key:
+        with warnings.catch_warnings():
+            # Rank branches and tensor counts are fixed by the cache key.
+            warnings.simplefilter('ignore', torch.jit.TracerWarning)
+            compiled = torch.jit.trace(
+                lambda x, q: _retract_tensor(scene, x, q, topology, passes, prismatic),
+                (state.x, state.q), check_trace=False)
+        cached = scene._cpu_mimic_retraction = key, sources, compiled
+    return cached[2](state.x, state.q)
+
+
+def _retract_tensor(scene,x,q,topology,passes,prismatic=False):
     """The same two mass projections, including rank and travel checks."""
     valid=torch.ones(len(x),device=x.device,dtype=torch.bool)
     travel=x.new_zeros(len(x),scene.n)
     j=scene.joint_spec;s=scene.mimic_spec;owners,enabled=relation(scene)
+    if prismatic:
+        joint_ids, com, frames, angular, linear, pairs = _prismatic_pair_rows(scene, j, s.pairs)
+    else:
+        joint_ids, frames, angular, linear, pairs = j.owners, j.frames, j.angular_axes, j.linear_axes, s.pairs
+        com = scene.body_com[joint_ids]
+
     def evaluate_rows(x,q):
-        ids=j.owners
-        return _rows_tensor(x[:,ids],q[:,ids],scene.body_com[ids],j.frames,
-            j.angular_axes,j.linear_axes,s.pairs,s.linear,s.coefficients,scene.length,owners,enabled)
+        return _rows_tensor(x[:,joint_ids],q[:,joint_ids],com,frames,angular,linear,pairs,
+                            s.linear,s.coefficients,scene.length,owners,enabled,prismatic_only=prismatic)
     for _ in range(passes):
         value,row_jacobian,_,_,row_valid,_=evaluate_rows(x,q)
         delta=x.new_zeros(len(x),scene.n,6);ok=row_valid.all(-1)

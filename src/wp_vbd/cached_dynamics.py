@@ -150,7 +150,8 @@ def cache_frame(backbone,scene,seed,start,dt,target,provenance,kwargs,config):
     features=inputs(scene,seed,start,dt,seed_residual=kwargs.get('residual'),contact=kwargs.get('contact'),
         seed_inverse=kwargs.get('seed_inverse'),incremental_motion=config.get('direct_incremental_motion_basis',False),
         material_strain=config.get('direct_material_strain_basis',False),volume_strain=config.get('direct_volume_strain_basis',False),
-        volume_deficit_floor=config.get('direct_volume_deficit_floor'))
+        volume_deficit_floor=config.get('direct_volume_deficit_floor'),
+        boundary_acceleration=config.get('direct_boundary_acceleration_basis',False))
     layout=scene.layout;raw_count=len(layout.incidence);raw_ids=torch.arange(raw_count,device=features.active.device)
     if config.get('compact_neural_relations',False):
         from .neural_relations import active_layout
@@ -329,6 +330,7 @@ def predict(model,batch,*,latent=None,history=None,readout_contact=None,final_la
                                             model.config.get('direct_inertial_prediction',False))
     batch.scene.inertial_coupled_readout=batch.scene.inertial_response_features and model.config.get('inertial_coupled_readout',False)
     batch.drive_loss=[]
+    batch.volumetric_proposal_loss = None
     try:
         delta=response(model.protected_response.hierarchy,batch.scene,batch.seed,batch.start,batch.frames[0]['dt'],
             prepared_features=batch.features,prepared_latent=latent,prepared_final_latent=final_latent,geometric_plans=batch.plans,apply_contact=False,
@@ -393,7 +395,15 @@ def predict(model,batch,*,latent=None,history=None,readout_contact=None,final_la
                 positions.append(px);rates.append(pv)
             x=torch.cat(positions,1)
             velocity=torch.cat((torch.cat(rates,1),velocity[...,3:]),-1)
-        return State(x,q,velocity[...,:3],velocity[...,3:]),delta,response.last_velocity
+        predicted = State(x,q,velocity[...,:3],velocity[...,3:])
+        if getattr(response, 'volumetric', None) is not None and batch.scene.inertial_coupled_readout:
+            from .volumetric_response import bound_deformation, material_groups
+            plan = material_groups(batch.scene)
+            if plan is not None:
+                predicted, velocity, _, batch.volumetric_proposal_loss = bound_deformation(
+                    batch.scene, batch.start, predicted, velocity, plan, supervise=True)
+                predicted = State(predicted.x, predicted.q, velocity[...,:3], velocity[...,3:])
+        return predicted,delta,response.last_velocity
     finally:response.temporal_input={};response.temporal_pending=None
 
 
@@ -430,6 +440,106 @@ def recovery_volume_loss(predicted,batch):
     return torch.stack(values).mean(0) if values else None
 
 
+def _driven_links(batch):
+    scene = batch.scene
+    driven_links = torch.zeros(scene.n, dtype=torch.bool, device=scene.device)
+    for offset, frame in zip(batch.offsets, batch.frames):
+        drive = frame.get('joint_drive')
+        if drive is not None:
+            links = drive['inputs']['plan']['owners'][:, 1].to(scene.device) + offset
+            driven_links[links] = True
+    return driven_links
+
+
+def rigid_relative_motion_loss(predicted, batch, *, grasp, include_pair_yaw=False, include_pair_tilt=False):
+    """Match native relative poses and rates at active rigid contact pairs."""
+    from .multirate_objective import robust
+
+    scene = batch.scene
+    relations = scene.layout.relation_kind == 7
+    pairs = scene.layout.incidence[relations, :2]
+    if not len(pairs):
+        return None
+    valid = (pairs >= 0).all(-1) & scene.movable[pairs.clamp_min(0)].all(-1)
+    driven = _driven_links(batch)[pairs.clamp_min(0)]
+    valid = valid & ((driven.sum(-1) == 1) if grasp else ~driven.any(-1))
+    pairs = pairs[valid]
+    if not len(pairs):
+        return None
+    if grasp:
+        pairs = torch.where(driven[valid, :1], pairs, pairs.flip(-1))
+    else:
+        pairs = pairs.sort(dim=-1).values
+    pairs, inverse = torch.unique(pairs, dim=0, return_inverse=True)
+    active = batch.features.active[:, relations][:, valid].to(predicted.x)
+    weights = active.new_zeros(len(active), len(pairs)).scatter_reduce(
+        1, inverse[None].expand_as(active), active, reduce='amax')
+    driver, payload = pairs.unbind(-1)
+
+    def relative(state):
+        orientation = so3.conjugate(state.q[:, driver])
+        offset = state.x[:, payload] - state.x[:, driver]
+        rate = state.v[:, payload] - state.v[:, driver] - torch.linalg.cross(state.omega[:, driver], offset)
+        spin = state.omega[:, payload] - state.omega[:, driver]
+        return (so3.rotate(orientation, offset), so3.rotate(orientation, rate),
+                so3.multiply(orientation, state.q[:, payload]), so3.rotate(orientation, spin))
+
+    x, v, q, omega = relative(predicted)
+    ref_x, ref_v, ref_q, ref_omega = relative(batch.target)
+    angle = so3.log(so3.multiply(q, so3.conjugate(ref_q)))
+    errors = (robust(x - ref_x, .001), robust(v - ref_v, .035),
+              robust(angle, .04), robust(omega - ref_omega, .4))
+    if include_pair_yaw or include_pair_tilt:
+        gravity = scene.gravity.reshape(-1, 3).expand(scene.n, 3)
+        up = torch.nn.functional.normalize(-gravity[pairs], dim=-1)
+        world_error = so3.log(so3.multiply(predicted.q[:, pairs], so3.conjugate(batch.target.q[:, pairs])))
+        spin_error = predicted.omega[:, pairs] - batch.target.omega[:, pairs]
+    if include_pair_yaw:
+        # Pair-relative orientation alone cannot observe a shared rotation.
+        errors += (robust((world_error * up).sum(-1), .04),
+                   robust((spin_error * up).sum(-1), .4))
+    if include_pair_tilt:
+        # Tipping toward the next body is measured around the axis
+        # perpendicular to gravity and to the incoming pair direction.
+        offset = batch.start.x[:, payload] - batch.start.x[:, driver]
+        axes = torch.linalg.cross(up[None].expand_as(world_error), offset[:, :, None].expand_as(world_error))
+        direction = torch.nn.functional.normalize(axes, dim=-1)
+        tilt = (world_error * direction).sum(-1)
+        tilt_rate = (spin_error * direction).sum(-1)
+        errors += (robust(tilt + .05 * tilt_rate, .04), robust(tilt_rate, .4))
+    return torch.stack([(error.mean(-1) * weights).sum() / weights.sum().clamp_min(1.) for error in errors])
+
+
+def rigid_grasp_motion_loss(predicted, batch):
+    return rigid_relative_motion_loss(predicted, batch, grasp=True)
+
+
+def rigid_shell_motion_loss(predicted, batch):
+    """Match free rigid-body transport, tilt and rates near shell contacts."""
+    from .multirate_objective import robust
+
+    scene = batch.scene
+    surface = scene.layout.relation_kind == 8
+    rows = scene.layout.incidence[surface]
+    owner = rows[:, 0].clamp_min(0)
+    material = rows[:, 1:]
+    shell = ((scene.kind[material.clamp_min(0)] == 1) & (material >= 0)).any(-1)
+    selected = (rows[:, 0] >= 0) & shell & scene.body[owner] & scene.movable[owner] & ~_driven_links(batch)[owner]
+    if not bool(selected.any()):
+        return None
+    bodies, inverse = torch.unique(owner[selected], return_inverse=True)
+    active = batch.features.active[:, surface][:, selected].to(predicted.x)
+    weights = active.new_zeros((len(active), len(bodies))).scatter_reduce(
+        1, inverse[None].expand_as(active), active, reduce='amax')
+    target = batch.target
+    angle = so3.log(so3.multiply(predicted.q[:, bodies], so3.conjugate(target.q[:, bodies])))
+    errors = (robust(predicted.x[:, bodies] - target.x[:, bodies], .0005),
+              robust(predicted.v[:, bodies] - target.v[:, bodies], .025),
+              robust(angle, .017),
+              robust(predicted.omega[:, bodies] - target.omega[:, bodies], .20))
+    return torch.stack([(error.mean(-1) * weights).sum() / weights.sum().clamp_min(1.) for error in errors])
+
+
 def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_latent=None,surface_dynamics_weight=0.,contact_rollout=None):
     from .direct_objective import DirectObjective
     from .multirate_objective import robust
@@ -438,6 +548,9 @@ def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_l
     # Cached pre-contact proposal supervision, not a fresh collision merit.
     objective=DirectObjective(batch.scene,volume_worst_weight=1.)
     value,terms,metrics=objective(predicted,batch.target,{})
+    if batch.volumetric_proposal_loss is not None:
+        terms['volumetric_proposal_deficit'] = batch.volumetric_proposal_loss
+        value = value + .25 * batch.volumetric_proposal_loss
     rotating=batch.scene.body&batch.scene.movable
     if bool(rotating.any()) and 'angular_velocity' not in terms:
         value=value+.25*robust(predicted.omega[:,rotating]-batch.target.omega[:,rotating],.5).mean()
@@ -454,6 +567,41 @@ def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_l
         position,speed=objective.moving_contact_motion(predicted,batch.target,batch.features.active)
         terms.update(moving_contact_relative_position=position,moving_contact_relative_velocity=speed)
         value=value+contact_weight*(position+speed)
+    rigid_grasp_weight = model.config.get('rigid_grasp_supervision_weight', 0.)
+    rigid_grasp = rigid_grasp_motion_loss(predicted,batch) if rigid_grasp_weight else None
+    if rigid_grasp is not None:
+        position, speed, rotation, spin = rigid_grasp.unbind()
+        terms.update(rigid_grasp_relative_position=position, rigid_grasp_relative_velocity=speed,
+                     rigid_grasp_relative_rotation=rotation, rigid_grasp_relative_spin=spin)
+        value = value + rigid_grasp_weight * (position + .5 * speed + .5 * rotation + .25 * spin)
+    rigid_pair_weight = model.config.get('rigid_pair_supervision_weight', 0.)
+    rigid_pair_yaw_weight = model.config.get('rigid_pair_yaw_supervision_weight', 0.)
+    rigid_pair_tilt_weight = model.config.get('rigid_pair_tilt_supervision_weight', 0.)
+    rigid_pair = (rigid_relative_motion_loss(predicted, batch, grasp=False,
+                                           include_pair_yaw=bool(rigid_pair_yaw_weight),
+                                           include_pair_tilt=bool(rigid_pair_tilt_weight))
+                  if rigid_pair_weight or rigid_pair_yaw_weight or rigid_pair_tilt_weight else None)
+    if rigid_pair is not None:
+        if rigid_pair_weight:
+            position, speed, rotation, spin = rigid_pair[:4].unbind()
+            terms.update(rigid_pair_relative_position=position, rigid_pair_relative_velocity=speed,
+                         rigid_pair_relative_rotation=rotation, rigid_pair_relative_spin=spin)
+            value = value + rigid_pair_weight * (position + .5 * speed + .5 * rotation + .5 * spin)
+        if rigid_pair_yaw_weight:
+            yaw, yaw_rate = rigid_pair[4:6].unbind()
+            terms.update(rigid_pair_yaw=yaw, rigid_pair_yaw_rate=yaw_rate)
+            value = value + rigid_pair_yaw_weight * (yaw + .5 * yaw_rate)
+        if rigid_pair_tilt_weight:
+            tilt, tilt_rate = rigid_pair[-2:].unbind()
+            terms.update(rigid_pair_tilt=tilt, rigid_pair_tilt_rate=tilt_rate)
+            value = value + rigid_pair_tilt_weight * (tilt + .5 * tilt_rate)
+    rigid_shell_weight = model.config.get('rigid_shell_supervision_weight', 0.)
+    rigid_shell = rigid_shell_motion_loss(predicted, batch) if rigid_shell_weight else None
+    if rigid_shell is not None:
+        position, speed, rotation, spin = rigid_shell.unbind()
+        terms.update(rigid_shell_position=position, rigid_shell_velocity=speed,
+                     rigid_shell_rotation=rotation, rigid_shell_spin=spin)
+        value = value + rigid_shell_weight * (position + .5 * speed + .5 * rotation + .25 * spin)
     recovery_weight=model.config.get('recovery_volume_supervision_weight',0.)
     recovery=recovery_volume_loss(predicted,batch) if recovery_weight else None
     if recovery is not None:
@@ -495,6 +643,12 @@ def loss(model,batch,*,latent=None,history=None,self_clearance_weight=0.,final_l
             relative_membrane_rate=True)
         value=value+surface_dynamics_weight*dynamics
         terms.update(dynamics_terms)
+    surface_increment_weight = model.config.get('cached_surface_increment_weight', 0.)
+    if surface_increment_weight:
+        increment, motion_terms = objective.surface_increment(
+            predicted, batch.target, batch.start, batch.frames[0]['dt'], position_floor=.000075)
+        value = value + surface_increment_weight * increment
+        terms.update(motion_terms)
     # A generic relative-pose target also covers rod/joint connections in
     # minimal cached scenes. This is not the backend's constitutive strain.
     ids=batch.scene.layout.incidence

@@ -121,7 +121,57 @@ def main():
     centers=x+so3.rotate(q,cm)
     moment=coincident['torque'].sum(-2)+torch.linalg.cross(centers,coincident['force']).sum(-2)
     assert float(moment.abs().max())<2e-9
+    from wp_vbd.rigid_contact_system import _contact_layer_approach
+    depth = scalar(.0002).requires_grad_()
+    previous_gap = scalar(-.004)
+    approach = _contact_layer_approach(depth, previous_gap, previous_gap, 0.)
+    material, damping = scalar(1e4), scalar(10.)
+    zeros = scalar(0.)
+    phase = ContactContext(material, scalar(1e5), scalar(1e5), damping, zeros,
+                           (depth * material)[:, None] * nn, nn * 0., zeros, dt,
+                           normal_approach=approach / dt)
+    orientation = torch.zeros_like(q)
+    orientation[..., 3] = 1.
+    result = evaluate(zero, orientation, zero, orientation, zero, zero, zero, nn, depth, nn * 0., phase)
+    energy = .5 * material * depth.square() + .5 * damping / dt * approach.clamp_max(0.).square()
+    gradient, = torch.autograd.grad(energy.sum(), depth)
+    torch.testing.assert_close(approach, -depth, rtol=0., atol=0.)
+    torch.testing.assert_close(result['force'][..., 1, 2], gradient, rtol=1e-12, atol=1e-12)
+
+    from types import SimpleNamespace
+    from wp_vbd.data import State
+    from wp_vbd.rigid_collision import RigidContacts
+    from wp_vbd.rigid_contact_system import begin, merit, rows
+
+    ids = torch.tensor([[0, 1]])
+    contacts = RigidContacts(ids, ids, zero, zero, nn, torch.zeros((1, 2), dtype=nn.dtype),
+                             nn * 0., material, damping, zeros, zeros, ids[:, 0], ids[:, 0], 1, 1, 1)
+    width = .0002
+    inertia = torch.eye(3, dtype=nn.dtype).expand(2, -1, -1)
+    scene = SimpleNamespace(n=2, body_com=zero[0], body=torch.tensor([False, True]),
+                            movable=torch.tensor([False, True]), mass=scalar(1.).expand(2),
+                            inertia=inertia, inverse_inertia=inertia, dof=torch.ones(2, 6, dtype=torch.bool),
+                            metadata={'contact_alpha': 0., 'friction_epsilon': .01},
+                            residual_rigid_contact_phase_damping=True, residual_rigid_damping_transition_m=width)
+    separated = State(torch.cat((zero[:, :1], nn[:, None] * .004), dim=1), orientation, zero, zero)
+    context = begin(scene, separated, contacts, dt)
+    force_error, curvature_error = 0., 0.
+    for value in (-width, 0., width / 2, width, 2 * width):
+        penetration = scalar(value).requires_grad_()
+        endpoint = State(torch.cat((zero[:, :1], -nn[:, None] * penetration), dim=1), orientation, zero, zero)
+        assembled = rows(scene, endpoint, separated, context)
+        potential = merit(scene, endpoint, separated, separated.x, separated.q, context, assembled,
+                          include_inertia=False).sum()
+        slope, = torch.autograd.grad(potential, penetration, create_graph=True)
+        force_error = max(force_error, float((slope - assembled['force'][..., 1, 2]).abs().max().detach()))
+        if value:
+            curvature, = torch.autograd.grad(slope, penetration)
+            curvature_error = max(curvature_error, float((curvature - assembled['terms'][0].weight).abs().max().detach()))
+    assert force_error < 1e-10 and curvature_error < 1e-8
     report={'status':'PASS','cases':results,'device':'cpu','newton_sha':'25298aea1691e060c86f95e8d2b773c898c006d3','operator_sha256':hashlib.sha256((ROOT/'src/wp_vbd/rigid_contact_rows.py').read_bytes()).hexdigest(),'compliant_dual_matches_and_preserves_input':True,'contact_numerical_weight_policy_matches':True,'pair_metric_cross_blocks_and_psd':True,'coulomb_bounds_checked':True,'same_batch_poison_isolation':True,'coincident_surface_anchor_global_moment_error':float(moment.abs().max()),'new_demo_training_admissions':0,'scope':'Independent local contact wrenches, friction regimes and PSD solve metrics only. No collision generation, contact identity/history lifecycle, continuous feasibility, complete learned integration or demo acceptance is claimed.'}
+    report['contact_layer_damping_force_matches_energy_gradient'] = True
+    report['smooth_damping_force_error_n'] = force_error
+    report['smooth_damping_curvature_error_n_per_m'] = curvature_error
     report['reference_kernel_sha256']=hashlib.sha256(Path(source.__file__).read_bytes()).hexdigest()
     report['verification_script_sha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     report['comparison_tolerances']={'wrench':{'rtol':5e-5,'atol':5e-5},'self_metric':{'rtol':5e-5,'atol':3e-3}}

@@ -5,6 +5,8 @@ offline teacher explicitly selects the corresponding VBD soft-penalty mode.
 This is not the default ALM contact/drive/history contract.
 """
 
+import math
+
 import torch
 
 from . import math3d as so3
@@ -12,6 +14,8 @@ from .data import State
 from .physics import elastic_nodes
 from .response_operator import skew
 from .attachments import particle_body_attachment
+
+TET_DISTORTION_STABILIZATION_GAIN = 4.
 
 
 def attachment_system(scene,state):
@@ -225,6 +229,60 @@ def energy_owner(scene,ids):
     return ids.gather(1,mobile.long().argmax(-1,keepdim=True)).squeeze(-1)
 
 
+def tet_volume_barrier(determinant, activation, *, curvature=False, floor=0.):
+    """Compression-only barrier, scaled in units of squared volume ratio."""
+    if floor:
+        width = activation - floor
+        ratio = ((determinant - floor) / width).clamp_max(1.)
+        # Extend the logarithmic barrier by its second-order Taylor polynomial
+        # near the hard floor. Even an inadmissible trial has finite energy,
+        # and the residual and solve metric agree with the same potential.
+        join = .01
+        log_join = math.log(join)
+        scaled_gap = (1. - join) / join
+        stiffness_at_join = -2. * log_join + 4. * scaled_gap + scaled_gap**2
+        safe = ratio.clamp_min(join)
+        gap = (1. - safe) / safe
+        if curvature:
+            return -2. * safe.log() + 4. * gap + gap.square()
+        value = -(1. - safe).square() * safe.log()
+        energy_at_join = -(1. - join)**2 * log_join
+        slope_at_join = (1. - join) * (2. * log_join - scaled_gap)
+        offset = ratio - join
+        extension = energy_at_join + offset * (slope_at_join + .5 * stiffness_at_join * offset)
+        return width**2 * torch.where(ratio < join, extension, value)
+    # Below the active geometry floor a trial cannot be accepted. Keep its
+    # merit finite so rejected rays never produce a NaN through log(0).
+    ratio = (determinant / activation).clamp(1e-4, 1.)
+    deficit = 1 - ratio
+    if curvature:
+        slope = deficit / ratio
+        return -2 * ratio.log() + 4 * slope + slope.square()
+    return -(activation * deficit).square() * ratio.log()
+
+
+def stable_elastic_density(gradient, determinant, mu, lam):
+    return .5 * mu * gradient.square().sum((-1, -2)) + .5 * lam * (
+        determinant - 1 - mu / lam.clamp_min(1e-20)).square()
+
+
+def tet_distortion(gradient, determinant):
+    return gradient.square().sum((-1, -2)) - 3 * determinant.clamp_min(1e-6).pow(2 / 3)
+
+
+def tet_distortion_penalty(distortion, activation, *, curvature=False):
+    """A quadratic distortion penalty with smooth onset in its solve metric."""
+    width = .25 * activation
+    excess = (distortion - activation).clamp_min(0.)
+    s = (excess / width).clamp_max(1.)
+    if curvature:
+        return s.square() * (3 - 2 * s)
+    ramp = width**2 * s.pow(4) * (.25 - .1 * s)
+    beyond = excess - width
+    quadratic = .15 * width**2 + .5 * beyond * (width + beyond)
+    return torch.where(excess < width, ramp, quadratic)
+
+
 def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
     """Per-entity incremental model with Coulomb normal loads frozen per trial.
 
@@ -256,7 +314,19 @@ def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
         else:
             determinant=(torch.linalg.cross(f[...,0],f[...,1]).square().sum(-1)+1e-20).sqrt()
             measure=scene.tri_area
-        term=measure*(.5*mu*f.square().sum((-1,-2))+.5*lam*(determinant-1-mu/lam.clamp_min(1e-20)).square())
+        term = measure * stable_elastic_density(f, determinant, mu, lam)
+        if key == 'tets':
+            activation = getattr(scene, 'residual_tet_volume_barrier', 0.)
+            if activation:
+                floor = getattr(scene, 'residual_tet_barrier_floor', 0.)
+                term = term + measure * lam * tet_volume_barrier(determinant, activation, floor=floor)
+            expansion_activation = getattr(scene, 'residual_tet_expansion_activation', 0.)
+            if expansion_activation:
+                term = term + measure * lam * tet_distortion_penalty(determinant - 1., expansion_activation - 1.)
+            distortion_activation = getattr(scene, 'residual_tet_distortion_activation', 0.)
+            if distortion_activation:
+                distortion = tet_distortion(f, determinant)
+                term = term + TET_DISTORTION_STABILIZATION_GAIN * measure * mu * tet_distortion_penalty(distortion, distortion_activation)
         energy=energy.index_add(1,energy_owner(scene,ids),term)
     ids=scene.bend_edges[scene.bending_indices]
     if len(ids):

@@ -37,14 +37,29 @@ def boundary_state(scene,value,*,straight_through=True):
 class ClothReferenceWindow:
     """One immutable material asset; resets choose a reference start only."""
     def __init__(self,reference,network,wp,newton,device='cuda:0',*,motion_target_radius=0,persistent_self_sides=False,
-                 deployment_training_stepper=False, local_self_contact_guard=False):
+                 deployment_training_stepper=False, local_self_contact_guard=False, scene_options=None,
+                 observation_hz=180, student_hz=None):
         from .franka_cloth_corner_scene import build,recorded_build_options
         self.reference=Path(reference);self.run=json.loads((self.reference/'run.json').read_text())
         if self.run['mode'] not in ('continuous_pure_vbd_teacher','continuous_pure_vbd_continuation') or self.run['status']!='COMPLETE':
             raise ValueError('Complete independent native trajectory required')
         if self.run['reference_pose_contract']!='immutable_fk_matching_model_joint_q':raise ValueError('Immutable original model reference required')
         with np.load(self.reference/'trajectory.npz') as z:self.arrays={k:z[k].copy() for k in z.files}
-        if not np.allclose(np.diff(self.arrays['physical_time']),1/180,atol=1e-10):raise ValueError('Expected 180 Hz native observations')
+        rate = self.run.get('observation_hz', 180)
+        if rate != observation_hz or rate not in (120, 180):
+            raise ValueError(f'Expected {observation_hz} Hz native observations')
+        if not np.allclose(np.diff(self.arrays['physical_time']), 1. / rate, atol=1e-10):
+            raise ValueError('Native observations have a different clock than declared')
+        student_hz = rate if student_hz is None else student_hz
+        if student_hz not in (60, 120, 180) or rate % student_hz:
+            raise ValueError('Student intervals must align with the immutable native observations')
+        self.dt = 1. / student_hz
+        stride = rate // student_hz
+        if stride > 1:
+            for name in ('physical_time', 'particle_position', 'particle_velocity',
+                         'body_pose', 'body_velocity', 'motor_target', 'joint_position'):
+                if name in self.arrays:
+                    self.arrays[name] = self.arrays[name][::stride].copy()
         if self.run.get('authored_motor_schedule'):
             if self.run['mode']!='continuous_pure_vbd_teacher' or self.run['source_start_frame']:
                 raise ValueError('Standalone reference must start at the original authored frame zero')
@@ -63,6 +78,7 @@ class ClothReferenceWindow:
         self.authored_initial_particles=authored_initial_particles
         self.wp,self.newton,self.device,self.network=wp,newton,device,network
         self.deployment_training_stepper=bool(deployment_training_stepper)
+        self.scene_options = dict(scene_options or {})
         self.initial_history=None
         self.initial_history_metadata=None
         self.persistent_self_sides=bool(persistent_self_sides)
@@ -72,7 +88,7 @@ class ClothReferenceWindow:
         if self.persistent_self_sides and (not network.config.get('learned_contact_repair',False)
                 or network.config.get('self_contact_refresh_geometry',False)):
             raise ValueError('Persistent sides require the existing finite-overlap contact policy')
-        self.e=build(wp,newton,device=device,initialize_controls=False,substeps=3,**recorded_build_options(self.run))
+        self.e=build(wp,newton,device=device,initialize_controls=False,substeps=student_hz//60,**recorded_build_options(self.run))
         self.motion_targets=None
         if motion_target_radius:
             from .native_motion_targets import motion_targets
@@ -98,7 +114,7 @@ class ClothReferenceWindow:
             for attr,key in [('particle_q','particle_position'),('particle_qd','particle_velocity'),('body_q','body_pose'),('body_qd','body_velocity')]:
                 getattr(state,attr).assign(self.arrays[key][index])
             state.clear_forces()
-        self.scene=export_model(e.model,self.run['solver_configuration'],'research.franka_cloth_corner',self.newton,1/180,self.device,
+        self.scene=export_model(e.model,self.run['solver_configuration'],'research.franka_cloth_corner',self.newton,self.dt,self.device,
             motion_budget=.012,full_surface=True,allow_mimic=True,broad_phase='kdtree',max_rows=200000)
         self.scene.metadata.update(detection_motion_budget=.012,bounded_motion_forecast_target_only=True,
             joint_tree_coarse_modes='scalar_tree_twelve_columns_v307',articulation_material_motion_modes=True,
@@ -109,7 +125,14 @@ class ClothReferenceWindow:
             self.scene.metadata.update(persistent_self_contact_sides=True,self_side_history_capacity=200000)
         if self.local_self_contact_guard:
             self.scene.metadata['local_self_contact_guard'] = True
-        self.runtime=SelfContactExampleSolver(self.network,self.scene,1/180,wp,self.newton,e.model,e.state_0)
+        self.scene.metadata.update(self.scene_options)
+        if self.scene_options.get('swept_table_contact', False):
+            table = e.model.shape_label.index('table')
+            pose = wp.to_torch(e.model.shape_transform)[table].to(self.scene.rest_x)
+            extent = wp.to_torch(e.model.shape_scale)[table].to(self.scene.rest_x)
+            radius = wp.to_torch(e.model.particle_radius).to(self.scene.rest_x)
+            self.scene.shell_static_box = (pose[:3], pose[3:], extent, radius)
+        self.runtime=SelfContactExampleSolver(self.network,self.scene,self.dt,wp,self.newton,e.model,e.state_0)
         if index==0 and self.initial_history is not None:
             # Clone on every reset, including CPU, so a rollout cannot
             # mutate the immutable causal checkpoint used by later paths.
@@ -136,7 +159,7 @@ class ClothReferenceWindow:
         # where end is accumulated from the requested frame/substep clock.
         # Preserve those exact floating-point h bits in training as well:
         # an apparently equivalent constant can select another contact branch.
-        end=self.requested_time+1/180
+        end=self.requested_time+self.dt
         actual_dt=end-self.requested_time
         result,info=self.network(self.scene,start,actual_dt,learned=True)
         if not bool(info['accepted'].all()):raise RuntimeError('Rejected student step; do not substitute a teacher state')
@@ -150,7 +173,7 @@ class ClothReferenceWindow:
         if self.student_steps and self.runtime.adaptive_stepper is None:
             raise ValueError('Reset before switching to deployment integration')
         if self.runtime.adaptive_stepper is None:
-            self.runtime.enable_adaptive_steps(AdaptiveStepConfig(maximum_dt=1/180,
+            self.runtime.enable_adaptive_steps(AdaptiveStepConfig(maximum_dt=self.dt,
                 minimum_dt=1/600,maximum_attempts=256,maximum_substeps=128,
                 motion_safety=.8,relative_update_limit=.15))
 
@@ -170,7 +193,7 @@ class ClothReferenceWindow:
         self.e.state_0.clear_forces();self.e.state_1.clear_forces()
         with inference_settings(self.network.config):
             apply_scene(self.scene,self.network.config)
-            result=self.runtime._adaptive_step(self.e.state_0,self.e.state_1,self.e.control,1/180,
+            result=self.runtime._adaptive_step(self.e.state_0,self.e.state_1,self.e.control,self.dt,
                                                return_state=True,input_state=self.state)
         self.e.state_0,self.e.state_1=self.e.state_1,self.e.state_0
         self.state=boundary_state(self.scene,result,straight_through=torch.is_grad_enabled())
@@ -191,7 +214,7 @@ class ClothReferenceWindow:
         self.command(self.index+1)
         self.e.state_0.clear_forces()
         self.e.state_1.clear_forces()
-        self.runtime.step(self.e.state_0,self.e.state_1,self.e.control,None,1/180)
+        self.runtime.step(self.e.state_0,self.e.state_1,self.e.control,None,self.dt)
         self.e.state_0,self.e.state_1=self.e.state_1,self.e.state_0
         self.state=self.runtime.read(self.e.state_0)
         self.index+=1
@@ -421,11 +444,11 @@ def window_objective(environment,predicted,target,previous,*,elapsed=None,materi
         from .material_frame import in_tool_frame
         shape_predicted=in_tool_frame(scene,predicted,wrist,TOOL_OFFSET)
         with torch.no_grad():shape_target=in_tool_frame(scene,target,wrist,TOOL_OFFSET)
-    increment,part=objective.surface_increment(shape_predicted,shape_target,previous,1/180,
+    increment,part=objective.surface_increment(shape_predicted,shape_target,previous,environment.dt,
         position_interval=elapsed,position_floor=.0005 if elapsed is not None else 0.,
         position_tolerance=material_position_tolerance)
     value=value+.5*increment;terms.update(part)
-    dynamics,part=objective.surface_dynamics(predicted,target,previous,1/180,relative_membrane_rate=True,
+    dynamics,part=objective.surface_dynamics(predicted,target,previous,environment.dt,relative_membrane_rate=True,
         previous_target=environment.target(environment.index-1))
     value=value+.25*dynamics;terms.update(part)
     corner=environment.e.corner_id

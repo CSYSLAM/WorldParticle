@@ -10,7 +10,7 @@ from .feasibility import tetrahedron_prefix_minimum
 from .mixed_metric import FrozenMixedMetric
 from .mixed_physics import incremental_objective, residual_system
 from .mixed_solver import relation_inputs
-from .unified_graph import build_topology
+from .unified_graph import build_topology, static_component_labels
 from . import rigid_contact_system as contact
 
 supports_rigid_component_batch = False
@@ -23,7 +23,8 @@ def validate_history(scene, start):
     if start.history is None or set(start.history) != HISTORY_KEYS:
         raise ValueError('Complete accepted pin-position history is required')
     previous = start.history['pin_x_prev']; initialized = start.history['pin_initialized']
-    if previous.shape != (len(start.x), len(scene.fixed_particle_ids), 3) or initialized.shape != (len(start.x),) or initialized.dtype != torch.bool or not bool(torch.isfinite(previous).all()):
+    if (previous.shape != (len(start.x), len(scene.fixed_particle_ids), 3) or initialized.shape != (len(start.x),)
+            or initialized.dtype != torch.bool or (previous.numel() and not bool(torch.isfinite(previous).all()))):
         raise ValueError('Invalid pin-position history')
 
 
@@ -41,7 +42,9 @@ def system(scene, state, start, tx, tq, context):
     material_start = context.material_start
     assembled = residual_system(scene, state, material_start, tx, tq, context.dt, return_metric_base=True)
     residual, _, extras, base = assembled
-    jacobian, _ = relation_inputs(scene.elastic_scene, state, material_start, extras, context.dt, torch.ones_like(state.x[..., 0]))
+    jacobian = None
+    if not (getattr(scene, 'fast_inference_assembly', False) or getattr(scene, 'residual_optimizer_inference', False)):
+        jacobian, _ = relation_inputs(scene.elastic_scene, state, material_start, extras, context.dt, torch.ones_like(state.x[..., 0]))
     elastic = FrozenMixedMetric(scene, state, material_start, tx, tq, context.dt, extras, jacobian, base=base, elastic_mode='objective')
     result = rows(scene, state, start, context)
     anticipation=[]
@@ -56,7 +59,8 @@ def system(scene, state, start, tx, tq, context):
 
 
 def relation_features(scene, state, start, context, result, feedback):
-    _, structural = relation_inputs(scene.elastic_scene, state, context.material_start, result['elastic_extras'], context.dt, feedback)
+    _, structural = relation_inputs(scene.elastic_scene, state, context.material_start, result['elastic_extras'], context.dt, feedback,
+                                    features_only=getattr(scene, 'residual_optimizer_inference', False))
     surface = contact.relation_features(scene, state, start, context, result, feedback)
     return torch.cat((structural, surface), 1)
 
@@ -74,7 +78,9 @@ def acceptance_groups(scene, candidates, depth, travel, *, labels=False, metric_
     # splitting it during selection can turn a descent into a partial ascent.
     if metric_active is not None:possible = possible | metric_active[0]
     owners, kinds, enabled = scene.all_relations(candidates.owners, possible)
-    graph = build_topology(scene.kind, scene.movable, scene.object_id, owners, kinds, potential_active=enabled)
+    graph = build_topology(scene.kind, scene.movable, scene.object_id, owners, kinds, potential_active=enabled,
+                           make_slots=False, structural_prefix=len(scene.structural_incidence),
+                           structural_labels=static_component_labels(scene))
     if labels: return graph.interaction_id
     return [torch.where(graph.interaction_id == label)[0] for label in torch.unique(graph.interaction_id).tolist() if bool(scene.movable[graph.interaction_id == label].any())]
 
@@ -96,22 +102,43 @@ def _path_feasible_reference(scene, start, end):
     This guards local orientation, not cloth self-contact or tunnelling.
     """
     valid = torch.ones(len(start.x), device=scene.device, dtype=torch.bool)
+    stored = end.x.float().to(end.x.dtype) if getattr(scene, 'certify_float32_tet_path', False) else None
     if len(scene.tets):
-        valid &= tetrahedron_prefix_minimum(scene, start.x, end.x, start.x.new_ones(len(start.x))) >= scene.tet_floor
+        alpha = start.x.new_ones(len(start.x))
+        valid &= tetrahedron_prefix_minimum(scene, start.x, end.x, alpha) >= scene.tet_floor
+        if stored is not None:
+            # The accepted state is stored in a native Float32 particle
+            # buffer. A strict volume floor also applies after round-trip.
+            valid &= tetrahedron_prefix_minimum(scene, end.x, stored, alpha) >= scene.tet_floor
     if len(scene.triangles):
-        old = start.x[:, scene.triangles]; new = end.x[:, scene.triangles]
-        a = old[:, :, 1] - old[:, :, 0]; b = old[:, :, 2] - old[:, :, 0]
-        da = new[:, :, 1] - new[:, :, 0] - a; db = new[:, :, 2] - new[:, :, 0] - b
-        cross = torch.linalg.cross(a, b); area = cross.norm(dim=-1)
-        normal = cross / area.clamp_min(1e-30)[..., None]
-        linear = ((torch.linalg.cross(da, b) + torch.linalg.cross(a, db)) * normal).sum(-1)
-        quadratic = (torch.linalg.cross(da, db) * normal).sum(-1)
-        critical = (-linear / torch.where(quadratic.abs() > 1e-30, 2 * quadratic, torch.ones_like(quadratic))).clamp(0, 1)
-        critical = torch.where(quadratic > 0, critical, 0.)
-        middle = area + linear * critical + quadratic * critical.square()
-        minimum = torch.minimum(torch.minimum(area, area + linear + quadratic), middle)
+        old, new = (positions[:, scene.triangles] for positions in (start.x, end.x))
+        minimum = triangle_path_minimum(old, new)
+        if stored is not None:
+            minimum = minimum.minimum(triangle_path_minimum(new, stored[:, scene.triangles]))
         valid &= torch.isfinite(minimum).all(-1) & (minimum >= .01 * (2 * scene.tri_area)[None]).all(-1)
     return valid
+
+
+def triangle_path_minimum(old, new, *, witness=False):
+    a = old[:, :, 1] - old[:, :, 0]
+    b = old[:, :, 2] - old[:, :, 0]
+    da = new[:, :, 1] - new[:, :, 0] - a
+    db = new[:, :, 2] - new[:, :, 0] - b
+    cross = torch.linalg.cross(a, b)
+    area = cross.norm(dim=-1)
+    normal = cross / area.clamp_min(1e-30)[..., None]
+    linear = ((torch.linalg.cross(da, b) + torch.linalg.cross(a, db)) * normal).sum(-1)
+    quadratic = (torch.linalg.cross(da, db) * normal).sum(-1)
+    critical = (-linear / torch.where(quadratic.abs() > 1e-30, 2 * quadratic, torch.ones_like(quadratic))).clamp(0, 1)
+    critical = torch.where(quadratic > 0, critical, 0.)
+    middle = area + linear * critical + quadratic * critical.square()
+    endpoint = area + linear + quadratic
+    minimum = torch.minimum(torch.minimum(area, endpoint), middle)
+    if not witness:
+        return minimum
+    time = torch.where(endpoint <= middle, 1., critical)
+    time = torch.where(area <= minimum, 0., time)
+    return minimum, time, normal, area
 
 
 def predictor_domain(scene, start, forecast, config, *, dt=None):
@@ -128,6 +155,8 @@ def predictor_domain(scene, start, forecast, config, *, dt=None):
 
 def imposed_path_feasible(scene,start):
     ids=scene.fixed_particle_ids
+    if not len(ids):
+        return path_feasible(scene, start, start)
     previous=torch.where(start.history['pin_initialized'][:,None,None],start.history['pin_x_prev'],start.x[:,ids])
     baseline=State(start.x.index_copy(1,ids,previous),start.q,start.v,start.omega)
     return path_feasible(scene,baseline,start)
@@ -140,7 +169,45 @@ def retract(scene, state):
     return state, torch.ones(len(state.x), device=scene.device, dtype=torch.bool)
 
 
-def valid_state(scene, state): return path_feasible(scene, state, state)
+def valid_state(scene, state):
+    metadata = getattr(scene, 'metadata', {})
+    maximum = metadata.get('shell_admission_maximum_stretch')
+    minimum = metadata.get('shell_admission_minimum_area')
+    if not len(scene.triangles):
+        return path_feasible(scene, state, state)
+    if (getattr(scene, 'compiled_candidate_kernels', False)
+            and not torch.is_grad_enabled() and state.x.is_cuda):
+        from .compiled_contact import evaluate as compiled
+        return compiled(_valid_endpoint, scene, state.x, maximum, minimum)
+    return _valid_endpoint(scene, state.x, maximum, minimum)
+
+
+def _valid_endpoint(scene, x, maximum, minimum):
+    valid = torch.ones(len(x), device=x.device, dtype=torch.bool)
+    if len(scene.tets):
+        valid &= tetrahedron_prefix_minimum(scene, x, x, x.new_ones(len(x))) >= scene.tet_floor
+    vertices = x[:, scene.triangles]
+    edges = (vertices[:, :, 1:] - vertices[:, :, :1]).transpose(-1, -2)
+    first, last = edges.unbind(-1)
+    area = torch.linalg.cross(first, last).norm(dim=-1)
+    valid &= (torch.isfinite(area) & (area >= .01 * (2 * scene.tri_area)[None])).all(-1)
+    if maximum is not None or minimum is not None:
+        valid &= _shell_endpoint_feasible(edges @ scene.tri_Dm, maximum, minimum)
+    return valid
+
+
+def _shell_endpoint_feasible(gradient, maximum, minimum):
+    valid = torch.ones(len(gradient), device=gradient.device, dtype=torch.bool)
+    first, last = gradient.unbind(-1)
+    if maximum is not None:
+        a, b = first.square().sum(-1), last.square().sum(-1)
+        shear = (first * last).sum(-1)
+        largest = .5 * (a + b + ((a - b).square() + 4. * shear.square()).sqrt())
+        valid &= (largest <= maximum**2).all(-1)
+    if minimum is not None:
+        area = torch.linalg.cross(first, last).square().sum(-1)
+        valid &= (area >= minimum**2).all(-1)
+    return valid
 
 
 def finish(scene, start, output, context, accepted):

@@ -1,7 +1,7 @@
 """Native self-contact geometry queries and accepted pin/joint history."""
 import torch
 
-from .mixed_contact_runtime import MixedCollisionOracle, MixedContactExampleSolver, native_tensor
+from .mixed_contact_runtime import MixedCollisionOracle, MixedContactExampleSolver, MixedStepRejected, native_tensor
 from .self_contact_query import SelfContactQuery
 from .self_contact_scene import CONTRACT
 from .self_contact_system import validate_history
@@ -10,12 +10,17 @@ from .surface_joint_collision import SurfaceJointContacts
 from .surface_joint_runtime import SurfaceJointExampleSolver
 
 
+class ImposedParticleMotionRejected(MixedStepRejected, ValueError):
+    """The commanded pin path can be retried at a smaller interval."""
+
+
 class SelfContactCollisionOracle(MixedCollisionOracle):
     validate_snapshot_history=staticmethod(validate_history)
-    def __init__(self, model, scene, wp, newton):
+    def __init__(self, model, scene, wp, newton, *, motion_budget=None, _self_query=None):
         self.newton = newton
         super().__init__(model, scene, wp, newton,
-                         motion_budget=scene.metadata['self_contact_motion_budget'],
+                         motion_budget=(scene.metadata['self_contact_motion_budget']
+                                        if motion_budget is None else motion_budget),
                          full_surface=scene.metadata['self_shape_full_surface'])
         responsive_only=scene.metadata.get('self_contact_responsive_pairs_only',False)
         if type(responsive_only) is not bool:
@@ -25,14 +30,24 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
             raise ValueError('Local self-contact guard requires finite-overlap repair')
         if local_guard and not scene.metadata.get('persistent_self_contact_sides',False):
             raise ValueError('Local self-contact guard requires accepted-only side memory')
-        self.self_query = SelfContactQuery(model, scene.metadata['solver_configuration'],
-                                           device=scene.device, motion_budget=self.motion_budget,
-                                           max_rows=scene.metadata.get('self_contact_max_rows',200000),
-                                           broad_phase=scene.metadata.get('self_contact_broad_phase','chunked'),
-                                           path_subdivision_depth=scene.metadata.get('self_contact_path_subdivision_depth',0),
-                                           guard_local_features=local_guard,
-                                           responsive_particles=scene.movable[:scene.metadata['particle_count']] if responsive_only else None)
+        self.self_query = _self_query
+        if self.self_query is None:
+            responsive = scene.movable[:scene.metadata['particle_count']] if responsive_only else None
+            self.self_query = SelfContactQuery(
+                model, scene.metadata['solver_configuration'],
+                device=scene.device, motion_budget=self.motion_budget,
+                max_rows=scene.metadata.get('self_contact_max_rows', 200000),
+                broad_phase=scene.metadata.get('self_contact_broad_phase', 'chunked'),
+                path_subdivision_depth=scene.metadata.get('self_contact_path_subdivision_depth', 0),
+                fused_geometry=scene.metadata.get('fused_self_contact_geometry', False),
+                guard_local_features=local_guard, responsive_particles=responsive)
+        self.native_float32_positions = native_tensor(wp, model.particle_q).dtype == torch.float32
         self.self_snapshot = None
+
+    def with_motion_budget(self, motion_budget):
+        return type(self)(
+            self.source_model, self.scene, self.wp, self.newton, motion_budget=motion_budget,
+            _self_query=self.self_query.with_motion_budget(motion_budget))
 
     def snapshot(self, state):
         scene = self.scene
@@ -49,9 +64,24 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
             if sides is not None and scene.metadata.get('compact_self_contact_history',False) else None)
         snapshot = self.self_query.snapshot(reference,finite_overlap_length=scene.length if getattr(scene,'learned_contact_repair',False) else None,
             side_history=sides,compact_side_capacity=compact_capacity)
+        snapshot.native_float32_positions = self.native_float32_positions
+        if snapshot.guard_snapshot is not None:
+            snapshot.guard_snapshot.native_float32_positions = self.native_float32_positions
+        if scene.metadata.get('gpu_finite_self_contact_check',False):
+            snapshot.gpu_finite_self_contact_check = True
+            if snapshot.guard_snapshot is not None:
+                snapshot.guard_snapshot.gpu_finite_self_contact_check = True
+        if scene.metadata.get('cpu_finite_self_contact_check', False):
+            snapshot.cpu_finite_self_contact_check = True
+            if snapshot.guard_snapshot is not None:
+                snapshot.guard_snapshot.cpu_finite_self_contact_check = True
         if not getattr(scene,'learned_contact_repair',False) and not bool(snapshot.path_feasible(state.x[0, :len(reference)])):
-            raise ValueError('Imposed particle input violates self-contact path or detection envelope')
+            raise ImposedParticleMotionRejected('Imposed particle input violates self-contact path or detection envelope')
         base = SurfaceJointContacts.snapshot(self.query_model, self.contacts, self.wp, self.newton)
+        if scene.metadata.get('surface_witness_cpu_kernel', False):
+            base.soft.ports.fused_surface_points_cpu = True
+        if scene.metadata.get('surface_witness_gpu_kernel', False):
+            base.soft.ports.fused_surface_points_gpu = True
         self.self_snapshot = snapshot
         return SelfSurfaceContacts(base, snapshot, stiffness=self.source_model.soft_contact_ke,
                                     damping=self.source_model.soft_contact_kd, friction=self.source_model.soft_contact_mu)
@@ -75,6 +105,7 @@ class SelfContactCollisionOracle(MixedCollisionOracle):
 
 
 class SelfContactExampleSolver(MixedContactExampleSolver):
+    enable_compact_collision = SurfaceJointExampleSolver.enable_compact_collision
     def read(self,native):
         state=super().read(native)
         if self.scene.metadata.get('repair_native_mimic_roundoff',False):

@@ -13,6 +13,13 @@ from .data import State
 from .native_array import native_tensor
 
 
+class SoftContactCapacityError(ValueError):
+    def __init__(self, required, capacity):
+        self.required = required
+        self.capacity = capacity
+        super().__init__(f'Native soft feature capacity overflow: {required} records for {capacity} slots')
+
+
 def native_state(model, native, wp):
     n, b = model.particle_count, model.body_count
     if n < 1:
@@ -49,30 +56,60 @@ class SoftSurfacePorts:
     mesh_force_filter: object = None
 
     @classmethod
-    def snapshot(cls, model, contacts, wp):
-        count = int(wp.to_torch(contacts.soft_contact_count)[0])
+    def snapshot(cls, model, contacts, wp, *, header=None):
+        count = int(wp.to_torch(contacts.soft_contact_count)[0]) if header is None else header.soft_count
         capacity = len(contacts.soft_contact_particle)
-        if not 0 <= count <= capacity:
-            raise ValueError('Native soft feature capacity overflow')
-        def take(name):
-            return native_tensor(wp, getattr(contacts, name))[:count].clone()
-        corners = take('soft_contact_indices').long()
-        bary = take('soft_contact_barycentric')
-        shape = take('soft_contact_shape').long()
-        particle_view = take('soft_contact_particle').long()
-        valid = corners >= 0
-        if bool(((corners < -1) | (corners >= model.particle_count)).any()):
+        if count < 0:
+            raise ValueError(f'Negative native soft feature count: {count}')
+        if count > capacity:
+            raise SoftContactCapacityError(count, capacity)
+        if count and not model.particle_count:
             raise ValueError('Soft feature owner is outside the particle scene')
-        if bool((~valid[:, 0] | (~valid[:, 1] & valid[:, 2])).any()):
-            raise ValueError('Soft feature corners must use trailing -1 padding')
+        if count and not model.shape_count:
+            raise ValueError('Invalid native soft feature shape')
+
+        def take(name, dtype=None):
+            value = native_tensor(wp, getattr(contacts, name))[:count]
+            return value.clone() if dtype is None else value.to(dtype=dtype, copy=True)
+
+        corners = take('soft_contact_indices', torch.long)
+        bary = take('soft_contact_barycentric')
+        shape = take('soft_contact_shape', torch.long)
+        particle_view = take('soft_contact_particle', torch.long)
+        valid = corners >= 0
         feature_size = valid.sum(-1)
         expected = torch.where(feature_size == 1, corners[:, 0], -torch.ones_like(particle_view))
-        if not torch.equal(particle_view, expected):
+        # Clamp only gathers that run before the shared validation read.
+        # The original IDs still determine what data can be published.
+        safe_shape = shape.clamp(0, model.shape_count - 1)
+        safe_corners = corners.clamp(0, model.particle_count - 1)
+        body = native_tensor(wp, model.shape_body)[safe_shape].long()
+        normal = take('soft_contact_normal', torch.float64)
+        # Native edge/face force uses the largest radius of all corners,
+        # including corners whose barycentric contact weight is zero.
+        radii = native_tensor(wp, model.particle_radius)[safe_corners].double()
+        radius = torch.where(valid, radii, 0.).amax(-1)
+        margin = native_tensor(wp, model.shape_margin)[safe_shape].double()
+        velocity = take('soft_contact_body_vel', torch.float64)
+        bad_corner, bad_padding, bad_view, bad_shape, bad_body, bad_normal, bad_geometry = torch.stack((
+            ((corners < -1) | (corners >= model.particle_count)).any(),
+            (~valid[:, 0] | (~valid[:, 1] & valid[:, 2])).any(),
+            (particle_view != expected).any(),
+            ((shape < 0) | (shape >= model.shape_count)).any(),
+            ((body < -1) | (body >= model.body_count)).any(),
+            ~torch.isfinite(normal).all() | ((normal.square().sum(-1)-1).abs() > 1e-5).any(),
+            ~(torch.isfinite(radius).all() & torch.isfinite(margin).all() & torch.isfinite(velocity).all())
+            | (radius < 0).any() | (margin < 0).any(),
+        )).tolist()
+        if bad_corner:
+            raise ValueError('Soft feature owner is outside the particle scene')
+        if bad_padding:
+            raise ValueError('Soft feature corners must use trailing -1 padding')
+        if bad_view:
             raise ValueError('Particle-only view disagrees with full feature metadata')
-        if bool(((shape < 0) | (shape >= model.shape_count)).any()):
+        if bad_shape:
             raise ValueError('Invalid native soft feature shape')
-        body = native_tensor(wp, model.shape_body).long()[shape]
-        if bool(((body < -1) | (body >= model.body_count)).any()):
+        if bad_body:
             raise ValueError('Invalid rigid soft-feature owner')
         n, b = model.particle_count, model.body_count
         body = torch.where(body < 0, n+b, n+body)
@@ -82,27 +119,29 @@ class SoftSurfacePorts:
         rigid = torch.zeros(count, 2, device=bary.device, dtype=torch.bool); rigid[:, 0] = True
         local = bary.new_zeros(count, 2, 3); local[:, 0] = take('soft_contact_body_pos')
         mask = torch.arange(n+b+1, device=bary.device) >= n
-        ports = PointPorts(owners, weights, rigid, local, mask)
-        normal = take('soft_contact_normal').double()
-        if not bool(torch.isfinite(normal).all()) or bool(((normal.square().sum(-1)-1).abs() > 1e-5).any()):
+        ports = PointPorts(owners, weights, rigid, local, mask, surface_layout=True)
+        if bad_normal:
             raise ValueError('Invalid native soft-feature normal')
         normal = normal/normal.norm(dim=-1, keepdim=True)
-        # Native edge/face force uses MAX radius over all primitive corners,
-        # including corners whose barycentric contact weight is zero.
-        radii = native_tensor(wp, model.particle_radius).double()
-        radius = torch.where(valid, radii[corners.clamp_min(0)], 0.).amax(-1)
-        margin = native_tensor(wp, model.shape_margin)[shape].clone().double()
-        velocity = take('soft_contact_body_vel').double()
-        if not bool(torch.isfinite(radius).all() & torch.isfinite(margin).all() & torch.isfinite(velocity).all()) or bool((radius < 0).any() | (margin < 0).any()):
+        if bad_geometry:
             raise ValueError('Invalid soft-feature radius, margin or velocity')
         mesh_filter = None
         if getattr(contacts, '_soft_contact_mesh_data', None) is not None:
             from .surface_mesh_filter import MeshForceFilter
-            mesh_filter = MeshForceFilter(model, contacts, count)
+            mesh_filter = MeshForceFilter(model, contacts, count, source_checked=header is not None)
         return cls(ports, torch.arange(count, device=bary.device), shape, corners, feature_size,
-                   take('soft_contact_rigid_indices').long(), normal, radius, margin, velocity, mesh_filter)
+                   take('soft_contact_rigid_indices', torch.long), normal, radius, margin, velocity, mesh_filter)
 
     def geometry(self, state, body_com, *, jacobian=True):
+        from .inference_kinematics import memoize
+
+        ports = self.ports
+        sources = (state.x, state.q, body_com, ports.ids, ports.weights, ports.local_points,
+                   ports.rigid, ports.body_mask, self.normal, self.radius, self.shape_margin)
+        return memoize('soft_surface_geometry', self, sources, (jacobian,),
+                       lambda: self._geometry_uncached(state, body_com, jacobian=jacobian))
+
+    def _geometry_uncached(self, state, body_com, *, jacobian):
         point, jacobian = self.ports.geometry(state, body_com,jacobian=jacobian)
         distance = ((point[:, :, 1]-point[:, :, 0])*self.normal).sum(-1)
         depth = self.radius+self.shape_margin-distance

@@ -53,38 +53,43 @@ class RigidContactScene:
             if previous is not None and all(a.shape==b.shape for a,b in zip(signature,previous)):
                 if bool(torch.cat([(a==b).flatten() for a,b in zip(signature,previous)]).all()):
                     return
-            self._graph_signature=tuple(value.detach().clone() for value in signature)
+            next_signature=tuple(value.detach().clone() for value in signature)
         else:
             signature=(tuple(map(tuple,owners.tolist())),tuple(active.tolist()))
             if self._graph_signature==signature:return
-            self._graph_signature=signature
-        self.topology_generation+=1
+            next_signature=signature
         kinds=torch.full((len(owners),),7,device=self.device,dtype=torch.long)
         padded=torch.nn.functional.pad(owners,(0,2),value=-1)
+        pair_slots=owners.shape[1]==2 and (packed or all(i>=0 and j>=0 for i,j in signature[0]))
         graph=build_topology(self.kind,self.movable,self.object_id,padded,kinds,potential_active=active,
-                             generation=self.topology_generation,make_slots=not packed,fused_host=packed)
+                             generation=self.topology_generation+1,make_slots=not pair_slots,fused_host=packed)
+        self._graph_signature=next_signature
+        self.topology_generation+=1
         self.layout=graph.layout
-        if packed:
-            # Rigid pairs always populate the first two slots. Reuse ordered
-            # row IDs and avoid a device-to-host length discovery per slot.
+        if pair_slots:
+            # Native witnesses have two owners, including the world node.
+            # The trailing slots are padding for the shared graph.
             rows=torch.arange(len(owners),device=self.device)
             empty=rows[:0]
             self.layout.slots=((rows,owners[:,0]),(rows,owners[:,1]),(empty,empty),(empty,empty))
+            self.layout.rigid_pair_slots=True
         # Generic contact codec retained for the inherited seven-family MLP;
         # the hierarchy sees the distinct rigid-contact kind7 embedding.
         self.layout.legacy_kind=torch.full_like(kinds,6)
-        if not packed:
-            self.interaction_id=graph.interaction_id
-            self.interaction_entities=[torch.where(self.interaction_id==i)[0] for i in torch.unique(self.interaction_id).tolist()]
-        elif not hasattr(self,'interaction_id') or not torch.equal(self.interaction_id,graph.interaction_id):
+        if getattr(self,'_component_labels',None) != graph.interaction_labels:
+            self._component_labels=graph.interaction_labels
+            # Node kinds, mobility and object IDs are fixed for this asset.
+            # The neural grouping changes only when interaction labels change.
+            self.hierarchy_partition_generation=getattr(self,'hierarchy_partition_generation',0)+1
+            if hasattr(self,'_hierarchy_plans'):del self._hierarchy_plans
             self.interaction_id=graph.interaction_id
             by_label=defaultdict(list)
-            for entity,label in enumerate(self.interaction_id.tolist()):
+            for entity,label in enumerate(self._component_labels):
                 by_label[label].append(entity)
             members=[by_label[label] for label in sorted(by_label)]
             flat=torch.tensor([entity for group in members for entity in group],device=self.device,dtype=torch.long)
             self.interaction_entities=list(flat.split([len(group) for group in members]))
-        for key in ('_protected_topology','_hierarchy_plans','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
+        for key in ('_protected_topology','_transport_plans','_vector_active_components','_hierarchy_material_masks'):
             if hasattr(self,key):delattr(self,key)
 
     def initial_state(self,model,wp):

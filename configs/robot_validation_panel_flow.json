@@ -1,6 +1,7 @@
 {
   "schema": "shared_vbd_v37_incremental_motion_candidate",
   "checkpoint_sha256": "f2f34c8b8755bdf5616fbe0ddda759552493b689aafc87c14a0fe5ec1a8b1e7f",
+  "checkpoint_dynamics": "analytic_seed",
   "newton_root": ".local/newton_pinned_25298",
   "newton_sha": "25298aea1691e060c86f95e8d2b773c898c006d3",
   "state_residency": "native",

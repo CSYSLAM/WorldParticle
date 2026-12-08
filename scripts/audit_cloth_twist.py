@@ -10,9 +10,10 @@ from scipy.spatial import cKDTree
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 
 
-def crossings(points,faces):
+def crossings(points,faces,*,witnesses=None):
+    points = np.asarray(points, dtype=np.float64)
     tri=points[faces];center=tri.mean(1);radius=np.linalg.norm(tri-center[:,None],axis=-1).max(-1)
-    pairs=np.asarray(list(cKDTree(center).query_pairs(2*radius.max()+1e-7)),dtype=np.int64).reshape(-1,2)
+    pairs=cKDTree(center).query_pairs(2*radius.max()+1e-7,output_type='ndarray')
     if not len(pairs):return 0,0.
     a,b=pairs.T
     select=~(faces[a,:,None]==faces[b,None,:]).any((1,2))
@@ -30,7 +31,11 @@ def crossings(points,faces):
             hit=valid&(u>1e-5)&(v>1e-5)&(u+v<1-1e-5)&(t>1e-5)&(t<1-1e-5)
             distances=np.minimum(abs((s*normal).sum(-1)),abs(((s+direction)*normal).sum(-1)))
             count+=int(hit.sum())
-            if hit.any():depth=max(depth,float(distances[hit].max()))
+            if hit.any():
+                depth=max(depth,float(distances[hit].max()))
+                if witnesses is not None:
+                    witnesses.extend((int(left),int(right),edge,float(distance))
+                                     for left,right,distance in zip(first[hit],second[hit],distances[hit],strict=True))
     return count,depth
 
 

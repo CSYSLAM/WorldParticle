@@ -24,6 +24,23 @@ def rotation_error(a, b):
     return so3.log(so3.multiply(a, so3.conjugate(b)))
 
 
+def shell_shape_loss(scene, predicted, target):
+    """Compare membrane strain and signed hinge angles at accepted endpoints."""
+    triangles = getattr(scene, 'triangles', None)
+    if triangles is None or not len(triangles):
+        return predicted.x.new_zeros(())
+    estimate, reference = (RolloutObjective.deformation_gradient(state.x, triangles, scene.tri_Dm)
+                           for state in (predicted, target))
+    strain = .5 * (estimate.transpose(-2, -1) @ estimate - reference.transpose(-2, -1) @ reference)
+    shape = robust(strain, .05).mean()
+    bending = getattr(scene, 'bending_indices', None)
+    if bending is not None and len(bending):
+        hinges = scene.bend_edges[bending]
+        angle = RolloutObjective.bend(predicted.x[:, hinges]) - RolloutObjective.bend(target.x[:, hinges])
+        shape = shape + robust(torch.atan2(angle.sin(), angle.cos()), .1).mean()
+    return shape
+
+
 class RolloutObjective:
     def __init__(self, scene):
         self.scene = scene

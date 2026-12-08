@@ -33,8 +33,14 @@ def finish(scene,start,output,context,accepted):
     result=base.finish(scene,base_view(start) if active else start,output,context,accepted)
     if not active:return result
     if len(accepted)!=1:raise ValueError('One physical self-contact query required')
-    memory=(context.contacts.self_snapshot.side_history if bool(accepted[0]) else
-        {k:start.history[k] for k in HISTORY_KEYS})
+    if bool(accepted[0]):
+        snapshot = context.contacts.self_snapshot
+        memory = snapshot.side_history
+        if scene.metadata.get('separated_self_contact_paths', False):
+            from .self_contact_repair import forget_separated_sides
+            memory = forget_separated_sides(scene, snapshot, output.x[0, :len(snapshot.reference)], memory)
+    else:
+        memory = {k:start.history[k] for k in HISTORY_KEYS}
     return State(result.x,result.q,result.v,result.omega,{**result.history,**memory})
 
 
@@ -51,6 +57,8 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
                                            *candidates.self_material, scene.metadata['friction_epsilon'],
                                            material_start=context.material_start)
     context.self_contact.compact_frozen_contact_metric=bool(getattr(scene,'compact_frozen_contact_metric',False))
+    context.self_contact.live_row_metric = getattr(scene, 'residual_live_self_row_metric', False)
+    context.self_contact.compact_self_contact_forces=scene.metadata.get('compact_self_contact_forces', False)
     context.self_contact.contact_row_checkpointing=bool(getattr(scene,'contact_row_checkpointing',False))
     if getattr(scene,'learned_contact_repair',False):
         from .self_contact_repair import tolerances
@@ -64,21 +72,22 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
     return context
 
 
-def rows(scene, state, start, context):
+def rows(scene, state, start, context, *, terminal=False):
     c = context.contacts
     proxy = SimpleNamespace(**{**vars(context), 'contacts': c.base,
                                'dual_t': context.dual_t[:, :c.surface_count]})
-    result = base.rows(scene, state, start, proxy)
+    result = base.rows(scene, state, start, proxy, terminal=terminal)
     if getattr(scene,'self_contact_refresh_geometry',False):
         from .self_contact_refresh import contexts
         live,frozen,live_context,merit_context=contexts(c.self_contacts,state,scene.body_com,
                                                        context.self_contact,context.material_start)
-        sr=self_rows.rows(live,state,scene.body_com,live_context)
+        sr=self_rows.rows(live,state,scene.body_com,live_context,terminal=terminal)
         sr.update(evaluation_contacts=live,frozen_geometry=frozen,merit_context=merit_context)
-    else:sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact)
-    result['residual'] = (result['residual']+sr['residual'])*scene.dof
-    from .linearization_mode import force_only
-    if not force_only():result['terms'] = [*result['terms'], sr['metric_term']]
+    else:sr = self_rows.rows(c.self_contacts, state, scene.body_com, context.self_contact,terminal=terminal)
+    if not terminal:
+        result['residual'] = (result['residual']+sr['residual'])*scene.dof
+        from .linearization_mode import force_only
+        if not force_only():result['terms'] = [*result['terms'], sr['metric_term']]
     for key in ('active', 'raw_depth', 'tangent_force', 'valid'):
         result[key] = torch.cat((result[key], sr[key]), 1)
     result['self_rows'] = sr
@@ -87,8 +96,10 @@ def rows(scene, state, start, context):
 
 def system(scene, state, start, tx, tq, context):
     residual, _, extras, local = residual_system(scene, state, context.material_start, tx, tq, context.dt, return_metric_base=True)
-    jacobian, _ = relation_inputs(scene.elastic_scene, state, context.material_start, extras,
-                                  context.dt, torch.ones_like(state.x[..., 0]))
+    jacobian = None
+    if not (getattr(scene, 'fast_inference_assembly', False) or getattr(scene, 'residual_optimizer_inference', False)):
+        jacobian, _ = relation_inputs(scene.elastic_scene, state, context.material_start, extras,
+                                      context.dt, torch.ones_like(state.x[..., 0]))
     elastic = FrozenMixedMetric(scene, state, context.material_start, tx, tq, context.dt,
                                 extras, jacobian, base=local, elastic_mode='objective')
     result = rows(scene, state, start, context)
@@ -194,21 +205,142 @@ def _endpoint_self_contact(scene, end):
     snapshot = scene.candidates.self_snapshot
     if getattr(scene,'learned_contact_repair',False):
         from .self_contact_repair import bounded_path
-        return bounded_path(snapshot,end.x[0,:n],scene.rest_x[:n],scene.length)[None]
-    return snapshot.path_feasible(end.x[0, :n])[None]
+        valid = bounded_path(snapshot,end.x[0,:n],scene.rest_x[:n],scene.length)[None]
+    else:
+        blocked = [] if scene.metadata.get('residual_self_path_transport_recovery', False) else None
+        valid = snapshot.path_feasible(end.x[0, :n], blocked=blocked)[None]
+        snapshot.blocked_path_owners = blocked
+    guard = getattr(scene, 'shell_crossing_guard', None)
+    if guard is not None:
+        crossing = (guard.valid(end.x[0, :n], native_float32=getattr(snapshot, 'native_float32_positions', False))
+                    if bool(valid.all()) else None)
+        snapshot.endpoint_self_checks = {'oriented_overlap_bound': valid, 'triangle_crossing_bound': crossing}
+        if crossing is not None:
+            valid = valid & crossing
+    return valid
 
 
 def path_feasible(scene, start, end):
-    return base.path_feasible(scene, start, end) & _endpoint_self_contact(scene, end)
+    material_path = base.path_feasible(scene, start, end)
+    contact_path = _endpoint_self_contact(scene, end)
+    material_valid = None
+    if (scene.metadata.get('shell_admission_maximum_stretch') is not None
+            or scene.metadata.get('shell_admission_minimum_area') is not None):
+        # Orientation along a path does not bound stretch at its endpoint.
+        # Apply the same shell domain to the warm start and every iterate.
+        material_valid = base.valid_state(scene, end)
+    if scene.metadata.get('trace_residual_self_admission'):
+        snapshot = scene.candidates.self_snapshot
+        snapshot.material_path_valid = material_path.detach()
+        snapshot.material_endpoint_valid = material_valid
+    valid = material_path & contact_path
+    return valid if material_valid is None else valid & material_valid
 
 
-def proposal_domain(scene, start, end):
-    # Both checks use the same immutable self-contact reference and end
-    # pose. Preserve the base path and endpoint checks independently.
-    contact = _endpoint_self_contact(scene, end)
-    path = base.path_feasible(scene, start, end) & contact
-    endpoint = base.valid_state(scene, end) & base.path_feasible(scene, end, end) & contact
-    return path, endpoint
+def recover_crossing_transport(scene, start, current, trial, evaluate, ceiling):
+    """Shorten local motion and recheck the entire proposal and its merit."""
+    snapshot = scene.candidates.self_snapshot
+    crossing = getattr(snapshot, 'endpoint_self_checks', {}).get('triangle_crossing_bound')
+    guard = scene.shell_crossing_guard
+    blocked = getattr(snapshot, 'blocked_path_owners', None)
+    repairs_path = crossing is None and blocked is not None and 0 < sum(map(len, blocked)) <= 96
+    if crossing is not None and not bool(crossing.all()):
+        candidates = guard.crossing_transport_candidates(scene, current, trial)
+    elif repairs_path:
+        candidates = guard.path_transport_candidates(scene, start, trial, blocked)
+    else:
+        return None
+    for repaired in candidates:
+        if not bool((base.path_feasible(scene, current, repaired) & base.valid_state(scene, repaired)).all()):
+            continue
+        motion, _ = scene.geometry_oracle.motion(start, repaired)
+        if not bool(motion.all() and _endpoint_self_contact(scene, repaired).all()):
+            continue
+        with torch.no_grad():
+            energy = evaluate(repaired).sum(-1, keepdim=True)
+        if bool((torch.isfinite(energy) & (energy <= ceiling)).all()):
+            return repaired, repairs_path
+    return None
+
+
+def recover_coupled_shell_domain(scene, start, current, trial, evaluate, ceiling):
+    """Resolve material and crossing bounds together on the same merit search."""
+    from .shell_contact_stability import limit_area_collapse, limit_principal_stretch, repair_shell_path_area
+
+    snapshot = scene.candidates.self_snapshot
+    n = len(snapshot.reference)
+    previous = State(torch.cat((snapshot.reference[None], start.x[:, n:]), 1),
+                     start.q, start.v, start.omega, start.history)
+    guard = scene.shell_crossing_guard
+    maximum = scene.metadata.get('shell_admission_maximum_stretch')
+    minimum = scene.metadata.get('shell_admission_minimum_area')
+    original = trial
+
+    def admissible(candidate, contact):
+        motion, _ = scene.geometry_oracle.motion(start, candidate)
+        return bool((base.path_feasible(scene, current, candidate) & base.valid_state(scene, candidate)
+                     & contact & motion).all())
+
+    def descends(candidate):
+        with torch.no_grad():
+            energy = evaluate(candidate).sum(-1, keepdim=True)
+        return bool((torch.isfinite(energy) & (energy <= ceiling)).all())
+
+    for _ in range(3):
+        path = base.path_feasible(scene, current, trial)
+        domain = base.valid_state(scene, trial)
+        if not bool(domain.all()):
+            if maximum is not None:
+                trial = limit_principal_stretch(scene, start, trial, .999 * maximum, sweeps=4,
+                                               motion_envelope=True, single_corner_repair=True)
+            if minimum is not None:
+                trial = limit_area_collapse(scene, trial, 1.001 * minimum, reference=start.x)
+        if not bool(path.all()):
+            trial = repair_shell_path_area(scene, current, trial)
+        contact = _endpoint_self_contact(scene, trial)
+        crossing = snapshot.endpoint_self_checks.get('triangle_crossing_bound')
+        if crossing is not None and not bool(crossing.all()):
+            trial = guard.repair(scene, previous, trial)
+            contact = _endpoint_self_contact(scene, trial)
+        if admissible(trial, contact):
+            if descends(trial):
+                return trial
+            break
+    else:
+        return None
+
+    # A feasible projection can overshoot the least correction needed by
+    # the active material/contact bounds. Recheck smaller corrections with
+    # the same full-path and merit tests before accepting any of them.
+    lower, upper = 0., 1.
+    for _ in range(4):
+        blend = .5 * (lower + upper)
+        candidate = State(torch.lerp(original.x, trial.x, blend), trial.q, trial.v, trial.omega, trial.history)
+        if admissible(candidate, _endpoint_self_contact(scene, candidate)):
+            if descends(candidate):
+                return candidate
+            upper = blend
+        else:
+            lower = blend
+    return None
+
+
+def proposal_checks(scene, start, end):
+    return (base.path_feasible(scene, start, end), base.valid_state(scene, end),
+            _endpoint_self_contact(scene, end))
+
+
+def certify_separated_endpoint(scene, state):
+    from .self_contact_repair import accept_separated_path
+
+    count = scene.metadata['particle_count']
+    points = state.x[0, :count]
+    guard = getattr(scene, 'shell_crossing_guard', None)
+    if guard is not None:
+        valid = guard.valid(points, native_float32=getattr(scene.candidates.self_snapshot, 'native_float32_positions', False))
+        if not bool(valid.all()):
+            return valid
+    return accept_separated_path(scene.candidates.self_snapshot, points, scene.rest_x[:count], scene.length)[None]
 
 
 def proposal_scale(scene,state,update):
@@ -218,16 +350,30 @@ def proposal_scale(scene,state,update):
     return cap(scene.candidates.self_snapshot,state,update)
 
 
-def predictor_domain(scene, start, forecast, config, *, dt=None):
+def predictor_domain_checks(scene, start, forecast, config, *, dt=None):
     from .self_contact_memory import enabled,base_view
-    valid = base.predictor_domain(scene, base_view(start) if enabled(scene) else start, forecast, config, dt=dt)
+    imposed = base.predictor_domain(scene, base_view(start) if enabled(scene) else start, forecast, config, dt=dt)
     # The free inertial forecast is only a target. Requiring its path to pass
     # self-contact would incorrectly reject collisions before correction.
-    return valid & path_feasible(scene, start, start)
+    material = base.path_feasible(scene, start, start)
+    contact = _endpoint_self_contact(scene, start)
+    return {'imposed': imposed, 'material': material, 'self_contact': contact,
+            **getattr(scene.candidates.self_snapshot, 'endpoint_self_checks', {})}
+
+
+def predictor_domain(scene, start, forecast, config, *, dt=None):
+    checks = predictor_domain_checks(scene, start, forecast, config, dt=dt)
+    return checks['imposed'] & checks['material'] & checks['self_contact']
 
 
 def valid_state(scene, state):
-    return base.valid_state(scene, state) & path_feasible(scene, state, state)
+    material_valid = base.valid_state(scene, state)
+    contact_valid = _endpoint_self_contact(scene, state)
+    if scene.metadata.get('trace_residual_self_admission'):
+        snapshot = scene.candidates.self_snapshot
+        snapshot.endpoint_self_checks = {**getattr(snapshot, 'endpoint_self_checks', {}),
+                                         'material_endpoint_valid': material_valid.detach()}
+    return material_valid & contact_valid
 
 
 def diagnostics(scene, result):
@@ -236,9 +382,14 @@ def diagnostics(scene, result):
     kinds=scene.kind[c.ports.ids]
     cross=((kinds==0)&participating).any(-1)&((kinds==1)&participating).any(-1)
     responsive_only=bool(scene.metadata.get('self_contact_responsive_pairs_only',False))
-    result_diagnostics={'self_candidate_rows_by_kind': {str(kind): int((c.kind == kind).sum()) for kind in (9, 10)},
-            'active_self_rows_by_kind': {str(kind): int((result['self_rows']['active'] & (c.kind == kind)[None]).sum()) for kind in (9, 10)},
-            'active_soft_cloth_self_rows':int((result['self_rows']['active']&cross[None]).sum()),
+    vf, ee = c.kind == 9, c.kind == 10
+    active = result['self_rows']['active']
+    vf_count, ee_count, active_vf, active_ee, active_cross = torch.stack((
+        vf.sum(), ee.sum(), (active & vf[None]).sum(), (active & ee[None]).sum(), (active & cross[None]).sum(),
+    )).tolist()
+    result_diagnostics={'self_candidate_rows_by_kind': {'9': vf_count, '10': ee_count},
+            'active_self_rows_by_kind': {'9': active_vf, '10': active_ee},
+            'active_soft_cloth_self_rows':active_cross,
             'self_EE_reciprocal_topology_rule': 'union_of_source_directional_exclusions',
             'self_contact_pair_scope':'at_least_one_responsive_primitive_vertex' if responsive_only else 'all_authored_topology_pairs',
             'contact_safety':('BOUNDED_MOTION_AND_LOCAL_FINITE_ORIENTED_OVERLAP_WITH_REPAIR; NO_ZERO_INTERSECTION_CERTIFICATE' if getattr(scene,'learned_contact_repair',False) else

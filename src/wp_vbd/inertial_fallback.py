@@ -1,10 +1,12 @@
 """Guarded inference experiment using the validated analytic response on risk."""
 
 from collections import Counter
+import math
 
 import torch
 
 from . import math3d as so3
+from .actuated_response import actuated_nodes
 from .temporal_dynamics import (
     ANALYTIC_BRANCH, CONTACT_RETRY_STEPS, CONTACT_STREAK, GRASP_LOCAL_CENTER, GRASP_OWNER, physical_view,
 )
@@ -23,13 +25,24 @@ def volume_ratio(scene, state):
 class InertialFallback:
     def __init__(self, candidate, baseline, *, conservative=False, steady_contact=False, contact_only=False,
                  contact_load_guard=False, relative_contact_gate=False, refresh_steps=0, grasp_drift_limit=0.,
-                 minimum_contact_volume=.60, minimum_contact_lift=0.):
+                 minimum_contact_volume=.60, minimum_contact_lift=0., maximum_analytic_dt=None,
+                 support_analytic_dt=None, passive_support_only=False, support_approach_margin=.005,
+                 rigid_grasp_owner=None):
         if not candidate.config.get('inertial_joint_coordinates') or baseline.config.get('direct_inertial_prediction'):
             raise ValueError('A joint-coordinate candidate and an analytic-seed baseline are required')
         if any(model.direct_response.temporal is None for model in (candidate,baseline)):
             raise ValueError('Both branches require their own causal temporal encoder')
         if minimum_contact_lift and not contact_only:
             raise ValueError('A material lift threshold requires contact-only routing')
+        if maximum_analytic_dt is not None and (not math.isfinite(maximum_analytic_dt) or maximum_analytic_dt <= 0.):
+            raise ValueError('The maximum analytic step must be finite and positive')
+        if support_analytic_dt is not None and (maximum_analytic_dt is None or
+                not math.isfinite(support_analytic_dt) or not 0. < support_analytic_dt <= maximum_analytic_dt):
+            raise ValueError('The support step must be positive and no larger than the analytic step')
+        if passive_support_only and support_analytic_dt is None:
+            raise ValueError('Passive-only routing requires an explicit support step')
+        if not math.isfinite(support_approach_margin) or support_approach_margin <= 0.:
+            raise ValueError('The passive support approach margin must be finite and positive')
         self.candidate = candidate
         self.baseline = baseline
         self.volume_interval = (.90, 1.15) if conservative else (.60, 1.60)
@@ -43,8 +56,15 @@ class InertialFallback:
         self.grasp_drift_limit = grasp_drift_limit
         self.minimum_contact_volume = minimum_contact_volume
         self.minimum_contact_lift = minimum_contact_lift
+        self.maximum_analytic_dt = maximum_analytic_dt
+        self.support_analytic_dt = support_analytic_dt
+        self.passive_support_only = passive_support_only
+        self.support_approach_margin = support_approach_margin
+        self.rigid_grasp_owner = rigid_grasp_owner
         self.counts = Counter()
         self.committed = Counter()
+        self.committed_seconds = Counter()
+        self.committed_limits = Counter()
         self.steady_failed_checks = Counter()
         self.contact_rejections = Counter()
 
@@ -136,8 +156,14 @@ class InertialFallback:
         height = (current.x @ up).masked_fill(~nodes, torch.inf).amin(-1)
         return bool((height - rest_height >= self.minimum_contact_lift).all())
 
-    def analytic_step(self, scene, current, dt, reason, force, torque, *, owner=None, local_center=None, retry=0):
+    def analytic_step(self, scene, current, dt, reason, force, torque, *, owner=None, local_center=None, retry=0,
+                      support_near=False):
         self.counts[reason] += 1
+        limit = self.support_analytic_dt if support_near else self.maximum_analytic_dt
+        if limit is not None and dt > limit + 1e-12:
+            self.counts['analytic_timestep_subdivisions'] += 1
+            return current, {'accepted': False, 'inertial_route': 'analytic_subdivision',
+                             'inertial_route_reason': reason}
         self.counts['analytic_calls'] += 1
         # Each branch keeps its own temporal context on consecutive accepted steps.
         start = current if ANALYTIC_BRANCH in (current.history or {}) else physical_view(current)
@@ -151,11 +177,51 @@ class InertialFallback:
             proposal.history[CONTACT_RETRY_STEPS] = torch.full_like(info['accepted'], retry, dtype=torch.long)
         info['inertial_route'] = 'analytic'
         info['inertial_route_reason'] = reason
+        if limit is not None:
+            info['analytic_timestep_limit_s'] = limit
+        return proposal, info
+
+    def step_limit(self, current):
+        if self.maximum_analytic_dt is not None and ANALYTIC_BRANCH in (current.history or {}):
+            return self.maximum_analytic_dt
+        return float('inf')
+
+    def rigid_grasp_step(self, scene, current, dt, force, torque):
+        contacts = scene.candidates.rigid
+        payload = self.rigid_grasp_owner
+        pairs = contacts.owners
+        slots = (pairs[:, 1] == payload).long()
+        driver = pairs[torch.arange(len(pairs), device=pairs.device), 1-slots]
+        normal = contacts.normal * (2 * slots[:, None] - 1)
+        relevant = (pairs == payload).any(-1) & actuated_nodes(scene)[driver] & (contacts.material > 0.)
+        old_depth = contacts.geometry(scene, current)[-1]
+        approaching = relevant & (old_depth > contacts.physical_margin - self.support_approach_margin)
+        direction = None
+        if bool(approaching.any()):
+            load = old_depth.clamp_min(0.) * contacts.material * relevant
+            leading = load[0].argmax()
+            axis, primary = normal[leading], driver[leading]
+            opposite = relevant & (driver != primary) & ((normal @ axis) < -.65)
+            if not bool((load[0, leading] > 0.) & (load[0, opposite].sum() > 0.)):
+                return self.analytic_step(scene, current, dt, 'rigid_grasp_acquisition', force, torque)
+            direction = (relevant & (driver == primary) & ((normal @ axis) > .65), opposite)
+
+        candidate_input = physical_view(current) if ANALYTIC_BRANCH in (current.history or {}) else current
+        self.counts['candidate_calls'] += 1
+        proposal, info = self.candidate(scene, candidate_input.clone(), dt, force=force, torque=torque)
+        if direction is not None:
+            depth = contacts.geometry(scene, proposal)[-1]
+            retained = all(bool(((depth > 0.) & patch).any()) for patch in direction)
+            if not bool(info['accepted'].all()) or not retained:
+                return self.analytic_step(scene, current, dt, 'rigid_grasp_retention', force, torque)
+        info['inertial_route'] = 'inertial'
         return proposal, info
 
     def __call__(self, scene, current, dt, *, learned, force, torque):
         if torch.is_grad_enabled() or not learned:
             raise RuntimeError('Inertial fallback is an inference experiment')
+        if self.rigid_grasp_owner is not None:
+            return self.rigid_grasp_step(scene, current, dt, force, torque)
         if scene.metadata.get('contract')!='elastic_surface_joint_contact_v38' or not len(scene.tets):
             raise ValueError('The guarded route is admitted for volumetric surface/joint scenes')
         # Below the configured lift, contact-only proposals are ineligible.
@@ -168,8 +234,57 @@ class InertialFallback:
         points,_,depth = soft.geometry(current,scene.body_com,jacobian=False)
         moving = scene.movable[soft.ports.owners[:,0]] & (contacts.soft_material.stiffness>0)
         active = (depth > 0.) & moving
+        from .material_momentum_readout import needs_finer_material_step
+        if needs_finer_material_step(scene, current, dt, depth=depth):
+            self.counts['moving_contact_timestep_subdivisions'] += 1
+            return current, {'accepted': False, 'inertial_route': 'moving_contact_subdivision'}
+        support_near = False
+        if self.support_analytic_dt is not None:
+            owners = soft.ports.owners[:, 0]
+            actuated = actuated_nodes(scene)
+            passive = moving & ~actuated[owners]
+            support_near = bool(((depth > soft.shape_margin - self.support_approach_margin) & passive).any())
+            if self.passive_support_only and not support_near and contacts.rigid_count:
+                # A driven pad can encounter the carrier before the held
+                # material reaches its support surface.
+                rigid = contacts.rigid
+                pair = rigid.owners
+                driven_passive = (actuated[pair].sum(-1) == 1) & scene.movable[pair].all(-1)
+                rigid_depth = rigid.geometry(scene, current)[-1]
+                support_near = bool(((rigid_depth > rigid.physical_margin - .002)
+                                     & driven_passive & (rigid.material > 0.)).any())
+        if self.passive_support_only and not support_near:
+            # Keep the reactive learned grasp and free-flight path, including
+            # its own admission rules and adaptive retries.
+            self.counts['candidate_calls'] += 1
+            candidate_input = physical_view(current) if ANALYTIC_BRANCH in (current.history or {}) else current
+            proposal, info = self.candidate(scene, candidate_input.clone(), dt, force=force, torque=torque)
+            info['inertial_route'] = 'inertial'
+            return proposal, info
         approach = self.approach_fraction * scene.geometry_oracle.motion_budget
         reason = 'moving_material_contact' if bool(((depth>-approach)&moving).any()) else None
+        if support_near:
+            reason = 'near_passive_support'
+        passive_chart = None
+        coupled_chart = None
+        coupled_support = getattr(scene, 'coupled_stack_support', None)
+        if support_near and (coupled_support is not None or getattr(scene, 'passive_volume_support', None) is not None):
+            from .passive_volume_support import support_chart
+            weights = scene.material_momentum_geometry['weights']
+            rate = current.v[:, :len(weights)]
+            center_rate = (rate * weights[None, :, None]).sum(1)
+            if bool(((rate.norm(dim=-1).amax(-1) <= .12) & (center_rate.norm(dim=-1) <= .035)).all()):
+                chart = support_chart(scene, current, contacts, depth, points)
+                if chart is not None and bool((volume_ratio(scene, current) >= .65).all()):
+                    if coupled_support is not None:
+                        from .coupled_stack_support import stack_chart
+                        owner = chart[3]
+                        if bool((current.v[:, owner].norm(dim=-1) <= .02).all()) and bool(
+                                (current.omega[:, owner].norm(dim=-1) <= .15).all()):
+                            coupled_chart = stack_chart(scene, current, contacts, chart)
+                    if coupled_support is None or coupled_chart is not None:
+                        passive_chart = chart
+                        reason = None
         owner = self.grasp_anchor_owner(scene,soft,active,depth,moving) if self.grasp_drift_limit else None
         local_center = None
         current_drift_valid = True
@@ -243,15 +358,35 @@ class InertialFallback:
                 return admissible
             if steady:
                 scene.inertial_steady_admission=admit
+            if passive_chart is not None:
+                scene.passive_support_chart = passive_chart
+            if coupled_chart is not None:
+                scene.coupled_stack_chart = coupled_chart
             try:
                 proposal,info = self.candidate(scene,candidate_input.clone(),dt,force=force,torque=torque)
             finally:
                 if steady:
                     del scene.inertial_steady_admission
+                if passive_chart is not None:
+                    del scene.passive_support_chart
+                if coupled_chart is not None:
+                    del scene.coupled_stack_chart
             if not bool(info['accepted'].all()):
                 reason = 'geometric_guard'
                 if steady:
                     self.record_steady_rejection(info)
+            elif passive_chart is not None:
+                from .passive_volume_support import supported_endpoint
+                determinant = volume_ratio(scene, proposal)
+                minimum, maximum = self.volume_interval
+                if not bool(((determinant >= minimum) & (determinant <= maximum)).all()):
+                    reason = 'material_volume'
+                elif coupled_chart is not None:
+                    from .coupled_stack_support import accepted
+                    if not accepted(scene, proposal, contacts, coupled_chart):
+                        reason = 'coupled_stack_terminal_guard'
+                elif not supported_endpoint(scene, proposal, contacts, passive_chart):
+                    reason = 'passive_terminal_guard'
             elif not steady and info.get('active_dynamic_particle_body_rows',0):
                 reason = 'new_moving_material_contact'
             elif not steady:
@@ -262,6 +397,8 @@ class InertialFallback:
             if reason is None:
                 self.counts['inertial_admissions'] += 1
                 info['inertial_route'] = 'inertial_steady_contact' if steady else 'inertial'
+                if passive_chart is not None:
+                    info['inertial_route'] = ('inertial_coupled_stack' if coupled_chart is not None else 'inertial_passive_support')
                 if steady and self.refresh_steps:
                     proposal.history = {**(proposal.history or {}), CONTACT_STREAK:
                                         torch.full_like(info['accepted'], streak + 1, dtype=torch.long)}
@@ -270,4 +407,4 @@ class InertialFallback:
                 return proposal,info
 
         return self.analytic_step(scene, current, dt, reason, force, torque, owner=owner, local_center=local_center,
-                                  retry=CONTACT_RETRY_INTERVAL if steady else retry)
+                                  retry=CONTACT_RETRY_INTERVAL if steady else retry, support_near=support_near)

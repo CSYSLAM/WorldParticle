@@ -3,14 +3,14 @@ import math
 import torch
 from torch import nn
 
-from .heterogeneous_backbone import build_plan
+from .heterogeneous_backbone import build_plan, partition_generation
 from .force_features import inputs
 
 
 class DirectResponse(nn.Module):
     input_contract = 'direct_response_v33'
 
-    def __init__(self, width=648, maximum_fraction=.08, excitation_gated=False, seed_preconditioned=False, velocity_ratio=1., global_gain_limit=2., actuator_trust=False, contact_trust=False,incremental_motion=False,material_strain=False,material_boundary=False,contact_increment_projection=False,independent_velocity=False,volume_strain=False,positive_volume=False,volume_deficit_floor=None,surface_time=False,temporal_dynamics=False,temporal_width=128,temporal_slots=8,temporal_noise=.03,grasp_mode_projection=False,learned_slip_correction=False,grasp_slip_expert=False,grasp_expert_mode='interface',complete_grasp_friction=False,surface_motion_budget=False,surface_defect_factor=1.5,surface_motion_version=1,surface_expert=False,surface_material_conditioning=False,surface_direction_readout=False,surface_velocity_budget_factor=1.,surface_direction_version=1,surface_direction_boundary=False,surface_residual_endpoint=False,surface_residual_endpoint_factor=6.,surface_residual_contact_hops=-1,surface_residual_contact_authority=False,surface_material_endpoint_filter=False):
+    def __init__(self, width=648, maximum_fraction=.08, excitation_gated=False, seed_preconditioned=False, velocity_ratio=1., global_gain_limit=2., actuator_trust=False, contact_trust=False,incremental_motion=False,material_strain=False,material_boundary=False,contact_increment_projection=False,independent_velocity=False,volume_strain=False,positive_volume=False,volume_deficit_floor=None,surface_time=False,temporal_dynamics=False,temporal_width=128,temporal_slots=8,temporal_noise=.03,grasp_mode_projection=False,learned_slip_correction=False,grasp_slip_expert=False,grasp_expert_mode='interface',complete_grasp_friction=False,surface_motion_budget=False,surface_defect_factor=1.5,surface_motion_version=1,surface_expert=False,surface_material_conditioning=False,surface_direction_readout=False,surface_velocity_budget_factor=1.,surface_direction_version=1,surface_direction_boundary=False,surface_residual_endpoint=False,surface_residual_endpoint_factor=6.,surface_residual_contact_hops=-1,surface_residual_contact_authority=False,surface_material_endpoint_filter=False,boundary_acceleration=False):
         super().__init__()
         self.excitation_gated = bool(excitation_gated)
         self.seed_preconditioned = bool(seed_preconditioned)
@@ -34,6 +34,7 @@ class DirectResponse(nn.Module):
             self.grasp_slip_expert=GraspSlipExpert(width,mode=grasp_expert_mode)
         if self.contact_increment_projection and not self.contact_trust:raise ValueError('Contact increment projection requires the contact-map path')
         self.incremental_motion=bool(incremental_motion)
+        self.boundary_acceleration=bool(boundary_acceleration)
         self.material_strain=bool(material_strain)
         self.surface_time=bool(surface_time)
         self.surface_motion_budget=bool(surface_motion_budget)
@@ -204,10 +205,10 @@ class DirectResponse(nn.Module):
         gravity = gravity * (activity / gravity.norm(dim=-1, keepdim=True).clamp_min(1e-30)).clamp_max(1)
         return torch.stack((force, shift, velocity, geometry, gravity, neighbor), -2)
 
-    def encode_features(self,backbone,scene,features):
+    def encode_features(self,backbone,scene,features,*,retain_latent=False):
         """Trainable spatial encoding of weight-independent physical inputs."""
         smooth=getattr(backbone,'smooth_surface_pooling',False)
-        key = (id(scene), int(getattr(scene, 'topology_generation', 0)), backbone.maximum_super_tokens,smooth)
+        key = (id(scene), partition_generation(scene), backbone.maximum_super_tokens,smooth)
         if not hasattr(scene, '_direct_hierarchy_plans'):
             scene._direct_hierarchy_plans = {}
         if key not in scene._direct_hierarchy_plans:
@@ -219,10 +220,15 @@ class DirectResponse(nn.Module):
         if self.volume_strain:
             nodes=nodes+self.volume_node_adapter(features.volume_nodes)
             relation=relation+self.volume_relation_adapter(features.volume_relation)
-        encoded=backbone(scene, nodes, relation,
-            features.material, features.mask, features.active, plan=scene._direct_hierarchy_plans[key])
         stage_bias=getattr(self,'analytic_seed_bias',None)
-        if stage_bias is not None and not getattr(scene,'inertial_response_features',False):
+        add_stage_bias = stage_bias is not None and not getattr(scene, 'inertial_response_features', False)
+        plan = scene._direct_hierarchy_plans[key]
+        encoded = backbone(scene, nodes, relation, features.material, features.mask, features.active,
+                           plan=plan, retain_latent=retain_latent and not add_stage_bias)
+        alignment = getattr(self, 'spatial_alignment', None)
+        if alignment is not None:
+            encoded = alignment(encoded.to(alignment.weight)).to(encoded)
+        if add_stage_bias:
             encoded=encoded+stage_bias.to(encoded)
         return encoded
 
@@ -251,14 +257,17 @@ class DirectResponse(nn.Module):
         features = prepared_features if prepared_features is not None else inputs(scene, state, start, dt, seed_residual=residual, contact=contact,
                           seed_inverse=seed_inverse if self.seed_preconditioned else None,
                           incremental_motion=self.incremental_motion,material_strain=self.material_strain,volume_strain=self.volume_strain,
-                          volume_deficit_floor=self.volume_deficit_floor)
+                          volume_deficit_floor=self.volume_deficit_floor,
+                          boundary_acceleration=self.boundary_acceleration)
         if prepared_final_latent is not None:
             if prepared_latent is not None or prepared_features is None:
                 raise ValueError('Frozen final latents require raw prepared features and no other latent')
             latent=prepared_final_latent
             self.temporal_pending=None
         else:
-            latent = self.encode_features(backbone,scene,features) if prepared_latent is None else prepared_latent
+            retain_latent = getattr(self.temporal, 'retain_spatial_latent', False)
+            latent = (self.encode_features(backbone, scene, features, retain_latent=retain_latent)
+                      if prepared_latent is None else prepared_latent)
             if self.temporal is not None:
                 latent,self.temporal_pending=self.temporal(latent,features,start,dt,self.temporal_input)
         self.last_latent = latent
@@ -585,6 +594,17 @@ class DirectResponse(nn.Module):
             delta, self.last_velocity = self.panel_flow.correction(
                 scene, state, start, dt, contact, surface_ids, delta, self.last_velocity,
                 self.last_seed_velocity, self.panel_flow_fraction)
+        volumetric_budget = None
+        volumetric = getattr(self, 'volumetric', None)
+        if volumetric is not None and scene.inertial_coupled_readout:
+            from .volumetric_response import material_groups
+            plan = material_groups(scene)
+            if plan is not None:
+                shift, rate_dt = volumetric(scene, latent, features, dt, plan)
+                delta = delta + torch.cat((shift, torch.zeros_like(shift)), -1)
+                self.last_velocity = self.last_velocity + torch.cat((rate_dt, torch.zeros_like(rate_dt)), -1) / dt
+                volumetric_budget = torch.maximum(shift.norm(dim=-1, keepdim=True),
+                                                  rate_dt.norm(dim=-1, keepdim=True))
         if apply_contact and self.contact_trust and contact is not None:
             if mass_inverse is None:raise ValueError('Contact trust requires the existing inertial whitening cache')
             from .contact_response_trust import filter_fields_with_surface_residual
@@ -621,12 +641,46 @@ class DirectResponse(nn.Module):
             delta=fields[...,0,:];self.last_velocity=fields[...,1,:]/dt
         if getattr(scene,'inertial_coupled_readout',False):
             from .inertial_motion_readout import couple
+            for pinned_response in (getattr(self, 'pinned_surface_transport', None),
+                                    getattr(self, 'pinned_surface_twist', None)):
+                if pinned_response is not None:
+                    fields = pinned_response(scene, start, state, latent, dt)
+                    if fields is not None:
+                        delta = delta + fields[0]
+                        self.last_velocity = self.last_velocity + fields[1]
+            span = getattr(self, 'pinned_surface_span', None)
+            if span is not None:
+                fields = span(scene, start, latent, dt)
+                if fields is not None:
+                    delta = delta + fields[0]
+                    self.last_velocity = self.last_velocity + fields[1]
+            strain = getattr(self, 'surface_strain', getattr(self, 'pinned_surface_strain', None))
+            for material in (strain, getattr(self, 'unloaded_pinned_surface_strain', None)):
+                if material is not None:
+                    fields = material(scene, start, latent, dt, contact=contact)
+                    if fields is not None:
+                        delta = delta + fields[0]
+                        self.last_velocity = self.last_velocity + fields[1]
+            curvature = getattr(self, 'surface_curvature', None)
+            if curvature is not None:
+                fields = curvature(scene, start, latent, dt, contact=contact)
+                if fields is not None:
+                    delta = delta + fields[0]
+                    self.last_velocity = self.last_velocity + fields[1]
+            grasp_curvature = getattr(self, 'grasp_surface_curvature', None)
+            if grasp_curvature is not None:
+                fields = grasp_curvature(scene, start, latent, dt, contact=contact)
+                if fields is not None:
+                    delta = delta + fields[0]
+                    self.last_velocity = self.last_velocity + fields[1]
             rigid_head=getattr(self,'rigid_contact_readout',None)
-            if rigid_head is not None and scene.metadata.get('contract')=='rigid_contact_primal_dual_v21':
-                rigid_delta,rigid_rate=rigid_head(scene,latent,features,dt)
+            if rigid_head is not None and scene.metadata.get('contract') in (
+                    'rigid_contact_primal_dual_v21', 'elastic_surface_joint_contact_v38'):
+                rigid_delta,rigid_rate=rigid_head(scene,latent,features,dt,start=start)
                 delta=delta+rigid_delta
                 self.last_velocity=self.last_velocity+rigid_rate
-            delta,self.last_velocity=couple(scene,delta,self.last_velocity,dt)
+            delta,self.last_velocity=couple(scene,delta,self.last_velocity,dt,
+                                            additional_linear_budget=volumetric_budget)
         return delta * scene.dof[None]
 
     def record_proposal(self, scene, current, update, move):

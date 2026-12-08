@@ -44,3 +44,40 @@ def repair_near_bound(scene, trial, contacts, geometry, overlap, bound, inverse_
         if bool((overlap <= bound).all()):
             break
     return trial, geometry, overlap, sweeps
+
+
+def relieve_supported_overlap(scene, trial, contacts, overlap, bound):
+    """Separate a passive rigid support and the material already resting on it."""
+    from .actuated_response import actuated_nodes
+    from .data import State
+
+    count = contacts.rigid_count
+    if not count:
+        return trial
+    rigid = contacts.rigid
+    up = -scene.gravity / scene.gravity.norm().clamp_min(1e-20)
+    mobile = scene.movable[rigid.owners]
+    slot = mobile[:, 1].long()
+    owners = rigid.owners.gather(1, slot[:, None]).squeeze(1)
+    alignment = (rigid.normal @ up) * (2*slot-1)
+    passive = (mobile.sum(-1) == 1) & ~actuated_nodes(scene)[owners]
+    supported = passive & (alignment > .95) & (rigid.material > 0)
+    excess = overlap[:, :count] - bound[:, :count]
+    height = torch.where(supported[None], excess.clamp_min(0.) / alignment.clamp_min(.95), 0.)
+    rigid_shift = height.new_zeros(*trial.x.shape[:2]).scatter_reduce(
+        1, owners[None].expand_as(height), height, reduce='amax').clamp_max(5e-5)
+
+    # A common translation leaves an established upper contact and the
+    # material's internal strain unchanged. Nearby padded rows carry no load.
+    soft = contacts.soft
+    groups = scene.material_object_index
+    material = groups[soft.corners[:, 0]][None].expand(len(height), -1)
+    carrier = soft.ports.owners[:, 0]
+    soft_end = count + len(carrier)
+    loaded = ((overlap[:, count:soft_end] > 0) & ((soft.normal @ up) > .95)[None] &
+              (contacts.soft_material.stiffness > 0)[None])
+    transfer = height.new_zeros(len(height), len(scene.material_object_keys)).scatter_reduce(
+        1, material, rigid_shift[:, carrier]*loaded, reduce='amax')
+    soft_shift = transfer[:, groups] * ((scene.kind < 2) & scene.movable)[None]
+    shift = rigid_shift + soft_shift
+    return State(trial.x + shift[..., None]*up, trial.q, trial.v, trial.omega, trial.history)

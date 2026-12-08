@@ -78,7 +78,7 @@ def merit(snapshot,state,body_com,context,frozen):
     displacement=point[:,:,1]-lagged.start_point[:,:,1]-point[:,:,0]+lagged.start_point[:,:,0]
     normal=contacts.normal;dn=(displacement*normal).sum(-1)
     tangent=displacement-dn[...,None]*normal
-    normal_energy=normal_potential(distances(snapshot,state),snapshot.margin,context.stiffness)[0]
+    normal_energy=normal_potential(distances(snapshot,state),snapshot.margin,context.stiffness,energy_only=True)
     damping=.5*frozen['damping_active']/context.dt*dn.clamp_max(0).square()
     friction=context.friction*frozen['normal_load']*friction_potential(tangent,state.x.new_tensor(context.epsilon))
     return normal_energy+damping+friction

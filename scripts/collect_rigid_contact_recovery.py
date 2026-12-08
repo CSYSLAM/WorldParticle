@@ -56,6 +56,8 @@ def main():
     if digest(source) != run['trajectory']['sha256'] or starts[-1] > run['trajectory']['physical_substeps']:
         raise ValueError('Source recording does not contain the requested accepted states')
     with np.load(source, allow_pickle=False) as tape:
+        if 'physical_time' in tape:
+            raise ValueError('This recovery collector requires a fixed-step source recording')
         states = {name: torch.from_numpy(tape[name]).double() for name in ('x', 'q', 'v', 'omega')}
     identifier = run['demo']
     args.output.mkdir(parents=True)

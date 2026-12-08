@@ -92,6 +92,30 @@ def main():
         else:
             raise AssertionError('Edge candidate capacity overflow was accepted')
 
+    bounded = SelfContactQuery(example.model, configuration[0][1], broad_phase='gpu_bvh',
+                               device='cuda:0', motion_budget=.006,
+                               max_rows=parameters['max_rows'], guard_local_features=True)
+    guard_rows_removed = 0
+    for position in samples:
+        for kind in (9, 10):
+            family = 0 if kind == 9 else 1
+            target_count = len(bounded.triangles if kind == 9 else bounded.edges)
+            bounded.gpu_broad_phase.guard_only_motion_radius = False
+            before = bounded._query_pairs(position, kind, bounded.max_rows, filter_keys=bounded.guard_filter_keys)
+            bounded.gpu_broad_phase.guard_only_motion_radius = True
+            after = bounded._query_pairs(position, kind, bounded.max_rows, filter_keys=bounded.guard_filter_keys)
+            old_key = before[:, 0] * target_count + before[:, 1]
+            new_key = after[:, 0] * target_count + after[:, 1]
+            removed = ~torch.isin(old_key, new_key)
+            assert torch.equal(old_key[~removed], new_key)
+            assert torch.isin(old_key[removed], bounded.filter_keys[family]).all()
+            points = position[bounded._owners(kind, before[removed])]
+            first, second = points[:, :3 if kind == 9 else 2], points[:, 3 if kind == 9 else 2:]
+            gap = torch.maximum(first.amin(1) - second.amax(1), second.amin(1) - first.amax(1)).clamp_min(0.)
+            assert (gap.norm(dim=-1) > max(2. * bounded.motion_budget, bounded.margin + bounded.gap)).all()
+            guard_rows_removed += int(removed.sum())
+    assert guard_rows_removed > 0
+
     builder = newton.ModelBuilder()
     for height in (0., .025):
         builder.add_cloth_grid(pos=(0., 0., height), rot=wp.quat_identity(), vel=(0., 0., 0.),
@@ -121,6 +145,8 @@ def main():
         'ordered_pairs_and_contact_geometry_bitwise_equal': True,
         'large_coordinate_translation_preserves_pairs': True,
         'candidate_capacity_overflow_rejected': True,
+        'swept_radius_guard_only_rows_removed': guard_rows_removed,
+        'guard_only_radius_preserved_all_force_and_reachable_rows': True,
         'coupled_layers_responsive_filter_bitwise_equal': True,
         'dense_prefilter_fallback_preserves_accepted_capacity': True,
         'gpu_bvh_fallbacks': queries['gpu_bvh'].gpu_broad_phase.fallbacks,

@@ -40,7 +40,9 @@ def main():
     def forbidden(*args,**kwargs):raise AssertionError('Rendering must not execute dynamics')
     for cls in (newton.solvers.SolverVBD,newton.solvers.SolverFeatherstone):cls.__init__=forbidden;cls.step=forbidden
     e=build(wp,newton,asset=run['asset'],output=a.recording/'render_asset',device='cpu',initialize_controls=False,
-            objects=run.get('objects','blocks'),friction=run.get('friction',1.5),release=run.get('release',False),style=run.get('style','overhead'),soft_lambda=run.get('soft_lame_lambda'))
+            objects=run.get('objects','blocks'),friction=run.get('friction',1.5),release=run.get('release',False),
+            style=run.get('style','overhead'),soft_lambda=run.get('soft_lame_lambda'),
+            rigid_size_scale=run.get('rigid_size_scale',1.),soft_size_scale=run.get('soft_size_scale',(1.,1.,1.)))
     tape=a.recording/'trajectory.npz'
     if not tape.exists() and a.snapshot_only:
         tape=a.recording/('progress.npz' if (a.recording/'progress.npz').exists() else 'initial_state.npz')
@@ -57,21 +59,26 @@ def main():
     cameras=[((2.1,-1.4,1.65),(.12,0.,.82),'W1 / overview'),
              ((.96,.28,1.13),(.40,.32,1.005),'Left / rigid'),
              ((.96,-.36,1.13),(.40,-.32,1.005),'Right / soft')]
-    if run.get('objects')=='cylinder_ball':
-        cameras=[(*cameras[0][:2],f'W1 / friction {run["friction"]:g}'),
-                 (*cameras[1][:2],'Left / rigid cylinder'),(*cameras[2][:2],'Right / soft ball')]
+    objects = run.get('objects', 'blocks')
+    rigid_label = 'Left / rigid cylinder' if objects in ('cylinder_ball', 'cylinder_block') else 'Left / rigid block'
+    soft_label = 'Right / soft ball' if objects in ('cylinder_ball', 'box_ball') else 'Right / soft block'
+    cameras[0] = (*cameras[0][:2], f'W1 / friction {run["friction"]:g}')
     if run.get('style') in ('front','side'):
         cameras=[((2.2,-1.6,1.9),(.15,0.,1.05),'W1 / horizontal front grasp'),
-                 ((.88,.63,1.32),(.43,.32,1.19),'Left / rigid cylinder'),
-                 ((.88,-.63,1.32),(.43,-.32,1.19),'Right / soft ball')]
+                 ((.88,.63,1.32),(.43,.32,1.19),''), ((.88,-.63,1.32),(.43,-.32,1.19),'')]
     if run.get('style')=='side':
         cameras=[((2.2,-1.6,1.9),(.15,0.,1.05),'W1 / lateral pinch / no supports'),
-                 ((.90,.63,1.27),(.42,.32,1.15),'Left / rigid cylinder'),
-                 ((.90,-.63,1.27),(.42,-.32,1.15),'Right / soft ball')]
+                 ((.90,.63,1.27),(.42,.32,1.15),''), ((.90,-.63,1.27),(.42,-.32,1.15),'')]
+    cameras[1] = (*cameras[1][:2], rigid_label)
+    cameras[2] = (*cameras[2][:2], soft_label)
     def frame(index):
         e.state_0.body_q.assign(bodies[index]);e.state_0.particle_q.assign(particles[index])
         canvas=Image.new('RGB',(1920,900),(18,28,45));draw=ImageDraw.Draw(canvas)
-        title='W1 asset geometry preview' if preview else f'W1 dual grasp | shared model step {run["checkpoint_step"]} | {run["device"]} inference'
+        device = run['device']
+        physics_device = run.get('physics_device', device)
+        if physics_device != device:
+            device = f'{device} network + {physics_device} physics'
+        title='W1 asset geometry preview' if preview else f'W1 dual grasp | shared model step {run["checkpoint_step"]} | {device}'
         if not preview and run.get('analytic_predictor_rounds',0):
             title+=f' | A{run["analytic_predictor_rounds"]}+N{run.get("model_unroll",1)}'
         draw.text((20,15),title,font=font,fill='white')
