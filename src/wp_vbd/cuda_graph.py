@@ -64,6 +64,7 @@ def statistics():
 
 
 def evaluate(function,small,fallback,*args,**kwargs):
+    if torch.cuda.is_available() and (torch.cuda.is_current_stream_capturing() or getattr(__import__("sys").modules.get("wp_vbd.rigid_super_graph"), "IN_SUPER_GRAPH", False)): return fallback()
     """Use a graph when eligible; fallback evaluates the SAME current operator.
 
     Only the Dynamo specialization-limit exception is handled. Numerical,

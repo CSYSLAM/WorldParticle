@@ -221,7 +221,7 @@ def _evaluate_forces(position,rotation,previous_position,previous_rotation,body_
     ft=torch.where(((ctx.mu>0)&(load>0))[...,None],ft,0.)
     kd=torch.where((ctx.damping>0)&(approach<0)&(load>0),ctx.damping,0.)
     fn=fn-(kd*approach)[...,None]*n
-    sign = n.new_tensor([-1., 1.]) if pair_sign is None else pair_sign
+    sign = (torch.arange(2, device=n.device, dtype=n.dtype) * 2.0 - 1.0) if pair_sign is None else pair_sign
     force=torch.where(active[...,None,None],(fn+ft)[...,None,:]*sign[:,None],0.)
     torque=(torch.linalg.cross(skeleton-center,fn[...,None,:])+torch.linalg.cross(surface-center,ft[...,None,:]))*sign[:,None]
     torque=torch.where(active[...,None,None],torque,0.)

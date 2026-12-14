@@ -5,13 +5,17 @@ import torch
 def correct_overlap(scene, trial, contacts, overlap, bound, inverse_mass, *, maximum_travel, skeleton=None,
                     target_fraction=.8, selected_rows=None):
     """Distribute the separating displacement by each body's normal compliance."""
+    if (not torch.is_grad_enabled() and trial.x.is_cuda and trial.x.dtype == torch.float64 and skeleton is not None and len(contacts.owners)):
+        from .rigid_repair_warp import correct_overlap_cuda, warp_repair_enabled
+        if warp_repair_enabled():
+            return correct_overlap_cuda(scene, trial, contacts, overlap, bound, inverse_mass, maximum_travel=maximum_travel, skeleton=skeleton, target_fraction=target_fraction, selected_rows=selected_rows)
     from .rigid_contact_solver import move
     owners = contacts.owners
     if skeleton is None:
         skeleton = contacts.geometry(scene, trial)[2]
     lever = skeleton - trial.x[:, owners]
     normal = contacts.normal[None, :, None].expand_as(lever)
-    side = lever.new_tensor([-1., 1.])[None, None, :, None]
+    side = (torch.arange(2, device=lever.device, dtype=lever.dtype) * 2.0 - 1.0)[None, None, :, None]
     jacobian = torch.cat((normal, torch.linalg.cross(lever, normal)), -1) * side
     direction = (inverse_mass[:, owners] @ jacobian[..., None])[..., 0]
     compliance = (jacobian * direction).sum((-1, -2))
@@ -81,3 +85,4 @@ def relieve_supported_overlap(scene, trial, contacts, overlap, bound):
     soft_shift = transfer[:, groups] * ((scene.kind < 2) & scene.movable)[None]
     shift = rigid_shift + soft_shift
     return State(trial.x + shift[..., None]*up, trial.q, trial.v, trial.omega, trial.history)
+

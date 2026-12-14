@@ -1,3 +1,5 @@
+import os
+def _fp16_neural_enabled(): return os.environ.get('WP_VBD_FP16_NEURAL', '0') != '0'
 """A bounded learned approximation to the largest tangential mobility."""
 import torch
 from torch import nn
@@ -34,5 +36,14 @@ class RigidTangentReadout(nn.Module):
         nn.init.zeros_(self.coefficients[-1].bias)
 
     def forward(self, features):
+        if _fp16_neural_enabled() and features.is_cuda:
+            with torch.amp.autocast('cuda', dtype=torch.float16):
+                return self._forward_impl(features).to(features.dtype)
+        return self._forward_impl(features)
+
+    def _forward_impl(self, features):
         delta = .25 * self.coefficients(features)[..., 0].tanh()
         return (features[..., 0] + delta).clamp(.5, 1.)
+
+if os.environ.get('WP_VBD_TRITON_FUSE', '1') != '0':
+    RigidTangentReadout._forward_impl = torch.compile(RigidTangentReadout._forward_impl, dynamic=True)

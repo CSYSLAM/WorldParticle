@@ -182,6 +182,10 @@ class RigidContacts:
                 and len(state.x) and len(self.owners)):
             from .rigid_geometry_cpu import evaluate
             return evaluate(state, scene.body_com, self)
+        if (not torch.is_grad_enabled() and state.x.is_cuda and state.x.dtype == torch.float64 and len(state.x) and len(self.owners)):
+            from .rigid_repair_warp import evaluate_geometry_cuda, warp_repair_enabled
+            if warp_repair_enabled():
+                return evaluate_geometry_cuda(state, scene.body_com, self)
         q = state.q[:, self.owners]
         if torch.is_grad_enabled():
             origin = state.x - so3.rotate(state.q, scene.body_com)
@@ -235,7 +239,7 @@ def supports(scene,start,contacts,dt):
         eye=torch.eye(3,device=r.device,dtype=r.dtype)
         delassus=(inv_mass[None,:,:,None,None]*eye-cross_r@world_inverse@cross_r).sum(2)
         nn=contacts.normal
-        if scene.metadata.get('closed_form_rigid_tangent_support',False) and not torch.is_grad_enabled():
+        if (scene.metadata.get('closed_form_rigid_tangent_support',False) or torch.cuda.is_current_stream_capturing()) and not torch.is_grad_enabled():
             maximum=largest_tangent_eigenvalue(delassus,nn)
         else:
             projector=eye-nn[:,:,None]*nn[:,None,:]

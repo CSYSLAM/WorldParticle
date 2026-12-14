@@ -1,3 +1,5 @@
+import os
+def _fp16_neural_enabled(): return os.environ.get('WP_VBD_FP16_NEURAL', '0') != '0'
 """Typed, conditioned hierarchy with a full-resolution hyperedge bypass.
 
 This is a small WorldParticle research variant, not an upstream checkpoint.
@@ -427,9 +429,16 @@ class HeterogeneousBackbone(nn.Module):
         return message
 
     def forward(self,graph,node_features,relation_features,material,material_mask,active,*,plan,retain_latent=False):
+        if _fp16_neural_enabled() and node_features.is_cuda:
+            with torch.amp.autocast('cuda', dtype=torch.float16):
+                out = self._forward_impl(graph,node_features,relation_features,material,material_mask,active,plan=plan,retain_latent=retain_latent)
+            return out.to(node_features.dtype)
+        return self._forward_impl(graph,node_features,relation_features,material,material_mask,active,plan=plan,retain_latent=retain_latent)
+
+    def _forward_impl(self,graph,node_features,relation_features,material,material_mask,active,*,plan,retain_latent=False):
         if plan.topology_owner!=id(graph) or plan.generation!=partition_generation(graph):raise ValueError('Stale interaction graph plan')
         layout=graph.layout
-        if getattr(self,'compact_relations',False):
+        if getattr(self,'compact_relations',False) and not torch.cuda.is_current_stream_capturing():
             from .neural_relations import active_layout
             layout,selected=active_layout(layout,active)
             relation_features=relation_features[:,selected]
@@ -446,7 +455,7 @@ class HeterogeneousBackbone(nn.Module):
     def _forward_layout(self,graph,layout,plan,node_features,relation_features,material,material_mask,active):
         h=node_features.new_zeros(*node_features.shape[:2],self.width)
         for ids,tokenizer in zip(plan.type_ids,self.tokenizers):
-            if len(ids):h=h.index_copy(1,ids,tokenizer(node_features[:,ids]))
+            if len(ids):h=h.index_copy(1,ids,(tokenizer(node_features[:,ids])).to(h.dtype))
         relation_features=torch.where(active[...,None].bool(),relation_features,0.)
         material=torch.where(active[...,None].bool()&material_mask.bool(),material,0.)
         material_mask=torch.where(active[...,None].bool(),material_mask,0.)
@@ -492,7 +501,7 @@ class HeterogeneousBackbone(nn.Module):
                 for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
                 value=local;bucket_bypass=bypass[:,ids].reshape_as(local)
                 for layer in self.decoder:value=layer(value+bucket_bypass,coarse,sizes)
-                decoded=decoded.index_copy(1,ids.flatten(),value.reshape(batch,count*length,self.width))
+                decoded=decoded.index_copy(1,ids.flatten(),(value.reshape(batch,count*length,self.width)).to(decoded.dtype))
         fast_singletons=not bucketed and bool(getattr(graph,'fast_rigid_contact',False))
         single_ids=[component.ids for component in plan.components if len(component.ids)==1] if fast_singletons else []
         if single_ids:
@@ -502,7 +511,7 @@ class HeterogeneousBackbone(nn.Module):
             for layer in self.encoder:coarse=layer(coarse,coarse,sizes)
             value=local;single_bypass=bypass[:,ids].reshape_as(local)
             for layer in self.decoder:value=layer(value+single_bypass,coarse,sizes)
-            decoded=decoded.index_copy(1,ids,value.reshape(batch,count,self.width))
+            decoded=decoded.index_copy(1,ids,(value.reshape(batch,count,self.width)).to(decoded.dtype))
         for component in plan.components:
             if bucketed:continue
             if fast_singletons and len(component.ids)==1:continue
@@ -518,8 +527,12 @@ class HeterogeneousBackbone(nn.Module):
             for layer in self.decoder:
                 # The unmerged hyperedge bypass is injected at every decoder.
                 value=layer(value+bypass[:,component.ids],coarse,sizes)
-            decoded=decoded.index_copy(1,component.ids,value)
+            decoded=decoded.index_copy(1,component.ids,(value).to(decoded.dtype))
         out=h.new_zeros(*h.shape[:2],self.output_width)
         for ids,head in zip(plan.type_ids,self.readout):
-            if len(ids):out=out.index_copy(1,ids,.25*head(decoded[:,ids]).tanh())
+            if len(ids):out=out.index_copy(1,ids,(.25*head(decoded[:,ids]).tanh()).to(out.dtype))
         return out
+
+if os.environ.get('WP_VBD_TRITON_FUSE', '1') != '0':
+    AttentionBlock.forward = torch.compile(AttentionBlock.forward, dynamic=True)
+    ConditionalFFN.forward = torch.compile(ConditionalFFN.forward, dynamic=True)

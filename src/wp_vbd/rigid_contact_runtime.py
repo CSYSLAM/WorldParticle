@@ -114,7 +114,7 @@ class CollisionOracle:
         angle=so3.log(so3.multiply(trial.q,so3.conjugate(start.q))).norm(dim=-1)
         travel=(trial.x-start.x).norm(dim=-1)+self.scene.body_radius*angle
         finite=torch.isfinite(travel).all(-1)
-        valid=finite&(travel[:,self.scene.movable].amax(-1)<=self.motion_budget)
+        valid=finite&(travel.masked_fill(~self.scene.movable,0.0).amax(-1)<=self.motion_budget)
         return valid,travel
 
 
@@ -181,6 +181,29 @@ class ContactExampleSolver(SolverBase):
         wrench=self.wp.to_torch(state_in.body_f).double();zero=start.x.new_zeros(1,1,3)
         force=torch.cat((wrench[:,:3][None],zero),1);torque=torch.cat((wrench[:,3:][None],zero),1)
         active_model=self.network
+        if self.causal_history and self._history_model is active_model:
+            start.history=self._accepted_history
+        sg_runner=getattr(self,'_super_graph',None)
+        if sg_runner is None:
+            from .rigid_super_graph import RigidSuperGraphRunner
+            sg_runner=RigidSuperGraphRunner();self._super_graph=sg_runner
+        if sg_runner.can_run(self,start,candidates):
+            sg_out=sg_runner.run(self,start,candidates,force,torque,dt)
+            if sg_out is not None:
+                result,diagnostic,sup_cnt=sg_out
+                self.last_diagnostic=diagnostic
+                if sup_cnt is not None:diagnostic['rigid_static_support_bodies']=sup_cnt
+                prepared=readout.prepare(self,diagnostic,contacts,observables)
+                n=self.scene.world;pose=self.wp.to_torch(state_out.body_q);velocity=self.wp.to_torch(state_out.body_qd)
+                pose[:,:3].copy_(result.x[0,:n]-so3.rotate(result.q[0,:n],self.scene.body_com[:n]));pose[:,3:].copy_(result.q[0,:n])
+                velocity[:,:3].copy_(result.v[0,:n]);velocity[:,3:].copy_(result.omega[0,:n])
+                readout.commit(self,prepared,contacts,observables);self.steps+=1
+                if self.causal_history:
+                    self._accepted_history=result.history;self._history_model=active_model
+                    self.causal_history_commits+=int(result.history is not None)
+                if self.on_substep is not None:self.on_substep(state_out)
+                return
+            self.scene.candidates=candidates;self.scene._graph_signature=None
         if self.causal_history and self._history_model is active_model:
             start.history=self._accepted_history
         result,diagnostic=active_model(self.scene,start,dt,learned=self.learned,force=force,torque=torque)

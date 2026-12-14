@@ -19,6 +19,45 @@ class ContactMetric(FrozenMixedMetric):
 
 
 def begin(scene,start,contacts,dt,*,reuse_direct_geometry=False):
+    from dataclasses import replace as _dc_replace
+    from .rigid_step_graph import _enabled, replay_padded
+    n_c = len(contacts.owners)
+    if (n_c and _enabled(
+            scene, start.x, start.q, contacts.owners, contacts.points,
+            contacts.offsets, contacts.normal, contacts.margins, contacts.material)):
+        fixed = (start.x, start.q)
+        cont = (contacts.owners, contacts.points, contacts.offsets, contacts.normal,
+                contacts.margins, contacts.material, contacts.physical_margin)
+        c_dims = (0, 0, 0, 0, 0, 0, 0)
+        scale = float(scene.metadata.get('rigid_tangent_support_scale', 1.))
+        def _fn(sx, sq, ow, pt, of, nm, mg, mt, pm):
+            ct = _dc_replace(contacts, owners=ow, points=pt, offsets=of, normal=nm,
+                             margins=mg, material=mt, physical_margin=pm)
+            ctx = _begin_eager(scene, State(sx, sq, None, None), ct, dt,
+                               reuse_direct_geometry=reuse_direct_geometry)
+            if reuse_direct_geometry:
+                o, q_, sk, sf, dp = ctx.rigid_start_geometry[1]
+                return (o, q_, sk, sf, dp, ctx.c0_t, ctx.rho_n, ctx.rho_t, ctx.dual_t,
+                        ctx.rigid_previous_force_points)
+            return (ctx.depth0, ctx.c0_t, ctx.rho_n, ctx.rho_t, ctx.dual_t)
+        out_dims = (1, 1, 1, 1, 1, 1, 1, 1, 1, 1) if reuse_direct_geometry else (1, 1, 1, 1, 1)
+        res = replay_padded(
+            'rcs_begin', (id(scene), float(dt), scale, bool(reuse_direct_geometry)),
+            n_c, fixed, cont, c_dims, out_dims, _fn)
+        if reuse_direct_geometry:
+            o, q_, sk, sf, dp, c0_t, rho_n, rho_t, dual_t, prev_fp = res
+            ctx = SimpleNamespace(contacts=contacts, depth0=dp, c0_t=c0_t,
+                                  rho_n=rho_n, rho_t=rho_t, dual_t=dual_t, dt=dt)
+            ctx.rigid_start_geometry = (start, (o, q_, sk, sf, dp))
+            ctx.rigid_previous_force_points = prev_fp
+            return ctx
+        dp, c0_t, rho_n, rho_t, dual_t = res
+        return SimpleNamespace(contacts=contacts, depth0=dp, c0_t=c0_t,
+                               rho_n=rho_n, rho_t=rho_t, dual_t=dual_t, dt=dt)
+    return _begin_eager(scene,start,contacts,dt,reuse_direct_geometry=reuse_direct_geometry)
+
+
+def _begin_eager(scene,start,contacts,dt,*,reuse_direct_geometry=False):
     from .rigid_collision import supports
     geometry=contacts.geometry(scene,start)
     origin,orientation,_,surface,depth=geometry

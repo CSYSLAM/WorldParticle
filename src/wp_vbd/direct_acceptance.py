@@ -1,3 +1,4 @@
+from . import rigid_super_graph as _rsg
 """Bounded geometric acceptance for a direct learned response, without merit."""
 import torch
 
@@ -143,7 +144,7 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
 
         protected_area_vertices = loaded_driven_shell_vertices(scene, start, context.contacts)
     trials = 0
-    for alpha in alphas:
+    for alpha in (tuple(a for a in alphas if a in (1.0, 0.25)) if (torch.cuda.is_current_stream_capturing() or _rsg.IN_SUPER_GRAPH) else alphas):
         extra_ray = recovery_rays and alpha in (.5, .125, .03125)
         if extra_ray and bool(selected.all()):
             break
@@ -404,7 +405,7 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
                 from .joint_drive_readout import separate_shell_and_drives
 
                 local, local_gap, chart = trial, overlap, trial_chart
-                for _ in range(3):
+                for _ in range(2):
                     corrected, chart = separate_shell_and_drives(
                         scene, local, context.contacts, local_gap - bound, chart, drive_packet, carrier,
                         context.dt, retry_shell)
@@ -510,7 +511,7 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
                             # Several jaw witnesses can share the same cloth
                             # vertex. Solve those shallow normals together
                             # before using individual residual projections.
-                            for _ in range(3):
+                            for _ in range(2):
                                 local_trial = separate_contacts(
                                     scene,local_trial,context.contacts,local_gap,bound,cloth_inverse,
                                     coupled_iterations=48,shallow_band=projection_approach)
@@ -561,7 +562,40 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
                     # Only rank near-feasible rays if all ordinary rays fail.
                     # The retained tensors belong to the specific immutable pose.
                     near_shell_trials.append((alpha, trial, repaired_gap, feasible, repaired_excess))
-            if (rigid_repair_inverse_mass is not None and not bool(overlap_ok.all())
+            if ((torch.cuda.is_current_stream_capturing() or _rsg.IN_SUPER_GRAPH) and rigid_repair_inverse_mass is not None and rigid_geometry is not None and alpha == 1.0):
+                from .rigid_contact_repair import correct_overlap
+                # Stage 1: branchless exact mirror of repair_near_bound (3 sweeps, max_travel=0.05*tol)
+                _near_elig = ((overlap - bound) <= .05 * tolerance).all(-1)
+                _sel = (overlap > bound - .05 * tolerance) if getattr(scene, 'rigid_tangent_readout', None) is not None else None
+                _lt, _lg, _lo = trial, rigid_geometry, overlap
+                for _ in range(3):
+                    _ldone = (_lo <= bound).all(-1)
+                    _nt = correct_overlap(scene, _lt, context.contacts, _lo, bound, rigid_repair_inverse_mass, maximum_travel=.05 * tolerance, skeleton=_lg[2], selected_rows=_sel)
+                    _k3 = (~_ldone)[:, None, None]
+                    _lt = State(torch.where(_k3, _nt.x, _lt.x), torch.where(_k3, _nt.q, _lt.q), _lt.v, _lt.omega)
+                    _lg = context.contacts.geometry(scene, _lt)
+                    _lo = (_lg[-1] - context.contacts.physical_margin[None]).clamp_min(0.)
+                _use_near = (~overlap_ok) & feasible & _near_elig & (_lo <= bound).all(-1)
+                _un3 = _use_near[:, None, None]
+                trial = State(torch.where(_un3, _lt.x, trial.x), torch.where(_un3, _lt.q, trial.q), trial.v, trial.omega)
+                overlap = torch.where(_use_near[:, None], _lo, overlap)
+                overlap_ok = overlap_ok | _use_near
+                # Stage 2: branchless exact mirror of 2-sweep general correct_overlap (max_travel=0.5*tol)
+                _gt, _gg, _go = trial, rigid_geometry, overlap
+                for _ in range(2):
+                    _gdone = (_go <= bound).all(-1)
+                    _nt = correct_overlap(scene, _gt, context.contacts, _go, bound, rigid_repair_inverse_mass, maximum_travel=.5 * tolerance, skeleton=_gg[2])
+                    _k3 = (~_gdone)[:, None, None]
+                    _gt = State(torch.where(_k3, _nt.x, _gt.x), torch.where(_k3, _nt.q, _gt.q), _gt.v, _gt.omega)
+                    _gg = context.contacts.geometry(scene, _gt)
+                    _go = (_gg[-1] - context.contacts.physical_margin[None]).clamp_min(0.)
+                _use_gen = (~overlap_ok) & feasible & (_go <= bound).all(-1)
+                _ug3 = _use_gen[:, None, None]
+                trial = State(torch.where(_ug3, _gt.x, trial.x), torch.where(_ug3, _gt.q, trial.q), trial.v, trial.omega)
+                overlap = torch.where(_use_gen[:, None], _go, overlap)
+                overlap_ok = overlap_ok | _use_gen
+                feasible = feasible & torch.where(_use_near | _use_gen, scene.geometry_oracle.motion(start, trial)[0], torch.ones_like(feasible))
+            if (not (torch.cuda.is_current_stream_capturing() or _rsg.IN_SUPER_GRAPH) and rigid_repair_inverse_mass is not None and not bool(overlap_ok.all())
                     and bool(feasible.all())):
                 from .rigid_contact_repair import correct_overlap
                 repaired = False
@@ -619,14 +653,14 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
             feasible = feasible & clear_of_sheet
             checks['box_sheet_clearance'] = clear_of_sheet
         finite = torch.stack([torch.isfinite(v).flatten(1).all(-1) for v in (trial.x, trial.q)]).all(0)
-        if admit is not None and bool((feasible & finite).all()):
+        if admit is not None and ((torch.cuda.is_current_stream_capturing() or _rsg.IN_SUPER_GRAPH) or bool((feasible & finite).all())):
             quality=admit(trial)
             feasible=feasible & quality
             if checks is not None:checks['steady_contact_quality']=quality
         if checks is not None:trial_checks.append({**checks, 'finite':finite})
         take = feasible & finite & ~selected
         selected = selected | take
-        stop = alpha and stop_after_acceptance and bool(selected.all())
+        stop = False if (torch.cuda.is_current_stream_capturing() or _rsg.IN_SUPER_GRAPH) else (alpha and stop_after_acceptance and bool(selected.all()))
         if stop and len(start.x) == 1:
             # Keep the same pose tensors for terminal geometry and rates.
             chosen = State(trial.x, trial.q, start.v, start.omega)
@@ -673,7 +707,7 @@ def choose(scene, current, start, update, *, physics=None, context=None, move=No
                     # Aim inside the same bound so a residual from the
                     # rotation of the jaw plane does not reject the ray.
                     clearance = min(25e-6, .05 * retry_shell)
-                for _ in range(3):
+                for _ in range(2):
                     local, corrected_chart = separate_shell_and_drives(
                         scene, trial, context.contacts, repaired_gap - bound, chart, drive_packet,
                         articulated_path[3], context.dt, retry_shell,

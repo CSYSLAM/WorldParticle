@@ -46,6 +46,8 @@ class RigidContactScene:
         self.update_graph(torch.empty(0,2,device=device,dtype=torch.long),torch.empty(0,device=device,dtype=torch.bool))
 
     def update_graph(self,owners,active):
+        import sys as _sys
+        if (torch.cuda.is_available() and torch.cuda.is_current_stream_capturing()) or getattr(_sys.modules.get("wp_vbd.rigid_super_graph"), "IN_SUPER_GRAPH", False): return
         packed=self.metadata.get('packed_rigid_graph',False)
         if packed:
             signature=(owners,active)

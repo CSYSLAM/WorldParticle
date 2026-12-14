@@ -1,3 +1,5 @@
+import os
+def _fp16_neural_enabled(): return os.environ.get('WP_VBD_FP16_NEURAL', '0') != '0'
 """Learn the tangential impulse left over after the shared rigid proposal."""
 import torch
 from torch import nn
@@ -15,6 +17,12 @@ class RigidSupportReadout(nn.Module):
         nn.init.constant_(self.head[-1].bias, 2.)
 
     def forward(self, features):
+        if _fp16_neural_enabled() and features.is_cuda:
+            with torch.amp.autocast('cuda', dtype=torch.float16):
+                return self._forward_impl(features).to(features.dtype)
+        return self._forward_impl(features)
+
+    def _forward_impl(self, features):
         return self.head(features).squeeze(-1).sigmoid()
 
 
@@ -90,6 +98,35 @@ def support_features(scene, start, state, contacts, packet, dt, *, learned_input
 
 
 def apply(scene, start, state, contacts, packet, dt, head=None):
+    from dataclasses import replace as _dc_replace
+    from .rigid_step_graph import _enabled, replay_padded
+    n_c = len(contacts.owners)
+    pk_keys = tuple(sorted(k for k, v in packet.items() if isinstance(v, torch.Tensor)))
+    if (n_c and _enabled(scene, start.x, state.x, contacts.owners, *(packet[k] for k in pk_keys))):
+        fixed = (start.x, start.q, start.v, start.omega, state.x, state.q, state.v, state.omega)
+        cont = (
+            contacts.owners, contacts.normal, contacts.points, contacts.offsets,
+            contacts.mu, contacts.surface_velocity,
+            *(packet[k] for k in pk_keys),
+        )
+        c_dims = (0, 0, 0, 0, 0, 0) + tuple(1 for _ in pk_keys)
+        def _fn(*args):
+            sx, sq, sv, sw, tx, tq, tv, tw = args[:8]
+            ow, nm, pt, of, mu, svel = args[8:14]
+            pk = {k: v for k, v in zip(pk_keys, args[14:])}
+            ct = _dc_replace(contacts, owners=ow, normal=nm, points=pt, offsets=of,
+                             mu=mu, surface_velocity=svel)
+            out, cnt = _apply_eager(scene, State(sx, sq, sv, sw), State(tx, tq, tv, tw), ct, pk, dt, head=head)
+            return (out.x, out.q, out.v, out.omega, cnt)
+        ox, oq, ov, ow, cnt = replay_padded(
+            'support_apply', (id(scene), id(head), float(dt), pk_keys),
+            n_c, fixed, cont, c_dims, (None, None, None, None, None), _fn)
+        return State(ox, oq, ov, ow, state.history), int(cnt)
+    out, cnt = _apply_eager(scene, start, state, contacts, packet, dt, head=head)
+    return out, (cnt if torch.cuda.is_current_stream_capturing() else int(cnt))
+
+
+def _apply_eager(scene, start, state, contacts, packet, dt, head=None):
     if not len(contacts.owners):
         return state, 0
     tangent, budget, features = support_features(scene, start, state, contacts, packet, dt,
@@ -98,7 +135,7 @@ def apply(scene, start, state, contacts, packet, dt, head=None):
         budget = budget * head(features).to(budget)
     fraction = (budget / tangent.norm(dim=-1).clamp_min(1e-20)).clamp(0., 1.)
     result = State(state.x, state.q, state.v - fraction[..., None] * tangent, state.omega, state.history)
-    return result, int((fraction > 0).sum())
+    return result, (fraction > 0).sum()
 
 
 def correct_endpoint(scene, start, endpoint, predicted_rate, contacts, packet, dt, head, *, excluded=None):
@@ -790,3 +827,6 @@ def project_ground_rates(scene, state, contacts, accepted):
     change = state.x.new_zeros(*state.x.shape[:2], 6).index_add(
         1, owner, direction * (impulse * normalizer)[..., None])
     return State(state.x, state.q, state.v + change[..., :3], state.omega + change[..., 3:], state.history)
+
+if os.environ.get('WP_VBD_TRITON_FUSE', '1') != '0':
+    RigidSupportReadout._forward_impl = torch.compile(RigidSupportReadout._forward_impl, dynamic=True)

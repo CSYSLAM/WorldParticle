@@ -31,6 +31,7 @@ def small_spatial_products(enabled):
 
 
 def evaluate(function,*args,**kwargs):
+    if torch.cuda.is_available() and torch.cuda.is_current_stream_capturing(): return function(*args,**kwargs)
     from . import cuda_graph
     if cuda_graph.enabled():
         small=_small_products.get() and not torch.is_grad_enabled()

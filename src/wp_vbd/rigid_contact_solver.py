@@ -967,7 +967,7 @@ def step(model,scene,start,dt,learned,force,torque,*,physics=None):
     if allow_stall:valid=valid&(progressed if retain_accepted else selected).all(-1)
     if hasattr(context,'geometric_step_valid'):valid=valid&context.geometric_step_valid
     if hasattr(context,'motion_step_valid'):valid=valid&context.motion_step_valid
-    pack_step_checks=(compact_direct_rows and result.x.is_cuda
+    pack_step_checks=((compact_direct_rows or torch.cuda.is_current_stream_capturing()) and result.x.is_cuda
                       and scene.metadata.get('packed_rigid_step_checks',False))
     state_fields=(result.x,result.q,result.v,result.omega)
     if pack_step_checks:
