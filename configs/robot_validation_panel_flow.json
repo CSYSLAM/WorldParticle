@@ -94,7 +94,9 @@
         "--bending-damping",
         "0.000006",
         "--persistent-self-sides",
-        "--local-self-contact-guard"
+        "--local-self-contact-guard",
+        "--tangent-support-scale",
+        "128"
       ],
       "renderer": "scripts/render_franka_cloth_corner.py"
     },
