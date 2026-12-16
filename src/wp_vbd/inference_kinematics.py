@@ -77,7 +77,7 @@ def step_kinematics():
 
 def memoize(name,owner,sources,options,compute):
     scope=_current.get()
-    if scope is None or torch.is_grad_enabled():return compute()
+    if scope is None or torch.is_grad_enabled() or (not torch.compiler.is_compiling() and torch.cuda.is_current_stream_capturing()):return compute()
     return scope.evaluate(name,owner,tuple(s for s in sources if isinstance(s,torch.Tensor)),options,compute)
 
 

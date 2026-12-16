@@ -156,6 +156,7 @@ def _repair_apply_cuda(
 
 
 def warp_repair_enabled():
+    if torch.compiler.is_compiling(): return False
     return os.environ.get('WP_VBD_WARP_REPAIR', '1') != '0'
 
 

@@ -37,7 +37,40 @@ def query_pairs(query, positions, kind, capacity, *, radius_buckets=8,excluded_k
         raise ValueError('Self-contact spatial query exceeded its finite arithmetic domain')
     # The conservative tree is host geometry indexing. Postfiltering, F64
     # feature geometry and all physics stay on the owning Torch device.
-    host_centers=center_a.cpu().numpy();host_targets=center_b.cpu().numpy()
+    if positions.is_cuda and len(left) * len(right) <= 4_000_000:
+        keys = query.filter_keys[0 if kind == 9 else 1] if excluded_keys is None else excluded_keys
+        right_world = query.world[right[:, 0]]
+        responsive = getattr(query, 'responsive_particles', None)
+        r_pad = query.query_radius + outward
+        hit = ((lower[:, None, :] <= high[None, :, :] + r_pad) & (upper[:, None, :] + r_pad >= low[None, :, :])).all(-1)
+        if kind == 10:
+            hit = torch.triu(hit, diagonal=1)
+        a, b = torch.nonzero(hit, as_tuple=True)
+        if not len(a):
+            return torch.empty(0, 2, dtype=torch.long, device=positions.device)
+        mask = (query.world[left[a, 0]] == right_world[b]) | (query.world[left[a, 0]] < 0) | (right_world[b] < 0)
+        mask &= ~(left[a, :, None] == right[b, None, :]).any((-1, -2))
+        if responsive is not None:
+            mask &= responsive[left[a]].any(-1) | responsive[right[b]].any(-1)
+        if len(keys):
+            pair_ids = a * len(right) + b
+            index = torch.searchsorted(keys, pair_ids).clamp_max(len(keys) - 1)
+            mask &= keys[index] != pair_ids
+        a, b = a[mask], b[mask]
+        if not len(a):
+            return torch.empty(0, 2, dtype=torch.long, device=positions.device)
+        gap = torch.maximum(low[b] - upper[a], lower[a] - high[b]).clamp_min(0.)
+        scale = torch.maximum(source[a].abs().amax((1, 2)), target[b].abs().amax((1, 2))).clamp_min(1.)
+        mask = safe_norm(gap) <= query.query_radius + 128 * torch.finfo(positions.dtype).eps * scale
+        pairs = torch.stack((a[mask], b[mask]), -1)
+        if query.rest_radius and len(pairs):
+            owners = query._owners(kind, pairs)
+            geometry = (vertex_face if kind == 9 else edge_edge)(query.rest[owners])
+            pairs = pairs[geometry.distance >= query.rest_radius]
+        if len(pairs) > capacity:
+            raise SelfContactCapacityError()
+        return pairs
+        host_centers=center_a.cpu().numpy();host_targets=center_b.cpu().numpy()
     host_radius_a=radius_a.cpu().numpy();host_radius_b=radius_b.cpu().numpy()
     positive=host_radius_b[host_radius_b>0]
     if radius_buckets==1 or not len(positive) or positive.min()==positive.max():

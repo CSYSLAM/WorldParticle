@@ -284,6 +284,13 @@ def tet_distortion_penalty(distortion, activation, *, curvature=False):
 
 
 def incremental_objective(scene,state,start,target_x,target_q,dt,lagged_load):
+    if not hasattr(scene,"objective_scene") and not torch.is_grad_enabled() and state.x.is_cuda and lagged_load.numel()==0:
+        from .soft_cloth_graphs import incremental_objective_graph
+        _r=incremental_objective_graph(scene,state,start,target_x,target_q,dt,lagged_load,_incremental_objective_raw)
+        if _r is not None: return _r
+    return _incremental_objective_raw(scene,state,start,target_x,target_q,dt,lagged_load)
+
+def _incremental_objective_raw(scene,state,start,target_x,target_q,dt,lagged_load):
     """Per-entity incremental model with Coulomb normal loads frozen per trial.
 
     This is a declared local acceptance surrogate. Friction is not recast as

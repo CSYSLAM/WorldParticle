@@ -51,6 +51,11 @@ def rows(scene,state):
 
 
 def _rows_uncached(scene,state):
+    if not torch.is_grad_enabled() and state.x.is_cuda:
+        from .mimic_cuda_graph import mimic_graph_enabled, rows_cuda_graph
+        if mimic_graph_enabled():
+            _r = rows_cuda_graph(scene, state.x, state.q)
+            if _r is not None: return _r
     s=scene.mimic_spec;j=scene.joint_spec;pairs=s.pairs
     owners, enabled = relation(scene)
     prismatic = (scene.metadata.get('prismatic_mimic_rows', False) and not torch.is_grad_enabled()
@@ -315,6 +320,13 @@ class Tangent:
 
 
 def retract(scene,state,*,passes=2):
+    if not torch.is_grad_enabled() and state.x.is_cuda and not scene.metadata.get('articulated_pose_trace', False):
+        from .mimic_cuda_graph import mimic_graph_enabled, retract_cuda_graph
+        if mimic_graph_enabled():
+            _r = retract_cuda_graph(scene, state.x, state.q, passes)
+            if _r is not None:
+                x,q,valid = _r
+                return State(x,q,state.v,state.omega,state.history), valid
     """Exactly two bounded Newton retractions; never iterate to convergence."""
     if scene.metadata.get('reuse_satisfied_mimic_constraints', False) and not torch.is_grad_enabled():
         current = rows(scene, state)

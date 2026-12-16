@@ -12,6 +12,9 @@ from .joint_coordinates import anchor_coordinates,log_coordinates,d6_angular_coo
 
 
 def coordinates(spec,position,rotation,com,*,previous_angle=None,jacobian=True,known_single_axis=False,return_tensors=False):
+    from .joint_cuda_graphs import coordinates_graph
+    return coordinates_graph(spec,position,rotation,com,previous_angle,jacobian,known_single_axis,return_tensors,_coordinates_raw)
+def _coordinates_raw(spec,position,rotation,com,*,previous_angle=None,jacobian=True,known_single_axis=False,return_tensors=False):
     linear,jlinear,anchors,parent=anchor_coordinates(position,rotation,com,spec.frames,jacobian=jacobian)
     child=so3.multiply(rotation[...,1,:],spec.frames[...,1,3:])
     angular,jangular=log_coordinates(parent,child,spec.rest_parent,spec.rest_child,jacobian=jacobian)
@@ -43,7 +46,8 @@ def coordinates(spec,position,rotation,com,*,previous_angle=None,jacobian=True,k
 
 
 def evaluate(spec,current,start,dt,target,target_rate,*,frozen_bound=None,derivatives=True,compiled=False):
-    if compiled and not torch.is_grad_enabled() and current.axis.is_cuda:
+    import os
+    if compiled and os.environ.get("WP_VBD_JOINT_GRAPH", "1") != "1" and not torch.is_grad_enabled() and current.axis.is_cuda:
         from .compiled_contact import evaluate as fused
         result=fused(_evaluate_reference,spec,current,start,dt,target,target_rate,
                      frozen_bound=frozen_bound,derivatives=derivatives,return_coordinates=False)
@@ -54,6 +58,9 @@ def evaluate(spec,current,start,dt,target,target_rate,*,frozen_bound=None,deriva
 
 
 def _evaluate_reference(spec,current,start,dt,target,target_rate,*,frozen_bound=None,derivatives=True,return_coordinates=True):
+    from .joint_cuda_graphs import evaluate_graph
+    return evaluate_graph(spec,current,start,dt,target,target_rate,frozen_bound,derivatives,return_coordinates,_evaluate_reference_raw)
+def _evaluate_reference_raw(spec,current,start,dt,target,target_rate,*,frozen_bound=None,derivatives=True,return_coordinates=True):
     """Return residual forces, sparse GN rows and a matched frozen-row merit.
 
     `current` and `start` are coordinate snapshots, so line searches can keep

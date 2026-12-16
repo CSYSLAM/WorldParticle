@@ -7,7 +7,7 @@ State-dependent Jacobians, factors and responses are never cached here.
 
 def tensor_versions(tensors):
     import sys as _sys, torch as _torch
-    if (_torch.cuda.is_available() and _torch.cuda.is_current_stream_capturing()) or getattr(_sys.modules.get("wp_vbd.rigid_super_graph"), "IN_SUPER_GRAPH", False):
+    if (not _torch.compiler.is_compiling() and _torch.cuda.is_available() and _torch.cuda.is_current_stream_capturing()) or getattr(_sys.modules.get("wp_vbd.rigid_super_graph"), "IN_SUPER_GRAPH", False):
         return None
     try:
         return tuple((id(value), value._version) for value in tensors)

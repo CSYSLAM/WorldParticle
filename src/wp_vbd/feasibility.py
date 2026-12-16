@@ -20,6 +20,9 @@ def tetrahedron_prefix_coefficients(scene, start, end):
 
 
 def tetrahedron_polynomial_minimum(coefficients,alpha):
+    from .soft_cloth_graphs import tet_poly_min_graph
+    return tet_poly_min_graph(coefficients,alpha,_tet_poly_min_raw)
+def _tet_poly_min_raw(coefficients,alpha):
     c0,c1,c2,c3=coefficients
     aa, bb, cc = 3*c3, 2*c2, c1
     discriminant = bb.square()-4*aa*cc

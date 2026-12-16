@@ -55,6 +55,9 @@ def choose(scene,current,start,update,tx,tq,context,frozen,alphas,*,physics=None
     with torch.no_grad():
         if use_prepared_merit:
             evaluate=physics.prepare_line_search_merit(scene,start,tx,tq,context,frozen)
+        from .soft_cloth_graphs import make_merit_graph_fn
+        if not scene.metadata.get('surface_tangent_history_capacity',0):
+            evaluate=make_merit_graph_fn(evaluate)
         before=evaluate(current)
     full=move(scene,current,update,torch.ones_like(current.x[...,0]))
     _,travel=oracle.motion(current,full)

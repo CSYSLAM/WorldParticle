@@ -194,6 +194,10 @@ class FrozenMixedMetric:
         if getattr(self,'compiled_response_kernels',False) and not torch.is_grad_enabled() and value.is_cuda:
             from .compiled_contact import evaluate as compiled
             return compiled(_apply_tensor,self.local,self.terms,self.dof,value)
+        if not torch.is_grad_enabled() and value.is_cuda:
+            from .soft_cloth_graphs import metric_apply_graph
+            _mr = metric_apply_graph(self, value, _apply_tensor)
+            if _mr is not None: return _mr
         return _apply_tensor(self.local,self.terms,self.dof,value)
 
     def gram(self, plan, modes):

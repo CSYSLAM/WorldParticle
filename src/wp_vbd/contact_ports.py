@@ -98,6 +98,7 @@ class PointPorts:
         self.surface_layout = surface_layout
 
     def _validate_state(self, state, body_com):
+        if not torch.compiler.is_compiling() and state.x.is_cuda and torch.cuda.is_current_stream_capturing(): return
         from .inference_kinematics import memoize
         return memoize('port_state_validation',self,(state.x,state.q,body_com,self.body_mask),(),
                        lambda:self._validate_state_uncached(state,body_com))

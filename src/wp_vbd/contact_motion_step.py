@@ -28,7 +28,7 @@ def proposal_scale(scene,start,current,update,*,safety=.99,record_detail=True,di
         current_valid,used=scene.geometry_oracle.motion(start,current)
         cap,valid,stats,radius_valid=compiled(_cap_tensor,update,scene.dof,radius,scene.movable,
                                             current_valid,used,budget,safety)
-        if not torch.cuda.is_current_stream_capturing() and not bool(radius_valid):raise ValueError('Finite nonnegative physical surface radii required')
+        if not torch.compiler.is_compiling() and not torch.cuda.is_current_stream_capturing() and not bool(radius_valid):raise ValueError('Finite nonnegative physical surface radii required')
         if not record_detail:return cap,valid,None
         # Diagnostic tensors are serialized by the existing recorder. They
         # never influence acceptance; keep them on device inside iterations.

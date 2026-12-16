@@ -28,7 +28,7 @@ def joint_rows(scene,state,context,*,frozen_bound=None):
     spec=scene.joint_spec
     if scene.metadata.get('prescribed_pose_history'):spec=SimpleNamespace(**{**vars(spec),'enabled':spec.enabled&scene.movable[spec.owners].any(-1)})
     result=evaluate(spec,current,context.joint_start,context.dt,context.targets,context.target_rates,frozen_bound=frozen_bound,
-                    compiled=bool(getattr(scene,'compiled_kinematics',False)))
+                    compiled=bool(getattr(scene,'compiled_kinematics',False)) and not (state.x.is_cuda and not torch.compiler.is_compiling() and torch.cuda.is_current_stream_capturing()))
     # Scalar joint efforts perform virtual work in the same objective axes.
     enabled=spec.enabled[None,:,None]
     effort=context.efforts*enabled
@@ -42,7 +42,7 @@ def joint_energy(scene,state,context,*,frozen_bound=None):
     spec=scene.joint_spec
     if scene.metadata.get('prescribed_pose_history'):spec=SimpleNamespace(**{**vars(spec),'enabled':spec.enabled&scene.movable[spec.owners].any(-1)})
     result=evaluate(spec,current,context.joint_start,context.dt,context.targets,context.target_rates,frozen_bound=frozen_bound,derivatives=False,
-                    compiled=bool(getattr(scene,'compiled_kinematics',False)))
+                    compiled=bool(getattr(scene,'compiled_kinematics',False)) and not (state.x.is_cuda and not torch.compiler.is_compiling() and torch.cuda.is_current_stream_capturing()))
     effort=context.efforts*spec.enabled[None,:,None]
     return result['energy']-(effort*current.axis).sum(-1)
 

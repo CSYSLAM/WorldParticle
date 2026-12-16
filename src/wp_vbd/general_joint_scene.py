@@ -94,8 +94,10 @@ class JointContactScene(RigidContactScene):
     def _joint_coordinates_uncached(self,state,previous,*,jacobian=True):
         ids=self.joint_spec.owners
         inference = not torch.is_grad_enabled()
-        compiled_kinematics = inference and getattr(self,'compiled_kinematics',False) and state.x.is_cuda
+        compiled_kinematics = inference and getattr(self,'compiled_kinematics',False) and state.x.is_cuda and not (not torch.compiler.is_compiling() and torch.cuda.is_current_stream_capturing())
         known_single_axis = False
+        _c=getattr(self,'_compiled_joint_modes',None)
+        known_single_axis=bool(_c[1]) if _c is not None else False
         if compiled_kinematics or (inference and self.metadata.get('single_axis_joint_rows',False)):
             from .static_topology import tensor_versions
             version=tensor_versions((self.joint_spec.angular_mode,))
@@ -104,7 +106,8 @@ class JointContactScene(RigidContactScene):
                 cached=(version,not bool((self.joint_spec.angular_mode>=2).any()),self.joint_spec.angular_mode)
                 self._compiled_joint_modes=cached
             known_single_axis=cached[1]
-            if compiled_kinematics and known_single_axis:
+            import os
+            if compiled_kinematics and known_single_axis and os.environ.get("WP_VBD_JOINT_GRAPH", "1") != "1":
                 from .compiled_contact import evaluate as compiled
                 values=compiled(coordinates,self.joint_spec,state.x[:,ids],state.q[:,ids],self.body_com[ids],
                                 previous_angle=previous,jacobian=jacobian,known_single_axis=True,return_tensors=True)

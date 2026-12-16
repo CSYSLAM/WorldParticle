@@ -51,39 +51,42 @@ def topology(scene, metric, blocks):
     cache = getattr(scene, '_protected_topology', None)
     if cache is not None and cache[0] == signature:
         return cache[1]
+    dev = scene.device
+    rep_mask = torch.zeros(scene.n, dtype=torch.bool, device=dev)
+    for t in terms:
+        ids_t = t.ids
+        if ids_t.ndim == 2 and ids_t.shape[0] > 0 and ids_t.shape[1] > 1:
+            k = ids_t.shape[1]
+            for c1 in range(k):
+                col1 = ids_t[:, c1]
+                for c2 in range(c1 + 1, k):
+                    dup = col1 == ids_t[:, c2]
+                    rep_mask.scatter_(0, col1, rep_mask.gather(0, col1) | dup)
     groups = []
-    term_ids = [t.ids.cpu().tolist() for t in terms]
-    # A repeated owner contributes cross terms within J^T W J. The generic
-    # block-diagonal preconditioner omits those terms, so it cannot serve as
-    # the exact six-DOF inverse for such an entity. Keep its sparse energy
-    # embedding instead, including both roles of the owner.
-    repeated = set()
-    for rows in term_ids:
-        for row in rows:
-            seen = set()
-            for entity in row:
-                if entity in seen: repeated.add(entity)
-                seen.add(entity)
-    block_ids = [p.ids.cpu().tolist() for p, *_ in blocks]
+    lookup = torch.empty(scene.n, dtype=torch.long, device=dev)
     for entities in scene.interaction_entities:
-        ids = entities.cpu().tolist()
-        lookup = {entity: i for i, entity in enumerate(ids)}
+        lookup.fill_(-1)
+        lookup[entities] = torch.arange(entities.numel(), dtype=torch.long, device=dev)
         selected = []
-        for index, members in enumerate(block_ids):
-            if set(members).issubset(lookup):
-                selected.append((index, torch.tensor([lookup[i] for i in members], device=scene.device)))
+        for index, (p, *_) in enumerate(blocks):
+            b_slots = lookup[p.ids]
+            if b_slots.numel() == 0 or bool((b_slots >= 0).all()):
+                selected.append((index, b_slots))
         mapped = []
-        for index, rows in enumerate(term_ids):
-            retained = [i for i, row in enumerate(rows) if any(entity in lookup for entity in row)]
-            if not retained:
+        for index, t in enumerate(terms):
+            ids_t = t.ids
+            if ids_t.shape[0] == 0:
                 continue
-            slots = [[lookup.get(entity, -1) for entity in rows[i]] for i in retained]
-            slots = torch.tensor(slots, device=scene.device)
-            mapped.append((index, torch.tensor(retained, device=scene.device), slots.clamp_min(0), slots >= 0))
-        groups.append(ComponentTopology(entities, selected, mapped, not bool(set(ids) & repeated)))
+            slots = lookup[ids_t]
+            mask = slots >= 0
+            hit = mask.any(dim=-1) if slots.ndim > 1 else mask
+            retained = torch.nonzero(hit, as_tuple=False).squeeze(-1)
+            if retained.numel():
+                mapped.append((index, retained, slots[retained].clamp_min(0), mask[retained]))
+        diag_exact = not bool(rep_mask[entities].any())
+        groups.append(ComponentTopology(entities, selected, mapped, diag_exact))
     scene._protected_topology = signature, groups
     return groups
-
 
 class ProtectedCoarse:
     """Q Q^T with Q^T H Q=I on retained physical directions.
@@ -155,7 +158,8 @@ class ProtectedCoarse:
                     embedding.append((image * root_weight[..., None]).flatten(1, 2))
                 energy = torch.cat(embedding, 1)
                 self.valid &= torch.isfinite(z).flatten(1).all(-1) & torch.isfinite(energy).flatten(1).all(-1)
-                if self.compiled:
+                import os
+                if self.compiled and os.environ.get("WP_VBD_SOFT_GRAPH", "1") != "1":
                     from .compiled_contact import evaluate as compiled
                     basis,rank=compiled(_orthogonalize_tensor,z,energy,rank_relative)
                 else:basis,rank=_orthogonalize_tensor(z,energy,rank_relative)
@@ -173,6 +177,9 @@ class ProtectedCoarse:
 
 
 def _orthogonalize_tensor(z,energy,rank_relative):
+    from .soft_cloth_graphs import orthogonalize_graph
+    return orthogonalize_graph(z,energy,rank_relative,_orthogonalize_tensor_raw)
+def _orthogonalize_tensor_raw(z,energy,rank_relative):
     """The original ordered two-pass modified Gram--Schmidt, including masks."""
     basis,images,retained=[],[],[]
     for column in range(z.shape[-1]):
