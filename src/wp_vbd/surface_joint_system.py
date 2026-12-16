@@ -84,7 +84,8 @@ def inverse_mass(scene, state):
     mass = torch.where(scene.movable, scene.mass.clamp_min(1e-30).reciprocal(), 0.)
     value[..., :3, :3] = mass[None, :, None, None]*torch.eye(3, device=scene.device, dtype=state.x.dtype)
     rotation = so3.matrix(state.q)
-    value[..., 3:, 3:] = rotation@scene.inverse_inertia@rotation.transpose(-1, -2)
+    _ang = rotation@scene.inverse_inertia@rotation.transpose(-1, -2)
+    value[..., 3:, 3:] = 0.5*(_ang + _ang.transpose(-1, -2))
     return value*scene.dof[None, :, :, None]*scene.dof[None, :, None, :]
 
 

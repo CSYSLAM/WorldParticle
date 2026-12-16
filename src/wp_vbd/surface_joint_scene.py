@@ -38,7 +38,7 @@ def export_model(model, configuration, identifier, newton, dt, device='cpu'):
     # is disabled by default so historical recordings and checkpoints remain
     # byte-compatible; new training scenes opt in explicitly.
     if metadata.get('surface_tangent_memory',False):
-        metadata['surface_tangent_history_capacity']=int(metadata.get('surface_tangent_history_capacity',8192))
+        import os as _os; metadata['surface_tangent_history_capacity']=int(metadata.get('surface_tangent_history_capacity',int(_os.environ.get('WP_VBD_SURFACE_TANGENT_CAPACITY','8192'))))
     if len(mimic.pairs): metadata['ideal_mimic_contract'] = 'scalar_mass_tangent_v27'
     if bool((active & (wp.to_torch(model.shape_type).long() == int(newton.GeoType.MESH))).any()):
         metadata['contacts'] = 'analytic_and_native_filtered_mesh_rigid_and_weighted_soft_features'
