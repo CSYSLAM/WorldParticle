@@ -1,0 +1,906 @@
+<?xml version="1.0"?>
+<robot name="piper_description">
+
+  <link name="base_link">
+    <visual name="base_link_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/base_link.stl" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="base_link_geom_1">
+      <origin xyz="-0.010742240249316599 0.000001861471660873313 0.03952594401690165" rpy="0.0069284765257518355 1.4187479887222398 0.005947692902644983" />
+      <geometry>
+        <cylinder radius="0.03576909884587841" length="0.11966825378352663" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.048130056091769825" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.00979275 0.00000182906 0.04101" rpy="-0.39190731256409644 -0.00009620856055079682 1.5725052219345004" />
+      <mass value="0.162549" />
+      <inertia ixx="0.000269445" ixy="0" ixz="0" iyy="0.000227478" iyz="0" izz="0.000221437" />
+    </inertial>
+  </link>
+
+  <link name="link1">
+    <visual name="link1_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link1.stl" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link1_geom_1">
+      <origin xyz="0.0010146434605729365 -0.00018821783257135747 -0.005633981292723288" rpy="0.19868834587852952 1.5378702558973463 0.19229195433861762" />
+      <geometry>
+        <cylinder radius="0.027164503297060806" length="0.09091760399399544" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.03658859739987383" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00131676 0.000310289 -0.00922875" rpy="1.2203348790904016 -0.09860830326465411 1.5765766451039174" />
+      <mass value="0.097868" />
+      <inertia ixx="0.0000925942" ixy="0" ixz="0" iyy="0.000083083" iyz="0" izz="0.0000769469" />
+    </inertial>
+  </link>
+
+  <link name="link2">
+    <visual name="link2_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_0.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_1">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_1.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_2">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_2.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_3">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_3.obj" />
+      </geometry>
+      <material name="dark_gray_mat">
+        <color rgba="0.08627843 0.08627843 0.08627843 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_4">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_4.obj" />
+      </geometry>
+      <material name="dark_gray_mat">
+        <color rgba="0.08627843 0.08627843 0.08627843 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_5">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_5.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_6">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_6.obj" />
+      </geometry>
+      <material name="dark_gray_mat">
+        <color rgba="0.08627843 0.08627843 0.08627843 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_7">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_7.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_8">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_8.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_9">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_9.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_10">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_10.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_11">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_11.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_12">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_12.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_13">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_13.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_14">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_14.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_15">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_15.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_16">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_16.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_17">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_17.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_18">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_18.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_19">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_19.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_20">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_20.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_21">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_21.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_22">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_22.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_23">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_23.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_24">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_24.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_25">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_25.obj" />
+      </geometry>
+      <material name="dark_gray_mat">
+        <color rgba="0.08627843 0.08627843 0.08627843 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_26">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_26.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_27">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_27.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_28">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_28.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_29">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_29.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_30">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_30.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link2_geom_31">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link2_31.obj" />
+      </geometry>
+      <material name="light_medium_gray_mat">
+        <color rgba="0.85098431 0.85098431 0.85098431 1"/>
+      </material>
+    </visual>
+    <collision name="link2_geom_32">
+      <origin xyz="0.1521791644875209 -0.00040772963711819925 0.0003137608742387793" rpy="-1.6156297591151045 1.5126683517975488 -1.5574844422446301" />
+      <geometry>
+        <cylinder radius="0.035454542571024636" length="0.344232583685797" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.27332349854374777" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.148794 -0.00242027 0.00175155" rpy="-1.5445951305454997 -1.5469361629657437 -1.5504038262139535" />
+      <mass value="0.290889" />
+      <inertia ixx="0.00177549" ixy="0" ixz="0" iyy="0.00173142" iyz="0" izz="0.00014552" />
+    </inertial>
+  </link>
+
+  <link name="link3">
+    <visual name="link3_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_0.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_1">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_1.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_2">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_2.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_3">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_3.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_4">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_4.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_5">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_5.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_6">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_7.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_7">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_8.obj" />
+      </geometry>
+      <material name="white_mat">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_8">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_9.obj" />
+      </geometry>
+      <material name="red_mat">
+        <color rgba="0.82 0.15 0.15 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_9">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_10.obj" />
+      </geometry>
+      <material name="white_mat">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_10">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_11.obj" />
+      </geometry>
+      <material name="white_mat">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_11">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_12.obj" />
+      </geometry>
+      <material name="white_mat">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_12">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_13.obj" />
+      </geometry>
+      <material name="white_mat">
+        <color rgba="1 1 1 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_13">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_14.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_14">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_15.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_15">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_16.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_16">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_17.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_17">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_18.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_18">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_19.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_19">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_20.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_20">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_21.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_21">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_22.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_22">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_23.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_23">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_24.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_24">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_25.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_25">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_26.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_26">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_27.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link3_geom_27">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link3_28.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link3_geom_28">
+      <origin xyz="-0.07675044741424053 0.02843004026579221 0.0005351391697876009" rpy="1.5455452308436781 1.2608289051903079 1.2368733213672651" />
+      <geometry>
+        <cylinder radius="0.024637079366057843" length="0.2541301204887708" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.20485596175665513" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0996835 0.0349477 0.000508026" rpy="-1.7715240289246568 -1.540512848620625 -1.620723905768115" />
+      <mass value="0.290848" />
+      <inertia ixx="0.000241946" ixy="0" ixz="0" iyy="0.000222224" iyz="0" izz="0.000100384" />
+    </inertial>
+  </link>
+
+  <link name="link4">
+    <visual name="link4_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link4_2.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link4_geom_1">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link4_3.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link4_geom_2">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link4_4.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link4_geom_3">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link4_5.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link4_geom_4">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link4_6.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link4_geom_5">
+      <origin xyz="0.0007618522519668984 -0.006910408424169895 -0.008241803197133806" rpy="0.5888264964359228 -0.09845884784949478 -0.029877143125849475" />
+      <geometry>
+        <cylinder radius="0.023893642247113718" length="0.0816032930370062" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.03381600854277876" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.000276465 -0.00102804 -0.00472831" rpy="1.5880334422073277 -0.008743416092576785 1.57544219374425" />
+      <mass value="0.127087" />
+      <inertia ixx="0.0000487057" ixy="0" ixz="0" iyy="0.0000410595" iyz="0" izz="0.0000382001" />
+    </inertial>
+  </link>
+
+  <link name="link5">
+    <visual name="link5_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_2.obj" />
+      </geometry>
+      <material name="black_mat">
+        <color rgba="0 0 0 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_1">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_3.obj" />
+      </geometry>
+      <material name="black_mat">
+        <color rgba="0 0 0 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_2">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_4.obj" />
+      </geometry>
+      <material name="darker_gray_mat">
+        <color rgba="0.14118039 0.14118039 0.14118039 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_3">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_5.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_4">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_6.obj" />
+      </geometry>
+      <material name="light_gray_mat">
+        <color rgba="0.98039608 0.98039608 0.98039608 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_5">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_7.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <visual name="link5_geom_6">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link5_8.obj" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link5_geom_7">
+      <origin xyz="0.00016545570274447387 0.04353289912570547 -0.004636006678377178" rpy="1.9905506201333336 0.0027126174747394796 0.004181065849831445" />
+      <geometry>
+        <cylinder radius="0.0224253471349551" length="0.11236258272813554" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.06751188845822534" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0000882262 0.0566829 -0.0019612" rpy="1.5667972505773389 0.028888803989072558 1.5736588688337827" />
+      <mass value="0.144711" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+
+  <link name="link6">
+    <visual name="link6_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 1.5708005694372709" />
+      <geometry>
+        <mesh filename="meshes/assets/link6.stl" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link6_geom_1">
+      <origin xyz="-0.00031649934126916883 -5.1503713613398894e-8 0.03328641807474866" rpy="-1.5708084412311438 0.000458090613566803 -0.0004580961631097572" />
+      <geometry>
+        <cylinder radius="0.026413616588917933" length="0.11208180387731993" data-urdf-studio-geometry="capsule" data-urdf-studio-capsule-length="0.05925457069948407" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0010312 0.0121761 0.0315481" rpy="1.6029553793885107 -1.4853670083620008 1.5588711308720136" />
+      <mass value="1.2" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+
+  <link name="link7">
+    <visual name="link7_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link7.stl" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link7_geom_1">
+      <origin xyz="0 -0.015 -0.0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.024 0.03 0.005" />
+      </geometry>
+    </collision>
+    <collision name="link7_geom_2">
+      <origin xyz="0 -0.045 -0.0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.03 0.03 0.005" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.000277778 -0.0467673 -0.00921029" rpy="3.0995622025399743 -1.3823300068756925 -1.5674107236415515" />
+      <mass value="0.0264823" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+
+  <link name="link8">
+    <visual name="link8_geom_0">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/assets/link8.stl" />
+      </geometry>
+      <material name="gray_mat">
+        <color rgba="0.59 0.59 0.59 1"/>
+      </material>
+    </visual>
+    <collision name="link8_geom_1">
+      <origin xyz="0 0.015 -0.0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.024 0.03 0.005" />
+      </geometry>
+    </collision>
+    <collision name="link8_geom_2">
+      <origin xyz="0 0.045 -0.0025" rpy="0 0 0" />
+      <geometry>
+        <box size="0.03 0.03 0.005" />
+      </geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.000277817 0.0467674 -0.0092103" rpy="-0.0420304510498192 -1.3823300068756925 1.5741819299482451" />
+      <mass value="0.0264822" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001" />
+    </inertial>
+  </link>
+
+  <joint name="joint1" type="revolute">
+    <parent link="base_link" />
+    <child link="link1" />
+    <origin xyz="0 0 0.123" rpy="0 0 -1.5708005694372709" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.618" upper="2.618" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint2" type="revolute">
+    <parent link="link1" />
+    <child link="link2" />
+    <origin xyz="0 0 0" rpy="1.5708003267948967 8.000045070843953e-12 -1.5708003267948967" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.14" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint3" type="revolute">
+    <parent link="link2" />
+    <child link="link3" />
+    <origin xyz="0.28358 0.028726 0" rpy="0 0 0.10095010107875464" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.697" upper="0" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint4" type="revolute">
+    <parent link="link3" />
+    <child link="link4" />
+    <origin xyz="-0.24221 0.068514 0" rpy="-1.5707994074809548 7.136973184108159e-7 1.3825998089995866" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.832" upper="1.832" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint5" type="revolute">
+    <parent link="link4" />
+    <child link="link5" />
+    <origin xyz="0 0 0" rpy="1.5708005694372709 0 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.22" upper="1.22" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint6" type="revolute">
+    <parent link="link5" />
+    <child link="link6" />
+    <origin xyz="0 0.091 0.0014165" rpy="1.5707920841525225 0 -3.141592653589793" />
+    <axis xyz="0 0 1" />
+    <limit lower="-3.14" upper="3.14" effort="100" />
+    <dynamics damping="0" friction="0.3" />
+  </joint>
+
+  <joint name="joint7" type="prismatic">
+    <parent link="link6" />
+    <child link="link7" />
+    <origin xyz="0 0 0.13503" rpy="1.5708005694372709 -2.7740222061507688e-14 3.1415925999999876" />
+    <axis xyz="0 0 -1" />
+    <limit lower="0" upper="0.035" effort="10" />
+  </joint>
+
+  <joint name="joint8" type="prismatic">
+    <parent link="link6" />
+    <child link="link8" />
+    <origin xyz="0 0 0.13503" rpy="-1.5708005694372709 2.7740222061507688e-14 3.1415925999999876" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.035" upper="0" />
+    <mimic joint="joint7" multiplier="-1" offset="0" />
+  </joint>
+
+</robot>

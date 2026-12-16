@@ -15,8 +15,11 @@ os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG',':4096:8')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    repo_asset = ROOT / 'assets/robot_assets/w1-030/robot.urdf'
     bundled_asset = ROOT / '.local/replay_robot_assets/w1-030/robot.urdf'
-    default_asset = bundled_asset if bundled_asset.is_file() else Path.home() / '下载/assets/w1-030/robot.urdf'
+    default_asset = repo_asset if repo_asset.is_file() else (
+        bundled_asset if bundled_asset.is_file() else Path.home() / '下载/assets/w1-030/robot.urdf'
+    )
     parser.add_argument('--asset', type=Path, default=default_asset)
     parser.add_argument('--checkpoint',type=Path,default=ROOT/'model_releases/shared_vbd_v56_panel_flow/model.pt')
     parser.add_argument('--execution-policy',choices=CLI_POLICIES,default='auto')

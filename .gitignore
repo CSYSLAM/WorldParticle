@@ -93,3 +93,10 @@ model_releases/**/*.pt.part*
 .env.*
 !.env.example
 .pytest_cache/
+
+# Versioned third-party robot URDF assets (Piper & W1-030) for reproducible demos.
+!assets/
+!assets/robot_assets/
+!assets/robot_assets/**
+!assets/robot_assets/w1-030/visual/
+!assets/robot_assets/w1-030/visual/**
