@@ -59,3 +59,20 @@ WP_VBD_NEWTON_ROOT=.local/newton_pinned_25298 WP_VBD_STATE_RESIDENCY=native WP_V
 - Trained purely self-supervised on `n=1300` exact local multi-ring coupled FE/joint Schur complements (`val_MSE = 0.00052`, **`val_R2 = 0.9976`**, `5.3s`).
 - Mean off-diagonal softening factor (`rho_exact / rho_diag`): `shell=0.925`, `tet=0.618`, `joint=0.710`, `free rigid=1.000`.
 - Checkpoint: `model_releases/schur_residual/residual_mlp.pt` (`2,833` params, strictly bounded in `[1/4, 4]`).
+
+## Phase 3: Closed-Loop Physics-in-the-Loop Online MPC Grasp Replanning
+
+- **Perturbed OOD Soft Block:** `0.044 x 0.044 x 0.060 m` (27% narrower) + low friction `mu = 0.6`, simulated with zero-tuning Schur + Learned Residual (`s = 1`).
+- **Predictive Horizon (`165` frames, $K=5$ candidates):**
+
+| Candidate | `grip_closed` | Lift ($\Delta z$) | Lateral Slip | Distortion | Physics Cost $J(u)$ | Wall Time |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 0 (nominal) | `0.024 m` | `2.79 cm` | `2.3 mm` | `0.0003` | `-0.2745` | `309.0 s` |
+| **1 ($u^*$ selected)** | **`0.021 m`** | **`3.58 cm`** | **`2.5 mm`** | **`0.0249`** | **`-0.3407`** | `311.9 s` |
+| 2 | `0.018 m` | `3.73 cm` | `3.1 mm` | `0.0530` | `-0.3406` | `315.9 s` |
+| 3 | `0.015 m` | `3.53 cm` | `13.2 mm` | `0.0521` | `-0.3008` | `322.4 s` |
+| 4 | `0.012 m` | `3.83 cm` | `7.9 mm` | `0.0967` | `-0.3186` | `324.5 s` |
+
+- **Full `270`-Frame Closed-Loop Execution:**
+  - **Open-Loop Nominal (`0.024 m`):** `peak_lift = 6.96 cm` -> **`end_lift = -0.06 cm` (DROPPED / FAIL)**, `J = +0.0115` (`515.3 s`).
+  - **Closed-Loop WorldParticle MPC (`u* = 0.021 m`):** **`peak_lift = 10.52 cm` -> `end_lift = +10.52 cm` (HELD ROCK-SOLID)**, `slip = 2.0 mm`, `J = -1.0365` (`499.7 s`).
