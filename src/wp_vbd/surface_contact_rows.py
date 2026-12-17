@@ -82,7 +82,7 @@ def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction
           material_start=None, tangent_support_scale=1., closed_form_tangent=False,
           _certified_positive_blocks=False, static_world_support=False, contact_phase_damping=False,
           normal_transition_m=0., overlap_onset_m=None, overlap_owner=None, overlap_gain=OVERLAP_STABILIZATION_GAIN,
-          trace_friction=False, tangent_inverse_mass_blocks=None):
+          trace_friction=False, tangent_inverse_mass_blocks=None, schur_topology=None):
     if not math.isfinite(dt) or dt <= 0 or not math.isfinite(friction_epsilon) or friction_epsilon < 0:
         raise ValueError('Positive dt and finite friction regularization required')
     if not math.isfinite(normal_transition_m) or normal_transition_m < 0 or (normal_transition_m and not contact_phase_damping):
@@ -130,11 +130,12 @@ def begin(snapshot, start, body_com, inverse_mass_blocks, dt, material, friction
     rho_n = torch.where((normal_support > 0) & (material.stiffness[None] > 0), 1/(dt**2*normal_support.clamp_min(1e-30)), 0.)
     rho_t = torch.where(maximum > 0, 1/(dt**2*maximum.clamp_min(1e-30)), 0.)
     if tangent_inverse_mass_blocks is not None:
-        from .stiffness_aware_delassus import schur_scale
+        from .stiffness_aware_delassus import schur_scale, apply_learned_residual
         from .rigid_collision import largest_tangent_eigenvalue
         _, dt_m = _surface_mobility(snapshot, start, body_com, tangent_inverse_mass_blocks, static_world_support=static_world_support)
         mt = largest_tangent_eigenvalue(dt_m, normal)
-        rho_t = torch.where(mt > 0, 1/(dt**2*mt.clamp_min(1e-30)), 0.) * schur_scale()
+        rho_t_schur = torch.where(mt > 0, 1/(dt**2*mt.clamp_min(1e-30)), 0.) * schur_scale()
+        rho_t = apply_learned_residual(rho_t_schur, rho_t, dt_m, normal, snapshot.ports.ids, schur_topology)
     else:
         rho_t = rho_t*tangent_support_scale
     delta = point[:, :, 1]-point[:, :, 0]

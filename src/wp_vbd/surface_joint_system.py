@@ -1,3 +1,4 @@
+import os
 """One elastic, weighted-contact and finite-joint protected response."""
 import math
 from types import SimpleNamespace
@@ -134,11 +135,17 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
             raise ValueError('Complete shared material-start pose layout required')
         material_start=material_start_override
     candidates.soft.ports.compiled_response_kernels=bool(getattr(scene,'compiled_response_kernels',False))
-    from .stiffness_aware_delassus import auto_enabled as _auto_schur, effective_inverse_mass as _eff_inv
-    _schur_inv = None
+    from .stiffness_aware_delassus import auto_enabled as _auto_schur, effective_inverse_mass as _eff_inv, scene_topology_features as _schur_topo
+    _schur_inv = None; _schur_t = None
+    _prev_ang = start.history['joint_angle_prev']
+    _jstart = scene.joint_coordinates(material_start, _prev_ang)
+    _tgts, _trates, _effs = scene.joint_controls
     if _auto_schur():
         _jctx = None
-        _schur_inv = _eff_inv(scene, start, material_start, dt, joint_context=_jctx)
+        if os.environ.get('WP_VBD_SCHUR_INCLUDE_JOINTS', '1') not in ('0', 'false', 'False'):
+            _jctx = SimpleNamespace(previous_angle=_prev_ang, joint_start=_jstart, dt=dt,
+                                    targets=_tgts, target_rates=_trates, efforts=_effs)
+        _schur_inv = _eff_inv(scene, start, material_start, dt, joint_context=_jctx); _schur_t = _schur_topo(scene)
     rc = rigid.begin(scene, start, candidates.rigid, dt, tangent_inverse_mass_blocks=_schur_inv); rc.material_start = material_start
     if scene.metadata.get('persistent_rigid_friction',False):
         from .rigid_tangent_memory import HISTORY_KEYS as rigid_keys, match_force
@@ -164,7 +171,7 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
             tangent_scale = torch.where(body_moves, tangent_scale, start.x.new_tensor(static_tangent_scale))
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
                        candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start,
-                       tangent_support_scale=tangent_scale, tangent_inverse_mass_blocks=_schur_inv,
+                       tangent_support_scale=tangent_scale, tangent_inverse_mass_blocks=_schur_inv, schur_topology=_schur_t,
                        closed_form_tangent=scene.metadata.get('closed_form_surface_tangent_support',False),
                        _certified_positive_blocks=_positive_native_inertias(scene),
                        static_world_support=scene.metadata.get('static_world_contact_compliance', False),

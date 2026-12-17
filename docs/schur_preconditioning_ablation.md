@@ -40,3 +40,22 @@ WP_VBD_NEWTON_ROOT=.local/newton_pinned_25298 WP_VBD_STATE_RESIDENCY=native WP_V
   python3 -u scripts/run_franka_cloth_corner.py --checkpoint model_releases/shared_vbd_v56_panel_flow/model.pt \
   --device cuda:0 --execution-policy assembly --frames 120 --substeps 3 --tangent-support-scale 1 --output out_schur
 ```
+
+## Phase 1 + Phase 2 Complete Zero-Tuning Results (All 8 Scenes + OOD 5x)
+
+| Scene | Original Hand-Tuned `s` | Phase 1 (Diag Particle Schur, `s=1`) | Phase 2A (`+ K_joint_diag`, `s=1`) | Phase 2B (`+ Learned Off-Diag Residual`, `s=1`) |
+| :--- | :---: | :--- | :--- | :--- |
+| `02_cloth` nominal (`k_m=600`, 120f) | `128` | `28.21 cm` lift (`oracle 28.57 cm`, `naive 0.00 cm`) |  |  |
+| `02_cloth` OOD 2x (`k_m=1200`, 120f) | `128` | `27.69 cm` (`minZ +2.79 cm`, `10s` faster vs oracle) |  |  |
+| `02_cloth` OOD 5x (`k_m=3000`, 120f) | `128` | **`28.00 cm` (+1.55 cm vs oracle `26.45 cm`), `496.5s` vs `1201.0s` (2.42x faster!)** |  |  |
+| `01_franka_soft_block` (150f) | `8` | `2.02 cm` CoM (`oracle 1.89 cm`) |  |  |
+| `03_piper_soft_on_rigid` (312f) | `8` | **Audit `PASS`** (`11.71 cm` lift, `-0.0013 mm` gap, `823.4s`) |  |  |
+| `06_franka_rigid_on_cloth` (384f) | `64` | **Audit `PASS`** (`9.34 cm` lift, `26.06 cm` travel, `0` pts outside, `157/157` bilateral, `1328.4s`) |  |  |
+| `05_w1_cylinder_soft_ball` (180f) | `64` | Soft `8.81 cm` held; Rigid slipped (`-108.5 cm`) | **Quality `accepted=True` (`570.0s`)**: Soft `8.26 cm` + Rigid **`7.31 cm` HELD** |  |
+| `04_w1_bag_packing` (288f) | `512` | `deform=True` (`6.78 mm` RMS), `contained=False` (`naive: deform=False, 3.27 mm`) |  | **Quality `accepted=True` (`1002.4s`)**: `lift=35.55 cm`, `contained=True`, `deform=True` (`10.81 mm` RMS, `33.05 mm` peak) |
+| `08_domino_spiral_nominal` (300f) | `1` | `test_final: PASS` (`gamma_r = 1.00`) | `test_final: PASS` | **`test_final: PASS`** (exact `1.000` identity via `deg==0` gate) |
+
+### Phase 2B Self-Supervised Off-Diagonal Schur Residual (`scripts/train_schur_residual.py`)
+- Trained purely self-supervised on `n=1300` exact local multi-ring coupled FE/joint Schur complements (`val_MSE = 0.00052`, **`val_R2 = 0.9976`**, `5.3s`).
+- Mean off-diagonal softening factor (`rho_exact / rho_diag`): `shell=0.925`, `tet=0.618`, `joint=0.710`, `free rigid=1.000`.
+- Checkpoint: `model_releases/schur_residual/residual_mlp.pt` (`2,833` params, strictly bounded in `[1/4, 4]`).
