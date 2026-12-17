@@ -134,7 +134,12 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
             raise ValueError('Complete shared material-start pose layout required')
         material_start=material_start_override
     candidates.soft.ports.compiled_response_kernels=bool(getattr(scene,'compiled_response_kernels',False))
-    rc = rigid.begin(scene, start, candidates.rigid, dt); rc.material_start = material_start
+    from .stiffness_aware_delassus import auto_enabled as _auto_schur, effective_inverse_mass as _eff_inv
+    _schur_inv = None
+    if _auto_schur():
+        _jctx = None
+        _schur_inv = _eff_inv(scene, start, material_start, dt, joint_context=_jctx)
+    rc = rigid.begin(scene, start, candidates.rigid, dt, tangent_inverse_mass_blocks=_schur_inv); rc.material_start = material_start
     if scene.metadata.get('persistent_rigid_friction',False):
         from .rigid_tangent_memory import HISTORY_KEYS as rigid_keys, match_force
         rc.accepted_tangent_history={key:start.history[key] for key in rigid_keys}
@@ -159,7 +164,7 @@ def begin(scene, start, candidates, dt, *, material_start_override=None):
             tangent_scale = torch.where(body_moves, tangent_scale, start.x.new_tensor(static_tangent_scale))
     sc = surface.begin(candidates.soft, start, scene.body_com, inverse_mass(scene, start), dt,
                        candidates.soft_material, scene.metadata['friction_epsilon'], material_start=material_start,
-                       tangent_support_scale=tangent_scale,
+                       tangent_support_scale=tangent_scale, tangent_inverse_mass_blocks=_schur_inv,
                        closed_form_tangent=scene.metadata.get('closed_form_surface_tangent_support',False),
                        _certified_positive_blocks=_positive_native_inertias(scene),
                        static_world_support=scene.metadata.get('static_world_contact_compliance', False),

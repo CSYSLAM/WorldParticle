@@ -18,7 +18,7 @@ class ContactMetric(FrozenMixedMetric):
         self.compiled_response_kernels=compiled_response_kernels
 
 
-def begin(scene,start,contacts,dt,*,reuse_direct_geometry=False):
+def begin(scene,start,contacts,dt,*,reuse_direct_geometry=False,tangent_inverse_mass_blocks=None):
     from dataclasses import replace as _dc_replace
     from .rigid_step_graph import _enabled, replay_padded
     n_c = len(contacts.owners)
@@ -54,10 +54,10 @@ def begin(scene,start,contacts,dt,*,reuse_direct_geometry=False):
         dp, c0_t, rho_n, rho_t, dual_t = res
         return SimpleNamespace(contacts=contacts, depth0=dp, c0_t=c0_t,
                                rho_n=rho_n, rho_t=rho_t, dual_t=dual_t, dt=dt)
-    return _begin_eager(scene,start,contacts,dt,reuse_direct_geometry=reuse_direct_geometry)
+    return _begin_eager(scene,start,contacts,dt,reuse_direct_geometry=reuse_direct_geometry,tangent_inverse_mass_blocks=tangent_inverse_mass_blocks)
 
 
-def _begin_eager(scene,start,contacts,dt,*,reuse_direct_geometry=False):
+def _begin_eager(scene,start,contacts,dt,*,reuse_direct_geometry=False,tangent_inverse_mass_blocks=None):
     from .rigid_collision import supports
     geometry=contacts.geometry(scene,start)
     origin,orientation,_,surface,depth=geometry
@@ -66,7 +66,11 @@ def _begin_eager(scene,start,contacts,dt,*,reuse_direct_geometry=False):
     rho_n,rho_t=supports(scene,start,contacts,dt)
     scale=float(scene.metadata.get('rigid_tangent_support_scale',1.))
     if not math.isfinite(scale) or scale<=0:raise ValueError('Finite positive rigid tangential support scale required')
-    rho_t=rho_t*scale
+    if tangent_inverse_mass_blocks is not None:
+        from .stiffness_aware_delassus import rigid_schur_rho_t, schur_scale
+        rho_t = rigid_schur_rho_t(scene, start, contacts, dt, tangent_inverse_mass_blocks) * schur_scale()
+    else:
+        rho_t = rho_t * scale
     context=SimpleNamespace(contacts=contacts,depth0=depth,c0_t=c0_t,rho_n=rho_n,rho_t=rho_t,dual_t=torch.zeros_like(delta),dt=dt)
     if reuse_direct_geometry and len(contacts.owners):
         # This packet belongs to one stateless direct solve and its fixed witnesses.
