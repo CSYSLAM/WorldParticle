@@ -131,6 +131,7 @@ def build_jobs(cfg: dict, out_root: Path) -> Dict[str, Dict[str, Any]]:
                 "--frames", "300",
                 "--simulation-substeps", "5",
                 "--headless",
+                "--test-final",
                 "--report", str(rep),
                 *extra,
             ],
@@ -140,6 +141,7 @@ def build_jobs(cfg: dict, out_root: Path) -> Dict[str, Dict[str, Any]]:
                 "--output", str(vid),
             ],
             "done_marker": rep,
+            "require_test_final": True,
             "video": vid,
             "rec_path": rep,
         }
@@ -189,7 +191,13 @@ def main() -> None:
         entry = summary.setdefault(name, {})
 
         # 1. Inference (reuse if already complete)
-        if not job["done_marker"].is_file():
+        already_done = job["done_marker"].is_file()
+        if already_done and job.get("require_test_final"):
+            try:
+                already_done = json.loads(job["done_marker"].read_text()).get("test_final") == "PASS"
+            except Exception:
+                already_done = False
+        if not already_done:
             # Clean partial directory for run_cloth_twist.py which requires non-existing dir
             if name == "07_official_cloth_twist" and job["rec_path"].is_dir():
                 import shutil
@@ -225,6 +233,8 @@ def main() -> None:
         # 3. Render official MP4 video
         vinfo = ffprobe_info(job["video"])
         if not vinfo.get("ok"):
+            job["video"].unlink(missing_ok=True)
+            job["video"].with_suffix(".video.json").unlink(missing_ok=True)
             t1 = time.perf_counter()
             rlog = log_dir / f"{name}.render.log"
             with rlog.open("w") as lf:
