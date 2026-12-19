@@ -176,11 +176,14 @@ def main() -> None:
 
     infer_env = os.environ.copy()
     infer_env["WP_VBD_NEWTON_ROOT"] = str(ROOT / cfg["newton_root"])
+    infer_env["WP_VBD_STATE_RESIDENCY"] = "native"
     infer_env["PYGLET_HEADLESS"] = "1"
     if a.no_schur:
-        infer_env["WP_VBD_STIFFNESS_AWARE_SCHUR"] = "0"
+        infer_env["WP_VBD_AUTO_TANGENT_SUPPORT"] = "0"
+        infer_env.pop("WP_VBD_SCHUR_RESIDUAL_CKPT", None)
     else:
-        infer_env["WP_VBD_STIFFNESS_AWARE_SCHUR"] = "1"
+        infer_env["WP_VBD_AUTO_TANGENT_SUPPORT"] = "1"
+        infer_env["WP_VBD_SCHUR_INCLUDE_JOINTS"] = "1"
         if Path(RESIDUAL_CKPT).is_file():
             infer_env["WP_VBD_SCHUR_RESIDUAL_CKPT"] = RESIDUAL_CKPT
 
