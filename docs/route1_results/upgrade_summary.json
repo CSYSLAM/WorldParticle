@@ -1,0 +1,56 @@
+{
+  "02_cloth_ab": {
+    "orig_v56_s128": {
+      "infer_rc": 0,
+      "infer_wall_s": 1029.4,
+      "audit_status": "FAIL",
+      "audit_reasons": [
+        "late cloth panel is too narrowly bundled",
+        "late cloth panel has excessive conflicting folds"
+      ],
+      "final_severe_panel_hinges": 48,
+      "min_late_width_ratio": 0.495139126558414,
+      "min_late_normal_coherence": 0.554553707628919,
+      "max_self_crossing_m": 0.0,
+      "corner_lift_m": 0.30055224895477295,
+      "final_cloth_vertical_span_m": 0.23898109793663025,
+      "render_rc": 0,
+      "render_wall_s": 372.4
+    },
+    "ours_upgraded_s1": {
+      "infer_rc": 0,
+      "infer_wall_s": 886.0,
+      "audit_status": "PASS",
+      "audit_reasons": [],
+      "final_severe_panel_hinges": 1,
+      "min_late_width_ratio": 0.6124333305146077,
+      "min_late_normal_coherence": 0.6363629386374672,
+      "max_self_crossing_m": 0.0,
+      "corner_lift_m": 0.2970272898674011,
+      "final_cloth_vertical_span_m": 0.2410825490951538,
+      "render_rc": 0,
+      "render_wall_s": 333.8
+    }
+  },
+  "04_w1_bag_packing": {
+    "infer_rc": 0,
+    "infer_wall_s": 867.0,
+    "render_rc": 0,
+    "render_wall_s": 1324.5,
+    "video_bytes": 8445574
+  },
+  "05_w1_cylinder_soft_ball": {
+    "infer_rc": 0,
+    "infer_wall_s": 469.4,
+    "render_rc": 0,
+    "render_wall_s": 816.2,
+    "video_bytes": 5057582
+  },
+  "06_franka_rigid_on_cloth": {
+    "infer_rc": 0,
+    "infer_wall_s": 1078.4,
+    "render_rc": 0,
+    "render_wall_s": 511.3,
+    "video_bytes": 4660337
+  }
+}

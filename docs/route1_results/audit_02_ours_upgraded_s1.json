@@ -1,0 +1,3462 @@
+{
+  "status": "PASS",
+  "reasons": [],
+  "acquisition_only": false,
+  "recovery_only": false,
+  "full_task_certified": true,
+  "recording": "/content/schur_exp/phase2_upgraded/recordings/02_cloth_ours_upgraded_s1",
+  "physical_seconds": 3.999999999999987,
+  "saved_states_checked": 241,
+  "hold_start_s": 2.0,
+  "grasp_style": "overhead",
+  "minimum_downward_tool_axis_cosine": 0.999980083900327,
+  "flat_pickup": null,
+  "fixed_cloth_particles": 0,
+  "cloth_attachments": 0,
+  "corner_lift_m": 0.2970272898674011,
+  "final_cloth_vertical_span_m": 0.2410825490951538,
+  "minimum_whole_cloth_surface_table_clearance_during_hold_m": 0.0741831645965576,
+  "bilateral_corner_contact_fraction_during_hold": 1.0,
+  "median_held_finger_contact_span_in_rest_xy_m": null,
+  "maximum_held_corner_tool_distance_m": 0.01967014854890804,
+  "nonrigid_rms_peak_m": 0.039697271123921914,
+  "minimum_triangle_area_ratio": 0.8633894431400099,
+  "maximum_triangle_area_ratio": 1.2846202047404567,
+  "minimum_principal_stretch": 0.6985364281334185,
+  "maximum_principal_stretch": 1.445467353174982,
+  "distortion_diagnostics": {
+    "peak_stretch_time_s": 0.08333333333333331,
+    "peak_stretch_face": 2,
+    "first_distorted_time_s": null,
+    "distorted_saved_state_fraction": 0.0
+  },
+  "maximum_robot_cloth_surface_overlap_m": 0.0035045039758758913,
+  "minimum_late_panel_width_ratio": 0.6124333305146077,
+  "minimum_late_panel_normal_coherence": 0.6363629386374672,
+  "maximum_late_panel_width_ratio": 0.6390111344327978,
+  "final_severe_panel_hinges": 1,
+  "drape_appearance_thresholds": {
+    "minimum_width_ratio": 0.55,
+    "maximum_width_ratio": null,
+    "minimum_normal_coherence": 0.6,
+    "interval": "last 0.4 seconds after the authored lift; excludes initial fold and immediate grip patch"
+  },
+  "reference_comparison": null,
+  "maximum_sampled_self_crossing_depth_m": 0.0,
+  "sampled_kinetic_energy": {
+    "recording": {
+      "finite": true,
+      "samples": 241,
+      "peak_cloth_j": 0.0014165059734754673,
+      "peak_cloth_time_s": 0.016666666666666666,
+      "peak_robot_j": 0.8991397255278092,
+      "peak_robot_time_s": 0.08333333333333331,
+      "final_cloth_j": 4.130764501981245e-06,
+      "final_robot_j": 5.128184014290729e-06
+    },
+    "native_reference": null,
+    "scope": "Saved cloth and rigid-body kinetic energy under prescribed motor commands."
+  },
+  "sampled_material_energy": {
+    "recording": {
+      "samples": 241,
+      "peak_kinetic_j": 0.0014165059734754697,
+      "peak_elastic_change_j": 0.028582647699332,
+      "final_elastic_change_j": 0.005882380272271482,
+      "peak_membrane_change_j": 0.028575049076653425,
+      "final_membrane_change_j": 0.005860098077773013,
+      "peak_bending_change_j": 2.2480605843349753e-05,
+      "final_bending_change_j": 2.2282194498468683e-05,
+      "peak_mechanical_relative_initial_potential_j": 0.03597535915851841,
+      "peak_mechanical_time_s": 2.016666666666661,
+      "scope": "Saved cloth kinetic, gravitational, membrane and periodic hinge energy. Gripper work and stored contact energy are outside this measurement."
+    },
+    "native_reference": null
+  },
+  "drape_fidelity": null,
+  "self_crossing_saved_frames_checked": 241,
+  "peak_self_crossing_time_s": null,
+  "trajectory_sha256": "a6d822dcdfa824a608a002c61a40aaab0137735e435b67ae4b8955c41cdb58ee",
+  "native_dynamics_calls": 0,
+  "teacher_reads": 0,
+  "optimizer_updates": 0,
+  "recording_backend": "shared_model",
+  "recording_native_dynamics_calls": 0,
+  "scope": "Saved-state task/shape geometry, all saved self-contact frames and offline matched-VBD comparison. No between-frame intersection guarantee.",
+  "samples": [
+    {
+      "time": 0.0,
+      "maximum_robot_cloth_overlap_m": 0.0035045039758758913,
+      "finger_contact_rows": [
+        6,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        8
+      ],
+      "corner_tool_distance_m": 0.010499895816507064,
+      "minimum_cloth_vertex_z_m": 0.20200000703334808
+    },
+    {
+      "time": 0.016666666666666666,
+      "maximum_robot_cloth_overlap_m": 0.0015523904021700337,
+      "finger_contact_rows": [
+        12,
+        0
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        0
+      ],
+      "corner_tool_distance_m": 0.011108933587752647,
+      "minimum_cloth_vertex_z_m": 0.19914312660694122
+    },
+    {
+      "time": 0.03333333333333333,
+      "maximum_robot_cloth_overlap_m": 0.00019228383083689832,
+      "finger_contact_rows": [
+        6,
+        0
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        0
+      ],
+      "corner_tool_distance_m": 0.011470971217333306,
+      "minimum_cloth_vertex_z_m": 0.198099747300148
+    },
+    {
+      "time": 0.05,
+      "maximum_robot_cloth_overlap_m": 0.00022356951637531345,
+      "finger_contact_rows": [
+        4,
+        1
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        1
+      ],
+      "corner_tool_distance_m": 0.011305959833633819,
+      "minimum_cloth_vertex_z_m": 0.1934889405965805
+    },
+    {
+      "time": 0.06666666666666667,
+      "maximum_robot_cloth_overlap_m": 0.0005578759830992978,
+      "finger_contact_rows": [
+        10,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        2
+      ],
+      "corner_tool_distance_m": 0.011116649094504435,
+      "minimum_cloth_vertex_z_m": 0.1876290738582611
+    },
+    {
+      "time": 0.08333333333333331,
+      "maximum_robot_cloth_overlap_m": 0.0008604722326430866,
+      "finger_contact_rows": [
+        9,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        2
+      ],
+      "corner_tool_distance_m": 0.010706511403052862,
+      "minimum_cloth_vertex_z_m": 0.1825311928987503
+    },
+    {
+      "time": 0.09999999999999996,
+      "maximum_robot_cloth_overlap_m": 0.0005831059430525346,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.009955194814519371,
+      "minimum_cloth_vertex_z_m": 0.18031352758407593
+    },
+    {
+      "time": 0.11666666666666661,
+      "maximum_robot_cloth_overlap_m": 0.0004615294985478174,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.008913135998846232,
+      "minimum_cloth_vertex_z_m": 0.18090783059597015
+    },
+    {
+      "time": 0.13333333333333328,
+      "maximum_robot_cloth_overlap_m": 0.0003196726118978588,
+      "finger_contact_rows": [
+        9,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        2
+      ],
+      "corner_tool_distance_m": 0.008017094177848492,
+      "minimum_cloth_vertex_z_m": 0.18040435016155243
+    },
+    {
+      "time": 0.14999999999999997,
+      "maximum_robot_cloth_overlap_m": 0.00027418179550673673,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.007929187159542491,
+      "minimum_cloth_vertex_z_m": 0.1802811622619629
+    },
+    {
+      "time": 0.16666666666666666,
+      "maximum_robot_cloth_overlap_m": 0.0002806778175383571,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.0078045262670989,
+      "minimum_cloth_vertex_z_m": 0.17988306283950806
+    },
+    {
+      "time": 0.18333333333333335,
+      "maximum_robot_cloth_overlap_m": 0.00027592480756438893,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.008018856446804404,
+      "minimum_cloth_vertex_z_m": 0.17979368567466736
+    },
+    {
+      "time": 0.20000000000000004,
+      "maximum_robot_cloth_overlap_m": 0.00025824886370763144,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.008033573085023026,
+      "minimum_cloth_vertex_z_m": 0.17982523143291473
+    },
+    {
+      "time": 0.21666666666666673,
+      "maximum_robot_cloth_overlap_m": 0.00025501289878887253,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.008070960326876984,
+      "minimum_cloth_vertex_z_m": 0.17988862097263336
+    },
+    {
+      "time": 0.23333333333333342,
+      "maximum_robot_cloth_overlap_m": 0.00022004131610454925,
+      "finger_contact_rows": [
+        8,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        2
+      ],
+      "corner_tool_distance_m": 0.00824232769223806,
+      "minimum_cloth_vertex_z_m": 0.17999961972236633
+    },
+    {
+      "time": 0.2500000000000001,
+      "maximum_robot_cloth_overlap_m": 0.00021180652649562697,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.008452352482948457,
+      "minimum_cloth_vertex_z_m": 0.18014633655548096
+    },
+    {
+      "time": 0.2666666666666667,
+      "maximum_robot_cloth_overlap_m": 0.00019520734157088418,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.00861455884173321,
+      "minimum_cloth_vertex_z_m": 0.18039818108081818
+    },
+    {
+      "time": 0.2833333333333333,
+      "maximum_robot_cloth_overlap_m": 0.00017501096570978988,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.008615461373100085,
+      "minimum_cloth_vertex_z_m": 0.1806284636259079
+    },
+    {
+      "time": 0.29999999999999993,
+      "maximum_robot_cloth_overlap_m": 0.00017231764676969505,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.008655996832848536,
+      "minimum_cloth_vertex_z_m": 0.1807650774717331
+    },
+    {
+      "time": 0.31666666666666654,
+      "maximum_robot_cloth_overlap_m": 0.0001766930625852702,
+      "finger_contact_rows": [
+        7,
+        2
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        2
+      ],
+      "corner_tool_distance_m": 0.00879650473210794,
+      "minimum_cloth_vertex_z_m": 0.18092811107635498
+    },
+    {
+      "time": 0.33333333333333315,
+      "maximum_robot_cloth_overlap_m": 0.00018337137264784497,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.008874593913437742,
+      "minimum_cloth_vertex_z_m": 0.181094229221344
+    },
+    {
+      "time": 0.34999999999999976,
+      "maximum_robot_cloth_overlap_m": 0.00015762454344120337,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.008967764010821375,
+      "minimum_cloth_vertex_z_m": 0.181367427110672
+    },
+    {
+      "time": 0.36666666666666636,
+      "maximum_robot_cloth_overlap_m": 0.00017558465182729646,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009057331172056298,
+      "minimum_cloth_vertex_z_m": 0.18172676861286163
+    },
+    {
+      "time": 0.38333333333333297,
+      "maximum_robot_cloth_overlap_m": 0.000136545326052292,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009063196900540943,
+      "minimum_cloth_vertex_z_m": 0.18210482597351074
+    },
+    {
+      "time": 0.3999999999999996,
+      "maximum_robot_cloth_overlap_m": 0.0001527234670931311,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009185987269624418,
+      "minimum_cloth_vertex_z_m": 0.1823059469461441
+    },
+    {
+      "time": 0.4166666666666662,
+      "maximum_robot_cloth_overlap_m": 0.00015022133570049244,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.00934787519102307,
+      "minimum_cloth_vertex_z_m": 0.1824643760919571
+    },
+    {
+      "time": 0.4333333333333328,
+      "maximum_robot_cloth_overlap_m": 0.00011297591259130805,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009582552634346288,
+      "minimum_cloth_vertex_z_m": 0.1826026737689972
+    },
+    {
+      "time": 0.4499999999999994,
+      "maximum_robot_cloth_overlap_m": 0.00013628995845562752,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009684926615704957,
+      "minimum_cloth_vertex_z_m": 0.18295569717884064
+    },
+    {
+      "time": 0.466666666666666,
+      "maximum_robot_cloth_overlap_m": 7.443932715153843e-05,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.009922140691022235,
+      "minimum_cloth_vertex_z_m": 0.18213334679603577
+    },
+    {
+      "time": 0.4833333333333326,
+      "maximum_robot_cloth_overlap_m": 0.00013246101339098033,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.01001206736112663,
+      "minimum_cloth_vertex_z_m": 0.18254926800727844
+    },
+    {
+      "time": 0.4999999999999992,
+      "maximum_robot_cloth_overlap_m": 0.00011439704149193122,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.010237923571204779,
+      "minimum_cloth_vertex_z_m": 0.1824830323457718
+    },
+    {
+      "time": 0.5166666666666658,
+      "maximum_robot_cloth_overlap_m": 0.00012040910690865113,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.010374540061623983,
+      "minimum_cloth_vertex_z_m": 0.18228864669799805
+    },
+    {
+      "time": 0.5333333333333324,
+      "maximum_robot_cloth_overlap_m": 0.00012437440232437522,
+      "finger_contact_rows": [
+        14,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        6
+      ],
+      "corner_tool_distance_m": 0.010386402688490956,
+      "minimum_cloth_vertex_z_m": 0.1821592003107071
+    },
+    {
+      "time": 0.549999999999999,
+      "maximum_robot_cloth_overlap_m": 8.225947955415127e-05,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.010728433441954703,
+      "minimum_cloth_vertex_z_m": 0.18177072703838348
+    },
+    {
+      "time": 0.5666666666666657,
+      "maximum_robot_cloth_overlap_m": 0.00015381319772311548,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.01054593604651985,
+      "minimum_cloth_vertex_z_m": 0.18140368163585663
+    },
+    {
+      "time": 0.5833333333333323,
+      "maximum_robot_cloth_overlap_m": 0.00010196769010706211,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.01061993964773738,
+      "minimum_cloth_vertex_z_m": 0.1809244006872177
+    },
+    {
+      "time": 0.5999999999999989,
+      "maximum_robot_cloth_overlap_m": 0.00013626187645384607,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.010523106291033169,
+      "minimum_cloth_vertex_z_m": 0.1800418347120285
+    },
+    {
+      "time": 0.6166666666666655,
+      "maximum_robot_cloth_overlap_m": 0.00011183404340850368,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.010777347674694121,
+      "minimum_cloth_vertex_z_m": 0.18064743280410767
+    },
+    {
+      "time": 0.6333333333333321,
+      "maximum_robot_cloth_overlap_m": 0.0001621922297888928,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.010848037011948157,
+      "minimum_cloth_vertex_z_m": 0.18152104318141937
+    },
+    {
+      "time": 0.6499999999999987,
+      "maximum_robot_cloth_overlap_m": 0.00011776672078257647,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.010851025507968305,
+      "minimum_cloth_vertex_z_m": 0.18252058327198029
+    },
+    {
+      "time": 0.6666666666666653,
+      "maximum_robot_cloth_overlap_m": 0.00015397424316574934,
+      "finger_contact_rows": [
+        7,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        6
+      ],
+      "corner_tool_distance_m": 0.010947867081686151,
+      "minimum_cloth_vertex_z_m": 0.18288210034370422
+    },
+    {
+      "time": 0.6833333333333319,
+      "maximum_robot_cloth_overlap_m": 0.00018603744235935228,
+      "finger_contact_rows": [
+        8,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        12
+      ],
+      "corner_tool_distance_m": 0.011168422592239807,
+      "minimum_cloth_vertex_z_m": 0.1852206289768219
+    },
+    {
+      "time": 0.6999999999999985,
+      "maximum_robot_cloth_overlap_m": 0.00019740343688278176,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.011225525587467724,
+      "minimum_cloth_vertex_z_m": 0.18724249303340912
+    },
+    {
+      "time": 0.7166666666666651,
+      "maximum_robot_cloth_overlap_m": 0.0001268732277474407,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.011310235537929226,
+      "minimum_cloth_vertex_z_m": 0.18743956089019775
+    },
+    {
+      "time": 0.7333333333333317,
+      "maximum_robot_cloth_overlap_m": 0.00010581076014182602,
+      "finger_contact_rows": [
+        5,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        5,
+        6
+      ],
+      "corner_tool_distance_m": 0.01116335660264303,
+      "minimum_cloth_vertex_z_m": 0.1854095309972763
+    },
+    {
+      "time": 0.7499999999999983,
+      "maximum_robot_cloth_overlap_m": 0.00014471173796806887,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.010910547894895893,
+      "minimum_cloth_vertex_z_m": 0.1878453642129898
+    },
+    {
+      "time": 0.7666666666666649,
+      "maximum_robot_cloth_overlap_m": 0.00018540172203334,
+      "finger_contact_rows": [
+        8,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        12
+      ],
+      "corner_tool_distance_m": 0.011009459926537736,
+      "minimum_cloth_vertex_z_m": 0.18903499841690063
+    },
+    {
+      "time": 0.7833333333333315,
+      "maximum_robot_cloth_overlap_m": 0.0001359459863266748,
+      "finger_contact_rows": [
+        6,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        6
+      ],
+      "corner_tool_distance_m": 0.011112884559136614,
+      "minimum_cloth_vertex_z_m": 0.18901990354061127
+    },
+    {
+      "time": 0.7999999999999982,
+      "maximum_robot_cloth_overlap_m": 0.00011276934651968315,
+      "finger_contact_rows": [
+        8,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        6
+      ],
+      "corner_tool_distance_m": 0.010946275895992367,
+      "minimum_cloth_vertex_z_m": 0.1883103996515274
+    },
+    {
+      "time": 0.8166666666666648,
+      "maximum_robot_cloth_overlap_m": 0.00021884111156569592,
+      "finger_contact_rows": [
+        8,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        12
+      ],
+      "corner_tool_distance_m": 0.01106028535516785,
+      "minimum_cloth_vertex_z_m": 0.18746431171894073
+    },
+    {
+      "time": 0.8333333333333314,
+      "maximum_robot_cloth_overlap_m": 0.00013162075426392155,
+      "finger_contact_rows": [
+        8,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        12
+      ],
+      "corner_tool_distance_m": 0.011087242317939594,
+      "minimum_cloth_vertex_z_m": 0.18617235124111176
+    },
+    {
+      "time": 0.849999999999998,
+      "maximum_robot_cloth_overlap_m": 0.0001428827661889762,
+      "finger_contact_rows": [
+        4,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        12
+      ],
+      "corner_tool_distance_m": 0.010706218588109547,
+      "minimum_cloth_vertex_z_m": 0.18434229493141174
+    },
+    {
+      "time": 0.8666666666666646,
+      "maximum_robot_cloth_overlap_m": 0.00014009136752056515,
+      "finger_contact_rows": [
+        6,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        12
+      ],
+      "corner_tool_distance_m": 0.01076446646739494,
+      "minimum_cloth_vertex_z_m": 0.18189893662929535
+    },
+    {
+      "time": 0.8833333333333312,
+      "maximum_robot_cloth_overlap_m": 0.0001007520642703195,
+      "finger_contact_rows": [
+        4,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        12
+      ],
+      "corner_tool_distance_m": 0.010812992054786428,
+      "minimum_cloth_vertex_z_m": 0.18475089967250824
+    },
+    {
+      "time": 0.8999999999999978,
+      "maximum_robot_cloth_overlap_m": 0.000146701127012244,
+      "finger_contact_rows": [
+        8,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        12
+      ],
+      "corner_tool_distance_m": 0.010837328374225795,
+      "minimum_cloth_vertex_z_m": 0.18517690896987915
+    },
+    {
+      "time": 0.9166666666666644,
+      "maximum_robot_cloth_overlap_m": 0.00010237684877528611,
+      "finger_contact_rows": [
+        6,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        12
+      ],
+      "corner_tool_distance_m": 0.010792926310333972,
+      "minimum_cloth_vertex_z_m": 0.18671923875808716
+    },
+    {
+      "time": 0.933333333333331,
+      "maximum_robot_cloth_overlap_m": 0.0001033180396767888,
+      "finger_contact_rows": [
+        4,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        12
+      ],
+      "corner_tool_distance_m": 0.010903514530351979,
+      "minimum_cloth_vertex_z_m": 0.1879042387008667
+    },
+    {
+      "time": 0.9499999999999976,
+      "maximum_robot_cloth_overlap_m": 0.00013415544556146224,
+      "finger_contact_rows": [
+        4,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        12
+      ],
+      "corner_tool_distance_m": 0.01067721692790211,
+      "minimum_cloth_vertex_z_m": 0.18838800489902496
+    },
+    {
+      "time": 0.9666666666666642,
+      "maximum_robot_cloth_overlap_m": 9.142933136283287e-05,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.010967757353733633,
+      "minimum_cloth_vertex_z_m": 0.19001264870166779
+    },
+    {
+      "time": 0.9833333333333308,
+      "maximum_robot_cloth_overlap_m": 0.00013771861450251094,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.010747493375038891,
+      "minimum_cloth_vertex_z_m": 0.1909078061580658
+    },
+    {
+      "time": 0.9999999999999974,
+      "maximum_robot_cloth_overlap_m": 0.00014500614891637667,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.011094472948266028,
+      "minimum_cloth_vertex_z_m": 0.19104360044002533
+    },
+    {
+      "time": 1.0166666666666642,
+      "maximum_robot_cloth_overlap_m": 0.000165688395428909,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.011073547110690083,
+      "minimum_cloth_vertex_z_m": 0.19082143902778625
+    },
+    {
+      "time": 1.0333333333333308,
+      "maximum_robot_cloth_overlap_m": 9.008257918473187e-05,
+      "finger_contact_rows": [
+        8,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        10
+      ],
+      "corner_tool_distance_m": 0.01117661771994363,
+      "minimum_cloth_vertex_z_m": 0.19252537190914154
+    },
+    {
+      "time": 1.0499999999999974,
+      "maximum_robot_cloth_overlap_m": 0.0001817199920582822,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.01125867874316812,
+      "minimum_cloth_vertex_z_m": 0.19294333457946777
+    },
+    {
+      "time": 1.066666666666664,
+      "maximum_robot_cloth_overlap_m": 0.00010970711795381372,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.01154347222331181,
+      "minimum_cloth_vertex_z_m": 0.194715216755867
+    },
+    {
+      "time": 1.0833333333333306,
+      "maximum_robot_cloth_overlap_m": 9.68395652979361e-05,
+      "finger_contact_rows": [
+        4,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        10
+      ],
+      "corner_tool_distance_m": 0.010960961977949138,
+      "minimum_cloth_vertex_z_m": 0.19630487263202667
+    },
+    {
+      "time": 1.0999999999999972,
+      "maximum_robot_cloth_overlap_m": 0.00014688657781976506,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.010934698957137572,
+      "minimum_cloth_vertex_z_m": 0.1976398527622223
+    },
+    {
+      "time": 1.1166666666666638,
+      "maximum_robot_cloth_overlap_m": 9.079086179841463e-05,
+      "finger_contact_rows": [
+        2,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        8
+      ],
+      "corner_tool_distance_m": 0.011058326644972867,
+      "minimum_cloth_vertex_z_m": 0.20005780458450317
+    },
+    {
+      "time": 1.1333333333333304,
+      "maximum_robot_cloth_overlap_m": 0.0001339178628433084,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.01140886195166972,
+      "minimum_cloth_vertex_z_m": 0.20181246101856232
+    },
+    {
+      "time": 1.149999999999997,
+      "maximum_robot_cloth_overlap_m": 0.00015646538171027575,
+      "finger_contact_rows": [
+        3,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        12
+      ],
+      "corner_tool_distance_m": 0.010941768956742448,
+      "minimum_cloth_vertex_z_m": 0.20142950117588043
+    },
+    {
+      "time": 1.1666666666666636,
+      "maximum_robot_cloth_overlap_m": 0.00013009021247759067,
+      "finger_contact_rows": [
+        8,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        8
+      ],
+      "corner_tool_distance_m": 0.011374757136327417,
+      "minimum_cloth_vertex_z_m": 0.20155014097690582
+    },
+    {
+      "time": 1.1833333333333302,
+      "maximum_robot_cloth_overlap_m": 0.0001304656415541264,
+      "finger_contact_rows": [
+        7,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        8
+      ],
+      "corner_tool_distance_m": 0.011076640041500671,
+      "minimum_cloth_vertex_z_m": 0.2009328305721283
+    },
+    {
+      "time": 1.1999999999999968,
+      "maximum_robot_cloth_overlap_m": 0.0001706620858718793,
+      "finger_contact_rows": [
+        2,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        10
+      ],
+      "corner_tool_distance_m": 0.011277226949641266,
+      "minimum_cloth_vertex_z_m": 0.20042377710342407
+    },
+    {
+      "time": 1.2166666666666635,
+      "maximum_robot_cloth_overlap_m": 0.00016297461776678323,
+      "finger_contact_rows": [
+        8,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        8
+      ],
+      "corner_tool_distance_m": 0.011278313913002835,
+      "minimum_cloth_vertex_z_m": 0.19992221891880035
+    },
+    {
+      "time": 1.23333333333333,
+      "maximum_robot_cloth_overlap_m": 0.00018218625561544936,
+      "finger_contact_rows": [
+        2,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        10
+      ],
+      "corner_tool_distance_m": 0.011308046009250658,
+      "minimum_cloth_vertex_z_m": 0.2007942795753479
+    },
+    {
+      "time": 1.2499999999999967,
+      "maximum_robot_cloth_overlap_m": 0.00018327153642290852,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.011337744791973655,
+      "minimum_cloth_vertex_z_m": 0.2017347663640976
+    },
+    {
+      "time": 1.2666666666666633,
+      "maximum_robot_cloth_overlap_m": 0.00013179172000824012,
+      "finger_contact_rows": [
+        2,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        10
+      ],
+      "corner_tool_distance_m": 0.0116171057286789,
+      "minimum_cloth_vertex_z_m": 0.20159214735031128
+    },
+    {
+      "time": 1.2833333333333299,
+      "maximum_robot_cloth_overlap_m": 9.324459423009626e-05,
+      "finger_contact_rows": [
+        1,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        8
+      ],
+      "corner_tool_distance_m": 0.011538126025103528,
+      "minimum_cloth_vertex_z_m": 0.2020716667175293
+    },
+    {
+      "time": 1.2999999999999965,
+      "maximum_robot_cloth_overlap_m": 8.937410412529424e-05,
+      "finger_contact_rows": [
+        2,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        10
+      ],
+      "corner_tool_distance_m": 0.011955615337073412,
+      "minimum_cloth_vertex_z_m": 0.20201388001441956
+    },
+    {
+      "time": 1.316666666666663,
+      "maximum_robot_cloth_overlap_m": 9.517407670366377e-05,
+      "finger_contact_rows": [
+        8,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        8
+      ],
+      "corner_tool_distance_m": 0.011937995789280164,
+      "minimum_cloth_vertex_z_m": 0.20180311799049377
+    },
+    {
+      "time": 1.3333333333333297,
+      "maximum_robot_cloth_overlap_m": 7.189914705329646e-05,
+      "finger_contact_rows": [
+        1,
+        9
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        9
+      ],
+      "corner_tool_distance_m": 0.012123815900707286,
+      "minimum_cloth_vertex_z_m": 0.20066331326961517
+    },
+    {
+      "time": 1.3499999999999963,
+      "maximum_robot_cloth_overlap_m": 5.7179948964078625e-05,
+      "finger_contact_rows": [
+        2,
+        9
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        9
+      ],
+      "corner_tool_distance_m": 0.012111214133251651,
+      "minimum_cloth_vertex_z_m": 0.20103693008422852
+    },
+    {
+      "time": 1.366666666666663,
+      "maximum_robot_cloth_overlap_m": 7.384099122780875e-05,
+      "finger_contact_rows": [
+        2,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        10
+      ],
+      "corner_tool_distance_m": 0.012327101395577238,
+      "minimum_cloth_vertex_z_m": 0.20212458074092865
+    },
+    {
+      "time": 1.3833333333333295,
+      "maximum_robot_cloth_overlap_m": 7.563405937352843e-05,
+      "finger_contact_rows": [
+        1,
+        9
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        9
+      ],
+      "corner_tool_distance_m": 0.012329089139045159,
+      "minimum_cloth_vertex_z_m": 0.20387598872184753
+    },
+    {
+      "time": 1.3999999999999961,
+      "maximum_robot_cloth_overlap_m": 5.335272303565565e-05,
+      "finger_contact_rows": [
+        3,
+        9
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        9
+      ],
+      "corner_tool_distance_m": 0.012541506193347509,
+      "minimum_cloth_vertex_z_m": 0.20648199319839478
+    },
+    {
+      "time": 1.4166666666666627,
+      "maximum_robot_cloth_overlap_m": 8.647596880132901e-05,
+      "finger_contact_rows": [
+        3,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        11
+      ],
+      "corner_tool_distance_m": 0.012520079363287683,
+      "minimum_cloth_vertex_z_m": 0.21060810983181
+    },
+    {
+      "time": 1.4333333333333294,
+      "maximum_robot_cloth_overlap_m": 6.926364994254398e-05,
+      "finger_contact_rows": [
+        0,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        10
+      ],
+      "corner_tool_distance_m": 0.012743908351866081,
+      "minimum_cloth_vertex_z_m": 0.21533295512199402
+    },
+    {
+      "time": 1.449999999999996,
+      "maximum_robot_cloth_overlap_m": 5.598071281766553e-05,
+      "finger_contact_rows": [
+        9,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        10
+      ],
+      "corner_tool_distance_m": 0.012757857118057553,
+      "minimum_cloth_vertex_z_m": 0.22013163566589355
+    },
+    {
+      "time": 1.4666666666666626,
+      "maximum_robot_cloth_overlap_m": 6.111546529530818e-05,
+      "finger_contact_rows": [
+        0,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        10
+      ],
+      "corner_tool_distance_m": 0.013024949185663036,
+      "minimum_cloth_vertex_z_m": 0.22359268367290497
+    },
+    {
+      "time": 1.4833333333333292,
+      "maximum_robot_cloth_overlap_m": 7.665447026539802e-05,
+      "finger_contact_rows": [
+        1,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        12
+      ],
+      "corner_tool_distance_m": 0.013055064399064962,
+      "minimum_cloth_vertex_z_m": 0.22683028876781464
+    },
+    {
+      "time": 1.4999999999999958,
+      "maximum_robot_cloth_overlap_m": 5.428996870564056e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.013056610379366814,
+      "minimum_cloth_vertex_z_m": 0.23070548474788666
+    },
+    {
+      "time": 1.5166666666666624,
+      "maximum_robot_cloth_overlap_m": 7.580312568267991e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.013182727236861334,
+      "minimum_cloth_vertex_z_m": 0.23447833955287933
+    },
+    {
+      "time": 1.533333333333329,
+      "maximum_robot_cloth_overlap_m": 5.2777567458541256e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.01331766929854168,
+      "minimum_cloth_vertex_z_m": 0.23761019110679626
+    },
+    {
+      "time": 1.5499999999999956,
+      "maximum_robot_cloth_overlap_m": 8.569608668931687e-05,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.013420768426314423,
+      "minimum_cloth_vertex_z_m": 0.23865467309951782
+    },
+    {
+      "time": 1.5666666666666622,
+      "maximum_robot_cloth_overlap_m": 6.905750125863071e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.0136083366049373,
+      "minimum_cloth_vertex_z_m": 0.24177637696266174
+    },
+    {
+      "time": 1.5833333333333288,
+      "maximum_robot_cloth_overlap_m": 5.461914791587627e-05,
+      "finger_contact_rows": [
+        1,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        12
+      ],
+      "corner_tool_distance_m": 0.013713003497753503,
+      "minimum_cloth_vertex_z_m": 0.2450278401374817
+    },
+    {
+      "time": 1.5999999999999954,
+      "maximum_robot_cloth_overlap_m": 7.604928893209886e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.013847423500260084,
+      "minimum_cloth_vertex_z_m": 0.24682743847370148
+    },
+    {
+      "time": 1.616666666666662,
+      "maximum_robot_cloth_overlap_m": 4.713782760241872e-05,
+      "finger_contact_rows": [
+        1,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        10
+      ],
+      "corner_tool_distance_m": 0.013852010779320544,
+      "minimum_cloth_vertex_z_m": 0.2490951418876648
+    },
+    {
+      "time": 1.6333333333333286,
+      "maximum_robot_cloth_overlap_m": 5.7564732777255724e-05,
+      "finger_contact_rows": [
+        5,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        5,
+        12
+      ],
+      "corner_tool_distance_m": 0.0139109794527347,
+      "minimum_cloth_vertex_z_m": 0.25302067399024963
+    },
+    {
+      "time": 1.6499999999999952,
+      "maximum_robot_cloth_overlap_m": 5.196656701713536e-05,
+      "finger_contact_rows": [
+        6,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        12
+      ],
+      "corner_tool_distance_m": 0.014071914816169873,
+      "minimum_cloth_vertex_z_m": 0.2561521828174591
+    },
+    {
+      "time": 1.6666666666666619,
+      "maximum_robot_cloth_overlap_m": 6.065847705519038e-05,
+      "finger_contact_rows": [
+        1,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        12
+      ],
+      "corner_tool_distance_m": 0.014143275612789169,
+      "minimum_cloth_vertex_z_m": 0.2597787380218506
+    },
+    {
+      "time": 1.6833333333333285,
+      "maximum_robot_cloth_overlap_m": 5.4666857553085056e-05,
+      "finger_contact_rows": [
+        7,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        12
+      ],
+      "corner_tool_distance_m": 0.014224814043686492,
+      "minimum_cloth_vertex_z_m": 0.2636507451534271
+    },
+    {
+      "time": 1.699999999999995,
+      "maximum_robot_cloth_overlap_m": 7.201263501097348e-05,
+      "finger_contact_rows": [
+        1,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        1,
+        12
+      ],
+      "corner_tool_distance_m": 0.01432994071029629,
+      "minimum_cloth_vertex_z_m": 0.26649585366249084
+    },
+    {
+      "time": 1.7166666666666617,
+      "maximum_robot_cloth_overlap_m": 6.304548605109376e-05,
+      "finger_contact_rows": [
+        10,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        12
+      ],
+      "corner_tool_distance_m": 0.014407640221808675,
+      "minimum_cloth_vertex_z_m": 0.26959866285324097
+    },
+    {
+      "time": 1.7333333333333283,
+      "maximum_robot_cloth_overlap_m": 8.350415348275654e-05,
+      "finger_contact_rows": [
+        0,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        0,
+        12
+      ],
+      "corner_tool_distance_m": 0.014458166413618929,
+      "minimum_cloth_vertex_z_m": 0.2735109031200409
+    },
+    {
+      "time": 1.749999999999995,
+      "maximum_robot_cloth_overlap_m": 5.571300780023484e-05,
+      "finger_contact_rows": [
+        11,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        12
+      ],
+      "corner_tool_distance_m": 0.014544341582202733,
+      "minimum_cloth_vertex_z_m": 0.2770637273788452
+    },
+    {
+      "time": 1.7666666666666615,
+      "maximum_robot_cloth_overlap_m": 6.005920716786414e-05,
+      "finger_contact_rows": [
+        7,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        12
+      ],
+      "corner_tool_distance_m": 0.0146775796317567,
+      "minimum_cloth_vertex_z_m": 0.2812051475048065
+    },
+    {
+      "time": 1.783333333333328,
+      "maximum_robot_cloth_overlap_m": 7.431062519260988e-05,
+      "finger_contact_rows": [
+        2,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        2,
+        12
+      ],
+      "corner_tool_distance_m": 0.014729218019119543,
+      "minimum_cloth_vertex_z_m": 0.28469085693359375
+    },
+    {
+      "time": 1.7999999999999947,
+      "maximum_robot_cloth_overlap_m": 5.897330202342833e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.014797449783449754,
+      "minimum_cloth_vertex_z_m": 0.28850772976875305
+    },
+    {
+      "time": 1.8166666666666613,
+      "maximum_robot_cloth_overlap_m": 6.340641596334668e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.014954573630665153,
+      "minimum_cloth_vertex_z_m": 0.29187527298927307
+    },
+    {
+      "time": 1.833333333333328,
+      "maximum_robot_cloth_overlap_m": 6.549367662601999e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.015073999703813125,
+      "minimum_cloth_vertex_z_m": 0.2952333390712738
+    },
+    {
+      "time": 1.8499999999999945,
+      "maximum_robot_cloth_overlap_m": 5.692660877837071e-05,
+      "finger_contact_rows": [
+        10,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        12
+      ],
+      "corner_tool_distance_m": 0.015175538710875684,
+      "minimum_cloth_vertex_z_m": 0.2976761758327484
+    },
+    {
+      "time": 1.8666666666666611,
+      "maximum_robot_cloth_overlap_m": 6.315012387429525e-05,
+      "finger_contact_rows": [
+        11,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        12
+      ],
+      "corner_tool_distance_m": 0.015268174504069861,
+      "minimum_cloth_vertex_z_m": 0.300005167722702
+    },
+    {
+      "time": 1.8833333333333278,
+      "maximum_robot_cloth_overlap_m": 7.565356318589025e-05,
+      "finger_contact_rows": [
+        10,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        12
+      ],
+      "corner_tool_distance_m": 0.01540029690867857,
+      "minimum_cloth_vertex_z_m": 0.3018794059753418
+    },
+    {
+      "time": 1.8999999999999944,
+      "maximum_robot_cloth_overlap_m": 4.269769825087982e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.015588361714975532,
+      "minimum_cloth_vertex_z_m": 0.3032784163951874
+    },
+    {
+      "time": 1.916666666666661,
+      "maximum_robot_cloth_overlap_m": 5.239506894684975e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.01565640961605347,
+      "minimum_cloth_vertex_z_m": 0.30453503131866455
+    },
+    {
+      "time": 1.9333333333333276,
+      "maximum_robot_cloth_overlap_m": 7.338620100347313e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.015765292684403576,
+      "minimum_cloth_vertex_z_m": 0.30568259954452515
+    },
+    {
+      "time": 1.9499999999999942,
+      "maximum_robot_cloth_overlap_m": 4.367954529311559e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.0158587178898837,
+      "minimum_cloth_vertex_z_m": 0.30637747049331665
+    },
+    {
+      "time": 1.9666666666666608,
+      "maximum_robot_cloth_overlap_m": 5.892368495139639e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.015933897705134127,
+      "minimum_cloth_vertex_z_m": 0.30619779229164124
+    },
+    {
+      "time": 1.9833333333333274,
+      "maximum_robot_cloth_overlap_m": 6.875257980741307e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.01599591890700726,
+      "minimum_cloth_vertex_z_m": 0.30534064769744873
+    },
+    {
+      "time": 1.999999999999994,
+      "maximum_robot_cloth_overlap_m": 4.492046931725904e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.01609175493886323,
+      "minimum_cloth_vertex_z_m": 0.3043856918811798
+    },
+    {
+      "time": 2.016666666666661,
+      "maximum_robot_cloth_overlap_m": 6.123574085459271e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.016218099579418128,
+      "minimum_cloth_vertex_z_m": 0.3032745122909546
+    },
+    {
+      "time": 2.0333333333333274,
+      "maximum_robot_cloth_overlap_m": 6.695861188385347e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.016332542845422533,
+      "minimum_cloth_vertex_z_m": 0.3021717369556427
+    },
+    {
+      "time": 2.049999999999994,
+      "maximum_robot_cloth_overlap_m": 6.445700559065703e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.016395075760828385,
+      "minimum_cloth_vertex_z_m": 0.3011789321899414
+    },
+    {
+      "time": 2.0666666666666607,
+      "maximum_robot_cloth_overlap_m": 6.805859214518051e-05,
+      "finger_contact_rows": [
+        12,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        12
+      ],
+      "corner_tool_distance_m": 0.016508972840171512,
+      "minimum_cloth_vertex_z_m": 0.3003547489643097
+    },
+    {
+      "time": 2.0833333333333273,
+      "maximum_robot_cloth_overlap_m": 5.467113952743372e-05,
+      "finger_contact_rows": [
+        12,
+        14
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        14
+      ],
+      "corner_tool_distance_m": 0.01658131729774061,
+      "minimum_cloth_vertex_z_m": 0.2989639341831207
+    },
+    {
+      "time": 2.099999999999994,
+      "maximum_robot_cloth_overlap_m": 5.151072240932534e-05,
+      "finger_contact_rows": [
+        14,
+        14
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        14
+      ],
+      "corner_tool_distance_m": 0.01664239233499615,
+      "minimum_cloth_vertex_z_m": 0.2974775433540344
+    },
+    {
+      "time": 2.1166666666666605,
+      "maximum_robot_cloth_overlap_m": 6.546949881913256e-05,
+      "finger_contact_rows": [
+        14,
+        10
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        10
+      ],
+      "corner_tool_distance_m": 0.016651581259398942,
+      "minimum_cloth_vertex_z_m": 0.2961639165878296
+    },
+    {
+      "time": 2.133333333333327,
+      "maximum_robot_cloth_overlap_m": 4.990586930949596e-05,
+      "finger_contact_rows": [
+        14,
+        9
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        9
+      ],
+      "corner_tool_distance_m": 0.016724962587919875,
+      "minimum_cloth_vertex_z_m": 0.2949429154396057
+    },
+    {
+      "time": 2.1499999999999937,
+      "maximum_robot_cloth_overlap_m": 7.377969681236492e-05,
+      "finger_contact_rows": [
+        14,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        12
+      ],
+      "corner_tool_distance_m": 0.016754166039991397,
+      "minimum_cloth_vertex_z_m": 0.29419687390327454
+    },
+    {
+      "time": 2.1666666666666603,
+      "maximum_robot_cloth_overlap_m": 6.419854730924427e-05,
+      "finger_contact_rows": [
+        14,
+        8
+      ],
+      "patch_finger_contact_rows": [
+        14,
+        8
+      ],
+      "corner_tool_distance_m": 0.016815149154276406,
+      "minimum_cloth_vertex_z_m": 0.29325610399246216
+    },
+    {
+      "time": 2.183333333333327,
+      "maximum_robot_cloth_overlap_m": 9.198761868833318e-05,
+      "finger_contact_rows": [
+        15,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        7
+      ],
+      "corner_tool_distance_m": 0.01685871442210368,
+      "minimum_cloth_vertex_z_m": 0.29273727536201477
+    },
+    {
+      "time": 2.1999999999999935,
+      "maximum_robot_cloth_overlap_m": 0.00012063973204540983,
+      "finger_contact_rows": [
+        15,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        6
+      ],
+      "corner_tool_distance_m": 0.016895454619733734,
+      "minimum_cloth_vertex_z_m": 0.2922525703907013
+    },
+    {
+      "time": 2.21666666666666,
+      "maximum_robot_cloth_overlap_m": 0.00012745672720888726,
+      "finger_contact_rows": [
+        15,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        6
+      ],
+      "corner_tool_distance_m": 0.01694220046371728,
+      "minimum_cloth_vertex_z_m": 0.29120108485221863
+    },
+    {
+      "time": 2.2333333333333267,
+      "maximum_robot_cloth_overlap_m": 0.00015648508822839512,
+      "finger_contact_rows": [
+        15,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        6
+      ],
+      "corner_tool_distance_m": 0.016998157556661994,
+      "minimum_cloth_vertex_z_m": 0.29041263461112976
+    },
+    {
+      "time": 2.2499999999999933,
+      "maximum_robot_cloth_overlap_m": 0.00017349687694009582,
+      "finger_contact_rows": [
+        15,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        6
+      ],
+      "corner_tool_distance_m": 0.017054438731439827,
+      "minimum_cloth_vertex_z_m": 0.2896178066730499
+    },
+    {
+      "time": 2.26666666666666,
+      "maximum_robot_cloth_overlap_m": 0.00019202166438513188,
+      "finger_contact_rows": [
+        15,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        15,
+        7
+      ],
+      "corner_tool_distance_m": 0.01710212507626418,
+      "minimum_cloth_vertex_z_m": 0.2889496982097626
+    },
+    {
+      "time": 2.2833333333333266,
+      "maximum_robot_cloth_overlap_m": 0.00020222172779759372,
+      "finger_contact_rows": [
+        13,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        13,
+        7
+      ],
+      "corner_tool_distance_m": 0.017141937722515058,
+      "minimum_cloth_vertex_z_m": 0.2882657051086426
+    },
+    {
+      "time": 2.299999999999993,
+      "maximum_robot_cloth_overlap_m": 0.00022312454280232295,
+      "finger_contact_rows": [
+        13,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        13,
+        7
+      ],
+      "corner_tool_distance_m": 0.01719584241522577,
+      "minimum_cloth_vertex_z_m": 0.287601500749588
+    },
+    {
+      "time": 2.3166666666666598,
+      "maximum_robot_cloth_overlap_m": 0.0002361577078220825,
+      "finger_contact_rows": [
+        12,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        7
+      ],
+      "corner_tool_distance_m": 0.017219214076249243,
+      "minimum_cloth_vertex_z_m": 0.2870681583881378
+    },
+    {
+      "time": 2.3333333333333264,
+      "maximum_robot_cloth_overlap_m": 0.0002495423469046907,
+      "finger_contact_rows": [
+        11,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        7
+      ],
+      "corner_tool_distance_m": 0.017266855591594285,
+      "minimum_cloth_vertex_z_m": 0.28636249899864197
+    },
+    {
+      "time": 2.349999999999993,
+      "maximum_robot_cloth_overlap_m": 0.0002689320004462155,
+      "finger_contact_rows": [
+        12,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        12,
+        7
+      ],
+      "corner_tool_distance_m": 0.017289400264080147,
+      "minimum_cloth_vertex_z_m": 0.2854284942150116
+    },
+    {
+      "time": 2.3666666666666596,
+      "maximum_robot_cloth_overlap_m": 0.00027560987077719754,
+      "finger_contact_rows": [
+        9,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        7
+      ],
+      "corner_tool_distance_m": 0.017320279760894258,
+      "minimum_cloth_vertex_z_m": 0.2846236228942871
+    },
+    {
+      "time": 2.383333333333326,
+      "maximum_robot_cloth_overlap_m": 0.00029033154590744556,
+      "finger_contact_rows": [
+        11,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        7
+      ],
+      "corner_tool_distance_m": 0.01728423887723684,
+      "minimum_cloth_vertex_z_m": 0.2839350998401642
+    },
+    {
+      "time": 2.399999999999993,
+      "maximum_robot_cloth_overlap_m": 0.00030202840337106374,
+      "finger_contact_rows": [
+        6,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        7
+      ],
+      "corner_tool_distance_m": 0.01732436458501848,
+      "minimum_cloth_vertex_z_m": 0.2833671271800995
+    },
+    {
+      "time": 2.4166666666666594,
+      "maximum_robot_cloth_overlap_m": 0.00031026871544986585,
+      "finger_contact_rows": [
+        10,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        12
+      ],
+      "corner_tool_distance_m": 0.017249097644193103,
+      "minimum_cloth_vertex_z_m": 0.2827824354171753
+    },
+    {
+      "time": 2.433333333333326,
+      "maximum_robot_cloth_overlap_m": 0.0003118450907598155,
+      "finger_contact_rows": [
+        10,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        7
+      ],
+      "corner_tool_distance_m": 0.01725745692743953,
+      "minimum_cloth_vertex_z_m": 0.28189989924430847
+    },
+    {
+      "time": 2.4499999999999926,
+      "maximum_robot_cloth_overlap_m": 0.0003205172106499081,
+      "finger_contact_rows": [
+        6,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        6,
+        7
+      ],
+      "corner_tool_distance_m": 0.017305356273449226,
+      "minimum_cloth_vertex_z_m": 0.2810925543308258
+    },
+    {
+      "time": 2.4666666666666592,
+      "maximum_robot_cloth_overlap_m": 0.00034067977980611463,
+      "finger_contact_rows": [
+        8,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        8,
+        7
+      ],
+      "corner_tool_distance_m": 0.017258407680011717,
+      "minimum_cloth_vertex_z_m": 0.280409038066864
+    },
+    {
+      "time": 2.483333333333326,
+      "maximum_robot_cloth_overlap_m": 0.000343494127757471,
+      "finger_contact_rows": [
+        9,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        6
+      ],
+      "corner_tool_distance_m": 0.017233613730863268,
+      "minimum_cloth_vertex_z_m": 0.2797938883304596
+    },
+    {
+      "time": 2.4999999999999925,
+      "maximum_robot_cloth_overlap_m": 0.00034655699070415677,
+      "finger_contact_rows": [
+        9,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        6
+      ],
+      "corner_tool_distance_m": 0.017277564559469643,
+      "minimum_cloth_vertex_z_m": 0.27922317385673523
+    },
+    {
+      "time": 2.516666666666659,
+      "maximum_robot_cloth_overlap_m": 0.0003627854260933451,
+      "finger_contact_rows": [
+        3,
+        6
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        6
+      ],
+      "corner_tool_distance_m": 0.017385413054214916,
+      "minimum_cloth_vertex_z_m": 0.27869462966918945
+    },
+    {
+      "time": 2.5333333333333257,
+      "maximum_robot_cloth_overlap_m": 0.000374423787855445,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.017483503781462642,
+      "minimum_cloth_vertex_z_m": 0.2782273292541504
+    },
+    {
+      "time": 2.5499999999999923,
+      "maximum_robot_cloth_overlap_m": 0.000388028865809583,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.01752743373443086,
+      "minimum_cloth_vertex_z_m": 0.27784961462020874
+    },
+    {
+      "time": 2.566666666666659,
+      "maximum_robot_cloth_overlap_m": 0.0003981892613796685,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.0175652285429939,
+      "minimum_cloth_vertex_z_m": 0.27752426266670227
+    },
+    {
+      "time": 2.5833333333333255,
+      "maximum_robot_cloth_overlap_m": 0.0004074768348639316,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.017594652654644546,
+      "minimum_cloth_vertex_z_m": 0.27724406123161316
+    },
+    {
+      "time": 2.599999999999992,
+      "maximum_robot_cloth_overlap_m": 0.00041353990662898704,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.01761813494194641,
+      "minimum_cloth_vertex_z_m": 0.27699679136276245
+    },
+    {
+      "time": 2.6166666666666587,
+      "maximum_robot_cloth_overlap_m": 0.00041620313511647267,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.017547080173270113,
+      "minimum_cloth_vertex_z_m": 0.27677565813064575
+    },
+    {
+      "time": 2.6333333333333253,
+      "maximum_robot_cloth_overlap_m": 0.000413469797255106,
+      "finger_contact_rows": [
+        3,
+        7
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        7
+      ],
+      "corner_tool_distance_m": 0.01757240320743934,
+      "minimum_cloth_vertex_z_m": 0.27659913897514343
+    },
+    {
+      "time": 2.649999999999992,
+      "maximum_robot_cloth_overlap_m": 0.0004133853250779288,
+      "finger_contact_rows": [
+        3,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        11
+      ],
+      "corner_tool_distance_m": 0.017596936294681086,
+      "minimum_cloth_vertex_z_m": 0.27643048763275146
+    },
+    {
+      "time": 2.6666666666666585,
+      "maximum_robot_cloth_overlap_m": 0.0004176273753279864,
+      "finger_contact_rows": [
+        3,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        11
+      ],
+      "corner_tool_distance_m": 0.017624118043637952,
+      "minimum_cloth_vertex_z_m": 0.27629610896110535
+    },
+    {
+      "time": 2.683333333333325,
+      "maximum_robot_cloth_overlap_m": 0.00042278931423703897,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.017630126068457756,
+      "minimum_cloth_vertex_z_m": 0.27619969844818115
+    },
+    {
+      "time": 2.6999999999999917,
+      "maximum_robot_cloth_overlap_m": 0.0004216666042529168,
+      "finger_contact_rows": [
+        9,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        13
+      ],
+      "corner_tool_distance_m": 0.01757866703656187,
+      "minimum_cloth_vertex_z_m": 0.27617529034614563
+    },
+    {
+      "time": 2.7166666666666583,
+      "maximum_robot_cloth_overlap_m": 0.0004225782427150311,
+      "finger_contact_rows": [
+        9,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        13
+      ],
+      "corner_tool_distance_m": 0.017621172310644664,
+      "minimum_cloth_vertex_z_m": 0.2761690616607666
+    },
+    {
+      "time": 2.733333333333325,
+      "maximum_robot_cloth_overlap_m": 0.00042716956033431934,
+      "finger_contact_rows": [
+        3,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        13
+      ],
+      "corner_tool_distance_m": 0.017672381065594593,
+      "minimum_cloth_vertex_z_m": 0.27614152431488037
+    },
+    {
+      "time": 2.7499999999999916,
+      "maximum_robot_cloth_overlap_m": 0.0004325934238276841,
+      "finger_contact_rows": [
+        9,
+        12
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        12
+      ],
+      "corner_tool_distance_m": 0.01767736257467822,
+      "minimum_cloth_vertex_z_m": 0.2760961949825287
+    },
+    {
+      "time": 2.766666666666658,
+      "maximum_robot_cloth_overlap_m": 0.000432128733392514,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.01771030390106378,
+      "minimum_cloth_vertex_z_m": 0.27605897188186646
+    },
+    {
+      "time": 2.7833333333333248,
+      "maximum_robot_cloth_overlap_m": 0.0004292029677985109,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.017744982379073578,
+      "minimum_cloth_vertex_z_m": 0.27603375911712646
+    },
+    {
+      "time": 2.7999999999999914,
+      "maximum_robot_cloth_overlap_m": 0.0004380056457188913,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.017802552038173207,
+      "minimum_cloth_vertex_z_m": 0.27605193853378296
+    },
+    {
+      "time": 2.816666666666658,
+      "maximum_robot_cloth_overlap_m": 0.00044436452216788536,
+      "finger_contact_rows": [
+        3,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        3,
+        13
+      ],
+      "corner_tool_distance_m": 0.017812820030118713,
+      "minimum_cloth_vertex_z_m": 0.2760067880153656
+    },
+    {
+      "time": 2.8333333333333246,
+      "maximum_robot_cloth_overlap_m": 0.0004500501151867241,
+      "finger_contact_rows": [
+        9,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        13
+      ],
+      "corner_tool_distance_m": 0.01783953917436719,
+      "minimum_cloth_vertex_z_m": 0.27587786316871643
+    },
+    {
+      "time": 2.849999999999991,
+      "maximum_robot_cloth_overlap_m": 0.0004540580513738991,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.017861683729374387,
+      "minimum_cloth_vertex_z_m": 0.2756831645965576
+    },
+    {
+      "time": 2.866666666666658,
+      "maximum_robot_cloth_overlap_m": 0.0004529593078798364,
+      "finger_contact_rows": [
+        9,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        9,
+        11
+      ],
+      "corner_tool_distance_m": 0.017902339260745435,
+      "minimum_cloth_vertex_z_m": 0.2757999002933502
+    },
+    {
+      "time": 2.8833333333333244,
+      "maximum_robot_cloth_overlap_m": 0.0004497324206301028,
+      "finger_contact_rows": [
+        10,
+        11
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        11
+      ],
+      "corner_tool_distance_m": 0.017939333114179928,
+      "minimum_cloth_vertex_z_m": 0.2758796811103821
+    },
+    {
+      "time": 2.899999999999991,
+      "maximum_robot_cloth_overlap_m": 0.00044334690021672826,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.018000052670827427,
+      "minimum_cloth_vertex_z_m": 0.2760150134563446
+    },
+    {
+      "time": 2.9166666666666576,
+      "maximum_robot_cloth_overlap_m": 0.0004401552012654906,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.017998568675870026,
+      "minimum_cloth_vertex_z_m": 0.27616941928863525
+    },
+    {
+      "time": 2.9333333333333242,
+      "maximum_robot_cloth_overlap_m": 0.0004371911078592846,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018048355093723878,
+      "minimum_cloth_vertex_z_m": 0.27625754475593567
+    },
+    {
+      "time": 2.949999999999991,
+      "maximum_robot_cloth_overlap_m": 0.00043275660975315234,
+      "finger_contact_rows": [
+        7,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        13
+      ],
+      "corner_tool_distance_m": 0.018059761725544448,
+      "minimum_cloth_vertex_z_m": 0.2763005495071411
+    },
+    {
+      "time": 2.9666666666666575,
+      "maximum_robot_cloth_overlap_m": 0.00042547302957168993,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018064029309911488,
+      "minimum_cloth_vertex_z_m": 0.2763444781303406
+    },
+    {
+      "time": 2.983333333333324,
+      "maximum_robot_cloth_overlap_m": 0.00041390095572075864,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01810575221822802,
+      "minimum_cloth_vertex_z_m": 0.2763894498348236
+    },
+    {
+      "time": 2.9999999999999907,
+      "maximum_robot_cloth_overlap_m": 0.0004085330704671241,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01813997985305317,
+      "minimum_cloth_vertex_z_m": 0.27645236253738403
+    },
+    {
+      "time": 3.0166666666666573,
+      "maximum_robot_cloth_overlap_m": 0.00040169950571415603,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018180895918788357,
+      "minimum_cloth_vertex_z_m": 0.27651533484458923
+    },
+    {
+      "time": 3.033333333333324,
+      "maximum_robot_cloth_overlap_m": 0.0003975623032215971,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01822607767683528,
+      "minimum_cloth_vertex_z_m": 0.27652525901794434
+    },
+    {
+      "time": 3.0499999999999905,
+      "maximum_robot_cloth_overlap_m": 0.0003944588433416282,
+      "finger_contact_rows": [
+        7,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        7,
+        13
+      ],
+      "corner_tool_distance_m": 0.018243171694452276,
+      "minimum_cloth_vertex_z_m": 0.27647775411605835
+    },
+    {
+      "time": 3.066666666666657,
+      "maximum_robot_cloth_overlap_m": 0.0003968516887544371,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018248527069485397,
+      "minimum_cloth_vertex_z_m": 0.27643418312072754
+    },
+    {
+      "time": 3.0833333333333237,
+      "maximum_robot_cloth_overlap_m": 0.00038158923882181833,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018282622308062078,
+      "minimum_cloth_vertex_z_m": 0.2764393985271454
+    },
+    {
+      "time": 3.0999999999999903,
+      "maximum_robot_cloth_overlap_m": 0.0003775071384004478,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018304940410374868,
+      "minimum_cloth_vertex_z_m": 0.2765083611011505
+    },
+    {
+      "time": 3.116666666666657,
+      "maximum_robot_cloth_overlap_m": 0.0003728292018809029,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018356750944106503,
+      "minimum_cloth_vertex_z_m": 0.2766011357307434
+    },
+    {
+      "time": 3.1333333333333235,
+      "maximum_robot_cloth_overlap_m": 0.00036456422787590104,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01837919177618148,
+      "minimum_cloth_vertex_z_m": 0.27669093012809753
+    },
+    {
+      "time": 3.14999999999999,
+      "maximum_robot_cloth_overlap_m": 0.00036194263764746724,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01842458615795071,
+      "minimum_cloth_vertex_z_m": 0.27678510546684265
+    },
+    {
+      "time": 3.1666666666666567,
+      "maximum_robot_cloth_overlap_m": 0.0003565172525244521,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01846801443342015,
+      "minimum_cloth_vertex_z_m": 0.27689483761787415
+    },
+    {
+      "time": 3.1833333333333234,
+      "maximum_robot_cloth_overlap_m": 0.00035438452292595006,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01851586318491674,
+      "minimum_cloth_vertex_z_m": 0.2769971489906311
+    },
+    {
+      "time": 3.19999999999999,
+      "maximum_robot_cloth_overlap_m": 0.0003557047456012588,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018568459709741334,
+      "minimum_cloth_vertex_z_m": 0.2770634591579437
+    },
+    {
+      "time": 3.2166666666666566,
+      "maximum_robot_cloth_overlap_m": 0.0003499854985124075,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01858461638823493,
+      "minimum_cloth_vertex_z_m": 0.2771605849266052
+    },
+    {
+      "time": 3.233333333333323,
+      "maximum_robot_cloth_overlap_m": 0.00034386278352624856,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018621250034113097,
+      "minimum_cloth_vertex_z_m": 0.277214914560318
+    },
+    {
+      "time": 3.24999999999999,
+      "maximum_robot_cloth_overlap_m": 0.00033824530009520914,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018657183657126295,
+      "minimum_cloth_vertex_z_m": 0.27732914686203003
+    },
+    {
+      "time": 3.2666666666666564,
+      "maximum_robot_cloth_overlap_m": 0.0003288884038035026,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01870366642228317,
+      "minimum_cloth_vertex_z_m": 0.27743929624557495
+    },
+    {
+      "time": 3.283333333333323,
+      "maximum_robot_cloth_overlap_m": 0.00032404281137953525,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.018743933833913377,
+      "minimum_cloth_vertex_z_m": 0.27749696373939514
+    },
+    {
+      "time": 3.2999999999999896,
+      "maximum_robot_cloth_overlap_m": 0.0003178028193652554,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.018795940702088083,
+      "minimum_cloth_vertex_z_m": 0.27757564187049866
+    },
+    {
+      "time": 3.316666666666656,
+      "maximum_robot_cloth_overlap_m": 0.0003088848354130182,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.0188313704432228,
+      "minimum_cloth_vertex_z_m": 0.27764856815338135
+    },
+    {
+      "time": 3.333333333333323,
+      "maximum_robot_cloth_overlap_m": 0.00030401210878485936,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01884561643034106,
+      "minimum_cloth_vertex_z_m": 0.2776596248149872
+    },
+    {
+      "time": 3.3499999999999894,
+      "maximum_robot_cloth_overlap_m": 0.00030977513565883983,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.018800179357101744,
+      "minimum_cloth_vertex_z_m": 0.277683287858963
+    },
+    {
+      "time": 3.366666666666656,
+      "maximum_robot_cloth_overlap_m": 0.0002951248683650408,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01879177530297847,
+      "minimum_cloth_vertex_z_m": 0.2777244448661804
+    },
+    {
+      "time": 3.3833333333333226,
+      "maximum_robot_cloth_overlap_m": 0.0002945395211722795,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.018830113049347015,
+      "minimum_cloth_vertex_z_m": 0.27772605419158936
+    },
+    {
+      "time": 3.3999999999999893,
+      "maximum_robot_cloth_overlap_m": 0.00028634008308991315,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01886985885275119,
+      "minimum_cloth_vertex_z_m": 0.2777753174304962
+    },
+    {
+      "time": 3.416666666666656,
+      "maximum_robot_cloth_overlap_m": 0.000276379738642255,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01893865676392783,
+      "minimum_cloth_vertex_z_m": 0.2779192328453064
+    },
+    {
+      "time": 3.4333333333333225,
+      "maximum_robot_cloth_overlap_m": 0.00026455533992261206,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01895310132093975,
+      "minimum_cloth_vertex_z_m": 0.2780173420906067
+    },
+    {
+      "time": 3.449999999999989,
+      "maximum_robot_cloth_overlap_m": 0.0002593387473137881,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.019017561195321393,
+      "minimum_cloth_vertex_z_m": 0.278059184551239
+    },
+    {
+      "time": 3.4666666666666557,
+      "maximum_robot_cloth_overlap_m": 0.00025045545283842703,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.01904059330508023,
+      "minimum_cloth_vertex_z_m": 0.2781735062599182
+    },
+    {
+      "time": 3.4833333333333223,
+      "maximum_robot_cloth_overlap_m": 0.00024265524084528928,
+      "finger_contact_rows": [
+        11,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        11,
+        13
+      ],
+      "corner_tool_distance_m": 0.019087511932998572,
+      "minimum_cloth_vertex_z_m": 0.27825379371643066
+    },
+    {
+      "time": 3.499999999999989,
+      "maximum_robot_cloth_overlap_m": 0.00023861871700169707,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019127469557235093,
+      "minimum_cloth_vertex_z_m": 0.2783510684967041
+    },
+    {
+      "time": 3.5166666666666555,
+      "maximum_robot_cloth_overlap_m": 0.0002441009778088735,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01918054524859022,
+      "minimum_cloth_vertex_z_m": 0.27843907475471497
+    },
+    {
+      "time": 3.533333333333322,
+      "maximum_robot_cloth_overlap_m": 0.00024267408320777055,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019200287697479678,
+      "minimum_cloth_vertex_z_m": 0.2785428464412689
+    },
+    {
+      "time": 3.5499999999999887,
+      "maximum_robot_cloth_overlap_m": 0.00024571515335177646,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019258367701501626,
+      "minimum_cloth_vertex_z_m": 0.27864566445350647
+    },
+    {
+      "time": 3.5666666666666553,
+      "maximum_robot_cloth_overlap_m": 0.0002463946707410309,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019283786272629628,
+      "minimum_cloth_vertex_z_m": 0.2787477970123291
+    },
+    {
+      "time": 3.583333333333322,
+      "maximum_robot_cloth_overlap_m": 0.00025174629322357927,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019342696156027857,
+      "minimum_cloth_vertex_z_m": 0.27890467643737793
+    },
+    {
+      "time": 3.5999999999999885,
+      "maximum_robot_cloth_overlap_m": 0.0002535409257178934,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019381565424528194,
+      "minimum_cloth_vertex_z_m": 0.2789887487888336
+    },
+    {
+      "time": 3.616666666666655,
+      "maximum_robot_cloth_overlap_m": 0.00025447962616466,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019422630241891392,
+      "minimum_cloth_vertex_z_m": 0.2790212333202362
+    },
+    {
+      "time": 3.6333333333333218,
+      "maximum_robot_cloth_overlap_m": 0.0002527059808486742,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01946320601904752,
+      "minimum_cloth_vertex_z_m": 0.2790338099002838
+    },
+    {
+      "time": 3.6499999999999884,
+      "maximum_robot_cloth_overlap_m": 0.0002530534808224058,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019502388412375556,
+      "minimum_cloth_vertex_z_m": 0.2790199816226959
+    },
+    {
+      "time": 3.666666666666655,
+      "maximum_robot_cloth_overlap_m": 0.0002528480945253003,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.0195384157238197,
+      "minimum_cloth_vertex_z_m": 0.27902108430862427
+    },
+    {
+      "time": 3.6833333333333216,
+      "maximum_robot_cloth_overlap_m": 0.0002571478985911866,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01958640081430163,
+      "minimum_cloth_vertex_z_m": 0.2790694236755371
+    },
+    {
+      "time": 3.699999999999988,
+      "maximum_robot_cloth_overlap_m": 0.00026260057437782524,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01965217786707791,
+      "minimum_cloth_vertex_z_m": 0.27917081117630005
+    },
+    {
+      "time": 3.716666666666655,
+      "maximum_robot_cloth_overlap_m": 0.0002596408297764912,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01967014854890804,
+      "minimum_cloth_vertex_z_m": 0.27928397059440613
+    },
+    {
+      "time": 3.7333333333333214,
+      "maximum_robot_cloth_overlap_m": 0.0002592521676081398,
+      "finger_contact_rows": [
+        4,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        13
+      ],
+      "corner_tool_distance_m": 0.019581714323241455,
+      "minimum_cloth_vertex_z_m": 0.2793152928352356
+    },
+    {
+      "time": 3.749999999999988,
+      "maximum_robot_cloth_overlap_m": 0.00026314091264273854,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01936646160375797,
+      "minimum_cloth_vertex_z_m": 0.2793757915496826
+    },
+    {
+      "time": 3.7666666666666546,
+      "maximum_robot_cloth_overlap_m": 0.00025301114210455385,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019261736728363767,
+      "minimum_cloth_vertex_z_m": 0.27937933802604675
+    },
+    {
+      "time": 3.7833333333333212,
+      "maximum_robot_cloth_overlap_m": 0.0002515243185084912,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01929168137362072,
+      "minimum_cloth_vertex_z_m": 0.27939003705978394
+    },
+    {
+      "time": 3.799999999999988,
+      "maximum_robot_cloth_overlap_m": 0.0002514462768846593,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019341911171368926,
+      "minimum_cloth_vertex_z_m": 0.2794598639011383
+    },
+    {
+      "time": 3.8166666666666544,
+      "maximum_robot_cloth_overlap_m": 0.0002493645397392602,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019392989159958223,
+      "minimum_cloth_vertex_z_m": 0.27958065271377563
+    },
+    {
+      "time": 3.833333333333321,
+      "maximum_robot_cloth_overlap_m": 0.0002478513231552006,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019433967879935964,
+      "minimum_cloth_vertex_z_m": 0.27965959906578064
+    },
+    {
+      "time": 3.8499999999999877,
+      "maximum_robot_cloth_overlap_m": 0.0002429951906091465,
+      "finger_contact_rows": [
+        4,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        4,
+        13
+      ],
+      "corner_tool_distance_m": 0.01939663102550965,
+      "minimum_cloth_vertex_z_m": 0.2797091603279114
+    },
+    {
+      "time": 3.8666666666666543,
+      "maximum_robot_cloth_overlap_m": 0.0002430876439904826,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019299793103025452,
+      "minimum_cloth_vertex_z_m": 0.2797672152519226
+    },
+    {
+      "time": 3.883333333333321,
+      "maximum_robot_cloth_overlap_m": 0.00023718549376469406,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019319676290083333,
+      "minimum_cloth_vertex_z_m": 0.2797768712043762
+    },
+    {
+      "time": 3.8999999999999875,
+      "maximum_robot_cloth_overlap_m": 0.00021462983272000215,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.01934673676744237,
+      "minimum_cloth_vertex_z_m": 0.2797586917877197
+    },
+    {
+      "time": 3.916666666666654,
+      "maximum_robot_cloth_overlap_m": 0.00022111453619157867,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019382327808977886,
+      "minimum_cloth_vertex_z_m": 0.2797601819038391
+    },
+    {
+      "time": 3.9333333333333207,
+      "maximum_robot_cloth_overlap_m": 0.00022081166855830443,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019438418699783886,
+      "minimum_cloth_vertex_z_m": 0.2799224853515625
+    },
+    {
+      "time": 3.9499999999999873,
+      "maximum_robot_cloth_overlap_m": 0.00021438366227909144,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019479525819261802,
+      "minimum_cloth_vertex_z_m": 0.280046284198761
+    },
+    {
+      "time": 3.966666666666654,
+      "maximum_robot_cloth_overlap_m": 0.00020153448552627886,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019507809283671976,
+      "minimum_cloth_vertex_z_m": 0.2800823748111725
+    },
+    {
+      "time": 3.9833333333333205,
+      "maximum_robot_cloth_overlap_m": 0.00020206135787224802,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019550868820918776,
+      "minimum_cloth_vertex_z_m": 0.2802433967590332
+    },
+    {
+      "time": 3.999999999999987,
+      "maximum_robot_cloth_overlap_m": 0.00019764419940669154,
+      "finger_contact_rows": [
+        10,
+        13
+      ],
+      "patch_finger_contact_rows": [
+        10,
+        13
+      ],
+      "corner_tool_distance_m": 0.019596663091486728,
+      "minimum_cloth_vertex_z_m": 0.2804447412490845
+    }
+  ]
+}

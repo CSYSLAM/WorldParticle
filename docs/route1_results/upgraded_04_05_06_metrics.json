@@ -1,0 +1,25 @@
+{
+  "04_w1_bag_packing_upgraded": {
+    "frames": 289,
+    "peak_cube_lift_cm": 35.47,
+    "cube_to_bag_xy_cm": 0.51,
+    "cube_end_z_cm": 102.76,
+    "bag_height_cm": 26.01,
+    "packed_ok": true
+  },
+  "05_w1_cylinder_soft_ball_upgraded": {
+    "frames": 181,
+    "soft_ball_lift_cm": 8.55,
+    "soft_ball_peak_cm": 8.55,
+    "rigid_cyl_lift_cm": 7.22,
+    "rigid_cyl_peak_cm": 7.3
+  },
+  "06_franka_rigid_on_cloth_upgraded": {
+    "frames": 385,
+    "payload_peak_lift_cm": 11.11,
+    "payload_x_travel_cm": 25.94,
+    "payload_end_z_cm": 24.76,
+    "cloth_z_min_cm": 21.88,
+    "cloth_z_max_cm": 23.5
+  }
+}
