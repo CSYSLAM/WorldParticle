@@ -22,8 +22,55 @@ def record_diag(kind, gamma, mask=None):
         g = g[torch.isfinite(g) & (g > 0)]
         if g.numel() > 0: _DIAG[kind].append(g.float().cpu())
 
-def effective_inverse_mass(scene, start, material_start, dt, joint_context=None):
-    """M_eff_inv = (1/dt^2) * ((1/dt^2) M + diag(K_elastic) + diag(K_joint))^{-1}."""
+def _analytic_inv_3x3_spd(A: torch.Tensor) -> torch.Tensor:
+    """Exact diagonally-preconditioned analytic 3x3 inverse (zero cuSOLVER overhead, O(1) conditioned)."""
+    d = A.diagonal(dim1=-2, dim2=-1).clamp_min(1e-30).rsqrt()  # (..., 3)
+    S = A * d[..., :, None] * d[..., None, :]  # unit-diagonal scaled 3x3
+    a00, a01, a02 = S[..., 0, 0], S[..., 0, 1], S[..., 0, 2]
+    a11, a12, a22 = S[..., 1, 1], S[..., 1, 2], S[..., 2, 2]
+    c00 = a11 * a22 - a12 * a12
+    c01 = a02 * a12 - a01 * a22
+    c02 = a01 * a12 - a02 * a11
+    c11 = a00 * a22 - a02 * a02
+    c12 = a01 * a02 - a00 * a12
+    c22 = a00 * a11 - a01 * a01
+    det = (a00 * c00 + a01 * c01 + a02 * c02).clamp_min(1e-18)
+    inv_det = 1.0 / det
+    inv_S = torch.stack(
+        (
+            torch.stack((c00, c01, c02), dim=-1),
+            torch.stack((c01, c11, c12), dim=-1),
+            torch.stack((c02, c12, c22), dim=-1),
+        ),
+        dim=-2,
+    ) * inv_det[..., None, None]
+    return inv_S * d[..., :, None] * d[..., None, :]
+
+
+def _schur_cache_steps() -> int:
+    try:
+        return max(1, int(os.environ.get('WP_VBD_SCHUR_CACHE_STEPS', '1')))
+    except Exception:
+        return 1
+
+
+def effective_inverse_mass(scene, start, material_start, dt, joint_context=None, stiffness_scale_b=None):
+    """M_eff_inv = (1/dt^2) * ((1/dt^2) M + diag(K_elastic) + diag(K_joint))^{-1}.
+
+    Optimizations:
+      - Fast diagonally-preconditioned analytic 3x3 inverse for particle nodes (no FP64 cuSOLVER LU).
+      - Sparse 6x6 inverse ONLY on the small subset of rigid/articulated nodes with rotational DOFs.
+      - Optional multi-substep reuse via WP_VBD_SCHUR_CACHE_STEPS=k (default 1 = exact every substep).
+      - Optional per-batch heterogeneous elastic scaling `stiffness_scale_b` [B] for parallel Online-ID/MPC.
+    """
+    cache_k = _schur_cache_steps()
+    B = len(start.x)
+    if cache_k > 1 and stiffness_scale_b is None:
+        cache = getattr(scene, '_schur_minv_cache', None)
+        if cache is not None and cache['B'] == B and cache['dt'] == dt and cache['rem'] > 0:
+            cache['rem'] -= 1
+            return cache['val']
+
     from . import math3d as so3
     from .mixed_physics import elastic_nodes
     from .mixed_metric import _diagonal_tensor
@@ -32,7 +79,7 @@ def effective_inverse_mass(scene, start, material_start, dt, joint_context=None)
     m = scene.mass.to(dtype=dtype) * inv_dt2
     rot = so3.matrix(start.q)
     inertia = rot @ scene.inertia.to(dtype=dtype) @ rot.transpose(-1, -2) * inv_dt2
-    blocks = start.x.new_zeros(len(start.x), scene.n, 6, 6)
+    blocks = start.x.new_zeros(B, scene.n, 6, 6)
     eye3 = torch.eye(3, device=device, dtype=dtype)
     blocks[..., :3, :3] = m[None, :, None, None] * eye3
     blocks[..., 3:, 3:] = inertia
@@ -41,18 +88,46 @@ def effective_inverse_mass(scene, start, material_start, dt, joint_context=None)
         from .material_damping import damping_system
         _, viscous_metric, _ = damping_system(scene, start.x, material_start.x, dt)
         elastic_metric = elastic_metric + viscous_metric
-    blocks[..., :3, :3] = blocks[..., :3, :3] + elastic_metric.to(dtype=dtype)
+    el = elastic_metric.to(dtype=dtype)
+    if stiffness_scale_b is not None:
+        scale_t = torch.as_tensor(stiffness_scale_b, device=device, dtype=dtype).reshape(B, 1, 1, 1)
+        el = el * scale_t
+    blocks[..., :3, :3] = blocks[..., :3, :3] + el
     if joint_context is not None and getattr(scene, 'joint_spec', None) is not None and len(scene.joint_spec.owners) > 0:
         from . import general_joint_system as joints
         jr = joints.joint_rows(scene, start, joint_context)
         blocks = _diagonal_tensor(blocks, [joints.joint_metric_term(scene, jr)], scene.dof.to(dtype=dtype))
+
     dof = scene.dof.to(dtype=dtype)
     mask = dof[None, :, :, None] * dof[None, :, None, :]
     blocks = 0.5 * (blocks + blocks.transpose(-1, -2)) * mask
-    eye6 = torch.eye(6, device=device, dtype=dtype)
-    H64 = (blocks + (1.0 - dof)[None, :, :, None] * eye6).to(torch.float64)
-    H_inv = torch.linalg.inv(H64).to(dtype=dtype) * mask
-    return inv_dt2 * 0.5 * (H_inv + H_inv.transpose(-1, -2))
+
+    # Split pure-translation particles (exact analytic 3x3) from rotational/coupled rigid bodies (sparse 6x6)
+    split_cache = getattr(scene, '_schur_dof_split_cache', None)
+    if split_cache is None or split_cache[0] != device:
+        has_rot = scene.dof[:, 3:].any(dim=-1)
+        has_lin = scene.dof[:, :3].any(dim=-1)
+        full_lin = scene.dof[:, :3].all(dim=-1)
+        p3_idx = torch.nonzero(full_lin & (~has_rot), as_tuple=False).squeeze(-1).to(device)
+        r6_idx = torch.nonzero(has_rot | (has_lin & (~full_lin)), as_tuple=False).squeeze(-1).to(device)
+        split_cache = (device, p3_idx, r6_idx)
+        scene._schur_dof_split_cache = split_cache
+    _, p3_idx, r6_idx = split_cache
+
+    H_inv = start.x.new_zeros(B, scene.n, 6, 6)
+    if p3_idx.numel() > 0:
+        H_inv[:, p3_idx, :3, :3] = _analytic_inv_3x3_spd(blocks[:, p3_idx, :3, :3])
+    if r6_idx.numel() > 0:
+        eye6 = torch.eye(6, device=device, dtype=dtype)
+        sub_dof = dof[r6_idx]
+        sub_mask = sub_dof[None, :, :, None] * sub_dof[None, :, None, :]
+        sub_H = (blocks[:, r6_idx] + (1.0 - sub_dof)[None, :, :, None] * eye6).to(torch.float64)
+        H_inv[:, r6_idx] = torch.linalg.inv(sub_H).to(dtype=dtype) * sub_mask
+
+    out = inv_dt2 * 0.5 * (H_inv + H_inv.transpose(-1, -2))
+    if cache_k > 1 and stiffness_scale_b is None:
+        scene._schur_minv_cache = {'B': B, 'dt': dt, 'rem': cache_k - 1, 'val': out}
+    return out
 
 def rigid_schur_rho_t(scene, start, contacts, dt, M_eff_inv):
     from . import math3d as so3

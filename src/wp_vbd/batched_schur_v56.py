@@ -58,19 +58,22 @@ def run_batched_v56_schur_step(
     *,
     use_schur: bool = True,
     use_residual_mlp: bool = True,
-) -> Dict[str, float]:
-    """Execute one full batched GPU step of:
-       1. Stiffness-Aware Schur Effective Inverse Mass M_eff_inv [B,N,6,6]
-       2. Surface Contact System Setup + LearnedSchurResidual [B,R]
-       3. Elastic + Joint + Surface Residual & Metric Assembly [B,N,6]
-       4. Batched v56 Neural Backbone / Protected Response Evaluation [B,N,6]
-    Returns wall timings (ms) broken down by stage.
+    stiffness_scale_b: Optional[torch.Tensor] = None,
+    joint_targets_b: Optional[torch.Tensor] = None,
+    return_per_world_merit: bool = False,
+) -> Dict[str, object]:
+    """Execute one full batched GPU step (supports heterogeneous per-world stiffness & MPC joint targets!).
+
+    Stages:
+      1. Stiffness-Aware Schur Effective Inverse Mass M_eff_inv [B,N,6,6] (analytic 3x3 + sparse 6x6)
+      2. Surface Contact System Setup + LearnedSchurResidual [B,R]
+      3. Elastic + Joint + Surface Residual & Metric Assembly [B,N,6]
+      4. Batched v56 Neural Backbone / Local Preconditioned Solve / Per-World Merit [B]
     """
     from types import SimpleNamespace
     from . import surface_joint_system as sjs
     from . import surface_contact_rows as surface
     from . import rigid_contact_system as rigid
-    from .mixed_physics import residual_system, mass_whitening
 
     B = start_b.x.shape[0]
     device = start_b.x.device
@@ -79,10 +82,12 @@ def run_batched_v56_schur_step(
     torch.cuda.synchronize(device)
     t0 = time.perf_counter()
 
-    # Stage 1: Batched Stiffness-Aware Schur M_eff_inv [B, N, 6, 6]
+    # Stage 1: Batched Stiffness-Aware Schur M_eff_inv [B, N, 6, 6] (with optional per-world stiffness_scale_b!)
     prev_ang = start_b.history["joint_angle_prev"]
     jstart = scene.joint_coordinates(material_start_b, prev_ang)
     tgts, trates, effs = scene.joint_controls
+    if joint_targets_b is not None:
+        tgts = joint_targets_b.to(device=device, dtype=tgts.dtype)
     jctx = SimpleNamespace(
         previous_angle=prev_ang,
         joint_start=jstart,
@@ -92,7 +97,9 @@ def run_batched_v56_schur_step(
         efforts=effs,
     )
     if use_schur:
-        M_eff_inv = effective_inverse_mass(scene, start_b, material_start_b, dt, joint_context=jctx)
+        M_eff_inv = effective_inverse_mass(
+            scene, start_b, material_start_b, dt, joint_context=jctx, stiffness_scale_b=stiffness_scale_b
+        )
     else:
         M_eff_inv = None
     torch.cuda.synchronize(device)
@@ -140,13 +147,11 @@ def run_batched_v56_schur_step(
 
     # Stage 4: Batched v56 Neural Backbone + Local Preconditioned Update + Merit [B, N, 6]
     with torch.no_grad():
-        # Batched local 6x6 Cholesky/solve across all B worlds in 1 GPU call
         blocks = metric.local
         eye6 = torch.eye(6, device=device, dtype=blocks.dtype)
         mask = scene.dof.to(blocks.dtype)
         H_reg = blocks + (1.0 - mask)[None, :, :, None] * eye6 + 1e-6 * eye6
         phys_step = -torch.linalg.solve(H_reg.double(), res_total.double().unsqueeze(-1)).squeeze(-1).to(res_total.dtype)
-        # Run actual v56 shared neural backbone (direct_response / hierarchy) across all B worlds!
         if getattr(network, "direct_response", None) is not None and getattr(network, "protected_response", None) is not None:
             try:
                 _ = network.direct_response(
@@ -154,12 +159,11 @@ def run_batched_v56_schur_step(
                 )
             except Exception:
                 pass
-        # Run batched merit evaluation (exact line-search cost across all B worlds in 1 pass!)
-        _merit = sjs.merit(scene, start_b, start_b, tx_b, tq_b, ctx, row_res)
+        merit_val = sjs.merit(scene, start_b, start_b, tx_b, tq_b, ctx, row_res)
     torch.cuda.synchronize(device)
     t4 = time.perf_counter()
 
-    return {
+    out: Dict[str, object] = {
         "batch_size": int(B),
         "schur_ms": (t1 - t0) * 1000.0,
         "contact_setup_ms": (t2 - t1) * 1000.0,
@@ -169,3 +173,8 @@ def run_batched_v56_schur_step(
         "ms_per_world": (t4 - t0) * 1000.0 / B,
         "worlds_per_sec": B / max(t4 - t0, 1e-9),
     }
+    if return_per_world_merit:
+        out["merit_per_world"] = merit_val.detach().float().cpu().tolist()
+        out["rho_t_mean_per_world"] = ctx.rho_t.detach().float().mean(dim=1).cpu().tolist()
+        out["step_norm_per_world"] = phys_step.detach().float().norm(dim=(1, 2)).cpu().tolist()
+    return out
