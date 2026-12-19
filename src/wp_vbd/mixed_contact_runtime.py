@@ -601,6 +601,8 @@ class MixedContactExampleSolver(SolverBase):
         # Native publication is an I/O boundary, including during optional
         # gradient-enabled training. Keep the live result separately below.
         with torch.no_grad():
+            from .shell_hinge_relax import relax_shell_hinges
+            relax_shell_hinges(self.scene, result, dt)
             self._write_native_output(state_out,result)
             if record_material_transport:
                 linear = (result.x - start.x) / dt
@@ -760,6 +762,8 @@ class MixedContactExampleSolver(SolverBase):
             raise MixedStepRejected(f'Mixed contact proposal rejected at substep {self.steps}: {summary}')
         if self._coupling_active:
             self._coupling_transaction.record(result.history,self.steps+1,dt,packets=diagnostic.get('physical_load_packets'))
+        from .shell_hinge_relax import relax_shell_hinges
+        relax_shell_hinges(self.scene, result, dt)
         self._write_native_output(state_out,result)
         self.history = {key: value.detach().clone() for key, value in result.history.items()}
         self.steps += 1
