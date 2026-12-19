@@ -91,24 +91,26 @@ def build_jobs(cfg: dict, out_root: Path) -> Dict[str, Dict[str, Any]]:
         "06_franka_rigid_on_cloth": robot_job("06_franka_rigid_on_cloth", "franka_rigid_cloth", "--rigid-tangent-support-scale"),
     }
 
-    # 07: Official cloth twist (standalone runner + renderer)
+    # 07: Official cloth twist (modern v56 record_cloth_twist_model + standalone 2-view renderer)
     rec07 = rec_root / "07_official_cloth_twist"
     vid07 = vid_root / "07_official_cloth_twist.mp4"
     jobs["07_official_cloth_twist"] = {
         "name": "07_official_cloth_twist",
         "infer": [
-            sys.executable, "-u", "scripts/run_cloth_twist.py",
-            "--mode", "model",
+            sys.executable, "-u", "scripts/record_cloth_twist_model.py",
             "--checkpoint", CKPT,
-            "--substeps", "3",
+            "--device", "cuda:0",
+            "--execution-policy", "assembly",
+            "--simulation-substeps", "3",
+            "--frames", "660",
             "--output", str(rec07),
         ],
         "render": [
-            sys.executable, "-u", "scripts/render_cloth_twist.py",
+            sys.executable, "-u", "scripts/render_cloth_twist_standalone.py",
             "--recording", str(rec07),
             "--output", str(vid07),
         ],
-        "done_marker": rec07 / "trajectory.npz",
+        "done_marker": rec07 / "particle_position.npy",
         "video": vid07,
         "rec_path": rec07,
     }
