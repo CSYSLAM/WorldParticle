@@ -100,7 +100,7 @@ def benchmark_scene(scene_key: str, network, out_dir: Path) -> dict:
     res = {"scene": scene_key, "nodes": int(scene.n), "soft_contacts": int(len(cands.soft.shape)), "rigid_contacts": int(cands.rigid_count)}
     print(f"\n=== Phase 2 Benchmark on `{scene_key}` (N={scene.n}) ===", flush=True)
 
-    # Part A: Exactness & Speedup of Analytic 3x3 + Sparse 6x6 Schur vs Legacy FP64 LU inv
+    # Part A: Exactness & Multi-Substep Schur Caching Speedup (k=1, 2, 3) vs Legacy FP64 LU inv
     part_a = []
     for B in (1, 8, 16, 32):
         sb = replicate_state(start_1, B, noise_scale=1e-4)
@@ -110,6 +110,7 @@ def benchmark_scene(scene_key: str, network, out_dir: Path) -> dict:
         tgts, trates, effs = scene.joint_controls
         jctx = SimpleNamespace(previous_angle=prev_ang, joint_start=jstart, dt=dt, targets=tgts, target_rates=trates, efforts=effs)
 
+        os.environ["WP_VBD_SCHUR_CACHE_STEPS"] = "1"
         ref = _legacy_effective_inverse_mass(scene, sb, mb, dt, joint_context=jctx)
         fast = effective_inverse_mass(scene, sb, mb, dt, joint_context=jctx)
         rel_err = float((fast - ref).abs().max() / ref.abs().max().clamp_min(1e-12))
@@ -128,18 +129,31 @@ def benchmark_scene(scene_key: str, network, out_dir: Path) -> dict:
         for _ in range(15):
             effective_inverse_mass(scene, sb, mb, dt, joint_context=jctx)
         torch.cuda.synchronize(device)
-        fast_ms = (time.perf_counter() - t1) * 1000.0 / 15.0
+        fast_k1_ms = (time.perf_counter() - t1) * 1000.0 / 15.0
+
+        # Measure k=3 substep Schur caching (1 refresh per 60Hz frame of 3 substeps!)
+        os.environ["WP_VBD_SCHUR_CACHE_STEPS"] = "3"
+        if hasattr(scene, "_schur_minv_cache"):
+            delattr(scene, "_schur_minv_cache")
+        torch.cuda.synchronize(device)
+        t2 = time.perf_counter()
+        for _ in range(15):
+            effective_inverse_mass(scene, sb, mb, dt, joint_context=jctx)
+        torch.cuda.synchronize(device)
+        fast_k3_ms = (time.perf_counter() - t2) * 1000.0 / 15.0
+        os.environ["WP_VBD_SCHUR_CACHE_STEPS"] = "1"
 
         row = {
             "B": B,
             "legacy_fp64_ms": round(leg_ms, 3),
-            "analytic_3x3_ms": round(fast_ms, 3),
-            "schur_speedup": round(leg_ms / max(fast_ms, 1e-6), 2),
+            "analytic_k1_ms": round(fast_k1_ms, 3),
+            "cached_k3_ms": round(fast_k3_ms, 3),
+            "cache_k3_speedup": round(leg_ms / max(fast_k3_ms, 1e-6), 2),
             "max_rel_err": float(f"{rel_err:.3e}"),
         }
         part_a.append(row)
-        print(f"  [Part A | B={B:2d}] legacy={leg_ms:.2f}ms -> fast={fast_ms:.2f}ms ({row['schur_speedup']}x) rel_err={rel_err:.2e}", flush=True)
-    res["part_a_schur_analytic_speedup"] = part_a
+        print(f"  [Part A | B={B:2d}] legacy={leg_ms:.2f}ms -> k1={fast_k1_ms:.2f}ms -> k3_cached={fast_k3_ms:.2f}ms ({row['cache_k3_speedup']}x) rel_err={rel_err:.2e}", flush=True)
+    res["part_a_schur_speedup"] = part_a
 
     # Part B: Heterogeneous GPU Batched Multi-Physics + Multi-Action Shooting (B=1..32)
     part_b = []
@@ -149,9 +163,15 @@ def benchmark_scene(scene_key: str, network, out_dir: Path) -> dict:
         mb = replicate_state(start_1, B, noise_scale=0.0)
         txb, tqb = predictor(scene, sb, dt)
         stiff_b = torch.linspace(0.5, 4.0, B, device=device, dtype=sb.x.dtype)
+        # Keep joint targets shape-consistent with scene.joint_controls[0]
         tgts0 = scene.joint_controls[0]
-        jt_b = tgts0.expand(B, *tgts0.shape[1:]).clone() if tgts0.ndim >= 2 else tgts0[None].expand(B, -1).clone()
-        if jt_b.shape[-1] >= 2:
+        jt_b = None
+        if tgts0.ndim == 2 and tgts0.shape[0] == 1:
+            jt_b = tgts0.expand(B, -1).clone()
+            offsets = torch.linspace(-0.008, 0.008, B, device=device, dtype=jt_b.dtype)
+            jt_b[:, -2:] = jt_b[:, -2:] + offsets[:, None]
+        elif tgts0.ndim == 1:
+            jt_b = tgts0[None, :].expand(B, -1).clone()
             offsets = torch.linspace(-0.008, 0.008, B, device=device, dtype=jt_b.dtype)
             jt_b[:, -2:] = jt_b[:, -2:] + offsets[:, None]
 
