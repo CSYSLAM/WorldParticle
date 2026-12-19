@@ -27,14 +27,17 @@ CLOSED = .022
 
 
 def schedule():
+    import os
+    closed_val = float(os.environ.get('WP_VBD_PIPER_CLOSED_M', str(CLOSED)))
+    place_dz = float(os.environ.get('WP_VBD_PIPER_PLACE_DZ', '0.0'))
     high = .32
-    place = STACK + np.array([0., 0., CUBE_HALF + .028 + .004])
+    place = STACK + np.array([0., 0., CUBE_HALF + .028 + .004 + place_dz])
     return [(0., PICK + [0., 0., .075], OPENING),
             (.25, PICK + [0., 0., .075], OPENING),
-            (.9, PICK, OPENING), (1.4, PICK, CLOSED),
-            (2.1, np.array([PICK[0], PICK[1], high]), CLOSED),
-            (2.9, np.array([STACK[0], STACK[1], high]), CLOSED),
-            (3.6, place, CLOSED), (4., place, OPENING),
+            (.9, PICK, OPENING), (1.4, PICK, closed_val),
+            (2.1, np.array([PICK[0], PICK[1], high]), closed_val),
+            (2.9, np.array([STACK[0], STACK[1], high]), closed_val),
+            (3.6, place, closed_val), (4., place, OPENING),
             (4.5, np.array([STACK[0], STACK[1], high]), OPENING),
             (DURATION, np.array([STACK[0], STACK[1], high]), OPENING)]
 

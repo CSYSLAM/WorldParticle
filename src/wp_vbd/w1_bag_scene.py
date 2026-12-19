@@ -60,13 +60,16 @@ def smooth(time,a,b):
 
 
 def schedule(side,*,bag_profile='stiff',bag_grip='horizontal'):
+    import os
     if bag_grip not in ('horizontal','oblique'):raise ValueError('Unknown bag grip')
-    rim=BAG_POSITION+np.array([-.025,WIDTH/2,HEIGHT+.010])
+    rim_dz = float(os.environ.get('WP_VBD_W1_RIM_DZ', '0.0'))
+    drop_dz = float(os.environ.get('WP_VBD_W1_DROP_DZ', '0.0'))
+    rim=BAG_POSITION+np.array([-.025,WIDTH/2,HEIGHT+.010+rim_dz])
     if bag_grip=='oblique':rim[2]+=.006
     pickup=PICK+np.array([0.,0.,.008])
     high=TABLE_TOP+HEIGHT+.125
     carry=np.array([BAG_POSITION[0],BAG_POSITION[1]-.025,high])
-    drop=carry+np.array([0.,0.,-.065])
+    drop=carry+np.array([0.,0.,-.065+drop_dz])
     if side=='left':
         if bag_profile=='flexible':
             # Only motor targets move. A gentle downward rim displacement

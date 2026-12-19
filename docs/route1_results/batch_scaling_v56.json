@@ -1,0 +1,148 @@
+{
+  "piper": {
+    "scene": "piper",
+    "num_nodes": 135,
+    "soft_contacts": 425,
+    "rows": [
+      {
+        "batch_size": 1.0,
+        "schur_ms": 17.737802666185114,
+        "contact_setup_ms": 18.237493750499805,
+        "system_asm_ms": 56.40312341650618,
+        "neural_merit_ms": 7.891349833395604,
+        "total_ms": 100.2697696665867,
+        "ms_per_world": 100.2697696665867,
+        "worlds_per_sec": 10.020881515514606,
+        "throughput_speedup": 1.0
+      },
+      {
+        "batch_size": 2.0,
+        "schur_ms": 17.66796299989437,
+        "contact_setup_ms": 18.196437333396414,
+        "system_asm_ms": 54.29421575020873,
+        "neural_merit_ms": 7.667656999728933,
+        "total_ms": 97.82627308322844,
+        "ms_per_world": 48.91313654161422,
+        "worlds_per_sec": 20.47300785887354,
+        "throughput_speedup": 2.0430346199759635
+      },
+      {
+        "batch_size": 4.0,
+        "schur_ms": 19.52996683363987,
+        "contact_setup_ms": 18.818623999929212,
+        "system_asm_ms": 56.696452666377205,
+        "neural_merit_ms": 7.5655653334555,
+        "total_ms": 102.61060883340178,
+        "ms_per_world": 25.652652208350446,
+        "worlds_per_sec": 39.0756504749396,
+        "throughput_speedup": 3.899422462429238
+      },
+      {
+        "batch_size": 8.0,
+        "schur_ms": 23.668182083383726,
+        "contact_setup_ms": 24.006724250133022,
+        "system_asm_ms": 75.0063505831046,
+        "neural_merit_ms": 10.133623833856594,
+        "total_ms": 132.81488075047795,
+        "ms_per_world": 16.601860093809744,
+        "worlds_per_sec": 60.38150747217128,
+        "throughput_speedup": 6.025568447115851
+      },
+      {
+        "batch_size": 16.0,
+        "schur_ms": 20.799006583426188,
+        "contact_setup_ms": 22.813294833364733,
+        "system_asm_ms": 75.90722516655053,
+        "neural_merit_ms": 13.714844916800454,
+        "total_ms": 133.23437150014192,
+        "ms_per_world": 8.32714821875887,
+        "worlds_per_sec": 121.21347793569663,
+        "throughput_speedup": 12.096089325877227
+      },
+      {
+        "batch_size": 32.0,
+        "schur_ms": 29.50581391648181,
+        "contact_setup_ms": 30.108850500103774,
+        "system_asm_ms": 107.38078650001626,
+        "neural_merit_ms": 22.347744500014716,
+        "total_ms": 189.34319541661657,
+        "ms_per_world": 5.916974856769268,
+        "worlds_per_sec": 169.05515652202288,
+        "throughput_speedup": 16.870287934278736
+      }
+    ]
+  },
+  "w1": {
+    "scene": "w1",
+    "num_nodes": 257,
+    "soft_contacts": 313,
+    "rows": [
+      {
+        "batch_size": 1.0,
+        "schur_ms": 24.806929999764787,
+        "contact_setup_ms": 17.68410449994917,
+        "system_asm_ms": 64.35540075017343,
+        "neural_merit_ms": 7.344557416672615,
+        "total_ms": 114.19099266656,
+        "ms_per_world": 114.19099266656,
+        "worlds_per_sec": 8.778233866343838,
+        "throughput_speedup": 1.0
+      },
+      {
+        "batch_size": 2.0,
+        "schur_ms": 29.973120416798338,
+        "contact_setup_ms": 21.351187666368787,
+        "system_asm_ms": 73.95688125006927,
+        "neural_merit_ms": 8.981807666562721,
+        "total_ms": 134.26299699979913,
+        "ms_per_world": 67.13149849989956,
+        "worlds_per_sec": 15.343703903034088,
+        "throughput_speedup": 1.7479260790558988
+      },
+      {
+        "batch_size": 4.0,
+        "schur_ms": 33.62508083364446,
+        "contact_setup_ms": 23.321839499961545,
+        "system_asm_ms": 82.79188166640476,
+        "neural_merit_ms": 10.976919083532266,
+        "total_ms": 150.71572108354303,
+        "ms_per_world": 37.67893027088576,
+        "worlds_per_sec": 26.984721462333084,
+        "throughput_speedup": 3.074049048270835
+      },
+      {
+        "batch_size": 8.0,
+        "schur_ms": 25.33690299984907,
+        "contact_setup_ms": 20.24026950039115,
+        "system_asm_ms": 66.83704858323836,
+        "neural_merit_ms": 10.571540832946388,
+        "total_ms": 122.98576191642496,
+        "ms_per_world": 15.37322023955312,
+        "worlds_per_sec": 65.1257270179889,
+        "throughput_speedup": 7.419001135032868
+      },
+      {
+        "batch_size": 16.0,
+        "schur_ms": 26.322549000118062,
+        "contact_setup_ms": 22.20172599997265,
+        "system_asm_ms": 79.17381699993105,
+        "neural_merit_ms": 16.35520541655448,
+        "total_ms": 144.05329741657624,
+        "ms_per_world": 9.003331088536015,
+        "worlds_per_sec": 111.15919691515121,
+        "throughput_speedup": 12.663048012578113
+      },
+      {
+        "batch_size": 32.0,
+        "schur_ms": 37.82912050019149,
+        "contact_setup_ms": 30.745605166581907,
+        "system_asm_ms": 109.85270066673063,
+        "neural_merit_ms": 28.15642124990821,
+        "total_ms": 206.58384758341222,
+        "ms_per_world": 6.455745236981632,
+        "worlds_per_sec": 154.95003336604805,
+        "throughput_speedup": 17.651618278265946
+      }
+    ]
+  }
+}

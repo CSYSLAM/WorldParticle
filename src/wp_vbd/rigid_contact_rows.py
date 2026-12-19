@@ -172,7 +172,13 @@ def _evaluate_reference(position,rotation,previous_position,previous_rotation,bo
     force=torch.where(active[...,None,None],force,0.)
     torque=torch.where(active[...,None,None],torque,0.)
     blocks=torch.where(active[...,None,None,None],blocks,0.)
-    finite=torch.stack([torch.isfinite(value).reshape(*depth.shape,-1).all(-1) for value in (position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,n,depth,surface_velocity,ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.dual,ctx.friction_c0,ctx.friction_epsilon,force,torque,blocks)]).all(0)
+    def _finite_row(value):
+        if value.ndim >= depth.ndim and value.shape[:depth.ndim] == depth.shape:
+            return torch.isfinite(value).reshape(*depth.shape, -1).all(-1)
+        if depth.ndim == 2 and value.ndim >= 1 and value.shape[0] == depth.shape[1]:
+            return torch.isfinite(value).reshape(1, depth.shape[1], -1).all(-1).expand(*depth.shape)
+        return torch.isfinite(value).all().expand(*depth.shape)
+    finite=torch.stack([_finite_row(value) for value in (position,rotation,previous_position,previous_rotation,body_com,point_local,offset_local,n,depth,surface_velocity,ctx.material,ctx.rho_n,ctx.rho_t,ctx.damping,ctx.mu,ctx.dual,ctx.friction_c0,ctx.friction_epsilon,force,torque,blocks)]).all(0)
     valid=finite&((n.square().sum(-1)-1).abs()<1e-5)
     valid&=((rotation.square().sum(-1)-1).abs()<1e-5).all(-1)&((previous_rotation.square().sum(-1)-1).abs()<1e-5).all(-1)
     valid&=(ctx.friction_c0*n).sum(-1).abs()<=1e-5*ctx.friction_c0.norm(dim=-1).clamp_min(1e-8)

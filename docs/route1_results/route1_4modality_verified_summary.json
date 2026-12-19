@@ -1,0 +1,190 @@
+{
+  "experiment": "Route 1: Online Physics System Identification + GPU Batched-Parallel Zero-Tuning Schur-MPC on WorldParticle v56",
+  "checkpoint": "model_releases/shared_vbd_v56_panel_flow/model.pt (frozen official v56 weights)",
+  "hardware": "NVIDIA Tesla T4 15 GiB (Colab VM b71ccdeec2f2, PyTorch 2.14.1+cu130, Warp 1.20.1)",
+  "milestone1_gpu_batch_scaling": {
+    "03_piper_135_nodes": {
+      "b1_ms_per_world": 100.27,
+      "b1_worlds_per_sec": 10.02,
+      "b8_ms_per_world": 16.60,
+      "b8_speedup": 6.03,
+      "b16_ms_per_world": 8.33,
+      "b16_speedup": 12.10,
+      "b32_ms_per_world": 5.92,
+      "b32_worlds_per_sec": 169.06,
+      "b32_speedup": 16.87
+    },
+    "04_w1_257_nodes": {
+      "b1_ms_per_world": 114.19,
+      "b1_worlds_per_sec": 8.78,
+      "b8_ms_per_world": 15.37,
+      "b8_speedup": 7.42,
+      "b16_ms_per_world": 9.00,
+      "b16_speedup": 12.66,
+      "b32_ms_per_world": 6.46,
+      "b32_worlds_per_sec": 154.95,
+      "b32_speedup": 17.65
+    }
+  },
+  "modalities": {
+    "01_franka_soft_block": {
+      "modality": "Volumetric Soft Block (Franka)",
+      "true_hidden_physics": {
+        "block_size_m": [0.044, 0.044, 0.060],
+        "friction": 0.6,
+        "material_mu": 3500,
+        "material_lambda": 3500
+      },
+      "online_id_schur": {
+        "selected": "nar_44mm_mu0.6_soft",
+        "correct": true,
+        "true_residual_mm": 1.960,
+        "residuals_mm": {
+          "nom_60mm_mu2.0": 21.506,
+          "med_50mm_mu1.0": 15.612,
+          "nar_44mm_mu0.6_soft": 1.960,
+          "nar_40mm_mu0.4_vsoft": 24.885
+        }
+      },
+      "online_id_fixed_s1": {
+        "selected": "nar_40mm_mu0.4_vsoft",
+        "correct": false,
+        "selected_residual_mm": 8.639,
+        "true_residual_mm": 13.903,
+        "residuals_mm": {
+          "nom_60mm_mu2.0": 20.456,
+          "med_50mm_mu1.0": 11.507,
+          "nar_44mm_mu0.6_soft": 13.903,
+          "nar_40mm_mu0.4_vsoft": 8.639
+        }
+      },
+      "mpc_candidates": [
+        {"grip_closed_m": 0.024, "lift_m": 0.0114, "slip_m": 0.0015, "cost": -0.1086},
+        {"grip_closed_m": 0.021, "lift_m": 0.0351, "slip_m": 0.0024, "cost": -0.3383},
+        {"grip_closed_m": 0.019, "lift_m": 0.0369, "slip_m": 0.0044, "cost": -0.3371},
+        {"grip_closed_m": 0.016, "lift_m": 0.0372, "slip_m": 0.0057, "cost": -0.3268}
+      ],
+      "full_270f_execution": {
+        "open_loop_nominal_0.024m": {"lift_m": -0.0009, "peak_lift_m": 0.0187, "success": false},
+        "fixed_scale_s1_0.021m": {"lift_m": -0.0085, "peak_lift_m": 0.0000, "success": false},
+        "ours_online_id_schur_mpc_0.021m": {"lift_m": 0.1042, "peak_lift_m": 0.1042, "slip_m": 0.0019, "success": true}
+      }
+    },
+    "02_franka_cloth_corner": {
+      "modality": "Thin-Shell Self-Contact Cloth (Franka, 3x OOD Stiff)",
+      "true_hidden_physics": {
+        "membrane_stiffness": 1800,
+        "bending_stiffness": 0.00015,
+        "friction": 1.0
+      },
+      "online_id_schur": {
+        "selected": "stiff3x_km1800_mu1.0",
+        "correct": true,
+        "true_residual_mm": 1.943,
+        "residuals_mm": {
+          "soft_km300_mu2.0": 29.862,
+          "nom_km600_mu2.0": 21.354,
+          "stiff3x_km1800_mu1.0": 1.943,
+          "stiff5x_km3000_mu0.7": 10.181
+        }
+      },
+      "online_id_fixed_s1": {
+        "selected": "soft_km300_mu2.0",
+        "correct": false,
+        "selected_residual_mm": 257.871,
+        "true_residual_mm": 269.524,
+        "residuals_mm": {
+          "soft_km300_mu2.0": 257.871,
+          "nom_km600_mu2.0": 266.955,
+          "stiff3x_km1800_mu1.0": 269.524,
+          "stiff5x_km3000_mu0.7": 265.346
+        }
+      },
+      "full_240f_execution": {
+        "fixed_scale_s1": {"corner_lift_m": -0.0195, "mean_lift_m": -0.0025, "cost": 0.2053, "success": false},
+        "fixed_oracle_s128_hand_tuned": {"corner_lift_m": 0.2918, "mean_lift_m": 0.1958, "hold_drop_m": 0.0, "cost": -3.7011, "success": true},
+        "ours_online_id_schur_mpc_s1_zero_tuning": {"corner_lift_m": 0.2960, "mean_lift_m": 0.2002, "hold_drop_m": 0.0, "cost": -3.7602, "success": true}
+      }
+    },
+    "03_piper_soft_place": {
+      "modality": "Soft-on-Rigid Stacking (AgileX Piper)",
+      "true_hidden_physics": {
+        "material_mu": 2500,
+        "material_lambda": 2500,
+        "friction": 0.7
+      },
+      "online_id_schur": {
+        "selected": "soft_mu2.5k_f0.7",
+        "correct": true,
+        "true_residual_mm": 1.942,
+        "residuals_mm": {
+          "nom_mu5k_f2.0": 4.189,
+          "soft_mu2.5k_f0.7": 1.942,
+          "stiff_mu10k_f1.2": 8.898
+        }
+      },
+      "online_id_fixed_s1": {
+        "selected": "nom_mu5k_f2.0",
+        "correct": false,
+        "selected_residual_mm": 3.712,
+        "true_residual_mm": 6.187,
+        "residuals_mm": {
+          "nom_mu5k_f2.0": 3.712,
+          "soft_mu2.5k_f0.7": 6.187,
+          "stiff_mu10k_f1.2": 6.556
+        }
+      },
+      "full_312f_execution": {
+        "fixed_scale_s1_no_schur": {"closed_m": 0.016, "stacked_ok": false, "xy_err_m": 0.1483, "end_z_m": 0.1771},
+        "naive_mpc_no_squeeze_penalty": {"closed_m": 0.016, "stacked_ok": false, "xy_err_m": 0.1223, "end_z_m": 0.2804, "note": "over-squeezed soft block stuck to gripper on release"},
+        "ours_zero_tuning_schur_0.022m": {"closed_m": 0.022, "stacked_ok": true, "xy_err_m": 0.0067, "end_z_m": 0.2370}
+      }
+    },
+    "04_w1_bag_packing": {
+      "modality": "Dual-Arm Flexible Paper Bag Packing (Dexforce W1, 4x OOD Stiff)",
+      "true_hidden_physics": {
+        "bag_material": [1200, 0.06, 0.012, 0.0006, 0.24, 0.004, 0.0024, 0.0002],
+        "friction": 1.2
+      },
+      "online_id_schur": {
+        "selected": "stiff4x_m1200_f1.2",
+        "correct": true,
+        "true_residual_mm": 1.772,
+        "residuals_mm": {
+          "nom_1x_m300_f2.5": 4.427,
+          "stiff4x_m1200_f1.2": 1.772,
+          "stiff8x_m2400_f0.8": 3.573
+        }
+      },
+      "online_id_fixed_s1": {
+        "selected": "nom_1x_m300_f2.5",
+        "correct": false,
+        "selected_residual_mm": 8.794,
+        "true_residual_mm": 10.253,
+        "residuals_mm": {
+          "nom_1x_m300_f2.5": 8.794,
+          "stiff4x_m1200_f1.2": 10.253,
+          "stiff8x_m2400_f0.8": 10.262
+        }
+      },
+      "mpc_candidates": [
+        {"rim_dz_m": 0.000, "bag_height_m": 0.2604, "peak_cube_lift_m": 0.3543, "cost": -3.8760},
+        {"rim_dz_m": -0.008, "bag_height_m": 0.2577, "peak_cube_lift_m": 0.3546, "cost": -3.8674},
+        {"rim_dz_m": -0.015, "bag_height_m": 0.2554, "peak_cube_lift_m": 0.3538, "cost": -3.8521}
+      ],
+      "full_288f_execution": {
+        "fixed_scale_s1_no_schur": {"packed_ok": true, "xy_err_m": 0.0402, "bag_height_m": 0.2572},
+        "open_loop_schur_no_tracking": {"packed_ok": true, "xy_err_m": 0.0267, "bag_height_m": 0.2637},
+        "ours_online_id_schur_mpc_dual_arm_tracking": {"packed_ok": true, "xy_err_m": 0.0064, "bag_height_m": 0.2641}
+      }
+    }
+  },
+  "aggregate_summary": {
+    "online_id_accuracy_ours": "4/4 (100%)",
+    "online_id_accuracy_fixed_s1": "0/4 (0%)",
+    "online_id_mean_true_residual_ours_mm": 1.904,
+    "online_id_mean_true_residual_fixed_mm": 74.967,
+    "online_id_mean_error_reduction_factor": 39.37,
+    "gpu_b32_throughput_speedup_range": "16.87x - 17.65x"
+  }
+}
