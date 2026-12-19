@@ -174,7 +174,7 @@ def run_batched_v56_schur_step(
         "worlds_per_sec": B / max(t4 - t0, 1e-9),
     }
     if return_per_world_merit:
-        out["merit_per_world"] = merit_val.detach().float().cpu().tolist()
-        out["rho_t_mean_per_world"] = ctx.rho_t.detach().float().mean(dim=1).cpu().tolist()
-        out["step_norm_per_world"] = phys_step.detach().float().norm(dim=(1, 2)).cpu().tolist()
+        out["merit_per_world"] = merit_val.detach().float().reshape(B, -1).sum(dim=1).cpu().tolist()
+        out["rho_t_mean_per_world"] = ctx.rho_t.detach().float().reshape(B, -1).mean(dim=1).cpu().tolist()
+        out["step_norm_per_world"] = phys_step.detach().float().reshape(B, -1).norm(dim=1).cpu().tolist()
     return out
