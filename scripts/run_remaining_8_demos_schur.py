@@ -115,7 +115,8 @@ def build_jobs(cfg: dict, out_root: Path) -> Dict[str, Dict[str, Any]]:
         "rec_path": rec07,
     }
 
-    # 08 & 09: Domino spiral (nominal & low friction)
+    # 08 & 09: Domino spiral (nominal & low friction) using official v56 rigid_contact snapshot
+    rigid_dir = "model_releases/shared_vbd_v56_panel_flow/rigid_contact"
     for name, extra in (
         ("08_domino_spiral_nominal", []),
         ("09_domino_spiral_low_friction", ["--friction", "0.65"]),
@@ -127,12 +128,18 @@ def build_jobs(cfg: dict, out_root: Path) -> Dict[str, Dict[str, Any]]:
             "infer": [
                 sys.executable, "-u", "scripts/run_rigid_contact_live.py",
                 "--demo", "contacts.example_domino_spiral",
-                "--checkpoint", CKPT,
+                "--checkpoint", f"{rigid_dir}/model.pt",
+                "--support-readout-checkpoint", f"{rigid_dir}/rigid_support.pt",
+                "--rigid-tangent-readout-checkpoint", f"{rigid_dir}/rigid_tangent.pt",
                 "--device", "cuda:0",
-                "--execution-policy", "assembly",
                 "--frames", "300",
                 "--simulation-substeps", "5",
+                "--causal-history",
+                "--repair-rigid-overlap",
+                "--stabilize-static-support",
+                "--no-packed-static-support",
                 "--headless",
+                "--skip-caller-collision",
                 "--test-final",
                 "--report", str(rep),
                 *extra,
