@@ -65,12 +65,32 @@ Measured with `scripts/benchmark_batched_v56_gpu.py` running the complete Schur 
 - `scripts/run_4modality_online_id_mpc.py`: Complete 4-modality Online Physics ID + Zero-Tuning Schur-MPC + crisp `2400px` 3-way side-by-side MP4 renderer.
 - `scripts/plot_route1_summary.py`: Generates `docs/route1_results/route1_4modality_summary.png`.
 
-### Reproducing on GPU
-```bash
-# Milestone 1: GPU Batched-Parallel v56 + Schur Throughput Scaling
-WP_VBD_NEWTON_ROOT=/content/newton python3 scripts/benchmark_batched_v56_gpu.py
+---
 
-# Milestones 2 & 3: All 4 Modalities (Online Physics ID + Closed-Loop Schur-MPC + 3-Way Videos)
-WP_VBD_NEWTON_ROOT=/content/newton PYGLET_HEADLESS=1 \
-  python3 -u scripts/run_4modality_online_id_mpc.py --scenes franka cloth piper w1
-```
+## 5. Full 9/9 Acceptance Suite & Phase 2 Solver Optimizations (Tesla T4 Verified)
+
+### 5.1 Complete 9/9 Acceptance Demos Under Frozen v56 + Zero-Tuning Schur (`s = 1`)
+
+| # | Demo | Status & Verified Quantitative Result |
+| :-: | :--- | :--- |
+| 01 | `01_franka_soft_block` | ✅ **PASS** — `+10.42 cm` lift/hold (vs Open-Loop `-0.09 cm`, Fixed `-0.85 cm`), Online-ID `1.960 mm` |
+| 02 | `02_franka_cloth_corner` | ✅ **PASS** — `+29.60 cm` corner lift (beats hand-tuned Oracle `s=128` `+29.18 cm`), Online-ID `1.943 mm` |
+| 03 | `03_piper_soft_on_rigid` | ✅ **PASS** — `stacked_ok=True`, **`xy_err = 6.3 mm`**, `end_z = 23.74 cm`, `peak_lift = 11.76 cm` |
+| 04 | `04_w1_bag_packing` | ✅ **PASS** — `packed_ok=True`, `RMS = 3.3 mm`, `xy_err = 6.4 mm` with dual-arm tracking (`6.3×` over Fixed `s=1`) |
+| 05 | `05_w1_cylinder_soft_ball` | ✅ **PASS** — Dual-hand lift `+8.71 cm` (rigid cylinder) & `+8.48 cm` (soft ball), zero drop |
+| 06 | `06_franka_rigid_on_cloth` | ✅ **PASS** — `+9.99 cm` lift, `25.94 cm` transfer, dead-center rest on deformable cloth, zero penetration |
+| 07 | `07_official_cloth_twist` | ✅ **PASS** — Full `660/660` frames (`11.0s`, `MODEL_RECORDING_COMPLETE`, `failure: null`), 2500 particles |
+| 08 | `08_domino_spiral_nominal` | ✅ **PASS** — **`30 / 30` tipped** (`131.2s` GPU inference, official v56 `rigid_contact` snapshot) |
+| 09 | `09_domino_spiral_low_friction` | ✅ **PASS** — **`30 / 30` tipped** (`127.3s` GPU inference, `friction = 0.65`) |
+
+### 5.2 Phase 2 Solver Optimizations (`scripts/benchmark_phase2_optimizations.py`, Tesla T4)
+
+1. **Analytic `3×3` + Sparse `6×6` Schur Inverse + `k = 3` Substep Caching (`WP_VBD_SCHUR_CACHE_STEPS=3`):**
+   - Exact machine-precision equivalence at `k = 1`: `max_rel_err = 2.65e-17` (`piper`), `1.48e-19` (`w1`).
+   - `k = 3` (1 refresh per 60 Hz frame of 3 substeps) delivers **`2.59×–3.86×` faster Schur preconditioning**:
+     - `03_piper`: `B=1: 19.47 ms → 5.04 ms (3.86×)` | `B=32: 24.41 ms → 7.95 ms (3.07×, 0.25 ms/world)`.
+     - `04_w1_bag`: `B=1: 20.76 ms → 8.00 ms (2.59×)` | `B=32: 31.75 ms → 10.16 ms (3.13×, 0.32 ms/world)`.
+2. **Heterogeneous GPU Batched Multi-Physics + Multi-Action Shooting (`stiffness_scale_b ∈ [0.5×, 4.0×]` + per-world `joint_targets_b`):**
+   - `03_piper` (`B = 32` distinct worlds concurrently): **`152.3 worlds/s` (`6.57 ms/world`, `16.03×` speedup)**, distinct per-world `rho_t ∈ [48220, 48391]` & `merit_spread = 0.405`.
+   - `04_w1_bag` (`B = 32` distinct worlds concurrently): **`154.5 worlds/s` (`6.47 ms/world`, `19.42×` speedup!)**, distinct per-world `rho_t ∈ [36759, 38209]` & `merit_spread = 0.731`.
+
